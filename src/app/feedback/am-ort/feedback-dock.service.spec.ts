@@ -251,7 +251,7 @@ describe('FeedbackDockService (dock state)', () => {
     expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope)).toBe(true);
   });
 
-  it('a failed page screenshot after a Shift+click says so in the bubble, with a translated key (#488)', async () => {
+  it('a failed page screenshot after an F2+click says so in the bubble, with a translated key (#488)', async () => {
     const shots = TestBed.inject(PageScreenshotService) as unknown as { capture: () => Promise<File> };
     shots.capture = () => Promise.reject(new Error('screenshot timed out'));
     const el = document.createElement('button');
@@ -304,7 +304,7 @@ describe('FeedbackDockService (dock state)', () => {
     await svc.pick(c, 'C');
     expect(svc.bubble()?.scope).toBe(scope);
     expect(svc.bubble()?.spot?.label).toBe('C');
-    // Shift+click while the bubble is open re-aims too.
+    // F2+click while the bubble is open re-aims too.
     await svc.pick(a, 'A again', 'modifier_click');
     expect(svc.bubble()?.scope).toBe(scope);
 
@@ -384,5 +384,151 @@ describe('FeedbackDockService (dock state)', () => {
     svc.minimize();
     await svc.expand('pins');
     expect(svc.bubble()?.scope).toBe(PIN);
+  });
+
+  describe('an image in the clipboard (#531)', () => {
+    let read: ReturnType<typeof vi.fn>;
+    let capture: ReturnType<typeof vi.fn>;
+    let revoke: { mock: { calls: unknown[][] } };
+    let el: HTMLElement;
+
+    const clip = (bytes: number[]) => [
+      { types: ['image/png'], getType: async () => new Blob([new Uint8Array(bytes)], { type: 'image/png' }) },
+    ];
+    const seeded = (scope: string) => TestBed.inject(FeedbackComposerSeedService).take(scope)?.files?.map((f) => f.name) ?? [];
+    const settled = (check: () => void) => vi.waitFor(check, { timeout: 5000 });
+
+    beforeEach(() => {
+      read = vi.fn(async () => clip([1, 2, 3]));
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read } });
+      Object.defineProperty(navigator, 'permissions', { configurable: true, value: { query: async () => ({ state: 'granted' }) } });
+      capture = vi.fn(async () => new File(['x'], 'page.jpg'));
+      (TestBed.inject(PageScreenshotService) as unknown as { capture: unknown }).capture = capture;
+      revoke = vi.spyOn(URL, 'revokeObjectURL');
+      el = document.createElement('button');
+      document.body.appendChild(el);
+    });
+
+    afterEach(() => {
+      el.remove();
+      // The own properties shadow the browser's getters on Navigator.prototype.
+      delete (navigator as unknown as Record<string, unknown>)['clipboard'];
+      delete (navigator as unknown as Record<string, unknown>)['permissions'];
+      vi.restoreAllMocks();
+    });
+
+    it('is offered instead of the page screenshot, and attached on a yes', async () => {
+      await svc.pick(el, 'Knopf');
+      const scope = svc.bubble()!.scope;
+      const offer = svc.clipboardOffer()!;
+      expect(offer.scope).toBe(scope);
+      expect(svc.capturing()).toBe(false);
+      expect(capture).not.toHaveBeenCalled();
+      expect(seeded(scope)).toEqual([]);
+
+      svc.acceptClipboardOffer();
+      expect(seeded(scope)).toEqual(['clipboard.png']);
+      expect(svc.clipboardOffer()).toBeNull();
+      expect(revoke.mock.calls).toEqual([[offer.url]]);
+      expect(track).toHaveBeenCalledWith('feedback:clipboard_offer_answer', { answer: 'attach' });
+
+      // Re-aimed: the topic has its picture, so neither the question nor a screenshot comes.
+      await svc.pick(el, 'Knopf');
+      expect(svc.clipboardOffer()).toBeNull();
+      expect(capture).not.toHaveBeenCalled();
+    });
+
+    it('turned down: no screenshot for this topic, the caret goes back, the next topic gets its screenshot', async () => {
+      await svc.pick(el, 'Knopf');
+      const scope = svc.bubble()!.scope;
+      const ticks = svc.focusTick();
+      svc.dismissClipboardOffer();
+      expect(svc.clipboardOffer()).toBeNull();
+      expect(svc.focusTick()).toBe(ticks + 1);
+      expect(seeded(scope)).toEqual([]);
+      expect(capture).not.toHaveBeenCalled();
+      expect(track).toHaveBeenCalledWith('feedback:clipboard_offer_answer', { answer: 'dismiss' });
+
+      svc.collapse();
+      await svc.pick(el, 'Knopf');
+      expect(svc.clipboardOffer()).toBeNull();
+      expect(capture).toHaveBeenCalledTimes(1);
+
+      // Another image is a new question.
+      svc.collapse();
+      read.mockResolvedValue(clip([9]));
+      await svc.pick(el, 'Knopf');
+      expect(svc.clipboardOffer()).not.toBeNull();
+    });
+
+    it('pasted by hand: the question goes without attaching it a second time', async () => {
+      await svc.pick(el, 'Knopf');
+      svc.clipboardPasted();
+      expect(svc.clipboardOffer()).toBeNull();
+      expect(seeded(svc.bubble()!.scope)).toEqual([]);
+      expect(revoke.mock.calls.length).toBe(1);
+    });
+
+    it('tells pages that link their topics once one was sent (#533)', async () => {
+      const seeds = TestBed.inject(FeedbackComposerSeedService);
+      const before = seeds.created();
+      await svc.pick(el, 'Knopf');
+      await svc.submit(svc.bubble()!, { text: 'Text', images: [] });
+      expect(seeds.created()).toBe(before + 1);
+    });
+
+    it('sending or closing with the question open attaches nothing and frees the thumbnail', async () => {
+      await svc.pick(el, 'Knopf');
+      const b = svc.bubble()!;
+      expect(await svc.submit(b, { text: 'Text', images: [] })).toBe(true);
+      expect([svc.bubble(), svc.clipboardOffer()]).toEqual([null, null]);
+      expect(seeded(b.scope)).toEqual([]);
+
+      // Unanswered is no no: the next topic asks again.
+      await svc.pick(el, 'Knopf');
+      expect(svc.clipboardOffer()).not.toBeNull();
+      svc.collapse();
+      expect(svc.clipboardOffer()).toBeNull();
+      expect(revoke.mock.calls.length).toBe(2);
+    });
+
+    it('closed while the clipboard is read: neither a question nor a screenshot', async () => {
+      let answer!: (items: unknown[]) => void;
+      read.mockReturnValue(new Promise((r) => (answer = r)));
+      const done = svc.pick(el, 'Knopf');
+      await settled(() => expect(read).toHaveBeenCalled());
+      svc.collapse();
+      answer(clip([1]));
+      await done;
+      expect([svc.clipboardOffer(), svc.capturing()]).toEqual([null, false]);
+      expect(capture).not.toHaveBeenCalled();
+    });
+
+    it('re-aimed while the clipboard is read: only the newer pick asks', async () => {
+      let answer!: (items: unknown[]) => void;
+      read.mockReturnValueOnce(new Promise((r) => (answer = r)));
+      const first = svc.pick(el, 'A');
+      await settled(() => expect(read).toHaveBeenCalled());
+      await svc.pick(el, 'B');
+      const offer = svc.clipboardOffer();
+      expect(offer).not.toBeNull();
+      answer(clip([7]));
+      await first;
+      expect(svc.clipboardOffer()).toBe(offer);
+      expect(capture).not.toHaveBeenCalled();
+    });
+
+    it('a permission prompt still open does not hold back sending; without an image the screenshot follows', async () => {
+      let answer!: (items: unknown[]) => void;
+      read.mockReturnValue(new Promise((r) => (answer = r)));
+      const done = svc.pick(el, 'Knopf');
+      expect(svc.capturing()).toBe(true);
+      await settled(() => expect(svc.capturing()).toBe(false));
+      expect(capture).not.toHaveBeenCalled();
+      answer([]);
+      await done;
+      expect(capture).toHaveBeenCalledTimes(1);
+      expect(seeded(svc.bubble()!.scope)).toEqual(['page.jpg']);
+    });
   });
 });

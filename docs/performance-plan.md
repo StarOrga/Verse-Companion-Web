@@ -482,3 +482,26 @@ like a cost of whichever variant ran first. Warm the browser with one page befor
 
 **Rule.** No endless animation runs at display rate on a page that is meant to stand: put
 it inside the scope of `SlowMotionService`, or give it an end.
+
+## 8. The bodies in the dock's flight (admin feedback #502, 2026-12-19)
+
+Scrolling from the stage to the hub, `briefing-dock` flies the three stage planets into the
+20 px column heads with a CSS `scale()`. A transform is invisible to `clientWidth`, a
+ResizeObserver and an IntersectionObserver, so until now a planet shrunk to a tenth kept its
+full backing store (up to 1024² px through the planet shader, 15 times a second, each frame a
+new texture for the compositor), and once landed and hidden (`visibility: hidden`) it went on
+drawing.
+
+- `bodies/body-view.ts`: the dock tells the engine each frame how small it shows a body
+  (`bodyView(canvas, k, shown)`). The backing store follows in steps √2 apart (`bodyLod`),
+  never below 1:1 on screen, with 10 % hysteresis on the way down, so a flight crosses about
+  five steps and a scroll to and fro across a step does not flip. Growing back, the sharper
+  picture is drawn in the same frame.
+- Landed (`docked`), the hidden planets stop drawing; back at the top every body is reset
+  to full size.
+- `frameEvery(lod)` in `bodies/body-gl.ts`: a shrunk body is drawn less often, half the size
+  every second frame, at most every fourth (~3.75 fps). Its surface moves as many pixels per
+  second as it is wide, so the step on screen stays what a full-size body shows at 15 fps.
+
+Not changed: the big planet behind the hub (`planet/`), and the hub heads' own CSS discs
+(`briefing-hub`), which still paint the SVG art at 20 px.

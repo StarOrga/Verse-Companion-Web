@@ -10,7 +10,7 @@ import type { FeedbackSpot } from '../feedback-spot.service';
 
 /**
  * „Loadout › Waffen › Button „S4““ — the pin label of a picked element, the
- * same naming the Shift+click capture writes. `el` is the meaningful element.
+ * same naming the F2+click capture writes. `el` is the meaningful element.
  */
 export function pinLabel(el: Element, spots: readonly FeedbackSpot[], t: (key: string, params?: Record<string, string>) => string): string {
   const spot = spotFor(spots, el);

@@ -41,7 +41,7 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Hard gate before anything is packaged: an unparseable manifest, a
       # missing version or a file referenced by the manifest that isn't there
@@ -118,7 +118,7 @@ jobs:
 
       # Lets a reviewer install the exact artefact a PR would publish.
       - name: Upload package as a workflow artefact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sc-hangar-extension
           path: sc-hangar-extension.zip
@@ -135,7 +135,7 @@ jobs:
       # as BINARIES_RELEASE_TOKEN; no token exists in this repo or the app bundle.
       - name: Publish to PUBLIC binaries-mirror release (end-user download)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           repository: StarOrga/Verse-Companion-Binaries
           token: ${{ secrets.BINARIES_RELEASE_TOKEN }}

@@ -1032,6 +1032,30 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
     .people-head { padding: 16px 18px 6px; }
     .people-card .filter-bar { border-bottom: 1px solid var(--sc-border); }
     .people-card > .err { margin: 0 14px 10px; }
+    /* Desktop (admin feedback #507): the page never scrolls, so the footer
+       stays put; the people table scrolls inside its card instead. The page
+       is capped at the room the beta shell leaves between header and footer
+       (its <main> sits --sc-header-h below the top, pads --sc-gap-head /
+       --sc-space-6, the footer is --sc-footer-h + safe area tall). Only the
+       people card may shrink (its auto minimum is 0 through overflow: hidden),
+       down to a floor that still shows a few rows; the cards above keep their
+       content height. Should they ever be taller than the cap (a long request
+       or report list), the page element scrolls itself as the safety net,
+       never the document. Phones, tablets and short windows keep page scroll. */
+    @media (min-width: 1081px) and (min-height: 600px) {
+      :host-context([data-layout]) .page {
+        max-height: calc(100vh - var(--sc-header-h, 0px) - var(--sc-gap-head, 0px) - var(--sc-space-6) - var(--sc-footer-h) - var(--sc-safe-bottom, 0px));
+        max-height: calc(100dvh - var(--sc-header-h, 0px) - var(--sc-gap-head, 0px) - var(--sc-space-6) - var(--sc-footer-h) - var(--sc-safe-bottom, 0px));
+        overflow-y: auto;
+      }
+      /* Inside the capped page it can only stick to the page's own top. */
+      :host-context([data-layout]) .section-bar { top: 0; }
+      :host-context([data-layout]) .people-card { flex-shrink: 1; min-height: 320px; }
+      :host-context([data-layout]) .people-card > :not(.table-scroll) { flex-shrink: 0; }
+      :host-context([data-layout]) .table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+      /* The column heads stay visible while the rows scroll under them. */
+      :host-context([data-layout]) .table thead th { position: sticky; top: 0; z-index: 1; }
+    }
     /* Access requests (feedback 56f328ea) */
     .req-count {
       display: inline-block;

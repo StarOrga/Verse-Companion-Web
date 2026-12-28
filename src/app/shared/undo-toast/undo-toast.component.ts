@@ -1,5 +1,5 @@
 import { ScPopupMotionDirective } from '../popup-motion/sc-popup-motion.directive';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ToastSlotDirective } from '../toast-stack/toast-stack';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScActionDirective } from '../action/sc-action.directive';
@@ -92,6 +92,8 @@ const NAME_MARK = '\u0001';
 })
 export class UndoToastComponent {
   protected readonly svc = inject(UndoToastService);
+  /** This instance sits inside a CDK overlay and shows that overlay's offers (`UndoOffer.inOverlay`); the shell's shows all others. */
+  readonly inOverlay = input(false);
   protected readonly wishIcon = PATH_ICONS.wish;
   /** The params with the item name swapped for a mark (see {@link segments}); other params stay. */
   protected boldParams(params?: Record<string, unknown>): Record<string, unknown> | undefined {
@@ -106,6 +108,6 @@ export class UndoToastComponent {
   /** One-element list so each offer gets a fresh DOM node (restarts the drain). */
   protected readonly shown = computed(() => {
     const c = this.svc.current();
-    return c ? [c] : [];
+    return c && !!c.inOverlay === this.inOverlay() ? [c] : [];
   });
 }

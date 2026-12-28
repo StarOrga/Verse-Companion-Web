@@ -36,9 +36,25 @@ The wiki mirror lags by days to weeks. On 2026-12-12 its newest permalink was `2
 
 `fetchCommLinks` now reads RSI's comm-link hub list (`POST /api/hub/getCommlinkItems`, two pages, parsed by `sc-events-sync/rsi-pages.ts` `parseHubItems`) next to the wiki list. Every hub article whose RSI id no wiki permalink covers joins the feed (`rsi-hub.ts` `hubSupplement`) with the hub title, the `channel_item_full` thumbnail and the card teaser as summary; its og:image is resolved like any other entry. The hub only knows a relative age ("2 days ago"), so those publish times are approximate; a wiki entry for the same id always wins. A hub failure degrades to the wiki list alone.
 
+The hub list leaves the Patch-Notes channel out, so `fetchCommLinks` also reads RSI's server-rendered channel page `GET /en/patch-notes` (~50 KB, same `content-block2` markup, `parseHubItems` unchanged). Of its first three Patch-Notes permalinks, those whose RSI id the wiki or hub lack join the feed as `channel: 'patch'`, `source: 'patch-notes'` (`rsi-hub.ts` `patchNotesSupplement`), so a patch that went LIVE today brings its key art (og:image promoted like any other entry) before the wiki mirror catches up (feedback #501). The Verse hub's Patches tile reads that art through a client fallback chain (`briefing-hub.ts` `patchImages`): the LIVE line's own notes → a news post naming the line ("Alpha 5.0 will be moving to LIVE …", LIVE posts and articles first) → the earlier lines' art; an image that fails to load hands over to the next link.
+
 ## Reward signal (feedback #461)
 
-Every editorial item gets `reward: 'ingame' | 'account' | 'both'` when it hands out free items (`reward-signal.ts`): `ingame` = gift boxes and presents in game, red envelopes, event/mission rewards; `account` = Twitch Drops, redeemable codes, referral bonuses, contest prizes, free pledge/hangar items and the website gift calendar ("a new gift to unwrap each day", "daily … surprise", web hangar — feedback #462). Wiki entries are classified on the whole English body. Hub items (fresh comm-links the wiki has not mirrored yet) are classified on title + teaser + the article page's own `og:description` + the article body (page → `htmlUrl` → `/alexandria/` body, the path `sc-events-sync` reads), fetched once per article and warm instance under a 4 s budget; only the verdict is memoised. Videos use title + teaser. Spectrum threads never carry a reward (server and client mirror): an Announcements thread is the discussion over an article, the badge belongs to the comm-link (feedback #464). A Spectrum thread whose title or head before the first `:` / ` - ` equals a comm-link's title or head within 7 days is dropped from the feed as that comm-link's duplicate (`spectrum-dedupe.ts`; "Luminalia 2956: Celebrate the Glow Festival With Us!" vs. "Luminalia 2956 - Glow & Behold"). Known reward titles are joined with the text verdict, not only a fallback: Luminalia = `both` (in-game gift boxes + the website calendar, every year since 2951), Red Festival = `ingame`, contests / referral bonuses = `account`; a Twitch Drops title is always `account` only (its "in-game item" is claimed to the account). Sales (store bundle, ship sale, warbond, subscriber promotions) and weekly round-ups (TWISC, monthly report, roadmap roundup) are never flagged — a pledge-store sale is not a reward. The feed is rebuilt on every fetch (2 min memo) and `news_cache` stores no reward, so a rule change needs no backfill, only the function deploy. The client mirror `src/app/news/news-rewards.ts` (keep in sync) is joined with the server verdict (it only ever adds a half), fills a cached feed from before the field and marks timeline events from their name + summary, joined with the reward posts that name them. UI: `sc-reward-badge` on cards, the stage, the detail view and event teaser rows; a reward post gets a 1.25× stage lift (`REWARD_STAGE_BOOST`).
+Every editorial item gets `reward: 'ingame' | 'account' | 'both'` when it hands out free items (`reward-signal.ts`): `ingame` = gift boxes and presents in game, red envelopes, event/mission rewards; `account` = Twitch Drops, redeemable codes, referral bonuses, contest prizes, free pledge/hangar items and the website gift calendar ("a new gift to unwrap each day", "daily … surprise", web hangar — feedback #462). Wiki entries are classified on the whole English body. Hub items (fresh comm-links the wiki has not mirrored yet) are classified on title + teaser + the article page's own `og:description` + the article body (page → `htmlUrl` → `/alexandria/` body, the path `sc-events-sync` reads), fetched once per article and warm instance under a 4 s budget; only the verdict is memoised. Videos use title + teaser. Spectrum threads never carry a reward (server and client mirror): an Announcements thread is the discussion over an article, the badge belongs to the comm-link (feedback #464). A Spectrum thread whose title or head before the first `:` / ` - ` equals a comm-link's title or head within 7 days is dropped from the feed as that comm-link's duplicate (`spectrum-dedupe.ts`; "Luminalia 2956: Celebrate the Glow Festival With Us!" vs. "Luminalia 2956 - Glow & Behold"). Known reward titles are joined with the text verdict, not only a fallback: Luminalia = `both` (in-game gift boxes + the website calendar, every year since 2951), Red Festival and RSI Discovery Month = `ingame`, contests / referral bonuses = `account`; a Twitch Drops title is always `account` only (its "in-game item" is claimed to the account). Sales (store bundle, ship sale, warbond, subscriber promotions) and weekly round-ups (TWISC, monthly report, roadmap roundup) are never flagged — a pledge-store sale is not a reward. The feed is rebuilt on every fetch (2 min memo) and `news_cache` stores no reward, so a rule change needs no backfill, only the function deploy. The client mirror `src/app/news/news-rewards.ts` (keep in sync) is joined with the server verdict (it only ever adds a half), fills a cached feed from before the field and marks timeline events from their name + summary, joined with the reward posts that name them. The kind stays in the data only; readers see the tags below. A reward post gets a 1.25× stage lift (`REWARD_STAGE_BOOST`).
+
+### Tags: Ingame, Belohnung, Pledge-Store (feedback #535)
+
+`src/app/news/news-tags.ts` decides, `sc-reward-badge` draws, on every surface (hub rows, cards, stage, detail view, event cards):
+
+- **Belohnung** (gift): free items, one wording wherever they land. No account / in-game variants.
+- **Ingame** (gamepad): something to do in the game itself. An event wears it when it is played in the game (`isIngameEvent`, `event-venue.ts`), a post only when it also carries an in-game reward. A known family overrules the text: Luminalia's calendar gives in-game items but is opened on the website, so no "Ingame".
+- **Pledge-Store** (price tag): a paid offer, never a reward.
+
+There is no counter-tag: "Online", "Stream" and the neutral "Event" are gone, the missing "Ingame" says it. A showcase you only watch (CitizenCon) therefore wears nothing, or "Belohnung" when it has Drops.
+
+### A reward stays in the news while it runs (feedback #535)
+
+`reward-window.ts` reads the first plausible date range of a reward post (teaser, og:description, body) with the event matcher's date parser and the feed carries it as `rewardWindow: { start, end }` (UTC days, inclusive; absent when the post names none). The Verse hub (`hubEntries`) ranks such a post like a running event until its last day and shows "Läuft · bis …"; events and running rewards share two of the four rows and keep them on a day with many fresh posts. An event and the post it links to are one row. A hub-sourced reward post takes the article's og:description as its summary, because the list teaser ("Let the ceremonial lamps burn bright.") hides what there is to get.
 
 ## Primary for patch notes: Spectrum forum 190048
 
@@ -335,6 +351,10 @@ Star Citizen Wiki comm-links against the known event families and upserts throug
 app reads `rpc/sc_events_feed` (authenticated only) and `sc_events_health()`. Migration `20261016120000` is
 older than `20261016125100`: on an environment that already applied the later one, `db push` needs `--include-all`.
 
+### Side posts never stand for the event (feedback #535)
+
+"Twitch Drops: Luminalia 2956" names the family and has a date range, so it competed with "Luminalia 2956 - Glow & Behold" (the gift calendar) for the one Luminalia row. The matcher clamps publish dates by id, both ended up with the same one, and the higher id won the tie: the row linked to the Drops and ran until January 2 instead of December 22. `isSidePost` (Drops, contest, giveaway, referral, bundle, warbond, ship sale; title or permalink slug) now ranks such a post below every other source. It still fills an estimated row while nothing better exists, and the event's own post corrects a row filed from a side post whatever the dates say. A row that gets another post has its picture looked up again in the same run.
+
 ### RSI's own pages: fresh dates and the official picture (feedback #400)
 
 **The wiki mirror lags.** On 2026-11-23 its newest comm-link was `21431` (Nov 2) while RSI had published the
@@ -378,10 +398,24 @@ No new upstream: both halves come from data the app already has.
   (XenoThreat, Siege of Orison, …), the plain word "event", and every name in
   the timeline with its year stripped (so a hand-curated event finds its
   posts). Roadmap Roundups, Monthly Reports and patch notes never count.
+- **The "In-game" chip** (`?filter=ingame`) holds the posts that wear the Ingame tag (`newsTags`), so it is
+  not the "Events" chip: Luminalia is an event, but its calendar is opened on the website. Sorted like
+  the rewards below.
+- **The "Rewards" chip** (`?filter=rewards`) holds every post `itemReward` marks, the ones still in
+  their `rewardWindow` first (ending soonest on top), the hero included. `sc-reward-run` says on the
+  card and in both detail views whether a reward runs, is still to come or has ended (`rewardRun`),
+  because a finished gift calendar otherwise looks like a running one.
 - **The teasers** (`sc-events-teaser`) read `public.sc_events` directly
-  (`VerseEventsService`, hidden and cancelled rows excluded): `news_top` above
-  the stream (running now + the next one), `news_bottom` under it (the
-  upcoming calendar, 120-day horizon), `hub` under the three hub columns.
+  (`VerseEventsService`, hidden and cancelled rows excluded; duplicate rows of
+  one edition folded by `dedupeEvents`): `news_top` above the stream,
+  `news_bottom` under it (the upcoming calendar, 120-day horizon), `hub` under
+  the three hub columns. `news_top` and `hub` pick by `topEvents` (running
+  first, a free-item / free-fly event leading; then what starts within 30
+  days; else only the next *confirmed* event). Since #513 `news_top` is a
+  dismissible notice in the shared `sc-news-notice` frame (with the ships
+  notice); the dismissal is stored per event set + phase
+  (`eventSetSignature`, key `verse-companion.events-notice.dismissed`), so a
+  new or starting event brings it back.
   The table is readable for signed-in users only (RLS), so the teaser loads
   only with a user and renders nothing signed out. A row links to its RSI
   comm-link when the timeline knows one; the head links to

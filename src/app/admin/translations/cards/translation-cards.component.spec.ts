@@ -237,6 +237,9 @@ describe('TranslationCardsComponent (Karteikarten v2)', () => {
     expect(rpc('translation_veto_list')[0].args).toEqual({ p_lang: 'it', p_limit: 50 });
     const card = q(el, '[data-test=veto-card]')!;
     expect(card.textContent).toContain('Propulsore principale');
+    // The card names the language it shows (#517): the target label sits above the KI text.
+    expect(q(card, '[data-test=veto-lang]')!.textContent).toContain('admin.translations.cards.veto.target');
+    expect(card.querySelector('.hero')!.firstElementChild!.getAttribute('data-test')).toBe('veto-lang');
     expect(card.textContent).toContain('Haupttriebwerk');
     expect(card.textContent).toContain('admin.translations.cards.reason.bracket');
     // Five lines: head, hero, meaning + reason (both in the hero block), the two answers, foot.

@@ -8,6 +8,7 @@ import { NewsListComponent } from './news-list.component';
 import { NewsService, VerseFeed } from './news.service';
 import { ConsentService } from '../core/consent.service';
 import { UpcomingShipsService } from '../codex/upcoming-ships.service';
+import { PatchNewShipsService } from './patch-new-ships.service';
 import { AuthService } from '../auth/auth.service';
 import { SammlungService } from '../hq/nachschub/sammlung.service';
 
@@ -53,6 +54,7 @@ describe('Verse News — landing after the skeleton', () => {
         { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: SammlungService, useValue: { news: signal(new Set()), load: async () => undefined } },
+        { provide: PatchNewShipsService, useValue: { data: () => null, unseen: () => null, ensureLoaded: async () => undefined, acknowledge: () => undefined } },
         {
           provide: UpcomingShipsService,
           useValue: {

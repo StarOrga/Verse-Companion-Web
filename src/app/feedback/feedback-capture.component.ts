@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { RoleService } from '../auth/role.service';
+import { trackFeedbackKey } from '../core/feedback-press.util';
 import { followFullscreen } from '../core/fullscreen-follow';
 import { FeedbackAreaService } from './feedback-area.service';
 import { captureLine, inPage, isCaptureClick, meaningfulElement, nameOf, regionsFor, roleOf, spotFor } from './feedback-capture.util';
@@ -11,8 +12,8 @@ import { FeedbackSpotService } from './feedback-spot.service';
 export const CAPTURE_FLASH_MS = 1100;
 
 /**
- * Admin click capture (feedback #243): Shift+click (#496; it was Alt+click,
- * which on a link let the browser download the page; never Ctrl+click, #482)
+ * Admin click capture (feedback #243): a click while F2 is held (#540;
+ * every browser modifier has a click action of its own, see `FEEDBACK_KEY`)
  * anywhere on the page cancels the click, describes the
  * element ("<area> › Button „Name“") and puts that as the first line of the
  * feedback draft, opening the panel if it is shut. Nothing is armed for
@@ -81,11 +82,11 @@ export class FeedbackCaptureComponent {
       if ((!this.roles.isAdmin() && !this.spots.captureSink()) || typeof document === 'undefined') return;
       this.spots.captureActive.set(true);
       const onClick = (ev: MouseEvent) => this.onClick(ev);
-      // Shift+mousedown would extend the text selection / move focus on the way; the cancelled
-      // click below keeps the browser's own Shift+click (a link in a new window) from running.
+      // The press would move focus or start a text selection on the way to the click.
       const onDown = (ev: MouseEvent) => {
         if (isCaptureClick(ev, this.targetOf(ev))) ev.preventDefault();
       };
+      const stopKey = trackFeedbackKey();
       document.addEventListener('click', onClick, true);
       document.addEventListener('mousedown', onDown, true);
       const stopPeek = this.peek.listen();
@@ -93,6 +94,7 @@ export class FeedbackCaptureComponent {
         document.removeEventListener('click', onClick, true);
         document.removeEventListener('mousedown', onDown, true);
         stopPeek();
+        stopKey();
         this.spots.captureActive.set(false);
       });
     });

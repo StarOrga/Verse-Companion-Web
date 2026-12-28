@@ -1,10 +1,10 @@
 // Claude API access of the run, dependency-free (plain fetch, like the devops plugin's own client):
 // a streamed call for the small steps and Message Batches (-50 %) for the bulk.
-// Model: claude-opus-5-5 (thinking is always on; depth by output_config.effort).
+// Model: claude-opus-5-6 (thinking is always on; depth by output_config.effort).
 
 import { apiKey, bookSpend, CAP_USD, readJson, spent, usageUsd, wpath, writeJson } from './lib.mjs';
 
-export const MODEL = process.env.REVISION_MODEL || 'claude-opus-5-5';
+export const MODEL = process.env.REVISION_MODEL || 'claude-opus-5-6';
 
 // Fixed host: the session's own ANTHROPIC_BASE_URL / ANTHROPIC_API_KEY must not reach these calls.
 const API = 'https://api.anthropic.com/v1';

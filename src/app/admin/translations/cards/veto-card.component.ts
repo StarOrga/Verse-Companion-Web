@@ -7,8 +7,8 @@ import { CARD_STYLES } from './cards.styles';
 
 /**
  * A KI decision as a card in the same Duell frame (concept karteikarten-neu r5 d1 s6, U11): five lines — the English
- * source and the count, the KI text as the hero, its German meaning directly under it with the ⚠ reason, the two
- * answers („Sieht falsch aus“ / „Passt“) as the card's halves, one quiet footer.
+ * source and the count, the KI text as the hero under its target language („auf Italienisch“), its German meaning
+ * directly under it with the ⚠ reason, the two answers („Sieht falsch aus“ / „Passt“) as the card's halves, one quiet footer.
  */
 @Component({
   selector: 'sc-veto-card',
@@ -29,6 +29,7 @@ import { CARD_STYLES } from './cards.styles';
         </span>
       </div>
       <div class="hero">
+        <span class="tlang" data-test="veto-lang">{{ 'admin.translations.cards.veto.target' | translate: { lang: langName() || lang().toUpperCase() } }}</span>
         <p class="ki" [attr.lang]="lang()">{{ 'admin.translations.cards.quoted' | translate: { text: ai.text } }}</p>
         <p class="back">
           @if (ai.back_de; as de) {
@@ -69,6 +70,7 @@ import { CARD_STYLES } from './cards.styles';
       .card.veto { gap: 0; }
       .count.src { min-width: 0; flex: 1 1 10em; white-space: normal; overflow-wrap: anywhere; }
       .hero { display: grid; gap: 4px; margin: 16px 0 18px; min-width: 0; }
+      .tlang { font-size: 0.8125rem; font-weight: 600; line-height: 1.4; color: var(--sc-accent); overflow-wrap: anywhere; }
       .ki { margin: 0; font: 700 1.75rem/1.2 var(--sc-font-body, inherit); color: var(--sc-fg-0); overflow-wrap: anywhere; }
       .back { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; font-size: 0.875rem; line-height: 1.45; color: var(--sc-fg-2); min-width: 0; }
       .back b { font-weight: 600; color: var(--sc-fg-1); overflow-wrap: anywhere; min-width: 0; }
@@ -99,6 +101,8 @@ import { CARD_STYLES } from './cards.styles';
 export class VetoCardComponent {
   readonly card = input.required<TranslationCard>();
   readonly lang = input('');
+  /** The target language's display name („Italienisch“), shown above the KI text so the card says which language is judged. */
+  readonly langName = input('');
   /** A judged language's automatic decision: „Sieht falsch aus“ reopens it as a deck card instead of re-asking the KI. */
   readonly review = input(false);
   readonly index = input(1);

@@ -1,4 +1,4 @@
-import { eventReward, itemReward, newsMarker } from './news-rewards';
+import { eventReward, itemReward, runningRewardEnd } from './news-rewards';
 import type { VerseNewsItem } from './news.service';
 import { stageScore, REWARD_STAGE_BOOST } from './news-stage';
 
@@ -23,26 +23,21 @@ describe('news rewards (feedback #461)', () => {
   it('never marks the Jump Point magazine, even with a cached server verdict (feedback #500)', () => {
     const jp = item('Jump Point Now Available! - ISSUE: 14 06 - It’s Beginning to Look Like Luminalia', { reward: 'both' });
     expect(itemReward(jp)).toBeNull();
-    expect(newsMarker(jp)).toBeNull();
     expect(itemReward(item('Luminalia 2956 - Glow & Behold'))).toBe('both');
   });
 
   it('never marks a Spectrum thread, even one titled after a reward event (feedback #464)', () => {
     const thread = item('Luminalia 2956: Celebrate the Glow Festival With Us!', { channel: 'spectrum', source: 'spectrum', reward: 'both' });
     expect(itemReward(thread)).toBeNull();
-    expect(newsMarker(thread)).toBeNull();
   });
 
-  it('gives every news surface one marker: the reward, else a pledge-store offer (feedback #462)', () => {
-    expect(newsMarker(item('Luminalia 2956 - Glow & Behold', { reward: 'both' }))).toBe('both');
-    expect(newsMarker(item('Star Citizen | Luminalia 2956', { channel: 'youtube' }))).toBe('both');
-    expect(newsMarker(item('Monthly Store Bundle 2026'))).toBe('store');
-    expect(newsMarker(item('Star Citizen | IAE 2956 Store Bundle & Deals', { channel: 'youtube' }))).toBe('store');
-    expect(newsMarker(item('Aegis Idris Limited Ship Sale'))).toBe('store');
-    // A reward wins over the sale: the free part is what nobody should miss.
-    expect(newsMarker(item('Monthly Store Bundle 2026', { reward: 'account' }))).toBe('account');
-    expect(newsMarker(item('RSI Constellation Mk V Centaurus'))).toBeNull();
-    expect(newsMarker(item('Star Citizen Alpha 4.10 Store Bundle', { channel: 'patch' }))).toBeNull();
+  it('knows a reward still in its run (feedback #535)', () => {
+    const drops = item('Twitch Drops: Luminalia 2956', { reward: 'account', rewardWindow: { start: '2026-12-10', end: '2027-01-02' } });
+    expect(runningRewardEnd(drops, Date.parse('2026-12-22T12:00:00Z'))).toBe('2027-01-02');
+    expect(runningRewardEnd(drops, Date.parse('2027-01-02T23:00:00Z')), 'the last day counts in full').toBe('2027-01-02');
+    expect(runningRewardEnd(drops, Date.parse('2027-01-03T00:00:00Z'))).toBeNull();
+    expect(runningRewardEnd(drops, Date.parse('2026-12-09T12:00:00Z'))).toBeNull();
+    expect(runningRewardEnd(item('Twitch Drops: Luminalia 2956', { reward: 'account' }), Date.parse('2026-12-22T12:00:00Z'))).toBeNull();
   });
 
   it('marks an event from its summary and joins the posts that name it', () => {

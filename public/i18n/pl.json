@@ -43,12 +43,14 @@
     "step3": "Telefon otwiera tę stronę",
     "qrAlt": "Kod QR do otwarcia tej strony na telefonie",
     "loading": "Tworzenie kodu…",
+    "ready": "Gotowe",
     "expires": "Kod jest ważny przez minutę i działa tylko raz.",
     "retry": "Utwórz nowy kod",
     "connected": "Telefon połączony",
     "connectedDevice": "Połączono: {{device}}",
     "devices": "Połączone telefony",
     "noDevice": "Nieznane urządzenie",
+    "noDevices": "Żaden telefon nie jest jeszcze połączony.",
     "expired": "Kod wygasł.",
     "revoked": "Przekazanie zostało zakończone."
   },
@@ -1349,6 +1351,7 @@
         "gapHint": "Nie każda siatka ładunkowa tego statku ma lokalizację w danych gry. Luka pozostaje widoczna, zamiast po cichu uzupełniać sumę.",
         "groupsAria": "Pokaż elementy wnętrza na stole",
         "groupsOn": "Widoczne",
+        "groupNotOnDeck": "Na tym pokładzie nie ma takich elementów.",
         "presetTag": "Ustawienie",
         "presetTitle": "{{role}} · ustawienie",
         "presetReset": "resetuj",
@@ -2280,7 +2283,8 @@
         "upper": "góra",
         "utility": "Narzędzie",
         "weapon": "Broń",
-        "wing": "Skrzydło"
+        "wing": "Skrzydło",
+        "jumpdrive": "Moduł skoku"
       }
     },
     "hardpointMap": {
@@ -2399,7 +2403,13 @@
       "tractorAngle": "Maks. kąt",
       "tractorTetherBreak": "Czas zerwania wiązki",
       "tractorSpeed": "Maks. prędkość ruchu",
-      "tractorNoStats": "Zasięgu i siły ciągnięcia tego promienia holowniczego nie ma jeszcze w tym ekstrakcie — pojawią się przy następnym ponownym wyodrębnieniu."
+      "tractorNoStats": "Zasięgu i siły ciągnięcia tego promienia holowniczego nie ma jeszcze w tym ekstrakcie — pojawią się przy następnym ponownym wyodrębnieniu.",
+      "jumpAlignment": "Tempo wyrównywania",
+      "jumpAlignmentDecay": "Utrata wyrównania",
+      "jumpTuning": "Tempo strojenia",
+      "jumpTuningDecay": "Utrata strojenia",
+      "jumpFuelFactor": "Współczynnik zużycia paliwa",
+      "jumpDriveNoStats": "Własnych wartości tego modułu skoku nie ma w tym zrzucie danych."
     },
     "shipLink": {
       "add": "Dodaj link do pledge",
@@ -3622,15 +3632,17 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Patch notes",
-      "events": "Wydarzenia w grze"
+      "events": "Wydarzenia",
+      "ingame": "W grze",
+      "rewards": "Nagrody"
     },
     "events": {
       "title": "Wydarzenia w grze",
       "upcomingTitle": "Wkrótce w 'verse",
       "aria": "Trwające i nadchodzące wydarzenia w grze",
-      "allPosts": "Wszystkie wpisy o wydarzeniach",
       "runningUntil": "Trwa · do {{date}}",
       "endsToday": "Trwa · kończy się dziś",
+      "endedOn": "Zakończone · {{date}}",
       "startsTomorrow": "Od jutra, {{date}}",
       "startsIn": "Od {{date}} · za {{n}} dni",
       "estimated": "termin szacunkowy",
@@ -3641,7 +3653,16 @@
         "seasonal": "Festiwal",
         "community": "Wydarzenie społeczności",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Wkrótce",
+      "startsOn": "Od {{date}}",
+      "countdownDays": "dni",
+      "countdownDay": "dzień",
+      "countdownAria": "Startuje za {{n}} dni",
+      "dismiss": "Ukryj wydarzenia w grze do czasu nowego",
+      "subRunning": "{{n}} trwa",
+      "subUpcoming": "{{n}} wkrótce",
+      "progressAria": "Minęło {{pct}} % wydarzenia"
     },
     "favorite": {
       "save": "Zbierz",
@@ -4043,12 +4064,18 @@
     },
     "upcomingShips": {
       "title": "Nadchodzące statki",
+      "titlePatch": "Nowe statki i pojazdy",
+      "patchOne": "Nowość w Alpha {{patch}}: 1 statek lub pojazd",
+      "patchMany": "Nowości w Alpha {{patch}}: statki i pojazdy ({{count}})",
+      "patchEditions": "Do tego edycje specjalne znanych statków: {{count}} (np. Wikelo)",
       "addedOne": "1 nowy statek w ship matrix",
       "addedMany": "Nowe statki w ship matrix: {{count}}",
       "wishedUpdated": "Statki z twojej listy życzeń ze zmienionym statusem: {{count}}",
       "more": "+{{count}} więcej",
       "open": "Otwórz nadchodzące statki",
-      "dismiss": "Ukryj powiadomienie"
+      "dismiss": "Ukryj powiadomienie",
+      "tagPatch": "Nowość w Alpha {{patch}}",
+      "tagAdded": "Nowo ogłoszony"
     },
     "stage": {
       "read": "Czytaj",
@@ -4085,24 +4112,14 @@
       "toBoard": "Centrum patchy",
       "toNotes": "Czytaj patch notes"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "Nagroda w grze",
-        "account": "Nagroda na konto",
-        "both": "Nagroda w grze + na konto",
-        "event": "W grze",
-        "eventStream": "Stream",
-        "eventOnline": "Online",
-        "eventOther": "Wydarzenie"
+        "ingame": "W grze",
+        "reward": "Nagroda"
       },
       "hint": {
-        "ingame": "Darmowe przedmioty do zebrania w grze w tym czasie — zaloguj się przed końcem.",
-        "account": "Darmowe przedmioty na Twoje konto RSI (przedmioty pledge, Twitch Drops, kody lub nagrody w konkursach) — sprawdź, jak je odebrać.",
-        "both": "Darmowe przedmioty w grze i na Twoje konto RSI — zaloguj się i sprawdź, jak je odebrać.",
-        "event": "Wydarzenie w grze: grasz w nie w samej grze — trwa teraz lub wkrótce.",
-        "eventStream": "Odbywa się na streamie (showcase, Twitch Drops) — oglądasz, nie w grze.",
-        "eventOnline": "Odbywa się online (strona RSI, kalendarz prezentów, konkurs, głosowanie) — nie w grze.",
-        "eventOther": "Wydarzenie trwające lub nadchodzące — wpis mówi, gdzie się odbywa."
+        "ingame": "Jest coś do zrobienia w samej grze — zaloguj się, póki trwa.",
+        "reward": "Darmowe przedmioty — wpis mówi, jak je zdobyć."
       }
     }
   },
@@ -4433,6 +4450,13 @@
         "descOn": "Tytuł „Opinie” świeci na zielono, gdy rutyna jest aktywna lub pracuje, i na czerwono, gdy nic nie jest przetwarzane. Dotyczy tylko twojego konta.",
         "descOff": "Tytuł „Opinie” pokazuje cztery stany: zielony gotowy, niebieski w trakcie pracy, bursztynowy wstrzymany, czerwony niedostępny."
       }
+    },
+    "reset": {
+      "title": "Zresetuj konto",
+      "warning": "Usuwa twoje dane: hangar, loadouty, magazyn i zaopatrzenie HQ, operacje, postęp w Verse, spoty, listę życzeń i ustawienia. Logowanie, nazwa użytkownika, znajomi, grupy i przesłane pliki zostają. Tego nie da się cofnąć.",
+      "resetBtn": "Zresetuj konto",
+      "resetting": "Resetowanie…",
+      "confirm": "Wszystkie dane twojego konta ({{email}}) zostaną usunięte: hangar, loadouty, HQ, operacje, postęp w Verse, spoty, lista życzeń i ustawienia. Logowanie, nazwa użytkownika, znajomi i przesłane pliki zostają. Tego nie da się cofnąć. Na pewno?"
     },
     "danger": {
       "title": "Usuń konto",
@@ -5164,8 +5188,8 @@
           "license": "Licencja",
           "status": "Status",
           "coverage": "Pokrycie",
-          "synced": "Ostatnia synchronizacja",
-          "folder": "Folder gry"
+          "folder": "Folder gry",
+          "seed": "Stan seeda"
         },
         "kinds": {
           "permissive": "liberalna",
@@ -5177,6 +5201,35 @@
           "awaiting_permission": "Zgoda oczekuje",
           "permitted": "Zezwolone",
           "refused": "Odmowa"
+        },
+        "seed": {
+          "summary": "{{current}} z {{total}} źródeł aktualnych",
+          "importedAt": "zaimportowano {{when}}",
+          "neverImported": "nigdy nie importowano",
+          "state": {
+            "current": "Aktualne",
+            "running": "Import trwa",
+            "failed": "Import nieudany",
+            "never": "Nigdy nie importowano",
+            "manual": "Bez synchronizacji",
+            "locked": "Zablokowane"
+          },
+          "count": {
+            "current": "aktualne: {{n}}",
+            "running": "import trwa: {{n}}",
+            "failed": "nieudane: {{n}}",
+            "never": "nigdy nie importowane: {{n}}",
+            "manual": "bez synchronizacji: {{n}}",
+            "locked": "zablokowane: {{n}}"
+          },
+          "hint": {
+            "current": "Zaimportowano i od tego czasu bez błędów. Codzienna synchronizacja sprawdza, czy źródło ma nową wersję, i wtedy sama uruchamia import.",
+            "running": "Import trwa w tle; postęp widać w „Zadania w tle”.",
+            "failed": "Ostatni import się nie powiódł; powód widać w „Zadania w tle”. Nadal używany jest ostatni udany stan.",
+            "never": "Licencja pozwala na import, ale nigdy go nie uruchomiono.",
+            "manual": "Zaimportowano, ale codzienna synchronizacja nie sprawdza tego źródła (wyłączone lub licencja już niewyjaśniona). Nowe wersje nie przychodzą same.",
+            "locked": "Nigdy nie importowano, bo licencja nie jest wyjaśniona."
+          }
         }
       },
       "passes": {
@@ -5457,7 +5510,8 @@
         "p2": "Do logowania nasz dostawca backendu Supabase przechowuje o Tobie wpis uwierzytelniania w regionie UE eu-central-1 (Frankfurt): Twój adres e-mail, przy logowaniu hasłem solony hash hasła (nigdy hasło jawnym tekstem), powiązane metody logowania oraz znaczniki czasu, takie jak zaproszenie, utworzenie i ostatnie logowanie.",
         "p3": "Do tego dochodzi profil z tym, czego aplikacja potrzebuje: nazwa wyświetlana (początkowo część Twojego adresu e-mail przed @), wybrana przez Ciebie nazwa użytkownika, preferencje języka i kanału gry, opcjonalnie Twój nick RSI i okręt flagowy, a także Twoja rola (viewer, collaborator, admin) i informacja, czy Twoje konto zostało zatwierdzone. Rola i zatwierdzenie decydują o tym, co możesz widzieć i robić.",
         "p4": "Dane funkcji, które tworzysz (statki w hangarze, loadouty, linki do statków, zapisane szkice, ustawienia), są przechowywane na Twoim koncie i dostępne dla Ciebie — wymuszone przez row-level security w bazie danych. Wyjątki: wysłane przez Ciebie opinie widzą opiekunowie, z Twoim kontem jako nadawcą, aby mogli odpowiedzieć; oraz to, co pokazujesz znajomym (zob. „Znajomi i widoczność”).",
-        "p5": "Konta są dostępne tylko na zaproszenie. Niezatwierdzone rejestracje nie przejdą dalej niż strona logowania i mogą zostać usunięte wraz z danymi."
+        "p5": "Konta są dostępne tylko na zaproszenie. Niezatwierdzone rejestracje nie przejdą dalej niż strona logowania i mogą zostać usunięte wraz z danymi.",
+        "p6": "Jeśli połączysz VC app i włączysz w niej synchronizację na żywo, bieżący stan Twojej gry (na przykład lokalizacja, statek i misja) będzie przechowywany na Twoim koncie. Jeśli dodatkowo udostępnisz w aplikacji wartości z gry, dojdą do tego m.in. paliwo, tarcze, saldo i Twoja nazwa gracza; zapisywany jest zawsze tylko ich najnowszy stan. Jeśli tworzysz kopie zapasowe nagrań telemetrii online, aplikacja najpierw szyfruje je na Twoim komputerze: nie możemy ich odczytać. Wartości z gry i nagrania są opcjonalne, dostępne tylko dla Twojego konta i usuwane razem z nim."
       },
       "google": {
         "title": "Logowanie przez Google",
@@ -6190,7 +6244,8 @@
     "details": "Szczegóły"
   },
   "feedbackCapture": {
-    "hint": "Wskazówka dla administratorów: Shift+klik ustawia kliknięty element jako odniesienie — także przy zamkniętym panelu.",
+    "hint": "Wskazówka dla adminów: kliknięcie z przytrzymanym F2 ustawia kliknięty element jako odniesienie, także przy zamkniętym panelu.",
+    "hintDock": "Wskazówka: kliknięcie innego miejsca z przytrzymanym F2 otwiera tam nowy temat.",
     "element": "{{role}} „{{name}}”",
     "role": {
       "link": "Link",
@@ -6237,7 +6292,53 @@
       "security": "Bezpieczeństwo"
     },
     "expand": "Rozwiń",
-    "collapse": "Zwiń"
+    "collapse": "Zwiń",
+    "openLink": "Otwórz",
+    "openLinkAria": "Otwórz {{target}}",
+    "week": {
+      "eyebrow": "Ten tydzień · T{{week}}",
+      "title": "Najważniejsze tematy",
+      "entries": "Wpisy: {{count}}",
+      "entriesOne": "1 wpis",
+      "releases": "Wersje: {{count}}",
+      "releasesOne": "1 wersja"
+    },
+    "stats": {
+      "aria": "Bilans wersji",
+      "total": "Wersje do tej pory",
+      "web": "Web",
+      "cadence": "Rytm",
+      "major": "Major",
+      "minor": "Minor",
+      "patch": "Patch",
+      "everyHour": "co godzinę",
+      "everyHours": "co {{value}} godz.",
+      "everyDay": "codziennie",
+      "everyDays": "co {{value}} dni",
+      "noMajor": "jeszcze żadnej (wersja {{major}}.x)",
+      "none": "jeszcze żadnej",
+      "cadenceNote": "Aplikacja web, średnio od {{date}}",
+      "record": "Rekordowy dzień",
+      "recordNote": "wersje z {{date}}"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "Galeria",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "Znajomi i profil",
+      "feedback": "Feedback",
+      "translations": "Tłumaczenia",
+      "admin": "Admin",
+      "settings": "Ustawienia",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "Rozszerzenie przeglądarki",
+      "general": "Ogólne"
+    }
   },
   "extension": {
     "promo": {
@@ -6440,7 +6541,6 @@
       "dismiss": "Nie pokazuj ponownie"
     },
     "stage": {
-      "new": "Nowe",
       "sammlung": "Kolekcja"
     }
   },
@@ -6513,17 +6613,27 @@
     "addImage": "Załącz obraz",
     "addFile": "Załącz obraz lub plik",
     "capture": "Zrób zrzut ekranu tej strony",
-    "annotate": "Zaznacz",
     "annotateTools": "Narzędzia do zaznaczania",
-    "annotateSave": "Zastosuj zaznaczenie",
-    "annotateCancel": "Anuluj",
-    "annotateFailed": "Nie udało się zapisać zaznaczenia.",
-    "colorPick": "Wybierz kolor",
-    "undo": "Cofnij ostatnie zaznaczenie",
+    "annotateUnavailable": "Tego obrazu nie można oznaczyć.",
+    "reset": "Zresetuj oznaczenia",
+    "finish": "Gotowe",
     "tool": {
       "rect": "Prostokąt",
       "arrow": "Strzałka",
-      "pen": "Odręcznie"
+      "pen": "Odręcznie",
+      "eraser": "Gumka (tylko oznaczenia)"
+    },
+    "color": {
+      "magenta": "Kolor magenta",
+      "yellow": "Kolor żółty",
+      "green": "Kolor zielony"
+    },
+    "marked": {
+      "pen": "Narysowano linię",
+      "rect": "Narysowano prostokąt",
+      "arrow": "Narysowano strzałkę",
+      "eraser": "Wymazano oznaczenie",
+      "reset": "Zresetowano oznaczenia"
     },
     "loading": "Wczytywanie załącznika…",
     "unavailable": "Załącznik niedostępny"
@@ -7183,7 +7293,8 @@
           "reserved": "Zarezerwowane",
           "scrap": "Demontaż",
           "actions": "Akcje"
-        }
+        },
+        "variantsOne": "1 wariant"
       },
       "craftable": {
         "switch": "Tylko do wytworzenia z mojego magazynu",
@@ -7433,6 +7544,14 @@
         "empty": "Nic jeszcze nie zaplanowano",
         "emptyHint": "Z operacji powstaje zadanie.",
         "open": "Otwórz planowanie"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "Pozostały czas misji"
+        }
+      },
+      "storage": {
+        "where": "Gdzie leży"
       }
     },
     "hotkey": "Skrót: {{key}}",
@@ -7461,34 +7580,40 @@
       "undone": "Cofnięto",
       "event": {
         "shop": {
-          "purchase": "Kupiono {{quantity}}× {{item}} ({{shop}})"
+          "purchase": "Kupiono {{quantity}}× {{item}} ({{shop}})",
+          "sale": "Sprzedano {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "Rafineria gotowa: zlecenia: {{count}} ({{location}})"
         },
         "contract": {
           "completed": "Misja ukończona: {{name}}",
-          "accepted": "Misja przyjęta"
+          "accepted": "Misja przyjęta",
+          "failed": "Misja nieudana: {{name}}",
+          "abandoned": "Misja porzucona: {{name}}"
         },
         "qt": {
           "arrived": "Skok kwantowy zakończony",
           "target": "Cel kwantowy ustawiony"
         },
         "hangar": {
-          "ready": "Hangar gotowy"
+          "ready": "Hangar gotowy",
+          "queue": "Poproszono o hangar"
         },
         "inventory": {
           "opened": "Otwarto ekwipunek ({{location}})"
         },
         "other": "Zdarzenie: {{type}}",
         "armistice": {
-          "exited": "Opuszczono strefę rozejmu"
+          "exited": "Opuszczono strefę rozejmu",
+          "entered": "Wejście do strefy rozejmu"
         },
         "jurisdiction": {
           "changed": "Zmiana jurysdykcji"
         },
         "session": {
-          "quit": "Zamknięto grę"
+          "quit": "Zamknięto grę",
+          "joined": "Dołączono do gry"
         },
         "mobiglas": {
           "app": "Otwarto aplikację mobiGlas"
@@ -7496,6 +7621,35 @@
         "disconnect": "Rozłączono",
         "blueprint": {
           "received": "Otrzymano schemat: {{name}}"
+        },
+        "restricted": {
+          "entered": "Wejście do strefy zastrzeżonej",
+          "exited": "Opuszczenie strefy zastrzeżonej"
+        },
+        "monitored": {
+          "entered": "Wejście w monitorowaną przestrzeń",
+          "exited": "Opuszczenie monitorowanej przestrzeni",
+          "down": "Stacja łączności nie działa",
+          "restored": "Stacja łączności znów działa"
+        },
+        "incapacitated": "Obezwładnienie",
+        "injury": "Rana",
+        "medbed": {
+          "healed": "Wyleczono w łóżku medycznym"
+        },
+        "vehicle": {
+          "destroyed": "Utracony statek: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Zgłoszono szkodę ubezpieczycielowi",
+          "claim_complete": "Szkoda rozliczona"
+        },
+        "crime": {
+          "fined": "Zapłacona grzywna: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat wzrósł"
+        },
+        "fuel": {
+          "low": "Mało paliwa"
         }
       }
     },
@@ -7549,6 +7703,53 @@
       },
       "log": {
         "title": "Ostatnio"
+      },
+      "game": {
+        "title": "Wartości z gry na żywo",
+        "off": "Brak połączenia z grą. Wartości pojawią się, gdy tylko VC app znów je otrzyma.",
+        "eta": "Zostało {{time}} min",
+        "endsAt": "Wygasa: {{at}}",
+        "gauge": {
+          "hydrogen": "Wodór",
+          "quantumFuel": "Paliwo kwantowe",
+          "shields": "Tarcze",
+          "hull": "Kadłub",
+          "health": "Zdrowie",
+          "oxygen": "Tlen",
+          "hunger": "Głód",
+          "thirst": "Pragnienie"
+        },
+        "row": {
+          "quantum": "Kwantowy",
+          "contract": "Misja",
+          "money": "Saldo",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Jurysdykcja",
+          "player": "Gracz",
+          "life": "Ostatnie zdarzenie",
+          "server": "Serwer"
+        },
+        "quantum": {
+          "off": "Wyłączony",
+          "idle": "Gotowy",
+          "aligning": "Namierzanie",
+          "traveling": "W locie",
+          "cooldown": "Chłodzenie"
+        },
+        "role": {
+          "pilot": "Fotel pilota",
+          "gunner": "Fotel strzelca",
+          "crew": "Załoga",
+          "on_foot": "Pieszo",
+          "eva": "EVA",
+          "seated": "Na siedząco"
+        },
+        "life": {
+          "actor_spawn": "Wejście do gry",
+          "actor_dead": "Śmierć",
+          "downed": "Stan obezwładnienia",
+          "respawn": "Odrodzenie"
+        }
       }
     },
     "plan": {
@@ -8056,6 +8257,38 @@
       "note": "Sesje z ostatnich {{days}} dni z aplikacji VC. Bilans aUEC to sprzedaż minus zakupy.",
       "durH": "{{h}} godz. {{m}} min",
       "durM": "{{m}} min"
+    },
+    "chart": {
+      "aria": "Mapa gwiezdna twoich miejsc",
+      "systems": "Układ gwiezdny",
+      "stop": "Przystanek {{n}}",
+      "places": "Twoje miejsca",
+      "all": "Pokaż wszystkie miejsca",
+      "unplaced": "Bez miejsca",
+      "off": "Tego miejsca nie ma na mapie.",
+      "todo": "Do zrobienia tutaj",
+      "refining": "W rafinerii",
+      "stored": "W magazynie",
+      "nothing": "Nie ma tu teraz nic twojego.",
+      "counted": "Policzono {{ago}}",
+      "openStock": "Otwórz w Magazynie",
+      "noPlaces": "Nie ma jeszcze miejsc. Pojawią się, gdy coś trafi do magazynu lub zaplanujesz zadanie.",
+      "toChart": "Przełącz na mapę gwiezdną",
+      "toClassic": "Przełącz na poprzedni widok",
+      "horizon": {
+        "title": "Nadchodzące",
+        "now": "Teraz",
+        "quantum": "Przylot",
+        "contract": "Koniec misji",
+        "refinery": "Rafinacja gotowa",
+        "einsatz": "Zaplanowane zadanie"
+      },
+      "everywhere": "Wszędzie",
+      "map": {
+        "chart": "Mapa",
+        "plan": "Schemat"
+      },
+      "mapView": "Sposób pokazania trasy"
     }
   },
   "verse": {
@@ -8285,6 +8518,12 @@
     },
     "frame": {
       "newsSub": "Comm-Linki, filmy i Spectrum – najnowsze wieści z Verse"
+    },
+    "reveal": {
+      "gallery": "Nowe w galerii",
+      "news": "Nowe w wiadomościach",
+      "patches": "Nowe w patchach",
+      "count": "Nowe: {{count}}"
     }
   },
   "starmap": {
@@ -9985,6 +10224,14 @@
       "owedIn": "Do rozliczenia: wpłata od {{n}} z załogi.",
       "editSale": "Edytuj sprzedaż",
       "soldInvalid": "Podaj liczbę całkowitą aUEC (np. 12 000 000)."
+    }
+  },
+  "feedbackDock": {
+    "aimSpot": "Wskaż miejsce · albo przytrzymaj F2 i kliknij to miejsce",
+    "panel": {
+      "comment": "Skomentuj",
+      "commentPlaceholder": "Co rutyna powinna o tym wiedzieć?",
+      "commentSend": "Wyślij komentarz"
     }
   }
 }

@@ -16,7 +16,7 @@
 // Runs under `deno test` and `node --test matcher.test.ts` (erasable TS only).
 
 /** Bump whenever matching/extraction rules change — recorded on every run. */
-export const PARSER_VERSION = '1.0.0';
+export const PARSER_VERSION = '1.1.0';
 
 export type EventKind = 'expo' | 'showcase' | 'seasonal' | 'community' | 'free-fly';
 
@@ -76,6 +76,15 @@ export const FAMILIES: readonly EventFamily[] = [
 
 /** Titles that name a family but never define its dates. */
 const TITLE_NOISE = /\b(winners?|results|recap|wrap[- ]?up|monthly report|roadmap|patch|alpha \d|q&a|faq|behind the|inside star citizen|star citizen live)\b/i;
+/**
+ * A post about one side offer of an edition — its Twitch Drops, contest or store bundle — names the family
+ * in its title but has its own run and its own page. "Twitch Drops: Luminalia 2956" (Dec 10 – Jan 2) took the
+ * Luminalia row from "Luminalia 2956 - Glow & Behold" (Dec 10 – 22, the gift calendar), so the event linked to
+ * the Drops and the calendar was nowhere to be found (feedback #535). Matches a title or a permalink slug.
+ */
+const SIDE_POST = /\b(?:twitch[ -]drops?|contest|sweepstakes?|giveaway|referral|bundle|warbond|ship[ -]sale)\b/i;
+export const isSidePost = (titleOrUrl: string): boolean => SIDE_POST.test(titleOrUrl);
+
 const TWISC_TITLE = /^this week in star citizen\b/i;
 
 export interface CommLink {
@@ -95,6 +104,8 @@ export interface Candidate {
   publishedAt: string;
   source: 'title' | 'twisc' | 'ai';
   freeFly: boolean;
+  /** From a side post ({@link isSidePost}): only stands in until the event's own post or a TWISC names the dates. */
+  side?: boolean;
 }
 
 export interface Unsure {
@@ -302,7 +313,7 @@ export function matchCommLinks(links: CommLink[], now: number = Date.now()): { c
     const inTitle = extractDateRanges(link.title, anchor).find((r) => isPlausible(f, r, published, yearHint));
     const { range, excerpt } = inTitle ? { range: inTitle, excerpt: '' } : rangeNear(f, text, published, 150, 600, yearHint);
     if (range) {
-      candidates.push({ series: f.series, start: range.start, end: range.end, url: link.url, commLinkId: link.id, publishedAt: link.publishedAt, source: 'title', freeFly: f.freeFly || /\bfree[- ]fly\b/i.test(text) });
+      candidates.push({ series: f.series, start: range.start, end: range.end, url: link.url, commLinkId: link.id, publishedAt: link.publishedAt, source: 'title', freeFly: f.freeFly || /\bfree[- ]fly\b/i.test(text), ...(isSidePost(link.title) ? { side: true } : {}) });
     } else if (now - published.getTime() < 60 * 86400000 && !unsure.some((u) => u.series === f.series)) {
       // Only recent posts matter, one per family per run (newest first) -
       // keeps the AI budget and the review list meaningful.
@@ -354,9 +365,10 @@ const familyBySeries = new Map(FAMILIES.map((f) => [f.series, f]));
 const inGameYear = (isoDate: string) => Number(isoDate.slice(0, 4)) + 930;
 
 function pickBest(cands: Candidate[]): Candidate[] {
-  // One candidate per series + start month window: title > ai > twisc, newer post wins.
-  const rank = { title: 3, ai: 2, twisc: 1 } as const;
-  const sorted = [...cands].sort((a, b) => rank[b.source] - rank[a.source] || b.publishedAt.localeCompare(a.publishedAt));
+  // One candidate per series + start month window: title > ai > twisc > any side post, newer post wins.
+  const ranks = { title: 3, ai: 2, twisc: 1 } as const;
+  const rank = (c: Candidate) => (c.side ? 0 : ranks[c.source]);
+  const sorted = [...cands].sort((a, b) => rank(b) - rank(a) || b.publishedAt.localeCompare(a.publishedAt));
   const kept: Candidate[] = [];
   for (const c of sorted) {
     if (kept.some((k) => k.series === c.series && Math.abs(days(k.start, c.start)) <= 120)) continue;
@@ -386,13 +398,20 @@ export function planUpserts(rows: EventRow[], cands: Candidate[], today: string)
       if (existing.locked) { skipped.push(`${existing.id}: locked`); continue; }
       const same = existing.start_date === c.start && existing.end_date === c.end && existing.date_status === 'confirmed';
       if (same) {
-        if (existing.url !== c.url && !existing.url) { /* fill a missing link */ } else continue;
+        // Fill a missing link, or replace a side post's by the event's own.
+        if (existing.url === c.url || (existing.url && !(isSidePost(existing.url) && !c.side))) continue;
       }
-      if (existing.date_status === 'confirmed' && !same && existing.source_published_at && existing.source_published_at >= c.publishedAt) {
+      // A row filed from a side post is corrected by the event's own post whatever their dates; never the other way round.
+      const corrects = isSidePost(existing.url) && !c.side;
+      if (existing.date_status === 'confirmed' && c.side && !isSidePost(existing.url)) {
+        skipped.push(`${existing.id}: side post does not override the event's own post`);
+        continue;
+      }
+      if (existing.date_status === 'confirmed' && !corrects && !same && existing.source_published_at && existing.source_published_at >= c.publishedAt) {
         skipped.push(`${existing.id}: confirmed by a newer/equal post`);
         continue;
       }
-      if (existing.date_status === 'confirmed' && c.source === 'twisc' && existing.source !== 'twisc' && !same) {
+      if (existing.date_status === 'confirmed' && !corrects && c.source === 'twisc' && existing.source !== 'twisc' && !same) {
         skipped.push(`${existing.id}: twisc mention does not override a confirmed post`);
         continue;
       }

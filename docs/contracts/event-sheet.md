@@ -92,7 +92,7 @@ events never got a sheet. An edition with no post of its own yet (announced late
 labelled `PREVIOUS EDITION`; all its fields are capped at 0.6 and wait in the admin review. Text-less events skip the
 model. Start/end the model leaves unknown come from the calendar row (`fillDatesFromCalendar`: confirmed = `official`
 0.85, released; estimated = `ai` 0.4, review). The model
-(`claude-sonnet-5-5`, secret `ANTHROPIC_API_KEY`, override `SC_EVENT_SHEET_MODEL`) answers through a tool call
+(`claude-sonnet-5-6`, secret `ANTHROPIC_API_KEY`, override `SC_EVENT_SHEET_MODEL`) answers through a tool call
 with the sheet shape. Then: review forced to `auto` -> `validateSheet` -> sanity checks (end before start, dates far from a
 confirmed calendar row, no named source: confidence drops) -> `gateSheet` (< 0.8 = `pending`) -> `mergeSheets` with the stored
 draft (admin `approved`/`edited` fields stay; a `rejected` reading stays rejected while repeated; an unknown reading never wipes a

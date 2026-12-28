@@ -3,6 +3,7 @@ import { onScrollTick } from '../../../core/scroll-tick';
 import { CDK_SCROLL_BLOCK_CLASS, pageScrollY } from '../../../core/page-scroll-y';
 import { TX_DOORS } from './briefing-transmit.component';
 import { setSnapTravelPx } from '../../../shared/snap-travel';
+import { bodyView } from './bodies/body-view';
 
 /**
  * The scroll from the stage down to the hub (β shell): the page has two parts,
@@ -365,6 +366,8 @@ export function wireDock(
     readonly lab: HTMLElement | null;
     readonly mini: HTMLElement | null;
     readonly word: HTMLElement | null;
+    /** The planet's living body (body engine): told how small the flight shows it. */
+    readonly gl: HTMLCanvasElement | null;
   }
   const parts = (): Door[] =>
     TX_DOORS.map((d) => ({
@@ -372,6 +375,7 @@ export function wireDock(
       lab: host.querySelector<HTMLElement>(`sc-briefing-transmit .pl[data-door="${d}"] .plab`),
       mini: host.querySelector<HTMLElement>(`sc-briefing-hub .mini[data-door="${d}"]`),
       word: host.querySelector<HTMLElement>(`sc-briefing-hub .colh[data-door="${d}"] .colh-t`),
+      gl: host.querySelector<HTMLCanvasElement>(`sc-briefing-transmit .pl[data-door="${d}"] canvas.pl-gl`),
     }));
 
   const clear = (all: readonly Door[]) => {
@@ -379,6 +383,10 @@ export function wireDock(
       p.pl?.style.removeProperty('transform');
       p.lab?.style.removeProperty('transform');
     }
+  };
+  /** The bodies stand at full size again: full backing store, drawn (the flight is over or gone). */
+  const restBodies = (all: readonly Door[]) => {
+    for (const p of all) if (p.gl) bodyView(p.gl, 1, true);
   };
 
   /**
@@ -465,7 +473,12 @@ export function wireDock(
     // style in every scroll frame, about 10 ms, with 5.6 ms to spare at 179 Hz.
     host.querySelector<HTMLElement>('.more-cue')?.style.setProperty('--dock', p.toFixed(3));
     if (!moving) {
-      if (moved && doors) clear(doors);
+      if (moved) {
+        // A relayout may have dropped the cached doors in this very frame: the moved ones still go home.
+        const all = doors ?? parts();
+        clear(all);
+        restBodies(all);
+      }
       moved = false;
       applied = [];
       publish();
@@ -489,6 +502,9 @@ export function wireDock(
       const m = planetMove(pl, h.mini, e);
       x.pl.style.transform = css(m);
       x.lab.style.transform = css(labelMove(pl, lab, h.word, m, e));
+      // The body's backing store follows the planet's on-screen size (steps with hysteresis, never
+      // below 1:1); landed, the planet is hidden (transmit `.docked`) and its body stops drawing.
+      if (x.gl) bodyView(x.gl, m.k, st !== 'docked');
       return m;
     });
     publish();
@@ -532,7 +548,9 @@ export function wireDock(
       wide?.removeEventListener('change', relayout);
       reduce?.removeEventListener('change', relayout);
       ro?.disconnect();
-      clear(parts());
+      const all = parts();
+      clear(all);
+      restBodies(all);
     },
   };
 }

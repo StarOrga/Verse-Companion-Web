@@ -39,7 +39,7 @@
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createFeedMemo } from '../fetch-verse-news/feed-memo.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { withPosthog } from '../_shared/posthog.ts';
 
 const CORS_HEADERS = {

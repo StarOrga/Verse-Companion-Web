@@ -222,7 +222,7 @@ export const PART_CHUNKS = 15;
 export const GROUP_PARTS = 2;
 /** An intent to create a batch that is older than this belongs to a request that died. */
 export const STALE_SUBMIT_MS = 15 * 60_000;
-export const JUDGE_MODEL = 'claude-opus-5-5';
+export const JUDGE_MODEL = 'claude-opus-5-6';
 export const JUDGE_THRESHOLD = 6;
 export const MAX_ATTEMPTS = 5;
 export const JUDGE_CAP = 150;

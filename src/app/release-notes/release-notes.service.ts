@@ -8,6 +8,12 @@ import { toErrorKey } from '../core/describe-error';
 export interface ReleaseNoteItem {
   title: string;
   text: string;
+  /** Topic id from the generator (`releaseNotes.area.<id>`), e.g. news, codex, uploader. */
+  area?: string;
+  /** Label-like changelog prefix ("Search") when the entry has no known area. */
+  topic?: string;
+  /** In-app route the entry is about (`/verse/news`, may carry `?query` / `#fragment`). */
+  link?: string;
 }
 
 /** A "### Added" / "### Fixed — News feeds" group within a release. */

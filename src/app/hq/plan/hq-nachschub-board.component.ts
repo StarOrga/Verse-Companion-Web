@@ -106,6 +106,21 @@ export interface BoardSlot {
       .archive b { font-family: var(--sc-font-display, inherit); font-size: 0.8rem; }
       @media (hover: none) { .del { opacity: 1; } }
       @media (max-width: 1023px) { .board { overflow-x: auto; scroll-snap-type: x proximity; } .slot { flex: 0 0 132px; scroll-snap-align: start; } .archive-li { flex: 0 0 84px; } }
+      /* The star chart view: a slim row, the chart below gets the height. */
+      :host-context(.hq-chart) .board { gap: var(--sc-space-2, 8px); padding: 0; }
+      :host-context(.hq-chart) .slot { box-shadow: none; background: color-mix(in srgb, color-mix(in srgb, var(--surface-canvas) 46%, black) 78%, transparent); flex: 1 1 190px; }
+      :host-context(.hq-chart) .slot.on { border-color: var(--sc-accent); background: linear-gradient(0deg, color-mix(in srgb, var(--sc-accent) 20%, transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--surface-canvas) 46%, black) 78%, transparent); }
+      :host-context(.hq-chart) .hit { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-content: center; align-items: center; min-height: 72px; padding: 8px 12px; text-align: left; }
+      :host-context(.hq-chart) .hit > sc-nachschub-crate, :host-context(.hq-chart) .hit > .plus { grid-row: 1 / 3; width: 52px; height: auto; }
+      :host-context(.hq-chart) .hit > .plus { width: 40px; height: 40px; }
+      :host-context(.hq-chart) .name { min-height: 0; align-self: end; font-size: 0.9375rem; }
+      :host-context(.hq-chart) small { align-self: start; font-size: 0.8125rem; }
+      :host-context(.hq-chart) .teaser { justify-self: start; font-size: 0.8125rem; }
+      :host-context(.hq-chart) .ghost { flex: 0 1 44px; opacity: 0.6; }
+      :host-context(.hq-chart) .ghost .hit { display: grid; grid-template-columns: 1fr; padding: 0; text-align: center; }
+      :host-context(.hq-chart) .free .hit small:only-of-type { grid-row: 1 / 3; align-self: center; }
+      :host-context(.hq-chart) .free .hit:has(.teaser) small { grid-row: 1; align-self: end; }
+      @media (max-width: 1023px) { :host-context(.hq-chart) .slot { flex: 0 0 210px; } :host-context(.hq-chart) .ghost { flex: 0 0 44px; } }
       @media (prefers-reduced-motion: reduce) { .slot, .plus, .del { transition: none; } }
     `,
   ],

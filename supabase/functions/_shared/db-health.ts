@@ -1,0 +1,81 @@
+// What service-health reports about the database and the live game build (audit 2026-12-25).
+// Pure: the numbers come from the RPC db_health(), the published files from the asset bucket.
+//
+// WHY: a nightly SQL job that fails leaves no trace outside cron.job_run_details, and a publish that breaks after
+// `finalize` was answered only reached the function log. On 2026-12-21 the database stood at 494 of 500 MB; on
+// 2026-11-21 a live build had no game texts at all. Both were found by looking, hours later.
+import { buildItemBody } from './posthog-guard.ts';
+
+export interface DbHealth {
+  db_bytes: number;
+  failed_jobs: { job: string; at: string; message: string | null }[];
+  live_builds: { id: string; channel: string; patch: string; finalized_at: string }[];
+}
+
+export interface HealthFinding {
+  ref: string;
+  body: string;
+  line: string;
+}
+
+const MB = 1024 * 1024;
+/** The free plan stops writes at 500 MB. */
+export const DB_LIMIT_MB = 500;
+export const DB_WARN_MB = 400;
+
+/** A build publishes for a few minutes; younger ones are still at it, older ones were reported in their time. */
+export const PUBLISH_GRACE_MS = 2 * 3600_000;
+export const PUBLISH_WATCH_MS = 4 * 24 * 3600_000;
+
+export function databaseFindings(h: DbHealth): HealthFinding[] {
+  const out: HealthFinding[] = [];
+  const mb = Math.round(h.db_bytes / MB);
+  if (mb >= DB_WARN_MB) {
+    out.push({
+      ref: 'db-size',
+      line: `Datenbank bei ${mb} von ${DB_LIMIT_MB} MB`,
+      body: buildItemBody({
+        title: `Datenbank ist zu ${Math.round((mb / DB_LIMIT_MB) * 100)} % voll`,
+        problem: `Ab ${DB_LIMIT_MB} MB nimmt Supabase keine Änderungen mehr an, dann schlagen auch Anmeldung und Speichern fehl.`,
+        numbers: [`Größe: ${mb} MB von ${DB_LIMIT_MB} MB`, `Warnschwelle: ${DB_WARN_MB} MB`, 'Aufräumen: .claude/deep-knowledge/storage.md'],
+      }),
+    });
+  }
+  for (const j of h.failed_jobs) {
+    out.push({
+      ref: `db-job:${j.job}`,
+      line: `Nachtlauf ${j.job} fehlgeschlagen: ${j.message ?? 'ohne Meldung'}`,
+      body: buildItemBody({
+        title: `Nachtlauf ${j.job} ist fehlgeschlagen`,
+        problem: 'Der letzte Lauf dieser geplanten Datenbank-Aufgabe endete mit einem Fehler und wurde seither nicht nachgeholt.',
+        numbers: [`Zeitpunkt: ${j.at}`, `Meldung: ${j.message ?? 'keine'}`],
+      }),
+    });
+  }
+  return out;
+}
+
+export function buildsToCheck(h: DbHealth, now: Date): DbHealth['live_builds'] {
+  return h.live_builds.filter((b) => {
+    const age = now.getTime() - Date.parse(b.finalized_at);
+    return age >= PUBLISH_GRACE_MS && age <= PUBLISH_WATCH_MS;
+  });
+}
+
+/** The index files every published build must have, relative to the asset host. */
+export const publishedFiles = (buildId: string) => [
+  { what: 'englische Spieltexte', path: `codex-locale/${buildId}/en/index.json` },
+  { what: 'Katalog-Listen', path: `codex-lists/${buildId}/index.json` },
+];
+
+export function publishFinding(build: DbHealth['live_builds'][number], missing: string[]): HealthFinding {
+  return {
+    ref: `codex-publish:${build.id}`,
+    line: `${build.patch} ${build.channel}: ${missing.join(' und ')} fehlen im Speicher`,
+    body: buildItemBody({
+      title: `Patch ${build.patch} ${build.channel} ist unvollständig veröffentlicht`,
+      problem: 'Der Patch ist live, aber ein Teil der Dateien, die nach dem Hochladen entstehen, fehlt. Betroffene Seiten zeigen Rückfalltexte oder laden langsamer.',
+      numbers: [`Es fehlen: ${missing.join(', ')}`, `Build: ${build.id}`, `Live seit: ${build.finalized_at}`],
+    }),
+  };
+}

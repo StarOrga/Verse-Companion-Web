@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
@@ -9,6 +9,8 @@ import { GLYPH_PATHS, GROUP_GLYPH, INTERIOR_GROUPS } from './holo-interior';
  * The interior's element groups above the holotable (concept 20261117-1810 B8):
  * multi-select chips in the groups' colours, the role preset they opened on
  * („Voreinstellung Fregatte“) and its reset. Nothing here is remembered.
+ * Only groups this ship has get a chip; one it has, but not on the deck on the
+ * table, keeps its place greyed out, so a deck switch never shifts the row (#542).
  */
 @Component({
   selector: 'sc-codex-holo-interior-chips',
@@ -18,9 +20,11 @@ import { GLYPH_PATHS, GROUP_GLYPH, INTERIOR_GROUPS } from './holo-interior';
   template: `
     <div class="ig" role="group" [attr.aria-label]="'codex.holo.interior.groupsAria' | translate">
       <div class="ig-row">
-        @for (g of chips; track g.id) {
-          <button type="button" class="ig-chip" [attr.data-g]="g.id" [class.on]="groups().has(g.id)"
-                  [attr.aria-pressed]="groups().has(g.id)" (click)="groupToggle.emit(g.id)">
+        @for (g of chips(); track g.id) {
+          <button type="button" class="ig-chip" [attr.data-g]="g.id" [class.on]="g.on"
+                  [attr.aria-pressed]="g.on" [attr.aria-disabled]="g.here ? null : true"
+                  [scTooltip]="g.here ? null : ('codex.holo.interior.groupNotOnDeck' | translate)" scTooltipTier="label"
+                  (click)="g.here && groupToggle.emit(g.id)">
             <svg class="ig-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" class="ic-bg" /><path [attr.d]="g.glyph.d" [class.fill]="g.glyph.fill" /></svg>
             {{ g.labelKey | translate }}
           </button>
@@ -82,7 +86,8 @@ import { GLYPH_PATHS, GROUP_GLYPH, INTERIOR_GROUPS } from './holo-interior';
   .ig-ic path.fill { fill: currentColor; stroke: none; }
   .ig-chip.on { color: var(--sc-fg-0); border-color: color-mix(in srgb, var(--g) 70%, transparent); background: color-mix(in srgb, var(--g) 14%, transparent); }
   .ig-chip.on .ig-ic { opacity: 1; }
-  .ig-chip:hover { color: var(--sc-fg-0); border-color: var(--l2); }
+  .ig-chip[aria-disabled='true'] { opacity: 0.4; cursor: not-allowed; }
+  .ig-chip:hover:not([aria-disabled='true']) { color: var(--sc-fg-0); border-color: var(--l2); }
   .ig-chip:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
   .ig-tag { font-size: max(13px, var(--f)); color: var(--sc-fg-2); white-space: nowrap; }
   .ig-tag b { color: var(--sc-fg-0); font-weight: 600; }
@@ -103,11 +108,18 @@ import { GLYPH_PATHS, GROUP_GLYPH, INTERIOR_GROUPS } from './holo-interior';
 })
 export class CodexHoloInteriorChipsComponent {
   readonly groups = input<ReadonlySet<ShipInteriorGroup>>(new Set());
+  /** The groups this ship has in the view: one chip each. */
+  readonly offered = input.required<ReadonlySet<ShipInteriorGroup>>();
+  /** The offered groups with an element on the deck on the table; the others are greyed out. */
+  readonly present = input.required<ReadonlySet<ShipInteriorGroup>>();
   readonly presetLabel = input('');
   /** The preset is on as it opened: the reset has nothing to do. */
   readonly untouched = input(true);
   readonly groupToggle = output<ShipInteriorGroup>();
   readonly presetReset = output<void>();
 
-  readonly chips = INTERIOR_GROUPS.map((id) => ({ id, labelKey: `codex.holo.interior.group.${id}`, glyph: GLYPH_PATHS[GROUP_GLYPH[id]] }));
+  readonly chips = computed(() => INTERIOR_GROUPS.filter((id) => this.offered().has(id)).map((id) => {
+    const here = this.present().has(id);
+    return { id, labelKey: `codex.holo.interior.group.${id}`, glyph: GLYPH_PATHS[GROUP_GLYPH[id]], here, on: here && this.groups().has(id) };
+  }));
 }

@@ -272,8 +272,12 @@ export class HqStatsComponent implements OnInit {
     this.opener?.focus();
   }
 
+  protected lang(): string {
+    return this.i18n.currentLang() || 'de';
+  }
+
   fmt(n: number): string {
-    return new Intl.NumberFormat(this.i18n.currentLang() || 'de').format(n);
+    return new Intl.NumberFormat(this.lang()).format(n);
   }
 
   private buildPreview(): HqTile[] {

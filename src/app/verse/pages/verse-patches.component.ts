@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -19,6 +19,8 @@ import { StarTriggerService } from '../starmap/star-trigger.service';
 import { VerseHeaderComponent } from '../shared/verse-header.component';
 import { DOCK_HOST_CLASS, DOCK_WIDTH_STYLE } from '../shared/dock-width';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
+import { NewRevealComponent } from '../../shared/new-reveal/new-reveal.component';
+import { pageReveal } from '../../shared/new-reveal/page-reveal';
 
 /** The pre-flight steps of the readiness checklist (keys of `patch_readiness.checklist`). */
 export const READINESS_STEPS = ['notes', 'keybinds', 'loadout', 'shaders'] as const;
@@ -80,12 +82,15 @@ export function cometStrip(median: string | null, mine: string | null): CometStr
   // Subpages sit in the page frame; only the hub runs edge to edge (concept 2026-10-28).
   host: { class: DOCK_HOST_CLASS },
   standalone: true,
-  imports: [NgTemplateOutlet, TranslatePipe, RouterLink, VerseHeaderComponent, PatchBoardComponent, PatchBoardV2Component, PtuReleaseComponent],
+  imports: [NgTemplateOutlet, TranslatePipe, RouterLink, VerseHeaderComponent, PatchBoardComponent, PatchBoardV2Component, PtuReleaseComponent, NewRevealComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (enabled()) {
       <sc-verse-header planet="patches" [title]="'verse.area.patches' | translate" [subtitle]="'verse.patches.sub' | translate" />
 
+      <!-- #508: the shared "what's new" reveal plays over the board once per new batch of notes. -->
+      <div class="nr-zone">
+      <sc-new-reveal [plan]="reveal.plan()" />
       @if (v2) {
         <sc-patch-board-v2 class="sc-enter" style="--sc-enter-i: 1" [embedded]="true" [barSearch]="shellOn()" [searchQuery]="barTerm()" [announcedDate]="releaseDate()">
           <ng-container ngProjectAs="[pbNext]"><ng-container [ngTemplateOutlet]="pre" /></ng-container>
@@ -98,6 +103,7 @@ export function cometStrip(median: string | null, mine: string | null): CometStr
           <ng-container ngProjectAs="[pbNext]"><ng-container [ngTemplateOutlet]="pre" /></ng-container>
         </sc-patch-board>
       }
+      </div>
 
       <ng-template #pre>
         @if (targetLine(); as line) {
@@ -170,6 +176,7 @@ export function cometStrip(median: string | null, mine: string | null): CometStr
   `,
   styles: [`
     :host { display: block; min-height: 100vh; min-height: 100dvh; }
+    .nr-zone { position: relative; }
     /* Inside the next-patch card: two plain columns, no boxes of their own. */
     .ng {
       display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px 30px;
@@ -275,6 +282,9 @@ export class VersePatchesComponent {
   /** What the user types into the subheader search; the board filters its timeline by it. */
   protected readonly barTerm = signal('');
 
+  /** #508: "Neu bei den Patches" over the board when notes arrived since the last visit of the overview. */
+  readonly reveal = pageReveal('patches', 'verse.reveal.patches');
+
   constructor() {
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(inject(ShellChromeService).registerPageSearch(this, (term) => this.barTerm.set(term)));
@@ -287,6 +297,13 @@ export class VersePatchesComponent {
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(destroyRef))
       .subscribe((e) => this.watchDossier((e as NavigationEnd).urlAfterRedirects));
     destroyRef.onDestroy(() => this.clearNotesTimer());
+    // A direct load of one patch (/verse/patches/<line>) is not a visit of the overview: no reveal, no mark.
+    if (dossierLineOf(this.router.url) !== null || !this.enabled()) this.reveal.skip();
+    effect(() => {
+      const items = this.news.patchLines().flatMap((g) => g.entries.map((e) => e.item));
+      if (items.length === 0) return;
+      untracked(() => this.reveal.consider(items));
+    });
     const clock = setInterval(() => this.now.set(Date.now()), 60_000);
     destroyRef.onDestroy(() => clearInterval(clock));
   }

@@ -22,7 +22,7 @@
 // the publishable key; the automatic mode is throttled and capped, the targeted/backfill modes check the caller.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { normalizeSheet, type EventSheet } from '../_shared/event-sheet.ts';
 import { callClaude } from '../_shared/ai-ledger.ts';
 import { effectiveForce } from './_force.ts';
@@ -38,7 +38,7 @@ import { withPosthog } from '../_shared/posthog.ts';
 import { claimRun } from '../_shared/claim-run.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
 
-const MODEL = Deno.env.get('SC_EVENT_SHEET_MODEL') ?? 'claude-sonnet-5-5';
+const MODEL = Deno.env.get('SC_EVENT_SHEET_MODEL') ?? 'claude-sonnet-5-6';
 const COMM_LINK_API = 'https://api.star-citizen.wiki/api/comm-links';
 const WIKI_API = 'https://starcitizen.tools/api.php';
 const USER_AGENT = 'VerseCompanion/1.0 (+sc-event-sheet)';

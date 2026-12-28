@@ -14,7 +14,7 @@ export const TRANSLATIONS_TAB_STYLES = `
   .field.grow { flex: 1 1 220px; }
   .row { display: flex; gap: var(--sc-space-3); align-items: center; flex-wrap: wrap; }
   .tip-wrap { display: contents; }
-  .pill { padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; border: 1px solid var(--sc-border); color: var(--sc-fg-1); }
+  .pill { display: inline-block; white-space: nowrap; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; border: 1px solid var(--sc-border); color: var(--sc-fg-1); }
   .pill.ok { border-color: var(--sc-accent); color: var(--sc-accent); }
   .pill.warn { border-color: var(--sc-warning); color: var(--sc-warning); }
   .pill.bad { border-color: var(--sc-danger); color: var(--sc-danger); }

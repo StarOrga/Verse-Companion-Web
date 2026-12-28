@@ -43,12 +43,14 @@
     "step3": "手机打开此页面",
     "qrAlt": "用于在手机上打开此页面的二维码",
     "loading": "正在生成二维码…",
+    "ready": "就绪",
     "expires": "二维码有效期为一分钟，且只能使用一次。",
     "retry": "生成新二维码",
     "connected": "手机已连接",
     "connectedDevice": "已连接：{{device}}",
     "devices": "已连接的手机",
     "noDevice": "未知设备",
+    "noDevices": "尚未连接手机。",
     "expired": "二维码已过期。",
     "revoked": "交接已结束。"
   },
@@ -1349,6 +1351,7 @@
         "gapHint": "并非这艘舰船的每个货物网格在游戏数据中都有定位。缺口会保持可见，而不是悄悄补进总数。",
         "groupsAria": "在全息桌上显示内部元素",
         "groupsOn": "已显示",
+        "groupNotOnDeck": "这层甲板上没有此类元素。",
         "presetTag": "预设",
         "presetTitle": "{{role}} · 预设",
         "presetReset": "重置",
@@ -2280,7 +2283,8 @@
         "upper": "上部",
         "utility": "通用",
         "weapon": "武器",
-        "wing": "机翼"
+        "wing": "机翼",
+        "jumpdrive": "跳跃模块"
       }
     },
     "hardpointMap": {
@@ -2399,7 +2403,13 @@
       "tractorAngle": "最大角度",
       "tractorTetherBreak": "断开时间",
       "tractorSpeed": "最大移动速度",
-      "tractorNoStats": "此牵引光束的距离和拉力尚未包含在当前提取数据中——将随下次重新提取提供。"
+      "tractorNoStats": "此牵引光束的距离和拉力尚未包含在当前提取数据中——将随下次重新提取提供。",
+      "jumpAlignment": "对准速率",
+      "jumpAlignmentDecay": "对准衰减",
+      "jumpTuning": "调谐速率",
+      "jumpTuningDecay": "调谐衰减",
+      "jumpFuelFactor": "燃料消耗系数",
+      "jumpDriveNoStats": "此跃迁模块自身的数值不在本次提取的数据中。"
     },
     "shipLink": {
       "add": "添加订购链接",
@@ -3622,15 +3632,17 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "补丁说明",
-      "events": "游戏内活动"
+      "events": "活动",
+      "ingame": "游戏内",
+      "rewards": "奖励"
     },
     "events": {
       "title": "游戏内活动",
       "upcomingTitle": "即将登陆 Verse",
       "aria": "进行中和即将到来的游戏内活动",
-      "allPosts": "所有活动帖子",
       "runningUntil": "进行中 · 截至 {{date}}",
       "endsToday": "进行中 · 今天结束",
+      "endedOn": "已结束 · {{date}}",
       "startsTomorrow": "明天起，{{date}}",
       "startsIn": "自 {{date}} 起 · {{n}} 天后",
       "estimated": "日期为预估",
@@ -3641,7 +3653,16 @@
         "seasonal": "节日",
         "community": "社区活动",
         "free-fly": "免费试玩"
-      }
+      },
+      "soon": "即将开始",
+      "startsOn": "{{date}}起",
+      "countdownDays": "天",
+      "countdownDay": "天",
+      "countdownAria": "{{n}}天后开始",
+      "dismiss": "在新活动出现前隐藏游戏内活动",
+      "subRunning": "{{n}} 个进行中",
+      "subUpcoming": "{{n}} 个即将开始",
+      "progressAria": "活动已过去 {{pct}} %"
     },
     "favorite": {
       "save": "收藏",
@@ -4043,12 +4064,18 @@
     },
     "upcomingShips": {
       "title": "即将推出的舰船",
+      "titlePatch": "新舰船与载具",
+      "patchOne": "Alpha {{patch}} 新增：1 艘舰船或载具",
+      "patchMany": "Alpha {{patch}} 新增：{{count}} 艘舰船与载具",
+      "patchEditions": "另有 {{count}} 个已知舰船的特别版（如 Wikelo）",
       "addedOne": "舰船矩阵中新增 1 艘舰船",
       "addedMany": "舰船矩阵中新增 {{count}} 艘舰船",
       "wishedUpdated": "你愿望清单中有 {{count}} 艘舰船状态已变更",
       "more": "还有 {{count}} 个",
       "open": "打开即将推出的舰船",
-      "dismiss": "忽略通知"
+      "dismiss": "忽略通知",
+      "tagPatch": "Alpha {{patch}} 新增",
+      "tagAdded": "新近公布"
     },
     "stage": {
       "read": "阅读",
@@ -4085,24 +4112,14 @@
       "toBoard": "补丁中心",
       "toNotes": "阅读补丁说明"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "游戏内奖励",
-        "account": "账户奖励",
-        "both": "游戏内 + 账户奖励",
-        "event": "游戏内",
-        "eventStream": "直播",
-        "eventOnline": "线上",
-        "eventOther": "活动"
+        "ingame": "游戏内",
+        "reward": "奖励"
       },
       "hint": {
-        "ingame": "活动期间可在游戏中领取的免费物品——请在结束前登录。",
-        "account": "发放到你 RSI 账户的免费物品（承诺物品、Twitch Drops、兑换码或比赛奖品）——查看领取方式。",
-        "both": "游戏内和 RSI 账户都可获得的免费物品——登录并查看领取方式。",
-        "event": "游戏内活动：在游戏中亲自参与——正在进行或即将开始。",
-        "eventStream": "在直播中进行（展示会、Twitch Drops）——观看即可，不在游戏内。",
-        "eventOnline": "在线上进行（RSI 网站、礼物日历、比赛、投票）——不在游戏内。",
-        "eventOther": "正在进行或即将开始的活动——地点见帖子。"
+        "ingame": "需要在游戏中完成一些内容——请在活动期间登录。",
+        "reward": "这里有免费物品——获取方式见文章。"
       }
     }
   },
@@ -4433,6 +4450,13 @@
         "descOn": "“反馈”标题在例程运行或处理中时亮绿灯，在没有任何处理时亮红灯。仅适用于你的账号。",
         "descOff": "“反馈”标题显示四种状态：绿色表示就绪，蓝色表示正在处理，琥珀色表示已暂停，红色表示无法连接。"
       }
+    },
+    "reset": {
+      "title": "重置账户",
+      "warning": "删除你的数据：机库、配装、HQ 库存与补给、行动、Verse 进度、地点、愿望单和你的设置。登录、用户名、好友、群组和上传内容会保留。此操作无法撤销。",
+      "resetBtn": "重置账户",
+      "resetting": "正在重置…",
+      "confirm": "你账户（{{email}}）的所有数据都将被删除：机库、配装、HQ、行动、Verse 进度、地点、愿望单和设置。登录、用户名、好友和上传内容会保留。此操作无法撤销。确定吗？"
     },
     "danger": {
       "title": "删除账号",
@@ -5164,8 +5188,8 @@
           "license": "许可",
           "status": "状态",
           "coverage": "覆盖率",
-          "synced": "上次同步",
-          "folder": "游戏文件夹"
+          "folder": "游戏文件夹",
+          "seed": "种子状态"
         },
         "kinds": {
           "permissive": "宽松许可",
@@ -5177,6 +5201,35 @@
           "awaiting_permission": "等待许可",
           "permitted": "已允许",
           "refused": "已拒绝"
+        },
+        "seed": {
+          "summary": "{{total}} 个来源中 {{current}} 个为最新",
+          "importedAt": "导入于 {{when}}",
+          "neverImported": "从未导入",
+          "state": {
+            "current": "最新",
+            "running": "正在导入",
+            "failed": "导入失败",
+            "never": "从未导入",
+            "manual": "未同步",
+            "locked": "已锁定"
+          },
+          "count": {
+            "current": "最新 {{n}}",
+            "running": "正在导入 {{n}}",
+            "failed": "失败 {{n}}",
+            "never": "从未导入 {{n}}",
+            "manual": "未同步 {{n}}",
+            "locked": "已锁定 {{n}}"
+          },
+          "hint": {
+            "current": "已导入，此后没有失败。每日同步会检查来源是否有新版本，有则自动开始导入。",
+            "running": "一个导入正在后台运行；进度见“后台任务”。",
+            "failed": "上次导入失败；原因见“后台任务”。仍使用上一次成功的状态。",
+            "never": "许可证允许导入，但从未执行过。",
+            "manual": "已导入，但每日同步不检查此来源（已停用或许可证不再明确）。新版本不会自动到来。",
+            "locked": "因许可证未明确，从未导入。"
+          }
         }
       },
       "passes": {
@@ -5457,7 +5510,8 @@
         "p2": "为了登录，我们的后端服务商 Supabase 会在欧盟区域 eu-central-1（法兰克福）保存一条关于你的认证记录：你的邮箱地址；使用密码登录时的加盐密码哈希（绝不保存明文密码）；已关联的登录方式；以及邀请、创建和最近登录等时间戳。",
         "p3": "此外还有一条个人资料记录，包含应用为你所需的内容：显示名称（创建时自动取邮箱地址 @ 之前的部分）、你自选的用户名、语言和游戏渠道偏好、可选的 RSI 昵称和旗舰，以及你的角色（查看者、协作者、管理员）和账号是否已获批准。角色和批准状态决定你能看到和做什么。",
         "p4": "你创建的功能数据（机库舰船、配置、舰船链接、已保存的草稿、设置）存储在你的账号下，仅你可读——由数据库中的行级安全强制执行。例外：你发送的反馈对维护者可见，发送者为你的账号，以便他们回复；以及你向好友展示的内容（见“好友与可见性”）。",
-        "p5": "账号仅限受邀使用。未获批准的注册无法越过登录页面，并且可连同其数据一起被删除。"
+        "p5": "账号仅限受邀使用。未获批准的注册无法越过登录页面，并且可连同其数据一起被删除。",
+        "p6": "如果你连接 VC app 并在其中开启实时同步，你当前的游戏状态（例如位置、舰船和任务）会存储在你的账号下。如果你还在应用中开放了游戏数据，则会额外添加燃料、护盾、余额和玩家名称等数值；这些数值只会存储最新状态。如果你在线备份遥测记录，应用会先在你的电脑上加密：我们无法读取。游戏数据和记录均为可选项，仅你的账号可访问，并会随账号一起删除。"
       },
       "google": {
         "title": "使用 Google 登录",
@@ -6190,7 +6244,8 @@
     "details": "详情"
   },
   "feedbackCapture": {
-    "hint": "管理员提示：Shift+点击可将点击的元素作为引用——即使面板已关闭。",
+    "hint": "管理员提示：按住 F2 并点击，即可将所点元素作为引用，面板关闭时也可以。",
+    "hintDock": "提示：按住 F2 并点击其他位置，即可直接在那里新建话题。",
     "element": "{{role}}“{{name}}”",
     "role": {
       "link": "链接",
@@ -6237,7 +6292,53 @@
       "security": "安全"
     },
     "expand": "展开",
-    "collapse": "收起"
+    "collapse": "收起",
+    "openLink": "打开",
+    "openLinkAria": "打开 {{target}}",
+    "week": {
+      "eyebrow": "本周 · 第 {{week}} 周",
+      "title": "热门主题",
+      "entries": "{{count}} 条",
+      "entriesOne": "1 条",
+      "releases": "{{count}} 个版本",
+      "releasesOne": "1 个版本"
+    },
+    "stats": {
+      "aria": "版本统计",
+      "total": "迄今版本",
+      "web": "网页",
+      "cadence": "节奏",
+      "major": "主版本",
+      "minor": "次版本",
+      "patch": "补丁",
+      "everyHour": "每小时",
+      "everyHours": "每 {{value}} 小时",
+      "everyDay": "每天",
+      "everyDays": "每 {{value}} 天",
+      "noMajor": "暂无（版本 {{major}}.x）",
+      "none": "暂无",
+      "cadenceNote": "网页应用，自 {{date}} 起的平均值",
+      "record": "纪录日",
+      "recordNote": "{{date}} 的版本数"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "画廊",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "好友与个人资料",
+      "feedback": "Feedback",
+      "translations": "翻译",
+      "admin": "Admin",
+      "settings": "设置",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "浏览器扩展",
+      "general": "通用"
+    }
   },
   "extension": {
     "promo": {
@@ -6440,7 +6541,6 @@
       "dismiss": "不再显示"
     },
     "stage": {
-      "new": "新",
       "sammlung": "收藏"
     }
   },
@@ -6513,17 +6613,27 @@
     "addImage": "附加图片",
     "addFile": "附加图片或文件",
     "capture": "截取此页面的截图",
-    "annotate": "标注",
     "annotateTools": "标注工具",
-    "annotateSave": "应用标注",
-    "annotateCancel": "取消",
-    "annotateFailed": "无法保存标注。",
-    "colorPick": "选择颜色",
-    "undo": "撤销上一个标记",
+    "annotateUnavailable": "无法在此图片上标注。",
+    "reset": "重置标注",
+    "finish": "完成",
     "tool": {
       "rect": "矩形",
       "arrow": "箭头",
-      "pen": "自由绘制"
+      "pen": "自由绘制",
+      "eraser": "橡皮擦（仅标注）"
+    },
+    "color": {
+      "magenta": "洋红色",
+      "yellow": "黄色",
+      "green": "绿色"
+    },
+    "marked": {
+      "pen": "已绘制线条",
+      "rect": "已绘制矩形",
+      "arrow": "已绘制箭头",
+      "eraser": "已擦除标注",
+      "reset": "已重置标注"
     },
     "loading": "正在加载附件…",
     "unavailable": "附件不可用"
@@ -7183,7 +7293,8 @@
           "reserved": "已预留",
           "scrap": "拆解",
           "actions": "操作"
-        }
+        },
+        "variantsOne": "1 个变体"
       },
       "craftable": {
         "switch": "仅显示可用我的库存制作的",
@@ -7433,6 +7544,14 @@
         "empty": "尚未规划任何内容",
         "emptyHint": "行动将转化为出动。",
         "open": "打开规划"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "任务剩余时间"
+        }
+      },
+      "storage": {
+        "where": "存放地点"
       }
     },
     "hotkey": "热键：{{key}}",
@@ -7461,34 +7580,40 @@
       "undone": "已撤销",
       "event": {
         "shop": {
-          "purchase": "已购买 {{quantity}}× {{item}}（{{shop}}）"
+          "purchase": "已购买 {{quantity}}× {{item}}（{{shop}}）",
+          "sale": "已出售 {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "精炼完成：{{count}} 个订单（{{location}}）"
         },
         "contract": {
           "completed": "任务已完成：{{name}}",
-          "accepted": "已接受任务"
+          "accepted": "已接受任务",
+          "failed": "任务失败:{{name}}",
+          "abandoned": "任务已放弃:{{name}}"
         },
         "qt": {
           "arrived": "量子跃迁结束",
           "target": "量子目标已设定"
         },
         "hangar": {
-          "ready": "机库就绪"
+          "ready": "机库就绪",
+          "queue": "已请求机库"
         },
         "inventory": {
           "opened": "库存已打开（{{location}}）"
         },
         "other": "事件：{{type}}",
         "armistice": {
-          "exited": "已离开停火区"
+          "exited": "已离开停火区",
+          "entered": "进入停火区"
         },
         "jurisdiction": {
           "changed": "管辖区已变更"
         },
         "session": {
-          "quit": "游戏已退出"
+          "quit": "游戏已退出",
+          "joined": "加入游戏"
         },
         "mobiglas": {
           "app": "已打开 mobiGlas 应用"
@@ -7496,6 +7621,35 @@
         "disconnect": "连接已断开",
         "blueprint": {
           "received": "获得蓝图：{{name}}"
+        },
+        "restricted": {
+          "entered": "进入限制区域",
+          "exited": "离开限制区域"
+        },
+        "monitored": {
+          "entered": "进入监控空域",
+          "exited": "离开监控空域",
+          "down": "通信阵列已中断",
+          "restored": "通信阵列已恢复"
+        },
+        "incapacitated": "失去行动能力",
+        "injury": "受伤",
+        "medbed": {
+          "healed": "在医疗床上治愈"
+        },
+        "vehicle": {
+          "destroyed": "飞船损失:{{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "已申请保险理赔",
+          "claim_complete": "保险理赔完成"
+        },
+        "crime": {
+          "fined": "已缴罚款:{{amount}} aUEC",
+          "crimestat_increased": "CrimeStat 上升"
+        },
+        "fuel": {
+          "low": "燃料不足"
         }
       }
     },
@@ -7549,6 +7703,53 @@
       },
       "log": {
         "title": "最近"
+      },
+      "game": {
+        "title": "游戏实时数据",
+        "off": "未连接到游戏。VC app 重新收到数据后，数值就会显示。",
+        "eta": "剩余 {{time}} 分钟",
+        "endsAt": "到期时间：{{at}}",
+        "gauge": {
+          "hydrogen": "氢气",
+          "quantumFuel": "量子燃料",
+          "shields": "护盾",
+          "hull": "船体",
+          "health": "生命值",
+          "oxygen": "氧气",
+          "hunger": "饥饿",
+          "thirst": "口渴"
+        },
+        "row": {
+          "quantum": "量子",
+          "contract": "任务",
+          "money": "余额",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "管辖区",
+          "player": "玩家",
+          "life": "最新事件",
+          "server": "服务器"
+        },
+        "quantum": {
+          "off": "关闭",
+          "idle": "就绪",
+          "aligning": "校准中",
+          "traveling": "航行中",
+          "cooldown": "冷却中"
+        },
+        "role": {
+          "pilot": "驾驶位",
+          "gunner": "炮手位",
+          "crew": "船员",
+          "on_foot": "步行",
+          "eva": "EVA",
+          "seated": "就座"
+        },
+        "life": {
+          "actor_spawn": "已进入游戏",
+          "actor_dead": "已死亡",
+          "downed": "失去行动能力",
+          "respawn": "已重生"
+        }
       }
     },
     "plan": {
@@ -8056,6 +8257,38 @@
       "note": "来自 VC 应用的最近 {{days}} 天的会话。aUEC 结余为卖出减去买入。",
       "durH": "{{h}} 小时 {{m}} 分钟",
       "durM": "{{m}} 分钟"
+    },
+    "chart": {
+      "aria": "你的地点星图",
+      "systems": "恒星系",
+      "stop": "第 {{n}} 站",
+      "places": "你的地点",
+      "all": "显示所有地点",
+      "unplaced": "无地点",
+      "off": "星图上没有这个地点。",
+      "todo": "在此待办",
+      "refining": "精炼中",
+      "stored": "已存放",
+      "nothing": "这里目前没有你的东西。",
+      "counted": "{{ago}}清点",
+      "openStock": "在仓库中打开",
+      "noPlaces": "还没有地点。仓库里有东西或计划了行动后就会出现。",
+      "toChart": "切换到星图",
+      "toClassic": "切换到之前的视图",
+      "horizon": {
+        "title": "即将到来",
+        "now": "现在",
+        "quantum": "抵达",
+        "contract": "任务结束",
+        "refinery": "精炼完成",
+        "einsatz": "已计划的行动"
+      },
+      "everywhere": "所有地点",
+      "map": {
+        "chart": "星图",
+        "plan": "示意图"
+      },
+      "mapView": "路线显示方式"
     }
   },
   "verse": {
@@ -8285,6 +8518,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link、视频和 Spectrum——Verse 的最新动态"
+    },
+    "reveal": {
+      "gallery": "画廊新内容",
+      "news": "新闻新内容",
+      "patches": "补丁新内容",
+      "count": "{{count}} 条新内容"
     }
   },
   "starmap": {
@@ -9985,6 +10224,14 @@
       "owedIn": "未结：船员中 {{n}} 人待缴入。",
       "editSale": "编辑售价",
       "soldInvalid": "请输入 aUEC 整数（例如 12,000,000）。"
+    }
+  },
+  "feedbackDock": {
+    "aimSpot": "指向某个位置 · 或按住 F2 并点击该位置",
+    "panel": {
+      "comment": "评论",
+      "commentPlaceholder": "例程需要了解哪些情况？",
+      "commentSend": "发送评论"
     }
   }
 }

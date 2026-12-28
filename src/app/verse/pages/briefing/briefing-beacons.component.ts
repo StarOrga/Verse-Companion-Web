@@ -24,9 +24,9 @@ export const IDLE_SHOW_MS = 5000;
 
 /**
  * The stage's three beacons, all real anchors: the sun top right (→ the LIVE
- * patch's status), the current patch's constellation at half height between
- * the search and the Galerie planet (→ the star map), and HQ: the scene's ground station on the
- * planet's right limb (→ /hq; Kamera-Welt C6 — the space station is the Admin place, never HQ),
+ * patch's status), the current patch's constellation top left, in the empty sky
+ * beside the title (→ the star map), and HQ: the scene's ground station on top of the
+ * planet (→ /hq; Kamera-Welt C6 — the space station is the Admin place, never HQ),
  * whose one value line names a running event, else the open Nachschübe, else
  * "Alles ruhig im HQ" ({@link BriefingHqLineService}). Hover: the sun's corona brightens and grows, a flare
  * streak crosses it (the sun itself: concept 2026-10-31 "Sonne & Planeten" —

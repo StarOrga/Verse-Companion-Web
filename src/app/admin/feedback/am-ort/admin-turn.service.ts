@@ -9,6 +9,7 @@ import { BoardDelta, BoardState, FULL_RESYNC_MS, applyBoardDelta, sinceFrom } fr
 import type { ComposerPayload } from '../feedback-composer.component';
 import { AuthorQuestionDraft, FeedbackRow } from '../feedback.types';
 import { buildFeedbackBody, uploadFeedbackImages } from '../../../feedback/feedback-images.util';
+import { withViewMarker } from '../../../feedback/feedback-area.types';
 import { TurnItem, buildTurnItems } from './admin-turn.logic';
 
 /** How often the rows re-read the board while a consumer holds them open. */
@@ -210,11 +211,29 @@ export class AdminTurnService {
    * policy lets an admin set it on any row).
    */
   async reopenReview(row: FeedbackRow, note: string | ComposerPayload): Promise<boolean> {
+    return this.reopen(row, note, 'reopen review', 'feedback:review_reopen');
+  }
+
+  /**
+   * "Wieder öffnen" on a finished topic in the Live list (#525): shipped and signed off, issue created
+   * or declined. The same two writes as "Nachbessern" and as the board's reply into an archived topic -
+   * the reason into the thread first, then `status = 'open'` - so the routine picks it up again.
+   */
+  async reopenTopic(row: FeedbackRow, note: string | ComposerPayload): Promise<boolean> {
+    return this.reopen(row, note, 'reopen topic', 'feedback:topic_reopen');
+  }
+
+  private async reopen(
+    row: FeedbackRow,
+    note: string | ComposerPayload,
+    op: string,
+    event: 'feedback:review_reopen' | 'feedback:topic_reopen',
+  ): Promise<boolean> {
     const payload: ComposerPayload = typeof note === 'string' ? { text: note, images: [] } : note;
     const text = payload.text.trim();
     const uid = this.auth.user()?.id ?? null;
     if ((!text && !payload.images.length) || !uid) return false;
-    const ok = await this.write(row.id, 'reopen review', async () => {
+    const ok = await this.write(row.id, op, async () => {
       const urls = await uploadFeedbackImages(this.sb.client, uid, payload.images, true);
       const body = buildFeedbackBody(text, payload.images, urls);
       const { error: msgErr } = await this.sb.client
@@ -226,8 +245,43 @@ export class AdminTurnService {
       const { error } = await this.sb.client.from('admin_feedback').update(patch).eq('id', row.id);
       return error;
     });
-    if (ok) this.analytics.track('feedback:review_reopen');
+    if (ok) this.analytics.track(event);
     return ok;
+  }
+
+  /**
+   * "Kommentieren" on a received topic (#515): an ordinary human message into its thread, the same
+   * insert as the board's thread reply. The status stays as it is - the routine reads the comment
+   * when it takes the topic up (an `open` row is outside the reopen-on-reply trigger's statuses).
+   */
+  async comment(row: FeedbackRow, payload: ComposerPayload): Promise<boolean> {
+    const ok = await this.say(row, payload, 'comment');
+    if (ok) this.analytics.track('feedback:comment_add');
+    return ok;
+  }
+
+  /**
+   * The admin's answer to the routine (a Rückfrage or a held PR): the same plain thread message. No
+   * status change - the routine's queue reads pick a topic up because its newest message is human.
+   */
+  async answer(row: FeedbackRow, payload: ComposerPayload, via: 'option' | 'text'): Promise<boolean> {
+    const ok = await this.say(row, payload, 'answer');
+    if (ok) this.analytics.track('feedback:question_answer', { via });
+    return ok;
+  }
+
+  private async say(row: FeedbackRow, payload: ComposerPayload, op: string): Promise<boolean> {
+    const text = payload.text.trim();
+    const uid = this.auth.user()?.id ?? null;
+    if ((!text && !payload.images.length) || !uid) return false;
+    return this.write(row.id, op, async () => {
+      const urls = await uploadFeedbackImages(this.sb.client, uid, payload.images, true);
+      const body = withViewMarker(buildFeedbackBody(text, payload.images, urls), payload.view);
+      const { error } = await this.sb.client
+        .from('admin_feedback_messages')
+        .insert({ feedback_id: row.id, author_id: uid, is_system: false, body });
+      return error;
+    });
   }
 
   private async write(

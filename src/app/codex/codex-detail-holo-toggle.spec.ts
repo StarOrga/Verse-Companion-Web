@@ -136,7 +136,10 @@ function makeCodexServiceStub(): Partial<CodexService> {
   } as Partial<CodexService>;
 }
 
-async function setup(queryParams: Record<string, string> = {}): Promise<ComponentFixture<CodexDetailComponent>> {
+async function setup(
+  queryParams: Record<string, string> = {},
+  catalog: { skins: unknown[]; error: boolean } = { skins: [], error: false },
+): Promise<ComponentFixture<CodexDetailComponent>> {
   await TestBed.configureTestingModule({
     imports: [CodexDetailComponent],
     providers: [
@@ -172,10 +175,10 @@ async function setup(queryParams: Record<string, string> = {}): Promise<Componen
       { provide: RoleService, useValue: { isAdmin: signal(false) } as unknown as Partial<RoleService> },
       {
         provide: ShipSkinsService,
-        useValue: { listSkins: async () => ({ skins: [], error: false }), assetUrl: (p: string | null) => p } as Partial<ShipSkinsService>,
+        useValue: { listSkins: async () => catalog as never, assetUrl: (p: string | null) => p } as Partial<ShipSkinsService>,
       },
       { provide: UexShopService, useValue: { whereToBuy: async () => [], whereToBuyShip: async () => [] } as Partial<UexShopService> },
-      { provide: AssetPackageService, useValue: { findRow: async () => null } as Partial<AssetPackageService> },
+      { provide: AssetPackageService, useValue: { findRow: async () => null, preloadShip: () => new Promise(() => undefined) } as Partial<AssetPackageService> },
       {
         provide: UpcomingShipsService,
         useValue: { ensureLoaded: async () => undefined, heroArtFor: () => [] } as Partial<UpcomingShipsService>,
@@ -318,24 +321,38 @@ describe('CodexDetailComponent — Holotable / classic view toggle', () => {
     const stageOf = (fixture: ComponentFixture<CodexDetailComponent>) =>
       fixture.debugElement.query(By.directive(CodexHoloStageComponent)).componentInstance as CodexHoloStageComponent;
 
-    it('opens on the Akte by default', async () => {
-      const fixture = await setup();
+    const settle = async (fixture: ComponentFixture<CodexDetailComponent>) => {
       fixture.detectChanges();
       await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    const SURFACE_KEY = 'sc.codex.holo.surface';
+    afterEach(() => localStorage.removeItem(SURFACE_KEY));
+
+    it('opens on the Akte and offers no other view, whatever view the reader has stored or the url asks for (#536)', async () => {
+      localStorage.setItem(SURFACE_KEY, 'top');
+      const fixture = await setup({ view: 'holo' });
+      await settle(fixture);
+      expect(stageOf(fixture).onlyAkte()).toBe(true);
       expect(stageOf(fixture).activeView()).toBe('akte');
+      const el: HTMLElement = fixture.nativeElement;
+      const dis = Array.from(el.querySelectorAll('.vw-thumb')).map((b) => b.getAttribute('aria-disabled'));
+      expect(dis).toEqual([null, 'true', 'true', 'true', 'true', 'true']);
+      expect(localStorage.getItem(SURFACE_KEY), 'the stored view stays').toBe('top');
     });
 
-    it('does not override a view the reader already picked', async () => {
-      const fixture = await setup();
-      const c = fixture.componentInstance;
-      const stage = stageOf(fixture);
-      stage.akteOpen.set(false);
-      c['noModelSlug'].set(null);
-      c.onStageViewChange();
-      c['noModelSlug'].set(c.detail()!.classNameSlug);
-      fixture.detectChanges();
-      await fixture.whenStable();
-      expect(stage.activeView()).not.toBe('akte');
+    it('a failed catalog read is not "no model": the table stays', async () => {
+      const fixture = await setup({}, { skins: [], error: true });
+      await settle(fixture);
+      expect(stageOf(fixture).onlyAkte()).toBe(false);
+      expect(stageOf(fixture).activeView()).toBe('simple');
+    });
+
+    it('a ship with a model opens on the table', async () => {
+      const fixture = await setup({}, { skins: [{ skinId: 'standard', name: 'Standard', modelPath: '_hulls/x.glb', iconPath: null }], error: false });
+      await settle(fixture);
+      expect(stageOf(fixture).has3d()).toBe(true);
+      expect(stageOf(fixture).activeView()).not.toBe('akte');
     });
   });
 });

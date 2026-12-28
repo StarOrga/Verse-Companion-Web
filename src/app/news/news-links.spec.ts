@@ -7,6 +7,7 @@ import { NewsListComponent } from './news-list.component';
 import { NewsService, VerseFeed, VerseNewsItem } from './news.service';
 import { ConsentService } from '../core/consent.service';
 import { UpcomingShipsService } from '../codex/upcoming-ships.service';
+import { PatchNewShipsService } from './patch-new-ships.service';
 
 /**
  * Verse News navigations must be real anchors (admin feedback d2171662): middle
@@ -62,6 +63,7 @@ describe('Verse News — clickable items are real links (d2171662)', () => {
         NewsService,
         { provide: HttpClient, useValue: { get: () => of(feed()) } },
         { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
+        { provide: PatchNewShipsService, useValue: { data: () => null, unseen: () => null, ensureLoaded: async () => undefined, acknowledge: () => undefined } },
         {
           provide: UpcomingShipsService,
           useValue: {

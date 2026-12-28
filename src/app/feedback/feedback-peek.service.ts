@@ -1,46 +1,35 @@
 import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
+import { FEEDBACK_KEY, isFeedbackKey } from '../core/feedback-press.util';
 import { FeedbackSpotService } from './feedback-spot.service';
 
 /**
- * A bare Shift must be held this long, alone, before the panel dissolves. Longer than the
- * 150 ms the Alt gesture had (#496): Shift is a typing key, and a capital letter holds it
- * for a moment before the letter arrives — that must not flash the panel.
+ * F2 must be held this long, alone, before the panel dissolves, so a quick F2+click does not
+ * flash it. F2 types nothing, so the wait can be short (Shift needed 400 ms for capital letters).
  */
-export const PEEK_DELAY_MS = 400;
+export const PEEK_DELAY_MS = 150;
 
 /**
  * Hold-to-dissolve (feedback #313): while the admin panel is open with a
- * composer and the admin HOLDS Shift, the panel fades out and lets pointer
- * events through, so the page behind can be hovered and Shift+clicked as a
+ * composer and the admin HOLDS F2, the panel fades out and lets pointer
+ * events through, so the page behind can be hovered and F2+clicked as a
  * reference. Released key, click, blur or any other key brings it back.
  *
- * Only Shift, the capture gesture's key (admin feedback #496; it was Alt until
- * then, and Ctrl before #482): holding Ctrl or Alt leaves the panel alone —
- * Ctrl+V, Ctrl+click on a link, AltGr stay what they are. Pressing Ctrl, Alt
- * or ⌘ while Shift is held counts as any other key (a chorded click does not
- * capture either).
- *
- * Typing must not flash the panel (a capital letter, Shift+Tab, Shift+Enter):
- * the dissolve starts only after the bare Shift has been down for
- * `PEEK_DELAY_MS`, and any other keydown cancels it. The panel stays mounted (focus and draft
- * are untouched); only opacity and pointer-events change.
+ * Only F2, the capture gesture's key (`FEEDBACK_KEY`, admin feedback #540): holding a
+ * modifier leaves the panel alone. Any other key pressed while F2 is held brings the
+ * panel back (a chorded click does not capture either) until F2 is pressed afresh. The panel
+ * stays mounted (focus and draft are untouched); only opacity and pointer-events change.
  *
  * Only from outside (admin feedback #327): with the pointer over the
- * launcher, Shift does nothing — the admin is working in the panel, not
+ * launcher, F2 does nothing — the admin is working in the panel, not
  * looking past it. The last pointer position decides; before any pointer has
  * moved (keyboard-only use) focus inside the launcher keeps it in place.
  */
-/** Keys whose release may end the dissolve. */
-const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta']);
-
 @Injectable({ providedIn: 'root' })
 export class FeedbackPeekService {
   private readonly spots = inject(FeedbackSpotService);
   private readonly zone = inject(NgZone);
   private readonly _peeking = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
-  /** Set by a typing chord, AltGr or the pick click: a remaining held modifier must not re-dissolve. */
-  private suppressed = false;
   /** Last known pointer position (viewport px), or null before the first pointer event. */
   private pointer: { x: number; y: number } | null = null;
 
@@ -55,13 +44,13 @@ export class FeedbackPeekService {
     if (typeof document === 'undefined') return () => undefined;
     const down = (e: KeyboardEvent) => this.onKeyDown(e);
     const up = (e: KeyboardEvent) => this.onKeyUp(e);
-    const pick = () => this.pick();
+    const pick = () => this.end();
     const move = (e: PointerEvent) => {
       this.pointer = { x: e.clientX, y: e.clientY };
     };
-    const end = () => this.reset();
+    const end = () => this.end();
     const hidden = () => {
-      if (document.visibilityState === 'hidden') this.reset();
+      if (document.visibilityState === 'hidden') this.end();
     };
     document.addEventListener('keydown', down, true);
     document.addEventListener('keyup', up, true);
@@ -83,7 +72,7 @@ export class FeedbackPeekService {
       document.removeEventListener('pointerdown', move, true);
       window.removeEventListener('blur', end);
       document.removeEventListener('visibilitychange', hidden);
-      this.reset();
+      this.end();
       this.pointer = null;
     };
   }
@@ -111,40 +100,18 @@ export class FeedbackPeekService {
   }
 
   onKeyDown(e: KeyboardEvent): void {
-    // Any other key — a letter, AltGr, Ctrl or Alt alone or on top of Shift — is
-    // not the gesture: restore and do not re-dissolve until a fresh Shift press.
-    if (e.key !== 'Shift' || e.ctrlKey || e.altKey || e.metaKey) {
-      this.suppressed = true;
+    // Any other key is not the gesture: restore, until a fresh press of F2.
+    if (!isFeedbackKey(e)) {
       this.end();
       return;
     }
-    // A held modifier keeps firing keydown (repeat): only a fresh press may arm
+    // A held key keeps firing keydown (repeat): only a fresh press may arm
     // the dissolve, and a repeat must not end it either.
-    if (e.repeat) return;
-    // A fresh press of Shift is a new intent.
-    this.suppressed = false;
-    this.arm();
+    if (!e.repeat) this.arm();
   }
 
   onKeyUp(e: KeyboardEvent): void {
-    if (!MODIFIER_KEYS.has(e.key)) return;
-    // The flags on a keyup describe what is still held after this release.
-    // Shift still held (Ctrl, Alt or AltGr let go): that chord already ended the
-    // dissolve, and only a fresh Shift press brings it back.
-    if (e.shiftKey) return;
-    this.suppressed = false;
-    this.end();
-  }
-
-  /** The click that picks: restore, and stay restored until a fresh press. */
-  private pick(): void {
-    this.suppressed = true;
-    this.end();
-  }
-
-  private reset(): void {
-    this.suppressed = false;
-    this.end();
+    if (e.key === FEEDBACK_KEY) this.end();
   }
 
   private arm(): void {

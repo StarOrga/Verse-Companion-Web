@@ -6,22 +6,39 @@ import {
   AuthorQuestionDraft,
   FeedbackMessage,
   FeedbackRow,
+  awaitsHoldAnswer,
   awaitsReview,
   awaitsTriage,
   isArchived,
+  isAwaitingAdmin,
+  parseAnswerOptions,
   plainText,
   reviewSince,
   timeOf,
 } from '../feedback.types';
 
-/** What the admin is asked for. `release` = Freigabe of a plain-user topic. */
-export type TurnKind = 'release' | 'question' | 'review';
+/**
+ * What the admin is asked for. `release` = Freigabe of a plain-user topic, `question` = the routine's
+ * proposal of a question to the author, `answer` = the routine asks the admin (a Rückfrage, or a
+ * finished PR it holds until the admin says "Mergen").
+ */
+export type TurnKind = 'release' | 'question' | 'answer' | 'review';
+
+/** What the routine wrote to the admin, its one-tap answers taken out of the text. */
+export interface AdminQuestion {
+  body: string;
+  options: string[];
+  /** When the topic began to wait. */
+  at: string;
+}
 
 export interface TurnItem {
   kind: TurnKind;
   row: FeedbackRow;
   /** Set for `question`: the routine's proposal (one open draft per topic). */
   draft?: AuthorQuestionDraft;
+  /** Set for `answer`. */
+  ask?: AdminQuestion;
   /** Set for `review` when the routine's review reply names it: the "Geändert: …" sentence. */
   changed?: string;
 }
@@ -29,13 +46,32 @@ export interface TurnItem {
 export type ThreadsById = ReadonlyMap<string, readonly FeedbackMessage[]>;
 
 const byAge = (a: TurnItem, b: TurnItem): number => {
-  const ta = timeOf(a.kind === 'review' ? reviewSince(a.row) : a.row.created_at);
-  const tb = timeOf(b.kind === 'review' ? reviewSince(b.row) : b.row.created_at);
-  return ta - tb;
+  return timeOf(turnSince(a)) - timeOf(turnSince(b));
 };
 
+/** The moment a topic began to wait on the admin. */
+export function turnSince(item: TurnItem): string {
+  if (item.kind === 'review') return reviewSince(item.row);
+  return item.ask?.at ?? item.row.created_at;
+}
+
 /**
- * Everything that waits on an admin, grouped release, question, review, each oldest first.
+ * The routine's open question to the admin. The newest routine message with a `[[A|B]]` line since the
+ * last human one counts, as on the board: a later notice without options must not hide the question.
+ */
+function adminQuestion(row: FeedbackRow, replies: readonly FeedbackMessage[] | undefined): AdminQuestion {
+  const newest = [...(replies ?? [])].reverse();
+  const human = newest.findIndex((m) => !m.is_system);
+  const open = human < 0 ? newest : newest.slice(0, human);
+  const msg = open.find((m) => parseAnswerOptions(m.body)) ?? open[0];
+  if (!msg) return { body: '', options: [], at: row.processed_at ?? row.updated_at };
+  const parsed = parseAnswerOptions(msg.body);
+  return { body: parsed?.text ?? msg.body, options: parsed?.options ?? [], at: msg.created_at };
+}
+
+/**
+ * Everything that waits on an admin, grouped release, question, answer, review, each oldest first.
+ * A topic with an open question draft is asked about once: the draft wins over `answer`.
  * Collaborator topics are triaged by the database (R2), so `awaitsTriage` never lists them.
  */
 export function buildTurnItems(
@@ -46,7 +82,9 @@ export function buildTurnItems(
   const byId = new Map(rows.map((r) => [r.id, r]));
   const release: TurnItem[] = [];
   const question: TurnItem[] = [];
+  const answer: TurnItem[] = [];
   const review: TurnItem[] = [];
+  const drafted = new Set(drafts.filter((d) => d.state === 'draft').map((d) => d.feedback_id));
 
   for (const row of rows) {
     const replies = threads.get(row.id);
@@ -55,6 +93,8 @@ export function buildTurnItems(
     } else if (awaitsReview(row, replies)) {
       const changed = shipChange(replies);
       review.push(changed ? { kind: 'review', row, changed } : { kind: 'review', row });
+    } else if (!drafted.has(row.id) && (isAwaitingAdmin(row, replies) || awaitsHoldAnswer(row, replies))) {
+      answer.push({ kind: 'answer', row, ask: adminQuestion(row, replies) });
     }
   }
   for (const draft of drafts) {
@@ -63,7 +103,7 @@ export function buildTurnItems(
     if (!row || isArchived(row, threads.get(row.id))) continue;
     question.push({ kind: 'question', row, draft });
   }
-  return [...release.sort(byAge), ...question.sort(byAge), ...review.sort(byAge)];
+  return [...release.sort(byAge), ...question.sort(byAge), ...answer.sort(byAge), ...review.sort(byAge)];
 }
 
 /**

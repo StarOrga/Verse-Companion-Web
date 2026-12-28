@@ -113,45 +113,50 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
     /* Label left, value right, per cell (part-02.html:178; feedback #460).
        The delta chip sits UNDER the value in a slot that is always reserved:
        trailing beside the value it took ~4.6em of every cell, and the label
-       was left with one letter. The label spans both rows and wraps at its
+       was left with one letter. The label spans all rows and wraps at its
        word/hyphen breaks (hyphens: auto follows <html lang>), so it reads in
        full instead of ending in an ellipsis; a word longer than its column
-       breaks rather than being cut. */
+       breaks rather than being cut.
+       The chip's row is mirrored ABOVE the value, so the value sits on the
+       middle of the cell, level with its label (one line or wrapped), with
+       and without a chip (feedback #546). */
     .kpi-cell {
       background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1));
       border: 1px solid var(--sc-border);
       border-right: none;
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: "label value" "label delta";
+      grid-template-areas: "label ." "label value" "label delta";
+      /* ds-ok: 13px chip rows and 2px block padding, off the 4px steps, so the
+         mirrored row does not make the sticky band taller. */
+      grid-template-rows: 13px auto 13px;
       align-items: center;
       align-content: center;
       column-gap: 8px;
       /* Coarse pointers keep the 48px floor from styles.scss; align-content
-         centres the two rows in it. */
-      padding: 6px 9px;
+         centres the rows in it. */
+      padding: 2px 9px;
       min-height: 48px;
       min-width: 0;
     }
     .kpi-cell:first-child { border-radius: var(--_r) 0 0 var(--_r); }
     .kpi-cell:last-child { border-right: 1px solid var(--sc-border); border-radius: 0 var(--_r) var(--_r) 0; }
     @media (pointer: fine) {
-      /* The concept's own .45rem .7rem at the mock 13px root = 6px 9px. */
       .kpi-cell { min-height: 0; }
     }
     .kpi-cell.accent { background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 18%, var(--sc-bg-2)), var(--sc-bg-1)); border-bottom: 2px solid var(--sc-accent); }
     .kpi-label { grid-area: label; display: block; min-width: 0; font-size: max(9.5px, var(--sc-fs-floor)); line-height: 1.3; color: var(--sc-fg-2); letter-spacing: 0.13em; text-transform: uppercase;
       white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
-    .kpi-value { grid-area: value; justify-self: end; white-space: nowrap; line-height: 1.15; text-align: right; font-family: var(--sc-font-display); font-variant-numeric: tabular-nums; font-size: 17px; color: var(--sc-fg-0); }
+    .kpi-value { grid-area: value; justify-self: end; white-space: nowrap; line-height: 17px; text-align: right; font-family: var(--sc-font-display); font-variant-numeric: tabular-nums; font-size: 17px; color: var(--sc-fg-0); }
     .kpi-value[tabindex] { cursor: help; }
     .kpi-value[tabindex]:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .kpi-cell.gap .kpi-value.gap-dash { color: var(--sc-fg-2); font-size: 15px; cursor: help; }
     /* The delta is a tinted CHIP, not bare text (part-02.html:184-186). */
-    /* A fixed height under the value: the chip appearing never moves the
-       value or grows the band. */
-    .kpi-delta-slot { grid-area: delta; justify-self: end; display: flex; justify-content: flex-end; min-height: 16px; line-height: 14px; }
+    /* A fixed row under the value (see .kpi-cell): the chip appearing never
+       moves the value or grows the band. */
+    .kpi-delta-slot { grid-area: delta; justify-self: end; display: flex; justify-content: flex-end; line-height: 13px; }
     .kpi-delta { flex: none; white-space: nowrap; font-size: max(10px, var(--sc-fs-floor)); font-variant-numeric: tabular-nums;
-      padding: 1px 4px; border-radius: 2px; }
+      padding: 0 4px; border-radius: 2px; }
     .kpi-delta.good { color: var(--sc-success); background: color-mix(in srgb, var(--sc-success) 12%, transparent); }
     /* --sc-warning, not --sc-danger: a worse value is a comparison, not an error (CLAUDE.md). */
     .kpi-delta.bad { color: var(--sc-warning); background: color-mix(in srgb, var(--sc-warning) 12%, transparent); }

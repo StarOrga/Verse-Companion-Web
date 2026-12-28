@@ -94,6 +94,10 @@ export class TopicPictureComponent {
   readonly mark = input<'drop' | 'ring' | 'none'>('drop');
   /** How close the cut may go, as a multiple of the size that just fills the frame. */
   readonly zoom = input(1);
+  /** Height (px) of the frame's top part that stays in view; null = the whole frame (#516). */
+  readonly room = input<number | null>(null);
+  /** The picture is the author's own cut: show all of it instead of filling the frame (#530). */
+  readonly whole = input(false);
   /** Say why there is no picture (a review without shots). */
   readonly caption = input(false);
 
@@ -187,7 +191,8 @@ export class TopicPictureComponent {
   }
 
   private fitOf(size: Size | null) {
-    return size ? fitPicture(size, this.frame(), this.spot(), this.zoom()) : null;
+    const frame = this.frame();
+    return size ? fitPicture(size, frame, this.spot(), this.zoom(), this.room() ?? frame.h, this.whole()) : null;
   }
 }
 

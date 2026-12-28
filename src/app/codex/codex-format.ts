@@ -304,6 +304,7 @@ export function isMeaningfulValue(v: unknown): v is string | number {
     if (!s) return false;
     if (s.startsWith('@')) return false;
     if (s === 'None' || s === 'Unknown') return false;
+    if (s.startsWith('_PointsTo_')) return false; // a link inside the game record
     if (PATH_LIKE.test(s)) return false;
     if (GUID_LIKE.test(s)) return false;
     return true;

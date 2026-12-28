@@ -43,12 +43,14 @@
     "step3": "Phone opens this page",
     "qrAlt": "QR code to open this page on your phone",
     "loading": "Creating code …",
+    "ready": "Ready",
     "expires": "The code is valid for one minute and works once.",
     "retry": "Create a new code",
     "connected": "Phone connected",
     "connectedDevice": "Connected: {{device}}",
     "devices": "Connected phones",
     "noDevice": "Unknown device",
+    "noDevices": "No phone connected yet.",
     "expired": "The code has expired.",
     "revoked": "The hand-off was ended."
   },
@@ -1151,6 +1153,7 @@
         "previewOpen": "Open detail page",
         "viewAkte": "File",
         "view3dUnavailable": "There is no 3D model for this ship yet.",
+        "viewNeedsModel": "There is no 3D model for this ship yet. Until it arrives, only the File view is available.",
         "viewsAria": "View",
         "filtersAria": "Show parts on the table",
         "filterParts": "Parts",
@@ -1453,10 +1456,12 @@
         "deckEvery": "All decks",
         "deckCount": "{{n}} decks",
         "deckEveryOnly3d": "All decks at once is a 3D view only — Simple always shows one deck.",
+        "deckNoPlan": "There is no floor plan for these rooms yet.",
         "gap": "{{located}} of {{total}} SCU located",
         "gapHint": "Not every cargo grid of this ship is located in the game data. The gap stays visible instead of quietly filling up the total.",
         "groupsAria": "Show interior elements on the table",
         "groupsOn": "Shown",
+        "groupNotOnDeck": "There is nothing of this on this deck.",
         "presetTag": "Preset",
         "presetTitle": "{{role}} · preset",
         "presetReset": "reset",
@@ -1956,6 +1961,7 @@
       "profileLabel": "Profile",
       "scopeLabel": "Comparison field",
       "verdict": "{{pct}} % — {{band}} against {{n}} ships.",
+      "verdictPlace": "Rank {{rank}} of {{n}} — {{band}} · average {{pct}} %",
       "percentile": "Percentile",
       "percentileTooltip": "Describing, not prescribing: the figure says where this ship sits in the comparison field — not whether it is good. 50 % is dead centre.",
       "lensNote": "Standing does not follow the mission lens — it keeps its own three profiles.",
@@ -2307,6 +2313,7 @@
         "readiness": "Combat readiness"
       },
       "coolingValue": "{{used}} / {{total}}",
+      "coolingOver": "> {{pct}} %",
       "coolingPercent": "{{pct}} %",
       "readiness": {
         "ok": "Can switch to combat — reactor and coolers carry every system at its minimum",
@@ -2329,6 +2336,7 @@
         "noReactorData": "No reactor data in this build — the power budget stays empty until the extract carries it.",
         "reExtractPending": "This catalog build carries no power figures yet — neither per module nor for the budget. They arrive with the next catalog upload (extract schema 3).",
         "noChannelInMode": "This group has no channel in this flight mode.",
+        "coolersOff": "Every cooler is off: the heat has nowhere to go and the ship overheats.",
         "noCoolingData": "No cooler data in this build — the cooling load stays empty.",
         "noCoolantDraw": "The game data does not state how much coolant the components draw — the cooling load stays empty.",
         "noSignatureData": "No signature data in this extract — re-extract pending."
@@ -2587,6 +2595,7 @@
         "gatling": "Gatling",
         "gun": "Gun",
         "gunturret": "Gun Turret",
+        "jumpdrive": "Jump Module",
         "jumpmodule": "Jump Module",
         "laser": "Laser",
         "lasercannon": "Laser Cannon",
@@ -2729,6 +2738,7 @@
       "irSignature": "IR signature",
       "derivedHint": "Derived value, calculated from other extracted stats.",
       "noStats": "No stats for this weapon in the current extract.",
+      "unarmedTurret": "Carries no weapon: this turret's gun slots ship empty in the game.",
       "armamentMissing": "{{count}} weapon mounts carry no stock weapon in this extract — the game keeps default weapon fits in a separate record that our P4K extractor does not resolve yet.",
       "missileCount": "Missiles",
       "missileSize": "Missile size",
@@ -2748,6 +2758,12 @@
       "tractorTetherBreak": "Tether break time",
       "tractorSpeed": "Max. move speed",
       "tractorNoStats": "This tractor beam's range and pull are not in this extract yet — they arrive with the next re-extract.",
+      "jumpAlignment": "Alignment rate",
+      "jumpAlignmentDecay": "Alignment decay",
+      "jumpTuning": "Tuning rate",
+      "jumpTuningDecay": "Tuning decay",
+      "jumpFuelFactor": "Fuel usage factor",
+      "jumpDriveNoStats": "This jump module's own values are not in this extract.",
       "coolingFull": "at full pips",
       "aimAssistFull": "Aim assist at full pips",
       "fireTime": "Fire until pause",
@@ -3883,16 +3899,18 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Patch notes",
-      "events": "In-game events"
+      "events": "Events",
+      "ingame": "In-game",
+      "rewards": "Rewards"
     },
     "events": {
       "title": "In-game events",
       "upcomingTitle": "Coming up in the 'verse",
       "aria": "Running and upcoming in-game events",
-      "allPosts": "All event posts",
       "imageOpen": "Open the official picture of {{name}} full size",
       "runningUntil": "Running · until {{date}}",
       "endsToday": "Running · ends today",
+      "endedOn": "Ended · {{date}}",
       "startsTomorrow": "From tomorrow, {{date}}",
       "startsIn": "From {{date}} · in {{n}} days",
       "estimated": "date estimated",
@@ -3903,7 +3921,16 @@
         "seasonal": "Festival",
         "community": "Community event",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Coming soon",
+      "dismiss": "Hide in-game events until a new one comes",
+      "subRunning": "{{n}} running",
+      "subUpcoming": "{{n}} coming up",
+      "progressAria": "{{pct}} % of the event is over",
+      "startsOn": "From {{date}}",
+      "countdownDays": "days",
+      "countdownDay": "day",
+      "countdownAria": "Starts in {{n}} days"
     },
     "favorite": {
       "save": "Collect",
@@ -4305,11 +4332,17 @@
     },
     "upcomingShips": {
       "title": "Upcoming Ships",
+      "titlePatch": "New ships & vehicles",
+      "patchOne": "New in Alpha {{patch}}: 1 ship or vehicle",
+      "patchMany": "New in Alpha {{patch}}: {{count}} ships & vehicles",
+      "patchEditions": "Plus {{count}} special editions of known ships (e.g. Wikelo)",
       "addedOne": "1 new ship on the ship matrix",
       "addedMany": "{{count}} new ships on the ship matrix",
       "wishedUpdated": "{{count}} ships among your wishes changed status",
       "more": "+{{count}} more",
       "open": "Open upcoming ships",
+      "tagPatch": "New in Alpha {{patch}}",
+      "tagAdded": "Newly announced",
       "dismiss": "Dismiss notice"
     },
     "stage": {
@@ -4347,26 +4380,16 @@
       "toBoard": "Patch Central",
       "toNotes": "Read the patch notes"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "In-game reward",
-        "account": "Account reward",
-        "both": "In-game + account reward",
-        "store": "Pledge store",
-        "event": "In-game",
-        "eventStream": "Stream",
-        "eventOnline": "Online",
-        "eventOther": "Event"
+        "ingame": "In-game",
+        "reward": "Reward",
+        "store": "Pledge store"
       },
       "hint": {
-        "ingame": "Free items you collect in the game during this — log in before it ends.",
-        "account": "Free items for your RSI account (pledge items, Twitch Drops, codes or contest prizes) — check how to claim them.",
-        "both": "Free items in the game and for your RSI account — log in and check how to claim them.",
-        "store": "An offer in the RSI pledge store — paid pledge items, not free ones.",
-        "event": "An in-game event: you play it in the game itself — running now or coming up.",
-        "eventStream": "Takes place on a stream (showcase, Twitch Drops) — you watch it, not in the game.",
-        "eventOnline": "Takes place online (RSI website, gift calendar, contest, vote) — not in the game.",
-        "eventOther": "An event running now or coming up — the post says where it takes place."
+        "ingame": "There is something to do in the game itself — log in while it runs.",
+        "reward": "Free items here — the post says how to get them.",
+        "store": "An offer in the RSI pledge store — paid pledge items, not free ones."
       }
     }
   },
@@ -4705,6 +4728,13 @@
         "descOn": "The “Feedback” title glows green while the routine is up or working, and red while nothing is being worked on. Applies to your account only.",
         "descOff": "The “Feedback” title shows four states: green ready, blue working right now, amber paused, red unreachable."
       }
+    },
+    "reset": {
+      "title": "Reset account",
+      "warning": "Deletes your data: hangar, loadouts, HQ stock and supplies, operations, Verse progress, spots, wishlist and your settings. Your login, username, friends, groups and uploads stay. This cannot be undone.",
+      "resetBtn": "Reset account",
+      "resetting": "Resetting…",
+      "confirm": "All data of your account ({{email}}) will be deleted: hangar, loadouts, HQ, operations, Verse progress, spots, wishlist and settings. Your login, username, friends and uploads stay. This cannot be undone. Are you sure?"
     },
     "danger": {
       "title": "Delete account",
@@ -5382,6 +5412,7 @@
           "source": "English “{{en}}”",
           "unsure": "unsure",
           "meaning": "in German",
+          "target": "in {{lang}}",
           "meaningPending": "German meaning coming",
           "wrong": "Looks wrong",
           "ok": "Fine",
@@ -5443,6 +5474,7 @@
         "importTitle": "Import the seed of {{name}}?",
         "importText": "The {{lang}} pack is checked in the background and taken into the translation base. CIG lines stay untouched.",
         "importLocked": "Only possible once the licence is clear (licensed or permitted).",
+        "importRunning": "The import is running in the background (see \"Background runs\" below).",
         "importStarted": "{{name}}: import started. It runs in the background; see \"Background runs\" for its progress.",
         "synced": "Synced: {{checked}} checked, {{changed}} imports started, {{errors}} errors.",
         "learn": "Learn",
@@ -5457,10 +5489,10 @@
           "lang": "Language",
           "name": "Source",
           "license": "Licence",
-          "status": "Status",
+          "status": "Licence status",
           "coverage": "Coverage",
-          "synced": "Last sync",
-          "folder": "Game folder"
+          "folder": "Game folder",
+          "seed": "Seed status"
         },
         "kinds": {
           "permissive": "permissive",
@@ -5472,6 +5504,35 @@
           "awaiting_permission": "Awaiting permission",
           "permitted": "Permitted",
           "refused": "Refused"
+        },
+        "seed": {
+          "summary": "{{current}} of {{total}} sources current",
+          "importedAt": "imported {{when}}",
+          "neverImported": "never imported",
+          "state": {
+            "current": "Current",
+            "running": "Importing",
+            "failed": "Import failed",
+            "never": "Never imported",
+            "manual": "Not synced",
+            "locked": "Locked"
+          },
+          "count": {
+            "current": "{{n}} current",
+            "running": "{{n}} importing",
+            "failed": "{{n}} failed",
+            "never": "{{n}} never imported",
+            "manual": "{{n}} not synced",
+            "locked": "{{n}} locked"
+          },
+          "hint": {
+            "current": "Imported, with no failure since. The daily sync checks the source for a new version and then starts an import on its own.",
+            "running": "An import is running in the background; see \"Background runs\" for its progress.",
+            "failed": "The last import failed; see \"Background runs\" for the reason. The last successful state stays in use.",
+            "never": "The licence allows the import, but it has never been run.",
+            "manual": "Imported, but the daily sync does not check this source (disabled or licence no longer cleared). New versions do not arrive on their own.",
+            "locked": "Never imported because the licence is not cleared."
+          }
         }
       },
       "passes": {
@@ -5743,7 +5804,7 @@
     },
     "privacy": {
       "title": "Privacy Policy",
-      "updated": "Last updated: November 2026",
+      "updated": "Last updated: December 2026",
       "summary": {
         "title": "In short",
         "noAds": "No advertising, no ad networks.",
@@ -5763,7 +5824,8 @@
         "p2": "For sign-in, our backend provider Supabase keeps an auth record about you in the EU region eu-central-1 (Frankfurt): your e-mail address, a salted password hash when you use password sign-in (never the plaintext password), the linked sign-in methods, and timestamps such as invitation, creation and last sign-in.",
         "p3": "On top of that there is a profile record with what the app needs for you: a display name (initially the part of your e-mail address before the @), the username you pick yourself, your language and game-channel preference, optionally your RSI handle and your flagship, plus your role (viewer, collaborator, admin) and whether your account is approved. Role and approval decide what you may see and do.",
         "p4": "Feature data you create (hangar ships, loadouts, ship links, saved drafts, settings) is stored under your account and readable by you — enforced with row-level security in the database. Exceptions: feedback you send is visible to the maintainers, with your account as the sender so they can reply; and what you show to friends (see \"Friends and visibility\").",
-        "p5": "Accounts are invite-only. Sign-ups that are not approved never get past the login page and can be removed together with their data."
+        "p5": "Accounts are invite-only. Sign-ups that are not approved never get past the login page and can be removed together with their data.",
+        "p6": "If you connect the VC app and turn on live sync there, your current game state (for example location, ship and mission) is stored under your account. If you also release the game values in the app, values such as fuel, shields, balance and your player name are added; only their latest state is ever stored. If you back up telemetry recordings online, the app encrypts them on your PC first: we cannot read them. Game values and recordings are optional, available only to your account and deleted together with the account."
       },
       "google": {
         "title": "Signing in with Google",
@@ -6534,8 +6596,8 @@
     "details": "Details"
   },
   "feedbackCapture": {
-    "hint": "Admin tip: Shift+click takes the clicked element as the reference – even with the panel closed.",
-    "hintDock": "Tip: Shift+click on another spot opens a new topic right there.",
+    "hint": "Admin tip: a click while holding F2 takes the clicked element as the reference – even with the panel closed.",
+    "hintDock": "Tip: a click on another spot while holding F2 opens a new topic right there.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Link",
@@ -6582,7 +6644,53 @@
       "security": "Security"
     },
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "openLink": "Open",
+    "openLinkAria": "Open {{target}}",
+    "week": {
+      "eyebrow": "This week · CW {{week}}",
+      "title": "Top topics",
+      "entries": "{{count}} entries",
+      "entriesOne": "1 entry",
+      "releases": "{{count}} releases",
+      "releasesOne": "1 release"
+    },
+    "stats": {
+      "aria": "Release tally",
+      "total": "Releases so far",
+      "web": "Web",
+      "cadence": "Rhythm",
+      "major": "Major",
+      "minor": "Minor",
+      "patch": "Patch",
+      "everyHour": "every hour",
+      "everyHours": "every {{value}} h",
+      "everyDay": "daily",
+      "everyDays": "every {{value}} days",
+      "noMajor": "none yet (version {{major}}.x)",
+      "none": "none yet",
+      "cadenceNote": "Web app, average since {{date}}",
+      "record": "Record day",
+      "recordNote": "releases on {{date}}"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "Gallery",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "Friends & profile",
+      "feedback": "Feedback",
+      "translations": "Translations",
+      "admin": "Admin",
+      "settings": "Settings",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "Browser extension",
+      "general": "General"
+    }
   },
   "extension": {
     "promo": {
@@ -6787,7 +6895,6 @@
       "dismiss": "Don't show again"
     },
     "stage": {
-      "new": "New",
       "sammlung": "Collection"
     }
   },
@@ -6860,17 +6967,27 @@
     "addImage": "Attach an image",
     "addFile": "Attach an image or file",
     "capture": "Capture a screenshot of this page",
-    "annotate": "Annotate",
     "annotateTools": "Annotation tools",
-    "annotateSave": "Apply annotation",
-    "annotateCancel": "Cancel",
-    "annotateFailed": "The annotation could not be saved.",
-    "colorPick": "Pick a colour",
-    "undo": "Undo the last mark",
+    "annotateUnavailable": "This image cannot be marked up.",
+    "reset": "Reset the marks",
+    "finish": "Done",
     "tool": {
+      "pen": "Pen",
       "rect": "Rectangle",
       "arrow": "Arrow",
-      "pen": "Freehand"
+      "eraser": "Eraser (marks only)"
+    },
+    "color": {
+      "magenta": "Colour magenta",
+      "yellow": "Colour yellow",
+      "green": "Colour green"
+    },
+    "marked": {
+      "pen": "Stroke drawn",
+      "rect": "Rectangle drawn",
+      "arrow": "Arrow drawn",
+      "eraser": "Mark erased",
+      "reset": "Marks reset"
     },
     "loading": "Loading attachment…",
     "unavailable": "Attachment unavailable"
@@ -7963,7 +8080,8 @@
           "reserved": "Reserved",
           "scrap": "Dismantle",
           "actions": "Actions"
-        }
+        },
+        "variantsOne": "1 variant"
       },
       "here": {
         "none": "No location",
@@ -8310,7 +8428,8 @@
           "ship": "Ship: {{ship}}",
           "contract": "Contract: {{name}}",
           "more": "+{{n}} more",
-          "go": "Open Now"
+          "go": "Open Now",
+          "missionEnds": "Mission time left"
         },
         "empty": {
           "title": "Your storage is still empty",
@@ -8349,6 +8468,7 @@
         "sets": "sets",
         "item": "item",
         "items": "items",
+        "where": "Where it lies",
         "topPlace": "Top place"
       },
       "plan": {
@@ -8432,34 +8552,40 @@
       "undone": "Undone",
       "event": {
         "shop": {
-          "purchase": "Bought {{quantity}}× {{item}} ({{shop}})"
+          "purchase": "Bought {{quantity}}× {{item}} ({{shop}})",
+          "sale": "Sold {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "Refinery done: {{count}} orders ({{location}})"
         },
         "contract": {
           "completed": "Mission completed: {{name}}",
-          "accepted": "Mission accepted"
+          "accepted": "Mission accepted",
+          "failed": "Mission failed: {{name}}",
+          "abandoned": "Mission abandoned: {{name}}"
         },
         "qt": {
           "arrived": "Quantum jump finished",
           "target": "Quantum target set"
         },
         "hangar": {
-          "ready": "Hangar ready"
+          "ready": "Hangar ready",
+          "queue": "Hangar requested"
         },
         "inventory": {
           "opened": "Inventory opened ({{location}})"
         },
         "other": "Event: {{type}}",
         "armistice": {
-          "exited": "Left armistice zone"
+          "exited": "Left armistice zone",
+          "entered": "Entered an armistice zone"
         },
         "jurisdiction": {
           "changed": "Jurisdiction changed"
         },
         "session": {
-          "quit": "Game quit"
+          "quit": "Game quit",
+          "joined": "Joined the game"
         },
         "mobiglas": {
           "app": "mobiGlas app opened"
@@ -8467,6 +8593,35 @@
         "disconnect": "Disconnected",
         "blueprint": {
           "received": "Blueprint received: {{name}}"
+        },
+        "restricted": {
+          "entered": "Entered a restricted area",
+          "exited": "Left a restricted area"
+        },
+        "monitored": {
+          "entered": "Entered monitored space",
+          "exited": "Left monitored space",
+          "down": "Comm array went down",
+          "restored": "Comm array is back"
+        },
+        "incapacitated": "Incapacitated",
+        "injury": "Injured",
+        "medbed": {
+          "healed": "Healed in a medbed"
+        },
+        "vehicle": {
+          "destroyed": "Ship lost: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Insurance claim requested",
+          "claim_complete": "Insurance claim complete"
+        },
+        "crime": {
+          "fined": "Fine paid: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat went up"
+        },
+        "fuel": {
+          "low": "Fuel is low"
         }
       }
     },
@@ -8520,6 +8675,53 @@
       },
       "log": {
         "title": "Latest"
+      },
+      "game": {
+        "title": "Live game values",
+        "off": "No connection to the game. The values appear as soon as the VC app receives some again.",
+        "eta": "{{time}} min left",
+        "endsAt": "Expires: {{at}}",
+        "gauge": {
+          "hydrogen": "Hydrogen",
+          "quantumFuel": "Quantum fuel",
+          "shields": "Shields",
+          "hull": "Hull",
+          "health": "Health",
+          "oxygen": "Oxygen",
+          "hunger": "Hunger",
+          "thirst": "Thirst"
+        },
+        "row": {
+          "quantum": "Quantum",
+          "contract": "Mission",
+          "money": "Balance",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Jurisdiction",
+          "player": "Player",
+          "life": "Latest event",
+          "server": "Server"
+        },
+        "quantum": {
+          "off": "Off",
+          "idle": "Ready",
+          "aligning": "Aligning",
+          "traveling": "Traveling",
+          "cooldown": "Cooling down"
+        },
+        "role": {
+          "pilot": "Pilot seat",
+          "gunner": "Gunner seat",
+          "crew": "Crew",
+          "on_foot": "On foot",
+          "eva": "EVA",
+          "seated": "Seated"
+        },
+        "life": {
+          "actor_spawn": "Entered the game",
+          "actor_dead": "Died",
+          "downed": "Incapacitated",
+          "respawn": "Respawned"
+        }
       }
     },
     "plan": {
@@ -9046,6 +9248,38 @@
       "spots": {
         "subtitle": "Your saved places from the desktop app."
       }
+    },
+    "chart": {
+      "aria": "Star chart of your places",
+      "systems": "Star system",
+      "stop": "Stop {{n}}",
+      "places": "Your places",
+      "all": "Show all places",
+      "unplaced": "No place",
+      "off": "This place is not on the chart.",
+      "todo": "To do here",
+      "refining": "Refining",
+      "stored": "Stored",
+      "nothing": "Nothing of yours is here right now.",
+      "counted": "Counted {{ago}}",
+      "openStock": "Open in Storage",
+      "noPlaces": "No places yet. They appear as soon as something is in your storage or an Einsatz is planned.",
+      "toChart": "Switch to the star chart",
+      "toClassic": "Switch to the previous view",
+      "horizon": {
+        "title": "Coming up",
+        "now": "Now",
+        "quantum": "Arrival",
+        "contract": "Mission ends",
+        "refinery": "Refinery ready",
+        "einsatz": "Einsatz planned"
+      },
+      "everywhere": "Everywhere",
+      "map": {
+        "chart": "Chart",
+        "plan": "Diagram"
+      },
+      "mapView": "How the route is shown"
     }
   },
   "verse": {
@@ -9275,6 +9509,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, videos and Spectrum – the latest from the Verse"
+    },
+    "reveal": {
+      "gallery": "New in the gallery",
+      "news": "New in the news",
+      "patches": "New in patch news",
+      "count": "{{count}} new"
     }
   },
   "starmap": {
@@ -10910,7 +11150,7 @@
     "title": "Feedback",
     "report": "Report",
     "reportNow": "Report something, no spot · Alt+Shift+F",
-    "aimSpot": "Point at a spot · or Shift+click the spot directly",
+    "aimSpot": "Point at a spot · or hold F2 and click the spot",
     "waiting": "{{count}} waiting for you",
     "adminOnly": "(admin only)",
     "minimize": "Minimise feedback",
@@ -11002,7 +11242,11 @@
       "question": "Question",
       "accept": "Looks good",
       "reopen": "Rework",
+      "reopenTopic": "Reopen",
       "later": "Later",
+      "comment": "Comment",
+      "commentPlaceholder": "What should the routine know about it?",
+      "commentSend": "Send comment",
       "toList": "Back to list",
       "withdraw": "Withdraw",
       "grow": "Enlarge card",
@@ -11021,9 +11265,19 @@
       "allPages": "Show all pages",
       "noPagesIn": "No page has a topic in “{{step}}”.",
       "by": "By {{name}}",
+      "group": {
+        "only": "only {{name}}",
+        "all": "all topics",
+        "next": "Next click: {{what}}"
+      },
       "byYou": "By you",
       "byNoAccount": "By a deleted account",
       "filed": "filed {{when}}"
+    },
+    "clipboard": {
+      "question": "Attach the image from the clipboard?",
+      "add": "Attach",
+      "dismiss": "Do not attach"
     }
   }
 }

@@ -142,7 +142,7 @@ export interface CardMoment {
               <ng-container *ngTemplateOutlet="burst; context: { $implicit: m }" />
             } @else if (currentVeto(); as c) {
               <div class="deck" [style.--drag.px]="drag()" [class.dragging]="drag() !== 0">
-                <sc-veto-card [card]="c" [lang]="lang()" [review]="reviewMode()" [index]="pos() + 1" [total]="veto()?.items?.length ?? 1" [busy]="busy()"
+                <sc-veto-card [card]="c" [lang]="lang()" [langName]="langName(lang())" [review]="reviewMode()" [index]="pos() + 1" [total]="veto()?.items?.length ?? 1" [busy]="busy()"
                               (wrong)="act({ kind: 'wrong' }, 'tap')" (ok)="act({ kind: 'ok' }, 'tap')" />
               </div>
             } @else {

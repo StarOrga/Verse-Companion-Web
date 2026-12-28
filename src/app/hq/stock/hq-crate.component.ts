@@ -28,7 +28,7 @@ export function qualityTone(q: number | null): 'unknown' | 'low' | 'mid' | 'high
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="crate" [class.box]="crate().unit !== 'scu'" [attr.data-tone]="tone()"
-            [class.sel]="selected()" [attr.aria-pressed]="selected()" [scTooltip]="tip()" scTooltipTier="info" (click)="chosen.emit()">
+            [class.sel]="selected()" [class.focus]="focused()" [attr.aria-pressed]="selected()" [scTooltip]="tip()" scTooltipTier="info" (click)="chosen.emit()">
       @if (crate().unit === 'scu') {
         <i class="qs" aria-hidden="true"></i>
         <span class="q">{{ avg() ?? ('hq.bestand.deck.qUnknown' | translate) }}</span>
@@ -56,7 +56,8 @@ export function qualityTone(q: number | null): 'unknown' | 'low' | 'mid' | 'high
       .crate { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; width: 100%; height: 100%; min-height: 90px; padding: 24px 9px 7px; border: 1px solid color-mix(in srgb, var(--sc-accent) 40%, transparent); border-radius: 4px; overflow: hidden; color: var(--sc-fg-0); font: inherit; text-align: start; cursor: pointer;
         background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 14%, transparent), color-mix(in srgb, var(--sc-bg-0) 95%, transparent)), repeating-linear-gradient(90deg, transparent 0 18px, color-mix(in srgb, var(--sc-accent) 5%, transparent) 18px 19px); transition: border-color .15s, box-shadow .15s; }
       .crate.box { justify-content: flex-start; padding: 8px 10px; border-color: var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); }
-      .crate:hover { border-color: var(--sc-accent); }
+      .crate:hover, .crate.focus { border-color: var(--sc-accent); }
+      .crate.focus { box-shadow: 0 0 20px color-mix(in srgb, var(--sc-accent) 40%, transparent); }
       .crate:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .crate.sel { border-color: var(--sc-accent); box-shadow: 0 0 0 2px var(--sc-accent), 0 0 18px color-mix(in srgb, var(--sc-accent) 45%, transparent); background: color-mix(in srgb, var(--sc-accent) 22%, var(--sc-bg-1)); }
       .crate { --qc: var(--sc-fg-2); }
@@ -81,6 +82,12 @@ export function qualityTone(q: number | null): 'unknown' | 'low' | 'mid' | 'high
       .scr[data-scrap='yes'] { color: var(--sc-success, var(--sc-accent)); }
       .scr[data-scrap='no'] { color: var(--sc-warning); }
       .scr[data-scrap='unknown'] { color: var(--sc-fg-2); opacity: .55; }
+      /* The star chart view: the amount is the figure, the frame steps back. */
+      :host-context(.hq-chart) .crate:not(.sel) { border-color: color-mix(in srgb, var(--sc-accent) 20%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--qc) 16%, transparent), transparent 60%), color-mix(in srgb, color-mix(in srgb, var(--surface-canvas) 46%, black) 84%, transparent); }
+      :host-context(.hq-chart) .crate:is(:hover, .focus):not(.sel) { border-color: var(--sc-accent); }
+      :host-context(.hq-chart) .qs { height: 2px; }
+      :host-context(.hq-chart) .s { font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; color: var(--sc-fg-0); }
+      :host-context(.hq-chart) .box .s { color: var(--sc-accent); }
       @media (prefers-reduced-motion: reduce) { .crate { transition: none; } }
     `,
   ],
@@ -89,6 +96,8 @@ export class HqCrateComponent {
   private readonly tr = inject(TranslateService);
   readonly crate = input.required<DeckCrate>();
   readonly selected = input(false);
+  /** Lit because a link named it (`?focus=`). */
+  readonly focused = input(false);
   readonly showPlace = input(true);
   readonly placeLabel = input('');
   readonly scrap = input<ScrapState>('unknown');

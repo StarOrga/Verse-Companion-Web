@@ -7,6 +7,7 @@ import { NewsListComponent } from './news-list.component';
 import { NewsService, VerseFeed, VerseNewsItem } from './news.service';
 import { ConsentService } from '../core/consent.service';
 import { UpcomingShipsService } from '../codex/upcoming-ships.service';
+import { PatchNewShipsService } from './patch-new-ships.service';
 
 /**
  * AUD-190: without a share sheet (desktop browsers) the share button copied the
@@ -53,6 +54,7 @@ describe('Verse News — share without a share sheet', () => {
         NewsService,
         { provide: HttpClient, useValue: { get: () => of(feed()) } },
         { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
+        { provide: PatchNewShipsService, useValue: { data: () => null, unseen: () => null, ensureLoaded: async () => undefined, acknowledge: () => undefined } },
         {
           provide: UpcomingShipsService,
           useValue: {

@@ -12,7 +12,9 @@ import '@starorga/star-ui/lib/design-tokens.css';
 import { load as loadI18n, t } from '../lib/i18n.js';
 import { shouldAutoResume, shouldQuitAfterAutoRun, launchAction, planContinuation, type ContinuationPlan } from '../lib/auto-run.js';
 import { catalogAlreadyLanded } from '../lib/resume-compat.js';
-import { startPatchCountdown, repaintPatchCountdown } from './patch-countdown.js';
+import { showCountdownBanner, tickCountdownBanner, repaintCountdownBanner } from './countdown-banner.js';
+import { LaunchCountdown, updateGateOf } from '../lib/launch-countdown.js';
+import { isSettingsDialogOpen } from './settings-dialog.js';
 import { initTooltips } from './tooltip.js';
 import { tallySkinUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
 import { emptyDoneParts, type DonePart, type DonePartKey } from '../lib/done-parts.js';
@@ -591,32 +593,62 @@ async function maybeAutoRun(): Promise<void> {
   const action = launchAction({
     run: true,
     startedHidden,
-    cancelled: patchCountdownCancelled,
+    cancelled: launchCountdown.patchSettled,
     operatorBusy: operatorHasMoved(),
   });
   if (action === 'none') return;
   if (action === 'countdown') {
     // A launch the operator opened: say what is about to happen and give them
-    // 120 s to stop it (#patch-banner — not the uploader-update banner).
-    const found = decision;
-    startPatchCountdown({
-      channel: found.channel?.channel ?? '',
-      version: identityText(found.localVersion ?? found.channel?.version, found.localBuild ?? found.channel?.buildNumber),
-      // Same build, parts open: the banner names them instead of "new game patch".
-      parts: found.kind === 'parts' && found.pending ? found.pending.map((k) => subthemeName(k)).join(', ') : null,
-      isBusy: operatorHasMoved,
-      onStart: () => void startAutoRun(found),
-      onCancel: () => {
-        patchCountdownCancelled = true;
-      },
-    });
+    // 120 s to stop it. A staged or downloading uploader update goes first
+    // (lib/launch-countdown.ts): the patch waits until it installed or was declined.
+    launchCountdownPatch = decision;
+    launchCountdown.offerPatch(decision);
     return;
   }
   await startAutoRun(decision);
 }
 
-/** "Abbrechen" on the game-patch banner — holds until the next app start. */
-let patchCountdownCancelled = false;
+type AutoRunFound = Awaited<ReturnType<typeof window.sc.autoRun.decide>>;
+
+/**
+ * The two launch countdowns (uploader update first, then the game-patch upload).
+ * One per app start: "Abbrechen" holds until the next one.
+ */
+const launchCountdown = new LaunchCountdown<AutoRunFound>({
+  isBusy: operatorHasMoved,
+  isFrozen: isSettingsDialogOpen,
+  show: (kind) => {
+    const found = launchCountdownPatch;
+    showCountdownBanner(
+      kind === 'update'
+        ? {
+            kind,
+            channel: '',
+            version: stagedVersionSeen ?? '',
+            onNow: () => launchCountdown.now(),
+            onCancel: () => launchCountdown.cancel(),
+          }
+        : kind === 'patch' && found
+          ? {
+              kind,
+              channel: found.channel?.channel ?? '',
+              version: identityText(found.localVersion ?? found.channel?.version, found.localBuild ?? found.channel?.buildNumber),
+              // Same build, parts open: the banner names them instead of "new game patch".
+              parts: found.kind === 'parts' && found.pending ? found.pending.map((k) => subthemeName(k)).join(', ') : null,
+              onNow: () => launchCountdown.now(),
+              onCancel: () => launchCountdown.cancel(),
+            }
+          : null,
+    );
+    // The plain update banner steps aside while its countdown speaks, and comes back after.
+    if (lastUpdateEvent) paintUpdateBanner(lastUpdateEvent);
+  },
+  tick: tickCountdownBanner,
+  installUpdate: () => void onInstallClick(),
+  startPatch: (found) => void startAutoRun(found),
+});
+/** The decision the patch countdown would start (for its banner text). */
+let launchCountdownPatch: AutoRunFound | null = null;
 
 /**
  * A run the uploader starts itself begins on the ⚙ sentence's preset — applied
@@ -1254,8 +1286,11 @@ function onUpdateEvent(ev: UpdateEvent): void {
     state.manualUpdate = { currentVersion: ev.currentVersion, latestVersion: ev.latestVersion };
     state.manualUpdateDismissed = false; // a freshly-published newer version re-shows the hint
     paintManualBanner();
+    launchCountdown.setUpdateGate(updateGateOf(ev));
     return;
   }
+  if (ev.type === 'downloaded') stagedVersionSeen = ev.version;
+  launchCountdown.setUpdateGate(updateGateOf(ev));
   paintUpdateBanner(ev);
 }
 
@@ -1335,7 +1370,7 @@ function paintUpdateBanner(ev: UpdateEvent): void {
   action.onclick = null;
 
   const m = bannerModel(ev as BannerInput);
-  if (!m.visible) {
+  if (!m.visible || launchCountdown.kind === 'update') {
     banner.classList.add('hidden');
     return;
   }
@@ -1653,7 +1688,7 @@ export function openAppSettingsDialog(): void {
     onLocaleChanged: () => {
       render();
       if (lastUpdateEvent) paintUpdateBanner(lastUpdateEvent);
-      repaintPatchCountdown();
+      repaintCountdownBanner();
       repaintResourceDock();
       paintConnection();
       pushTrayLabels();

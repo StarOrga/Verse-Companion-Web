@@ -1,3 +1,5 @@
+import { FEEDBACK_KEY, isFeedbackKey } from '../../core/feedback-press.util';
+
 /** How long after a pick focus that wanders off on its own is brought back to the text box. */
 export const TEXT_FOCUS_HOLD_MS = 600;
 
@@ -11,7 +13,7 @@ export function isTypingKey(e: KeyboardEvent): boolean {
  * moment (admin feedback #487, #490).
  *
  * WHY
- *   Alt+click (the capture gesture then, Shift+click since #496) on a link opened
+ *   Alt+click (the capture gesture then, F2+click since #540) on a link opened
  *   the bubble without a focused text box: the composer focuses its field once on
  *   first render, but a link (the element just picked) or the browser's own
  *   handling of the modifier release could take
@@ -61,12 +63,13 @@ export function holdTextFocus(box: HTMLElement, ms = TEXT_FOCUS_HOLD_MS, doc: Do
     setTimeout(() => { if (!done) settle(); }, 0);
   };
   const onKeyUp = (e: KeyboardEvent): void => {
-    // Letting go of Shift after the Shift+click: the field keeps (or gets back) the caret.
-    if (e.key === 'Shift' && !box.contains(doc.activeElement)) settle();
+    // Letting go of F2 after the F2+click: the field keeps (or gets back) the caret.
+    if (e.key === FEEDBACK_KEY && !box.contains(doc.activeElement)) settle();
   };
   const onKeyDown = (e: KeyboardEvent): void => {
-    // The capture gesture's modifier, still held or pressed again, is no deliberate move.
-    if (e.key === 'Shift') return;
+    // The capture gesture's key, still held (it repeats), is no deliberate move; nor is a bare
+    // Shift, which only starts a capital letter.
+    if (isFeedbackKey(e) || e.key === 'Shift') return;
     // Typing before the caret arrived: focus moved during keydown takes the character along.
     // Still not focusable: the hold goes on, so the next character lands in the field.
     if (isTypingKey(e) && !box.contains(doc.activeElement) && !toField()) return;

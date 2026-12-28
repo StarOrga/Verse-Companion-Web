@@ -56,7 +56,7 @@ describe('FeedbackPanelComponent', () => {
   const own = signal<AuthorFeedbackRow[]>([]);
   const board = {
     busyId: signal<string | null>(null), acceptReview: vi.fn(async () => true), release: vi.fn(async () => true), decline: vi.fn(async () => true),
-    reopenReview: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
+    reopenReview: vi.fn(async () => true), reopenTopic: vi.fn(async () => true), comment: vi.fn(async () => true), answer: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
   };
   const answerQuestion = vi.fn(async () => true);
 
@@ -125,6 +125,74 @@ describe('FeedbackPanelComponent', () => {
     expect(el().querySelector('.drops .is-cur')!.getAttribute('aria-label')).toBe('Abnahme: Titel 4');
   });
 
+  describe('whose topics the open "Du bist dran" tab shows (#539)', () => {
+    const by = (id: string, role: string, name: string): Partial<FeedbackRow> =>
+      ({ origin: 'human', source: 'admin', author_id: id, author: { display_name: name, username: null, role } }) as Partial<FeedbackRow>;
+    const tab = () => el().querySelector<HTMLButtonElement>('.is-you .go')!;
+    const said = () => el().querySelector('[role="status"].sc-sr-only')!.textContent!.trim();
+    const titles = () => [el().querySelector('sc-topic-card h4'), ...el().querySelectorAll('.peek strong')].map((h) => h!.textContent);
+    const step = () => {
+      tab().click();
+      render();
+    };
+    const five = () => [
+      review('r1', 1, by('v', 'viewer', 'Vic')), review('r2', 2, by('b', 'admin', 'Bea')), review('r3', 3, by('a', 'admin', 'Ada')),
+      review('r4', 4, by('c', 'collaborator', 'Cleo')), review('r5', 5, by('a', 'admin', 'Ada')),
+    ];
+
+    it('steps through each admin, collaborators, viewers and back to everyone, seen and said', () => {
+      items.set(five());
+      showBoard();
+      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Du bist dran 5', '']);
+      const seen: unknown[] = [];
+      for (let i = 0; i < 4; i++) {
+        step();
+        seen.push([el().querySelector('.who small span')!.textContent, tab().getAttribute('aria-label'), said(), titles()]);
+        expect(el().querySelector('.who')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(el().querySelector('.head')!.getBoundingClientRect().bottom);
+      }
+      expect(seen).toEqual([
+        ['Ada', 'Du bist dran 2, nur Ada', 'nur Ada, 2', ['Titel 3', 'Titel 5']],
+        ['Bea', 'Du bist dran 1, nur Bea', 'nur Bea, 1', ['Titel 2']],
+        ['Collaborator', 'Du bist dran 1, nur Collaborator', 'nur Collaborator, 1', ['Titel 4']],
+        ['Viewer', 'Du bist dran 1, nur Viewer', 'nur Viewer, 1', ['Titel 1']],
+      ]);
+      step();
+      expect(el().querySelector('.who')).toBeNull();
+      expect([tab().getAttribute('aria-label'), said(), titles().length]).toEqual(['Du bist dran 5', 'alle Themen', 4]);
+    });
+
+    it('returns to everyone, and says so, when the last topic of the group is settled', () => {
+      const topics = signal(boardTopics(five().map((i) => i.row), new Map(), five()));
+      dock.setTopicSource({ topics, loaded: signal(true), error: signal(null), refresh: vi.fn() });
+      dock.show('topics');
+      render();
+      step();
+      step();
+      expect(titles()).toEqual(['Titel 2']);
+      topics.update((all) => all.filter((t) => t.id !== 'r2'));
+      render();
+      expect([tab().getAttribute('aria-label'), said(), dock.turnGroup()]).toEqual(['Du bist dran 4', 'alle Themen', null]);
+    });
+
+    it('forgets the group when another tab opens', () => {
+      items.set(five());
+      showBoard();
+      step();
+      el().querySelector<HTMLButtonElement>('.tab:not(.is-you) .go')!.click();
+      render();
+      expect(said()).toBe('');
+      step();
+      expect([dock.station(), dock.turnGroup(), said()]).toEqual(['turn', null, '']);
+    });
+
+    it('stays as it is when one person filed everything', () => {
+      items.set([review('r1', 1, by('a', 'admin', 'Ada')), review('r2', 2, by('a', 'admin', 'Ada'))]);
+      showBoard();
+      step();
+      expect([dock.turnGroup(), said(), titles()]).toEqual([null, '', ['Titel 1', 'Titel 2']]);
+    });
+  });
+
   it('offers no "Später" with a single card, signs a review off, and says what changed', () => {
     items.set([{ ...review('r1', 1, { route: '/hq' }), changed: 'Die Köpfe kleben ruhig oben.' }]);
     showBoard();
@@ -148,6 +216,25 @@ describe('FeedbackPanelComponent', () => {
     expect(text()).toContain('C8 oder C8X?');
     button('Senden').click();
     expect(board.publishQuestion).toHaveBeenCalledWith(draft);
+  });
+
+  it('shows what the routine waits for and answers it with one tap or in the composer', async () => {
+    const held = row('h1', 4, { status: 'in_progress', ship_ref: 'https://github.com/o/r/pull/1' });
+    items.set([{ kind: 'answer', row: held, ask: { body: 'Bereit: **PR 1**', options: ['Mergen', 'Noch nicht'], at: '2026-11-21T10:00:00Z' } }]);
+    showBoard();
+    expect(text()).toContain('Rückfrage');
+    expect(el().querySelector('sc-topic-card .md strong')!.textContent).toBe('PR 1');
+    button('Mergen').click();
+    expect(board.answer).toHaveBeenCalledWith(expect.objectContaining({ id: 'h1' }), { text: 'Mergen', images: [] }, 'option');
+    await fixture.whenStable();
+    render();
+    expect(el().querySelector('sc-feedback-composer')).toBeNull();
+    button('Antworten').click();
+    render();
+    const composer = fixture.debugElement.query(By.directive(ComposerStubComponent)).componentInstance as ComposerStubComponent;
+    const payload = { text: 'Erst den Test', images: [] };
+    expect(await (composer.onSubmit() as (p: typeof payload) => Promise<boolean>)(payload)).toBe(true);
+    expect(board.answer).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'h1' }), payload, 'text');
   });
 
   it('releases a topic, or declines it with a canned reason', () => {
@@ -202,9 +289,90 @@ describe('FeedbackPanelComponent', () => {
     (el().querySelector('.row') as HTMLElement).click();
     render();
     expect(el().querySelector('sc-topic-card h4')!.textContent).toBe('Titel 1');
-    button('Zur Liste').click();
+    // #516: the way back is an icon control in the meta line, not a row of its own below the text.
+    const back = el().querySelector<HTMLButtonElement>('sc-topic-card .meta button.back')!;
+    expect(back.getAttribute('aria-label')).toBe('Zur Liste');
+    expect(el().querySelector('sc-topic-card .acts')?.textContent ?? '').not.toContain('Zur Liste');
+    back.click();
     render();
     expect(el().querySelector('sc-topic-card')).toBeNull();
+  });
+
+  it('names the author in the meta line and lays the picture behind the whole card (#516)', () => {
+    const shot = '![screenshot-2026-12-22T10-14-38.png](https://x/object/public/feedback-images/u/screenshot.png)';
+    rows.set([row('o1', 1, { status: 'open', source: 'admin', author_id: 'someone', author: { display_name: 'Ada' } as FeedbackRow['author'], body: `Text ${shot}` })]);
+    showBoard();
+    button('Eingegangen').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    const card = el().querySelector<HTMLElement>('sc-topic-card')!;
+    const meta = card.querySelector('.meta')!.textContent!.replace(/\s+/g, ' ');
+    expect(meta).toContain('Von Ada');
+    // Filed and shown at the same moment: the time stands once.
+    expect(meta).not.toContain('eingereicht');
+    expect(card.querySelector('p.by')).toBeNull();
+    expect(card.classList).toContain('is-backdrop');
+    dock.toggleLarge();
+    render();
+    expect(card.classList).not.toContain('is-backdrop');
+  });
+
+  it('lets the admin comment on a received topic in the composer, and offers no comment elsewhere (#515)', async () => {
+    rows.set([row('o1', 1, { status: 'open', source: 'admin' }), row('o2', 2, { status: 'in_progress' })]);
+    showBoard();
+    button('Eingegangen').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    button('Kommentieren').click();
+    render();
+    const composer = fixture.debugElement.query(By.directive(ComposerStubComponent)).componentInstance as ComposerStubComponent;
+    expect(composer.draftScope()).toBe('admin:thread:o1');
+    expect(composer.allowFiles()).toBe(true);
+    const payload = { text: 'Bitte auch mobil', images: [] };
+    const submit = composer.onSubmit() as (p: typeof payload) => Promise<boolean>;
+    expect(await submit(payload)).toBe(true);
+    expect(board.comment).toHaveBeenCalledWith(expect.objectContaining({ id: 'o1' }), payload);
+    render();
+    expect(fixture.debugElement.query(By.directive(ComposerStubComponent))).toBeNull();
+    el().querySelector<HTMLButtonElement>('sc-topic-card button.back')!.click();
+    render();
+    button('Arbeit').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    expect(button('Kommentieren')).toBeUndefined();
+  });
+
+  it('lets the admin reopen a finished Live topic in the composer, and offers it on no other step (#525)', async () => {
+    rows.set([
+      row('l1', 1, { reviewed_at: '2026-11-25T10:00:00Z', shipped_at: '2026-11-24T10:00:00Z' }),
+      row('o1', 2, { status: 'open', source: 'admin' }),
+    ]);
+    showBoard();
+    button('Live').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    button('Wieder öffnen').click();
+    render();
+    const composer = fixture.debugElement.query(By.directive(ComposerStubComponent)).componentInstance as ComposerStubComponent;
+    expect(composer.draftScope()).toBe('admin:thread:l1');
+    const payload = { text: 'Bitte nochmal ansehen', images: [] };
+    const submit = composer.onSubmit() as (p: typeof payload) => Promise<boolean>;
+    expect(await submit(payload)).toBe(true);
+    expect(board.reopenTopic).toHaveBeenCalledWith(expect.objectContaining({ id: 'l1' }), payload);
+    expect(board.reopenReview).not.toHaveBeenCalled();
+    render();
+    expect(fixture.debugElement.query(By.directive(ComposerStubComponent))).toBeNull();
+    el().querySelector<HTMLButtonElement>('sc-topic-card button.back')!.click();
+    render();
+    button('Eingegangen').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    expect(button('Wieder öffnen')).toBeUndefined();
   });
 
   it('says so when nothing waits', () => {

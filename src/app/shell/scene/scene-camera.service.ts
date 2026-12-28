@@ -64,6 +64,8 @@ export class SceneCameraService {
   readonly target = signal<ScenePoseId>('verse');
   /** A pushed-in (detail) page: extra veil. */
   readonly pushed = signal(false);
+  /** A page draws its own world over the scene (HQ star chart): the scene keeps its sky and parks its planets. */
+  readonly covered = signal(false);
   readonly flying = signal(false);
   /** Bumped on every reduced-motion jump so the crossfade restarts. */
   readonly fadeTick = signal(0);

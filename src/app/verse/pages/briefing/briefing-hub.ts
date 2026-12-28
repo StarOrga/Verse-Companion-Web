@@ -1,20 +1,23 @@
 import { isVotableChannel } from '../../../news/channel-build-votes.service';
-import type { PatchLineGroup } from '../../../news/patch-notes';
+import { compareVersionsDesc, patchLineOf, versionSegments, type PatchLineGroup } from '../../../news/patch-notes';
+import { currentPatchName } from '../../data/patch-alias';
 import { channelStability } from '../../../news/patch-stability';
 import type { ChannelBuildSample, StabilityVerdict } from '../../../news/patch-stability';
 import { chipFromVerdict, type StabilityChipData } from '../../../news/stability-chip.component';
 import type { VerseChannelBuild, VerseChannelInfo, VerseDigestItem } from '../../data/verse.models';
 import type { VerseNewsItem } from '../../../news/news.service';
+import { runningRewardEnd } from '../../../news/news-rewards';
 import { daysUntil, eventPhase, type EventTeaser, type VerseEvent } from '../../../news/news-events';
 
 /** News rows in the hub's accordion: one open, the rest as slim rows. */
 export const HUB_NEWS = 4;
-/** In-game events among the hub's news rows (feedback #466): at most this many, so the news never vanish from the hub. */
+/** Events and running reward posts among the hub's news rows (feedback #466, #535): at most this many, so the news never vanish from the hub. */
 export const HUB_EVENTS = 2;
 
 /** One row of the hub's news accordion: a news post or an in-game event sorted in among them (feedback #466). */
 export type HubEntry =
-  | { readonly kind: 'news'; readonly id: string; readonly at: number; readonly news: VerseNewsItem }
+  /** `until`: the last day of a reward that can be collected right now (feedback #535), else null. */
+  | { readonly kind: 'news'; readonly id: string; readonly at: number; readonly news: VerseNewsItem; readonly until: string | null }
   | { readonly kind: 'event'; readonly id: string; readonly at: number; readonly event: VerseEvent; readonly phase: 'running' | 'upcoming' };
 
 /**
@@ -35,27 +38,53 @@ export function eventSortAt(e: Pick<VerseEvent, 'start' | 'end'>, now: number): 
   return now - Math.max(0, daysUntil(e.start, now)) * DAY_MS;
 }
 
+/** The numeric comm-link id of an RSI permalink, so an event and the feed's post about it are recognised as one page. */
+export function commLinkId(url: string): string | null {
+  return /\/comm-link\/[^/]+\/(\d+)/.exec(url)?.[1] ?? null;
+}
+
 /**
  * News and in-game events as one list, newest first (feedback #466): the
  * events' timeline teaser (running first, then upcoming) joins the news by
  * {@link eventSortAt}; at most {@link HUB_EVENTS} events and `max` rows.
+ *
+ * What can be collected or played right now never drops out (feedback #535):
+ * a reward post still in its run ({@link runningRewardEnd}, looked up in the
+ * whole feed `pool`, not only in the newest `news`) ranks like a running event
+ * and shares its slots, and on a day with many fresh posts these rows take the
+ * last places instead of vanishing. An event and the post it links to are one row.
  */
-export function hubEntries(news: readonly VerseNewsItem[], teaser: EventTeaser, now: number, max = HUB_NEWS): HubEntry[] {
-  const rows: HubEntry[] = [
-    ...news.map((n): HubEntry => ({ kind: 'news', id: `n:${n.id}`, at: Date.parse(n.publishedAt) || 0, news: n })),
-    ...[...teaser.running, ...teaser.upcoming].map((e): HubEntry => ({
-      kind: 'event', id: `e:${e.id}`, at: eventSortAt(e, now), event: e,
-      phase: eventPhase(e, now) === 'running' ? 'running' : 'upcoming',
-    })),
-  ].sort((a, b) => b.at - a.at);
-  const out: HubEntry[] = [];
-  let events = 0;
-  for (const r of rows) {
-    if (out.length >= max) break;
-    if (r.kind === 'event' && events++ >= HUB_EVENTS) continue;
-    out.push(r);
-  }
-  return out;
+export function hubEntries(
+  news: readonly VerseNewsItem[],
+  teaser: EventTeaser,
+  now: number,
+  max = HUB_NEWS,
+  pool: readonly VerseNewsItem[] = news,
+): HubEntry[] {
+  const newestFirst = (a: HubEntry, b: HubEntry): number => b.at - a.at;
+  const event = (e: VerseEvent, phase: 'running' | 'upcoming'): HubEntry =>
+    ({ kind: 'event', id: `e:${e.id}`, at: eventSortAt(e, now), event: e, phase });
+  const post = (n: VerseNewsItem, until: string | null): HubEntry => {
+    const at = Date.parse(n.publishedAt) || 0;
+    return { kind: 'news', id: `n:${n.id}`, at: until ? Math.max(at, now - DAY_MS) : at, news: n, until };
+  };
+
+  const eventPages = new Set(teaser.running.map((e) => commLinkId(e.url)).filter((id) => id !== null));
+  const isEventPage = (n: VerseNewsItem): boolean => eventPages.has(commLinkId(n.url ?? '') ?? '');
+  const running = [
+    ...teaser.running.map((e) => event(e, 'running')),
+    ...pool.filter((n) => !isEventPage(n)).flatMap((n) => {
+      const until = runningRewardEnd(n, now);
+      return until ? [post(n, until)] : [];
+    }),
+  ].sort(newestFirst).slice(0, HUB_EVENTS);
+
+  const taken = new Set(running.map((r) => r.id));
+  const rest = [
+    ...news.filter((n) => !isEventPage(n) && !taken.has(`n:${n.id}`)).map((n) => post(n, null)),
+    ...teaser.upcoming.slice(0, HUB_EVENTS - running.length).map((e) => event(e, 'upcoming')),
+  ].sort(newestFirst);
+  return [...running, ...rest.slice(0, Math.max(0, max - running.length))].sort(newestFirst);
 }
 
 /** Gallery candidates: the newest as the feature, six more as the mosaic below it, the rest are spares for pictures that fail to load. */
@@ -188,16 +217,69 @@ export function hubChannels(
   return HUB_CHANNELS.map((k) => hubChannel(k, channels, known, verdictFor, channelInfo, now));
 }
 
+/** "Alpha 5.0" / "Patch 4.10.1" in a news title: only an anchored version names a patch (a launcher's "2.19.3" does not). */
+const NAMED_PATCH = /\b(?:alpha|patch)\s+v?(\d{1,2}(?:\.\d{1,2}){1,2})(?![\d.])/i;
+
+/** The patch line a news title names ("5.0" for "Alpha 5.0 will be moving to LIVE …"), '' when none. */
+export function namedPatchLine(title: string): string {
+  const v = NAMED_PATCH.exec(title)?.[1];
+  return v ? currentPatchName(patchLineOf(v)) : '';
+}
+
+/** The picture a feed item leads with (the server puts the page's og:image first). */
+function itemImage(item: Pick<VerseNewsItem, 'thumbnail' | 'images'>): string | null {
+  return item.thumbnail ?? item.images?.[0] ?? null;
+}
+
 /**
- * The Patches feature image: the RSI header of the LIVE patch's notes; most
- * hotfixes carry none, so the previous patch's image stands in.
+ * The Patches feature image as a fallback chain, best first (feedback #501), so a
+ * picture that fails to load hands over to the next one:
+ * 1. the LIVE line's own notes — its Patch-Notes comm-link carries the patch's key
+ *    art (og:image first, then the channel thumbnail; fetch-verse-news);
+ * 2. a news post that names the line ("Alpha 5.0 will be moving to LIVE …",
+ *    "Behind the Ships … in Alpha 5.0"): a LIVE post first, an article before a
+ *    video, newest first;
+ * 3. the earlier lines' art — a hotfix line usually carries none of its own.
+ * `liveLine` is the line the hub shows as LIVE; without it the newest line that
+ * reached LIVE in the notes stands in.
  */
-export function patchImage(groups: readonly PatchLineGroup[]): string | null {
-  const live = groups.findIndex((g) => g.isCurrentLive);
-  for (const g of groups.slice(Math.max(live, 0))) {
-    for (const e of g.entries) if (e.item.thumbnail) return e.item.thumbnail;
+export function patchImages(
+  groups: readonly PatchLineGroup[],
+  news: readonly VerseNewsItem[] = [],
+  liveLine: string | null = null,
+): string[] {
+  const wanted = liveLine ? currentPatchName(liveLine) : null;
+  const at = groups.findIndex((g) => (wanted ? g.line === wanted : g.isCurrentLive));
+  const live = at >= 0 ? groups[at] : null;
+  const line = wanted ?? live?.line ?? '';
+  const out: string[] = [];
+  const add = (url: string | null): void => {
+    if (url && !out.includes(url)) out.push(url);
+  };
+  for (const e of live?.entries ?? []) add(itemImage(e.item));
+  if (line) {
+    const rank = (n: VerseNewsItem): number => (/\blive\b/i.test(n.title) ? 0 : 2) + (n.channel === 'youtube' ? 1 : 0);
+    news
+      .filter((n) => n.channel !== 'patch' && !!itemImage(n) && namedPatchLine(n.title) === line)
+      .sort((a, b) => rank(a) - rank(b) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+      .forEach((n) => add(itemImage(n)));
   }
-  return null;
+  // The previous behaviour stays the last resort: the lines below the LIVE one, newest first
+  // (never a newer test line's art, also when the notes do not know the LIVE line yet).
+  const below = live
+    ? groups.slice(at + 1)
+    : wanted
+      ? groups.filter((g) => g.line && compareVersionsDesc(g.segments, versionSegments(wanted)) > 0)
+      : groups;
+  for (const g of below) {
+    for (const e of g.entries) add(itemImage(e.item));
+  }
+  return out;
+}
+
+/** The first link of `patchImages` — the picture the hub shows while every candidate loads. */
+export function patchImage(groups: readonly PatchLineGroup[], news: readonly VerseNewsItem[] = [], liveLine: string | null = null): string | null {
+  return patchImages(groups, news, liveLine)[0] ?? null;
 }
 
 /** Gallery previews: digest gallery items that carry an image, rank order (newest feature first). */

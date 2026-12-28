@@ -32,8 +32,12 @@
 //         403 forbidden — not collaborator+ (uploader JWT path only)
 //         404 no_release
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { withPosthog } from '../_shared/posthog.ts';
+
+// No generated Database types here: an any-schema client keeps rows usable instead of `never`.
+// deno-lint-ignore no-explicit-any
+type Db = SupabaseClient<any, 'public', any>;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -238,7 +242,7 @@ Deno.serve(withPosthog('desktop-latest', async (req: Request): Promise<Response>
 }));
 
 async function respondForChannel(
-  client: ReturnType<typeof createClient>,
+  client: Db,
   req: Request,
   channel: string,
   clamp: boolean,

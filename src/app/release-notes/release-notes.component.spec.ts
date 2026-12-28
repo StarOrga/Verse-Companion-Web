@@ -161,4 +161,76 @@ describe('ReleaseNotesComponent', () => {
     expect(el.querySelectorAll('.release').length).toBe(12);
     expect(el.querySelector('.load-more')).toBeNull();
   });
+
+  it('shows the week notice only when the current week has entries', async () => {
+    fixture.componentInstance.today.set(new Date(2026, 6, 8));
+    fixture.detectChanges();
+    http.expectOne('release-notes.json').flush(SAMPLE);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('sc-release-week')).not.toBeNull();
+    expect(el.querySelectorAll('sc-release-week .topic').length).toBe(1);
+
+    fixture.componentInstance.today.set(new Date(2026, 7, 20));
+    fixture.detectChanges();
+    expect(el.querySelector('sc-release-week')).toBeNull();
+  });
+
+  it('opens with the release tally, whose numbers count up to their final values', async () => {
+    fixture.detectChanges();
+    http.expectOne('release-notes.json').flush(SAMPLE);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const stats = el.querySelector('sc-release-stats');
+    expect(stats).not.toBeNull();
+    expect(stats!.compareDocumentPosition(el.querySelector('.timeline')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(stats!.querySelectorAll('.tile').length).toBe(3);
+    // Two web releases one day apart: 2 so far, one minor, no major yet, the record day holds one.
+    await vi.waitFor(
+      () => {
+        fixture.detectChanges();
+        const big = [...stats!.querySelectorAll('.big')].map((b) => b.textContent?.trim());
+        expect(big).toEqual(['2', '1']);
+      },
+      { timeout: 4000, interval: 100 },
+    );
+    expect(stats!.textContent).toContain('releaseNotes.stats.noMajor');
+    expect(stats!.textContent).toContain('releaseNotes.stats.everyDay');
+  });
+
+  it('renders an entry link as a real anchor and tags entries of the other apps', async () => {
+    const notes: ReleaseNotes = {
+      generatedFrom: 'CHANGELOG.md',
+      current: '2.0.0',
+      releases: [
+        {
+          version: '2.0.0',
+          date: '2026-01-01',
+          sections: [
+            {
+              category: 'Added',
+              label: '',
+              items: [
+                { title: '', text: 'News teaser.', area: 'news', link: '/verse/news?filter=events#top' },
+                { title: '', text: 'Data Uploader 1.0: faster.', area: 'uploader' },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    fixture.detectChanges();
+    http.expectOne('release-notes.json').flush(notes);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const links = el.querySelectorAll<HTMLAnchorElement>('.items a.item-link');
+    expect(links.length).toBe(1);
+    expect(links[0].getAttribute('href')).toBe('/verse/news?filter=events#top');
+    const tags = el.querySelectorAll('.items .app-tag');
+    expect(tags.length).toBe(1);
+    expect(tags[0].textContent).toContain('releaseNotes.area.uploader');
+  });
 });

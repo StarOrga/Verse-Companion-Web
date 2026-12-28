@@ -93,7 +93,14 @@ interface ShownInsight {
       /* ds-new: the banner's empty state: one tertiary line, no card. */
       .quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-3, 12px); margin: 0; color: var(--sc-fg-2); font: 400 0.8125rem / 1.4 var(--sc-font-body); }
       .quiet .more { font-size: inherit; }
+      /* On the star chart: one quiet line, the lead insight and the way to the page. */
+      :host-context(.hq-chart) .band { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--sc-space-3, 12px); padding: 0; border: 0; background: none; }
+      :host-context(.hq-chart) :is(.rest, .kicker, .label, .basis) { display: none; }
+      :host-context(.hq-chart) .top { margin: 0; }
+      :host-context(.hq-chart) .lead-line { color: var(--sc-fg-1); font: 400 0.875rem / 1.4 var(--sc-font-body); letter-spacing: 0; }
+      :host-context(.hq-chart) .band > .more { align-self: auto; padding: 0; }
       @media (max-width: 720px) {
+        :host-context(.hq-chart) .band { justify-content: space-between; }
         .band, .band.solo { grid-template-columns: minmax(0, 1fr); row-gap: var(--sc-space-3, 12px); padding: var(--sc-space-4, 16px); }
         .rest { flex-direction: column; }
         .rest > li { gap: var(--sc-space-1, 4px); padding: var(--sc-space-2, 8px) 0; border-left: 0; border-top: 1px solid var(--sc-border); }

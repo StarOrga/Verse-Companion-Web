@@ -4,7 +4,7 @@
 // of public sources, reachable by signed-out visitors; client sends sb_publishable_*.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { Buffer } from 'node:buffer';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import { PNG } from 'npm:pngjs@7.0.0';
@@ -49,8 +49,9 @@ import { withPosthog } from '../_shared/posthog.ts';
 import { cleanXml } from './xml-text.ts';
 import { toNewsCacheRows } from './news-cache.ts';
 import { rewardOfPost, type RewardKind } from './reward-signal.ts';
+import { rewardWindow, type RewardWindow } from './reward-window.ts';
 import { dropSpectrumDuplicates } from './spectrum-dedupe.ts';
-import { articleDescription, hubSupplement, knownCommLinkIds } from './rsi-hub.ts';
+import { articleDescription, hubSupplement, knownCommLinkIds, patchNotesSupplement } from './rsi-hub.ts';
 import { loadVariantThumbs, loadVariantWindow, type VariantRow } from './variant-window.ts';
 import { articleBodyUrl, bodyText, parseHubItems, type HubItem } from '../sc-events-sync/rsi-pages.ts';
 
@@ -71,6 +72,8 @@ interface VerseNewsItem {
   source: 'comm-link' | 'patch-notes' | 'spectrum' | 'youtube' | 'status';
   /** The post hands out free items (feedback #461, reward-signal.ts); absent = no reward named. */
   reward?: RewardKind;
+  /** A reward post's run, when it names one (feedback #535, reward-window.ts). */
+  rewardWindow?: RewardWindow;
 }
 
 type StatusLevel = 'operational' | 'degraded' | 'partial_outage' | 'major_outage' | 'maintenance' | 'unknown';
@@ -131,12 +134,15 @@ function normalizeRsiUrl(raw: string | undefined, fallbackPath = ''): string {
 //   images: [{ rsi_url: string }] (only when ?include=images),
 //   translations: { en_EN?: string, de_DE?: string, ... } — newline-joined body text.
 async function fetchCommLinks(): Promise<VerseNewsItem[]> {
-  const [wiki, hub] = await Promise.all([fetchWikiCommLinks(), fetchRsiHub()]);
+  const [wiki, hub, patchPage] = await Promise.all([fetchWikiCommLinks(), fetchRsiHub(), fetchRsiPatchNotesPage()]);
   // RSI's own list fills what the wiki mirror has not caught up with yet (rsi-hub.ts).
   const supplement = hubSupplement(hub, knownCommLinkIds(wiki));
-  const rewards = await hubRewards(supplement);
-  const extra = supplement.map((h, i) => ({ ...h, reward: rewards[i] }));
-  const articles = [...wiki, ...extra];
+  const facts = await hubArticleFacts(supplement);
+  const extra = supplement.map((h, i) => ({ ...h, ...facts[i] }));
+  // A fresh patch's own comm-link (its key art) from RSI's Patch-Notes page (feedback #501).
+  const patchArt = patchNotesSupplement(patchPage, knownCommLinkIds([...wiki, ...extra]));
+  // Its og:image (the 2048×1024 hero) is promoted in front of the channel thumbnail below.
+  const articles = [...wiki, ...extra, ...patchArt];
   await resolveHeroImages(articles);
   return articles;
 }
@@ -145,13 +151,22 @@ async function fetchCommLinks(): Promise<VerseNewsItem[]> {
 // so the reward signal had nothing to read until the wiki mirrored the body weeks later —
 // Luminalia 2956's gift calendar went unmarked (feedback #462). The article page names its
 // body url (rsi-pages.ts, the same path sc-events-sync reads); each article is fetched and
-// classified once per warm instance, and only the verdict is kept, never the 100+ kB body.
+// classified once per warm instance, and only the facts are kept, never the 100+ kB body.
+// A reward post also takes the article's own description as its summary: "unwrapping a new gift
+// every day from December 10 through 22" says what the lamps line hides (feedback #535).
 const HUB_TEXT_BUDGET_MS = 4_000;
-const HUB_REWARD_MEMO_MAX = 200;
-const hubRewardMemo = new Map<string, RewardKind | undefined>();
+const HUB_FACTS_MEMO_MAX = 200;
+interface HubFacts { reward?: RewardKind; rewardWindow?: RewardWindow; summary?: string }
+const hubFactsMemo = new Map<string, HubFacts>();
 
-/** Reward verdict of each hub article on its whole text; title + teaser where the page did not answer in time. */
-async function hubRewards(items: ReadonlyArray<{ id: string; url: string; title: string; summary?: string }>): Promise<(RewardKind | undefined)[]> {
+/** Reward, its run and the summary of each hub article from its whole text; title + teaser where the page did not answer in time. */
+async function hubArticleFacts(items: ReadonlyArray<{ id: string; url: string; title: string; summary?: string; publishedAt: string }>): Promise<HubFacts[]> {
+  const factsOf = (it: (typeof items)[number], description: string, body: string): HubFacts => {
+    const text = [it.summary ?? '', description, body].join('\n');
+    const reward = rewardOfPost(it.title, text) ?? undefined;
+    if (!reward) return { summary: it.summary };
+    return { reward, rewardWindow: rewardWindow(text, it.publishedAt), summary: description.slice(0, 280) || it.summary };
+  };
   const signal = AbortSignal.timeout(HUB_TEXT_BUDGET_MS);
   const get = async (url: string) => {
     const res = await fetch(url, { headers: { 'Accept': 'text/html', 'User-Agent': 'VerseCompanion/0.3 (+news-hub)' }, signal });
@@ -160,19 +175,19 @@ async function hubRewards(items: ReadonlyArray<{ id: string; url: string; title:
   };
   return Promise.all(items.map(async (it) => {
     const key = `${it.id}\n${it.title}`;
-    if (hubRewardMemo.has(key)) return hubRewardMemo.get(key);
-    const teaser = it.summary ?? '';
+    const known = hubFactsMemo.get(key);
+    if (known) return known;
     try {
       const page = await get(it.url);
       const bodyUrl = articleBodyUrl(page);
       const body = bodyUrl ? bodyText(await get(bodyUrl)) : '';
-      const kind = rewardOfPost(it.title, [teaser, articleDescription(page), body].join('\n')) ?? undefined;
-      if (hubRewardMemo.size >= HUB_REWARD_MEMO_MAX) hubRewardMemo.delete(hubRewardMemo.keys().next().value!);
-      hubRewardMemo.set(key, kind);
-      return kind;
+      const facts = factsOf(it, articleDescription(page), body);
+      if (hubFactsMemo.size >= HUB_FACTS_MEMO_MAX) hubFactsMemo.delete(hubFactsMemo.keys().next().value!);
+      hubFactsMemo.set(key, facts);
+      return facts;
     } catch {
       // Not memoised: the next build tries the article again.
-      return rewardOfPost(it.title, teaser) ?? undefined;
+      return factsOf(it, '', '');
     }
   }));
 }
@@ -202,32 +217,58 @@ async function fetchRsiHub(): Promise<HubItem[]> {
   }
 }
 
+const RSI_PATCH_NOTES_PAGE = `${RSI_BASE}/en/patch-notes`;
+
+/**
+ * RSI's Patch-Notes channel page, newest first ([] on any failure: the patch hub
+ * image then falls back to the client's chain, briefing-hub.ts `patchImages`).
+ * The hub API leaves this channel out; the page is ~50 KB of server-rendered list.
+ */
+async function fetchRsiPatchNotesPage(): Promise<HubItem[]> {
+  try {
+    const res = await fetch(RSI_PATCH_NOTES_PAGE, {
+      headers: { 'Accept': 'text/html', 'User-Agent': 'VerseCompanion/0.3 (+news-hub)' },
+      signal: AbortSignal.timeout(UPSTREAM_FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`rsi patch-notes HTTP ${res.status}`);
+    return parseHubItems(await res.text(), Date.now());
+  } catch (err) {
+    console.error('fetchRsiPatchNotesPage failed:', err);
+    return [];
+  }
+}
+
 async function fetchWikiCommLinks(): Promise<VerseNewsItem[]> {
   try {
     const res = await fetch(COMM_LINK_API, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(UPSTREAM_FETCH_TIMEOUT_MS) });
     if (!res.ok) throw new Error(`comm-link HTTP ${res.status}`);
     const json = await res.json();
     const entries: Record<string, unknown>[] = Array.isArray(json?.data) ? json.data : [];
-    const items = entries.map((entry) => {
+    const items = entries.map((entry): VerseNewsItem => {
       const series = String(entry['series'] ?? entry['channel'] ?? '').trim();
       const channel = classifyCommLinkChannel(series);
       // The wiki API field is `rsi_url` (the RSI permalink), NOT `url`. Falling back to a
       // path here is what made every link land on the /comm-link index page.
       const rawUrl = typeof entry['rsi_url'] === 'string' ? (entry['rsi_url'] as string) : '';
+      const title = String(entry['title'] ?? 'Untitled');
+      const publishedAt = String(entry['created_at'] ?? entry['published_at'] ?? new Date().toISOString());
+      // Classified on the whole article body, not the 280-char summary (feedback #461).
+      const body = channel === 'patch' ? '' : bodyOf(entry['translations']);
+      const reward = channel === 'patch' ? undefined : rewardOfPost(title, body) ?? undefined;
       return {
         id: String(entry['cig_id'] ?? entry['id'] ?? crypto.randomUUID()),
-        title: String(entry['title'] ?? 'Untitled'),
+        title,
         url: normalizeRsiUrl(rawUrl, '/comm-link'),
-        publishedAt: String(entry['created_at'] ?? entry['published_at'] ?? new Date().toISOString()),
+        publishedAt,
         channel,
         summary: summarizeTranslations(entry['translations'], series),
         thumbnail: firstImageUrl(entry['images']),
         images: allImageUrls(entry['images']),
         category: series && series !== 'None' ? series : undefined,
         source: channel === 'patch' ? 'patch-notes' : 'comm-link',
-        // Classified on the whole article body, not the 280-char summary (feedback #461).
-        reward: channel === 'patch' ? undefined : rewardOfPost(String(entry['title'] ?? ''), bodyOf(entry['translations'])) ?? undefined,
-      } satisfies VerseNewsItem;
+        reward,
+        rewardWindow: reward ? rewardWindow(body, publishedAt) : undefined,
+      };
     });
     // Keep only entries whose "open on RSI" link is a real article permalink. The wiki
     // API also surfaces storefront ad promos (channel "Undefined", e.g. "Fly with D-Box"

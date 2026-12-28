@@ -1,4 +1,7 @@
-import { daysUntil, eventImageOf, eventPhase, eventStem, eventTeaser, isEventNews, type VerseEvent } from './news-events';
+import {
+  daysUntil, dedupeEvents, eventImageOf, eventPhase, eventProgress, eventSetSignature, eventStem, eventTeaser, isEventNews, topEvents,
+  type VerseEvent,
+} from './news-events';
 
 const NOW = Date.parse('2026-11-21T14:00:00Z');
 
@@ -59,5 +62,56 @@ describe('news events (feedback #389)', () => {
     expect(eventImageOf({ image: { url: 'http://robertsspaceindustries.com/x.jpg' } })).toBeNull();
     expect(eventImageOf({})).toBeNull();
     expect(eventImageOf(null)).toBeNull();
+  });
+});
+
+describe('news notice event selection (admin feedback #513)', () => {
+  it('keeps one row per event: same name and overlapping dates, the confirmed row with a link wins', () => {
+    const guess = ev('a', '2026-12-10', '2026-12-28', { name: 'Luminalia 2956', dateStatus: 'estimated' });
+    const real = ev('b', '2026-12-12', '2026-12-26', { name: 'luminalia  2956', url: 'https://robertsspaceindustries.com/x' });
+    const nextYear = ev('c', '2027-12-12', '2027-12-26', { name: 'Luminalia 2956' });
+    expect(dedupeEvents([guess, real, nextYear]).map((e) => e.id)).toEqual(['b', 'c']);
+    expect(eventTeaser([guess, real], NOW).upcoming.map((e) => e.id)).toEqual(['b']);
+  });
+
+  it('leads with a running event that hands out free items, then the one ending first', () => {
+    const t = {
+      running: [ev('ends-soon', '2026-11-10', '2026-11-22'), ev('free', '2026-11-15', '2026-11-30', { freeFly: true })],
+      upcoming: [],
+    };
+    expect(topEvents(t, NOW).map((e) => e.id)).toEqual(['free', 'ends-soon']);
+  });
+
+  it('fills the free slots with what starts within 30 days, confirmed before an estimate of the same week', () => {
+    const t = {
+      running: [ev('r', '2026-11-10', '2026-11-25')],
+      upcoming: [
+        ev('guess', '2026-11-24', '2026-11-30', { dateStatus: 'estimated' }),
+        ev('sure', '2026-11-26', '2026-11-30'),
+        ev('later', '2026-12-10', '2026-12-20'),
+        ev('far', '2027-01-30', '2027-02-10'),
+      ],
+    };
+    expect(topEvents(t, NOW).map((e) => e.id)).toEqual(['r', 'sure', 'guess', 'later']);
+  });
+
+  it('with nothing soon, names only the next confirmed event, never a far estimate', () => {
+    const far = { running: [], upcoming: [ev('guess', '2027-01-10', '2027-01-20', { dateStatus: 'estimated' }), ev('sure', '2027-02-01', '2027-02-10')] };
+    expect(topEvents(far, NOW).map((e) => e.id)).toEqual(['sure']);
+    expect(topEvents({ running: [], upcoming: [far.upcoming[0]] }, NOW)).toEqual([]);
+  });
+
+  it('signs the dismissed set by event and phase, so a starting event brings the notice back', () => {
+    const a = ev('a', '2026-11-25', '2026-11-30');
+    const before = eventSetSignature([a], NOW);
+    expect(eventSetSignature([a], NOW)).toBe(before);
+    expect(eventSetSignature([a], Date.parse('2026-11-26T10:00:00Z'))).not.toBe(before);
+    expect(eventSetSignature([a, ev('b', '2026-11-28', '2026-11-30')], NOW)).not.toBe(before);
+  });
+
+  it('measures how far a running event is through, end day inclusive', () => {
+    expect(eventProgress(ev('a', '2026-11-21', '2026-11-30'), NOW)).toBe(0);
+    expect(eventProgress(ev('b', '2026-11-16', '2026-11-25'), NOW)).toBeCloseTo(0.5);
+    expect(eventProgress(ev('c', '2026-11-01', '2026-11-10'), NOW)).toBe(1);
   });
 });

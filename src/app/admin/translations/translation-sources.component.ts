@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { toErrorKey } from '../../core/describe-error';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
@@ -6,7 +6,7 @@ import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { TranslationPass, TranslationSource, TranslationsService } from './translations.service';
-import { canImportSource, coverageText, jobErrorKey, passProgress } from './translations.logic';
+import { SeedState, canImportSource, coverageText, jobErrorKey, passProgress, seedState, seedStateCounts } from './translations.logic';
 import { TRANSLATIONS_TAB_STYLES } from './translations-shared.styles';
 
 /** How often the list of background passes is read again while one is running. */
@@ -43,6 +43,16 @@ const PASS_POLL_MS = 5000;
       } @else if (sources().length === 0) {
         <p class="hint">{{ 'admin.translations.sources.empty' | translate }}</p>
       } @else {
+        <div class="seed-summary" role="status" data-test="seed-summary">
+          <strong [class.all-current]="counts().current === sources().length">
+            {{ 'admin.translations.sources.seed.summary' | translate: { current: counts().current, total: sources().length } }}
+          </strong>
+          @for (k of summaryStates; track k) {
+            @if (counts()[k] > 0) {
+              <span [class]="seedPillClass(k)">{{ 'admin.translations.sources.seed.count.' + k | translate: { n: counts()[k] } }}</span>
+            }
+          }
+        </div>
         <div class="sc-table-scroll">
           <table class="src">
             <thead>
@@ -52,7 +62,7 @@ const PASS_POLL_MS = 5000;
                 <th>{{ 'admin.translations.sources.cols.license' | translate }}</th>
                 <th>{{ 'admin.translations.sources.cols.status' | translate }}</th>
                 <th class="num">{{ 'admin.translations.sources.cols.coverage' | translate }}</th>
-                <th>{{ 'admin.translations.sources.cols.synced' | translate }}</th>
+                <th>{{ 'admin.translations.sources.cols.seed' | translate }}</th>
                 <th>{{ 'admin.translations.sources.cols.folder' | translate }}</th>
                 <th></th>
               </tr>
@@ -72,22 +82,38 @@ const PASS_POLL_MS = 5000;
                     </span>
                   </td>
                   <td class="num">{{ coverage(s) === null ? '—' : coverage(s) + ' %' }}</td>
-                  <td>{{ s.last_synced_at ? (s.last_synced_at | scDate: 'datetime') : ('admin.translations.sources.never' | translate) }}</td>
-                  <td class="mono">{{ s.game_folder ?? '—' }}</td>
-                  <td class="actions">
-                    <span class="tip-wrap" [scTooltip]="canImport(s.status) ? '' : ('admin.translations.sources.importLocked' | translate)"
-                          scTooltipTier="label" [scTooltipDisabled]="canImport(s.status)">
-                      <button scAction type="button" [busy]="busyKey() === 'import:' + s.id"
-                              [disabled]="busy() || !canImport(s.status)" (click)="importSeed(s)">
-                        {{ 'admin.translations.sources.import' | translate }}
-                      </button>
+                  <td class="seed" [attr.data-seed]="seed(s)">
+                    <span [class]="seedPillClass(seed(s))" tabindex="0"
+                          [scTooltip]="'admin.translations.sources.seed.hint.' + seed(s) | translate" scTooltipTier="info">
+                      {{ 'admin.translations.sources.seed.state.' + seed(s) | translate }}@if (seed(s) === 'running' && runningProgress(s) !== null) { · {{ runningProgress(s) }} % }
                     </span>
-                    <button scAction type="button" [busy]="busyKey() === 'learn:' + s.id" [disabled]="busy()" (click)="learn(s)">
-                      {{ 'admin.translations.sources.learn' | translate }}
-                    </button>
-                    <button scAction type="button" [busy]="busyKey() === 'draft:' + s.id" [disabled]="busy()" (click)="draft(s)">
-                      {{ 'admin.translations.sources.draft' | translate }}
-                    </button>
+                    <span class="when">
+                      @if (s.last_synced_at) {
+                        {{ 'admin.translations.sources.seed.importedAt' | translate: { when: (s.last_synced_at | scDate: 'datetime') } }}
+                      } @else {
+                        {{ 'admin.translations.sources.seed.neverImported' | translate }}
+                      }
+                    </span>
+                  </td>
+                  <td class="mono nowrap">{{ s.game_folder ?? '—' }}</td>
+                  <td>
+                    <div class="actions">
+                      <span class="tip-wrap"
+                            [scTooltip]="!canImport(s.status) ? ('admin.translations.sources.importLocked' | translate)
+                              : importing(s) ? ('admin.translations.sources.importRunning' | translate) : ''"
+                            scTooltipTier="label" [scTooltipDisabled]="canImport(s.status) && !importing(s)">
+                        <button scAction type="button" [busy]="busyKey() === 'import:' + s.id || importing(s)"
+                                [disabled]="busy() || !canImport(s.status) || importing(s)" (click)="importSeed(s)">
+                          {{ 'admin.translations.sources.import' | translate }}
+                        </button>
+                      </span>
+                      <button scAction type="button" [busy]="busyKey() === 'learn:' + s.id" [disabled]="busy()" (click)="learn(s)">
+                        {{ 'admin.translations.sources.learn' | translate }}
+                      </button>
+                      <button scAction type="button" [busy]="busyKey() === 'draft:' + s.id" [disabled]="busy()" (click)="draft(s)">
+                        {{ 'admin.translations.sources.draft' | translate }}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               }
@@ -158,8 +184,20 @@ const PASS_POLL_MS = 5000;
       .src { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
       .src th, .src td { text-align: start; padding: var(--sc-space-2) var(--sc-space-3); border-bottom: 1px solid var(--sc-border); vertical-align: middle; }
       .src .num { text-align: end; font-variant-numeric: tabular-nums; }
+      .src .nowrap { white-space: nowrap; }
+      /* A flex box inside the cell, never on the <td>: a flex td stops being a table cell,
+         so it lost the row's height and borders and its buttons were cut off (#519). */
       .src .actions { display: flex; gap: var(--sc-space-2); flex-wrap: wrap; }
+      .src .actions > *, .src .actions .tip-wrap > * { white-space: nowrap; }
       .src .pill + .hint { margin-inline-start: var(--sc-space-2); }
+      /* #520: the seed state per source reads at a glance; the date sits under it. */
+      .src td.seed { min-width: 150px; }
+      .src td.seed .when { display: block; margin-top: var(--sc-space-1); color: var(--sc-fg-2); font-size: 0.8125rem; white-space: nowrap; }
+      .pill.good { border-color: var(--sc-success); color: var(--sc-success); }
+      .pill.muted { color: var(--sc-fg-2); }
+      .seed-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2); }
+      .seed-summary strong { margin-inline-end: var(--sc-space-2); font-size: 0.95rem; color: var(--sc-warning); }
+      .seed-summary strong.all-current { color: var(--sc-success); }
     `,
   ],
 })
@@ -175,6 +213,36 @@ export class TranslationSourcesComponent implements OnInit {
   readonly passError = signal<string | null>(null);
   readonly busyKey = signal<string | null>(null);
   readonly flash = signal<{ key: string; params?: Record<string, unknown>; err: boolean } | null>(null);
+
+  /** Sources with a seed pass that is still open: their import button stays busy until the pass ends, also after a reload. */
+  private readonly importingIds = computed(
+    () => new Set(this.passes().filter((p) => p.kind === 'seed' && p.status === 'open' && p.source_id).map((p) => p.source_id!)),
+  );
+  readonly importing = (s: TranslationSource) => this.importingIds().has(s.id);
+
+  /** Seed state per source id, from the source row and the passes read alongside it. */
+  private readonly seedStates = computed(() => {
+    const passes = this.passes();
+    return new Map(this.sources().map((s) => [s.id, seedState(s, passes)] as const));
+  });
+  readonly seed = (s: TranslationSource): SeedState => this.seedStates().get(s.id) ?? 'never';
+  readonly counts = computed(() => seedStateCounts([...this.seedStates().values()]));
+  /** States named next to the "x of y current" line when any source is in them. */
+  readonly summaryStates: readonly SeedState[] = ['running', 'failed', 'never', 'manual', 'locked'];
+  readonly runningProgress = (s: TranslationSource): number | null => {
+    const p = this.passes().find((x) => x.kind === 'seed' && x.status === 'open' && x.source_id === s.id);
+    return p ? passProgress(p) : null;
+  };
+  seedPillClass(state: SeedState): string {
+    switch (state) {
+      case 'current': return 'pill good';
+      case 'running': return 'pill ok';
+      case 'failed': return 'pill bad';
+      case 'never':
+      case 'manual': return 'pill warn';
+      default: return 'pill muted';
+    }
+  }
 
   readonly canImport = canImportSource;
   readonly coverage = (s: TranslationSource) => coverageText(s.coverage);
@@ -241,11 +309,11 @@ export class TranslationSourcesComponent implements OnInit {
     this.timer = null;
   }
 
-  private async run<T>(busyKey: string, op: string, fn: () => Promise<T>, done: (r: T) => void): Promise<void> {
+  private async run<T>(busyKey: string, op: string, fn: () => Promise<T>, done: (r: T) => void | Promise<void>): Promise<void> {
     this.busyKey.set(busyKey);
     this.flash.set(null);
     try {
-      done(await fn());
+      await done(await fn());
     } catch (e) {
       const code = (e as { code?: string })?.code;
       const key = code?.startsWith('translate.') ? jobErrorKey(code) : null;
@@ -256,7 +324,7 @@ export class TranslationSourcesComponent implements OnInit {
   }
 
   async importSeed(s: TranslationSource): Promise<void> {
-    if (!canImportSource(s.status)) return;
+    if (!canImportSource(s.status) || this.importing(s)) return;
     const ok = await this.confirmSvc.confirm({
       titleKey: 'admin.translations.sources.importTitle',
       messageKey: 'admin.translations.sources.importText',
@@ -270,7 +338,8 @@ export class TranslationSourcesComponent implements OnInit {
       () => this.svc.importSeed(s.id),
       () => {
         this.flash.set({ key: 'admin.translations.sources.importStarted', params: { name: s.name }, err: false });
-        void this.loadPasses();
+        // Awaited: the button stays busy until the new pass is read, so it never flickers clickable in between.
+        return this.loadPasses();
       },
     );
   }

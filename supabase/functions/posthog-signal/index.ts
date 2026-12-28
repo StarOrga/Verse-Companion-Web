@@ -14,7 +14,7 @@
 // Board writes use the service role (SUPABASE_SERVICE_ROLE_KEY), no user token.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { fileFinding, throttled, type Db } from '../_shared/guard-board.ts';
 import { billing, hogql, personalKey, projectId, setSaverFlag, getSaverFlag } from '../_shared/posthog-api.ts';
 import { captureServerException, withPosthog } from '../_shared/posthog.ts';

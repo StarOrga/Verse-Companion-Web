@@ -88,11 +88,33 @@ interface Entry {
   cssWidth: number;
   dpr: number;
   readonly mapWidth: number;
+  /** Ms between two of its frames ({@link frameEvery}). */
+  every: number;
+  /** `performance.now()` of its last frame. */
+  drawn: number;
 }
 
 const MAX_PX = 1024;
+
+/** Edge of a body's square backing store, device px: the size it is drawn at, dpr capped at 2. */
+export function backingSize(cssWidth: number, dpr: number): number {
+  return Math.min(MAX_PX, Math.round(cssWidth * Math.min(2, dpr || 1)));
+}
 const FRAME_MS = 1000 / 15;
 const POLL_MS = 32;
+
+/** The slowest a shrunk body is drawn: every fourth frame, ~3.75 fps. */
+export const FRAME_SLOW_MAX = 4;
+
+/**
+ * Ms between two frames of a body drawn at `lod` of its layout size (body-view). Its surface
+ * turns as many pixels per second as it is wide, so at half size every second frame moves it by
+ * the same few pixels a full-size body moves in one: the step on screen stays, the GPU draws and
+ * the compositor uploads half as often while the dock flies it small (admin feedback #502).
+ */
+export function frameEvery(lod: number): number {
+  return lod > 0 && lod < 1 ? FRAME_MS * Math.min(FRAME_SLOW_MAX, 1 / lod) : FRAME_MS;
+}
 
 /**
  * One WebGL context for every living body on the page: it renders each body
@@ -136,7 +158,7 @@ export class BodyStage {
   add(id: number, canvas: HTMLCanvasElement | OffscreenCanvas, kind: BodyKind, cssWidth: number, dpr: number, visible: boolean, mapWidth: number): void {
     const ctx = (canvas as HTMLCanvasElement).getContext('2d');
     if (!ctx || this.disposed) return;
-    const e: Entry = { id, canvas, ctx, kind, ready: false, visible, cssWidth, dpr, mapWidth };
+    const e: Entry = { id, canvas, ctx, kind, ready: false, visible, cssWidth, dpr, mapWidth, every: FRAME_MS, drawn: -Infinity };
     this.entries.push(e);
     this.prepare(e);
   }
@@ -156,12 +178,17 @@ export class BodyStage {
     this.kick();
   }
 
-  setSize(id: number, cssWidth: number, dpr: number): void {
+  /** `lod`: the share of its layout size `cssWidth` stands for (body-view), sets its frame rate. */
+  setSize(id: number, cssWidth: number, dpr: number, lod = 1): void {
     const e = this.entries.find((x) => x.id === id);
-    if (e) {
-      e.cssWidth = cssWidth;
-      e.dpr = dpr;
-    }
+    if (!e) return;
+    const grows = backingSize(cssWidth, dpr) > e.canvas.width;
+    e.cssWidth = cssWidth;
+    e.dpr = dpr;
+    e.every = frameEvery(lod);
+    // A body growing on screen (the dock's flight back up, body-view) gets its sharper picture in
+    // this frame, not up to a 15 fps step later; a smaller one keeps the denser picture until then.
+    if (grows && e.ready && e.visible && !this.lost && !this.disposed) this.draw(e, this.clock);
   }
 
   /** The stage pause (`--sc-brief-play`): time stands, the last frame stays. */
@@ -242,7 +269,8 @@ export class BodyStage {
     this.clock += dt;
     if (now - this.last >= FRAME_MS - 2) {
       this.last = now;
-      for (const e of live) this.draw(e, this.clock);
+      // Half a frame of slack: a shrunk body keeps its rhythm on the 15 fps grid despite rAF jitter.
+      for (const e of live) if (now - e.drawn >= e.every - FRAME_MS / 2) this.draw(e, this.clock, now);
     }
     this.frame = requestAnimationFrame((t) => this.tick(t));
   }
@@ -304,10 +332,10 @@ export class BodyStage {
     for (const e of this.entries) this.prepare(e);
   };
 
-  private draw(e: Entry, ms: number): void {
-    const dpr = Math.min(2, e.dpr || 1);
-    const size = Math.min(MAX_PX, Math.round(e.cssWidth * dpr));
+  private draw(e: Entry, ms: number, now = performance.now()): void {
+    const size = backingSize(e.cssWidth, e.dpr);
     if (size <= 0) return;
+    e.drawn = now;
     if (e.canvas.width !== size) e.canvas.width = e.canvas.height = size;
     const gl = this.gl, g = this.glCanvas;
     if (g.width < size) g.width = g.height = Math.max(size, 256);

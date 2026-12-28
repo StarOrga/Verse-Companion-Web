@@ -1,0 +1,31 @@
+name: live-watch
+
+# Hourly look at the live app from outside: website, database, sign-in, edge
+# functions, asset host. A red run is the alarm: GitHub mails the owner about
+# failed scheduled runs. GitHub pauses schedules after 60 days without a commit.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-watch
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    name: live app reachable
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check
+        run: node scripts/live-watch.mjs

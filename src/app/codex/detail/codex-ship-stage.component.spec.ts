@@ -166,4 +166,57 @@ describe('CodexShipStageComponent', () => {
     btn.click();
     expect(spy).toHaveBeenCalled();
   });
+
+  describe('the picture opens the ship\'s pictures (#544)', () => {
+    const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    const link = () => fixture.nativeElement.querySelector('.art-open') as HTMLAnchorElement | null;
+    let opened: string[];
+
+    beforeEach(async () => {
+      opened = [];
+      fixture.componentInstance.picturesOpen.subscribe((url) => opened.push(url));
+      fixture.componentRef.setInput('has3dView', true);
+      fixture.componentRef.setInput('heroArt', [PIXEL]);
+      fixture.detectChanges();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(link()).not.toBeNull();
+      });
+    });
+
+    it('is a named link that a plain click turns into the lightbox', () => {
+      expect(link()!.getAttribute('href')).toBe(PIXEL);
+      expect(link()!.getAttribute('aria-label')).toBeTruthy();
+      expect(link()!.closest('[aria-hidden="true"]')).toBeNull();
+      const ev = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      link()!.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(opened).toEqual([PIXEL]);
+    });
+
+    it('leaves a modified click to the browser', () => {
+      // The browser would open a tab: stop it after the handler had its say.
+      let prevented: boolean | null = null;
+      const stop = (e: Event): void => { prevented = e.defaultPrevented; e.preventDefault(); };
+      document.addEventListener('click', stop, { once: true });
+      link()!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true }));
+      expect(prevented).toBe(false);
+      expect(opened).toEqual([]);
+    });
+
+    it('stays shut for the 2D/3D switch, and the bands let a click through between their chips', () => {
+      (fixture.nativeElement.querySelector('.view-switch') as HTMLButtonElement).click();
+      expect(opened).toEqual([]);
+      const events = (sel: string) => getComputedStyle(fixture.nativeElement.querySelector(sel)).pointerEvents;
+      expect(events('.stage-foot')).toBe('none');
+      expect(events('.ls-item')).toBe('auto');
+      expect(events('.view-switch')).toBe('auto');
+    });
+
+    it('is gone when no picture is on screen', () => {
+      fixture.componentRef.setInput('heroArt', []);
+      fixture.detectChanges();
+      expect(link()).toBeNull();
+    });
+  });
 });

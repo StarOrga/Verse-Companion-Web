@@ -43,12 +43,14 @@
     "step3": "スマートフォンでこのページを開く",
     "qrAlt": "スマートフォンでこのページを開くためのQRコード",
     "loading": "コードを作成中…",
+    "ready": "準備完了",
     "expires": "コードの有効期間は1分で、1回のみ使えます。",
     "retry": "新しいコードを作成",
     "connected": "スマートフォンが接続されました",
     "connectedDevice": "接続済み：{{device}}",
     "devices": "接続済みのスマートフォン",
     "noDevice": "不明なデバイス",
+    "noDevices": "まだスマートフォンが接続されていません。",
     "expired": "コードの有効期限が切れました。",
     "revoked": "引き継ぎは終了しました。"
   },
@@ -1349,6 +1351,7 @@
         "gapHint": "この船のすべてのカーゴグリッドがゲームデータ上で位置特定されているわけではありません。差分は合計に黙って足さず、そのまま表示します。",
         "groupsAria": "内部要素を表に表示",
         "groupsOn": "表示中",
+        "groupNotOnDeck": "このデッキには該当する要素がありません。",
         "presetTag": "プリセット",
         "presetTitle": "{{role}} · プリセット",
         "presetReset": "リセット",
@@ -2280,7 +2283,8 @@
         "upper": "上部",
         "utility": "ユーティリティ",
         "weapon": "武器",
-        "wing": "翼"
+        "wing": "翼",
+        "jumpdrive": "ジャンプモジュール"
       }
     },
     "hardpointMap": {
@@ -2399,7 +2403,13 @@
       "tractorAngle": "最大角度",
       "tractorTetherBreak": "切断までの時間",
       "tractorSpeed": "最大移動速度",
-      "tractorNoStats": "このトラクタービームの射程と牽引力はまだ抽出データにありません。次回の再抽出で追加されます。"
+      "tractorNoStats": "このトラクタービームの射程と牽引力はまだ抽出データにありません。次回の再抽出で追加されます。",
+      "jumpAlignment": "アライメント速度",
+      "jumpAlignmentDecay": "アライメント減衰",
+      "jumpTuning": "チューニング速度",
+      "jumpTuningDecay": "チューニング減衰",
+      "jumpFuelFactor": "燃料消費係数",
+      "jumpDriveNoStats": "このジャンプモジュール固有の値は、この抽出データに含まれていません。"
     },
     "shipLink": {
       "add": "プレッジリンクを追加",
@@ -3622,15 +3632,17 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "パッチノート",
-      "events": "ゲーム内イベント"
+      "events": "イベント",
+      "ingame": "ゲーム内",
+      "rewards": "報酬"
     },
     "events": {
       "title": "ゲーム内イベント",
       "upcomingTitle": "まもなく'verseで",
       "aria": "開催中および開催予定のゲーム内イベント",
-      "allPosts": "すべてのイベント投稿",
       "runningUntil": "開催中 · {{date}}まで",
       "endsToday": "開催中 · 本日終了",
+      "endedOn": "終了 · {{date}}",
       "startsTomorrow": "明日から、{{date}}",
       "startsIn": "{{date}}から · あと{{n}}日",
       "estimated": "日程は推定",
@@ -3641,7 +3653,16 @@
         "seasonal": "フェスティバル",
         "community": "コミュニティイベント",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "近日開催",
+      "startsOn": "{{date}}から",
+      "countdownDays": "日",
+      "countdownDay": "日",
+      "countdownAria": "あと{{n}}日で開始",
+      "dismiss": "新しいイベントが来るまでゲーム内イベントを非表示",
+      "subRunning": "開催中 {{n}}",
+      "subUpcoming": "近日 {{n}}",
+      "progressAria": "イベントの {{pct}} % が経過"
     },
     "favorite": {
       "save": "収集",
@@ -4043,12 +4064,18 @@
     },
     "upcomingShips": {
       "title": "Upcoming Ships",
+      "titlePatch": "新しい船と車両",
+      "patchOne": "Alpha {{patch}} の新登場：船・車両 1 件",
+      "patchMany": "Alpha {{patch}} の新登場：船・車両 {{count}} 件",
+      "patchEditions": "ほかに既存の船の特別版 {{count}} 件（Wikelo など）",
       "addedOne": "Ship Matrixに新しい船が1隻",
       "addedMany": "Ship Matrixに新しい船が{{count}}隻",
       "wishedUpdated": "ウィッシュリストの船{{count}}隻のステータスが変わりました",
       "more": "他{{count}}件",
       "open": "Upcoming Shipsを開く",
-      "dismiss": "通知を閉じる"
+      "dismiss": "通知を閉じる",
+      "tagPatch": "Alpha {{patch}} の新登場",
+      "tagAdded": "新たに発表"
     },
     "stage": {
       "read": "読む",
@@ -4085,24 +4112,14 @@
       "toBoard": "パッチセンター",
       "toNotes": "パッチノートを読む"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "ゲーム内報酬",
-        "account": "アカウント報酬",
-        "both": "ゲーム内 + アカウント報酬",
-        "event": "ゲーム内",
-        "eventStream": "配信",
-        "eventOnline": "オンライン",
-        "eventOther": "イベント"
+        "ingame": "ゲーム内",
+        "reward": "報酬"
       },
       "hint": {
-        "ingame": "期間中にゲーム内で受け取れる無料アイテムです。終了前にログインしましょう。",
-        "account": "RSI アカウントに付与される無料アイテム（プレッジアイテム、Twitch Drops、コード、コンテスト賞品）です。受け取り方を確認しましょう。",
-        "both": "ゲーム内と RSI アカウントの両方で受け取れる無料アイテムです。ログインして受け取り方を確認しましょう。",
-        "event": "ゲーム内イベント：ゲームの中でプレイします — 開催中または近日開催。",
-        "eventStream": "配信で行われます（ショーケース、Twitch Drops）— 視聴するもので、ゲーム内ではありません。",
-        "eventOnline": "オンラインで行われます（RSI サイト、ギフトカレンダー、コンテスト、投票）— ゲーム内ではありません。",
-        "eventOther": "開催中または近日開催のイベント — 開催場所は記事に記載されています。"
+        "ingame": "ゲーム内で行うことがあります。開催中にログインしましょう。",
+        "reward": "無料アイテムがもらえます。受け取り方は記事に記載されています。"
       }
     }
   },
@@ -4433,6 +4450,13 @@
         "descOn": "「フィードバック」のタイトルは、ルーチンが稼働中または作業中のときは緑、何も処理されていないときは赤に光ります。あなたのアカウントにのみ適用されます。",
         "descOff": "「フィードバック」のタイトルは4つの状態を示します：緑は準備完了、青は作業中、黄は一時停止、赤は接続不可。"
       }
+    },
+    "reset": {
+      "title": "アカウントをリセット",
+      "warning": "あなたのデータを削除します：ハンガー、ロードアウト、HQ の在庫と補給、オペレーション、Verse の進行状況、スポット、ウィッシュリスト、設定。ログイン、ユーザー名、フレンド、グループ、アップロードは残ります。元に戻せません。",
+      "resetBtn": "アカウントをリセット",
+      "resetting": "リセット中…",
+      "confirm": "アカウント（{{email}}）のすべてのデータが削除されます：ハンガー、ロードアウト、HQ、オペレーション、Verse の進行状況、スポット、ウィッシュリスト、設定。ログイン、ユーザー名、フレンド、アップロードは残ります。元に戻せません。よろしいですか？"
     },
     "danger": {
       "title": "アカウントを削除",
@@ -5164,8 +5188,8 @@
           "license": "ライセンス",
           "status": "ステータス",
           "coverage": "カバー率",
-          "synced": "最終同期",
-          "folder": "ゲームフォルダ"
+          "folder": "ゲームフォルダ",
+          "seed": "シードの状態"
         },
         "kinds": {
           "permissive": "寛容",
@@ -5177,6 +5201,35 @@
           "awaiting_permission": "許可待ち",
           "permitted": "許可済み",
           "refused": "拒否"
+        },
+        "seed": {
+          "summary": "{{total}} 件中 {{current}} 件のソースが最新",
+          "importedAt": "{{when}} にインポート",
+          "neverImported": "未インポート",
+          "state": {
+            "current": "最新",
+            "running": "インポート中",
+            "failed": "インポート失敗",
+            "never": "未インポート",
+            "manual": "同期対象外",
+            "locked": "ロック中"
+          },
+          "count": {
+            "current": "最新 {{n}}",
+            "running": "インポート中 {{n}}",
+            "failed": "失敗 {{n}}",
+            "never": "未インポート {{n}}",
+            "manual": "同期対象外 {{n}}",
+            "locked": "ロック中 {{n}}"
+          },
+          "hint": {
+            "current": "インポート済みで、以降の失敗はありません。毎日の同期がソースの新しい版を確認し、あれば自動でインポートを開始します。",
+            "running": "インポートがバックグラウンドで実行中です。進捗は「バックグラウンド実行」に表示されます。",
+            "failed": "前回のインポートは失敗しました。理由は「バックグラウンド実行」に表示されます。最後に成功した状態が引き続き使われます。",
+            "never": "ライセンス上インポートできますが、まだ一度も実行されていません。",
+            "manual": "インポート済みですが、毎日の同期はこのソースを確認しません（無効、またはライセンスが未確定に戻った）。新しい版は自動では届きません。",
+            "locked": "ライセンスが確定していないため、一度もインポートされていません。"
+          }
         }
       },
       "passes": {
@@ -5457,7 +5510,8 @@
         "p2": "サインインのため、バックエンドプロバイダーのSupabaseがEUリージョンeu-central-1（フランクフルト）に、あなたの認証レコードを保持します。内容は、メールアドレス、パスワードでサインインする場合のソルト付きパスワードハッシュ（平文のパスワードは保存しません）、連携済みのサインイン方法、そして招待・作成・最終サインインなどのタイムスタンプです。",
         "p3": "これに加えて、アプリがあなたのために必要とする情報を持つプロフィールレコードがあります。表示名（作成時は自動的にメールアドレスの@より前の部分）、自分で選んだユーザー名、言語とゲームチャンネルの設定、任意でRSIハンドルと旗艦、さらにロール（ビューアー、コラボレーター、管理者）とアカウントが承認済みかどうかです。ロールと承認状況によって、閲覧や操作できる内容が決まります。",
         "p4": "あなたが作成する機能データ（ハンガーの船、ロードアウト、船リンク、保存した下書き、設定）はアカウントに紐づいて保存され、あなただけが読み取れます。これはデータベースの行レベルセキュリティで強制されています。例外は、送信したフィードバック（返信できるよう、あなたのアカウントを送信者としてメンテナーに表示されます）と、フレンドに公開する内容（「フレンドと公開範囲」を参照）です。",
-        "p5": "アカウントは招待制のみで利用できます。承認されていない登録はサインインページから先に進めず、データごと削除される場合があります。"
+        "p5": "アカウントは招待制のみで利用できます。承認されていない登録はサインインページから先に進めず、データごと削除される場合があります。",
+        "p6": "VC appを接続してアプリでライブ同期をオンにすると、現在のゲームの状態（例：現在地、船、ミッション）があなたのアカウントに保存されます。さらにアプリでゲーム内の値の共有も許可すると、燃料、シールド、残高、プレイヤー名などの値が追加されます。保存されるのは常に最新の状態だけです。テレメトリー記録をオンラインにバックアップする場合は、アプリが先にあなたのPC上で暗号化するため、私たちは読み取れません。ゲーム内の値と記録の利用は任意で、あなたのアカウントだけがアクセスでき、アカウントと一緒に削除されます。"
       },
       "google": {
         "title": "Googleでのサインイン",
@@ -6190,7 +6244,8 @@
     "details": "詳細"
   },
   "feedbackCapture": {
-    "hint": "管理者向けヒント：Shift+クリックでクリックした要素を参照として取り込めます。パネルを閉じていても使えます。",
+    "hint": "管理者向けヒント：F2キーを押しながらクリックすると、その要素が参照先になります（パネルが閉じていても可）。",
+    "hintDock": "ヒント：F2キーを押しながら別の場所をクリックすると、そこに新しいトピックが開きます。",
     "element": "{{role}}「{{name}}」",
     "role": {
       "link": "リンク",
@@ -6237,7 +6292,53 @@
       "security": "セキュリティ"
     },
     "expand": "展開",
-    "collapse": "折りたたむ"
+    "collapse": "折りたたむ",
+    "openLink": "開く",
+    "openLinkAria": "{{target}} を開く",
+    "week": {
+      "eyebrow": "今週 · 第{{week}}週",
+      "title": "主なトピック",
+      "entries": "{{count}} 件",
+      "entriesOne": "1 件",
+      "releases": "{{count}} リリース",
+      "releasesOne": "1 リリース"
+    },
+    "stats": {
+      "aria": "リリースの集計",
+      "total": "これまでのリリース",
+      "web": "Web",
+      "cadence": "リズム",
+      "major": "メジャー",
+      "minor": "マイナー",
+      "patch": "パッチ",
+      "everyHour": "毎時",
+      "everyHours": "{{value}} 時間ごと",
+      "everyDay": "毎日",
+      "everyDays": "{{value}} 日ごと",
+      "noMajor": "まだなし（バージョン {{major}}.x）",
+      "none": "まだなし",
+      "cadenceNote": "Web アプリ、{{date}} 以降の平均",
+      "record": "最多の日",
+      "recordNote": "{{date}} のリリース"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "ギャラリー",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "フレンドとプロフィール",
+      "feedback": "Feedback",
+      "translations": "翻訳",
+      "admin": "Admin",
+      "settings": "設定",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "ブラウザー拡張機能",
+      "general": "全般"
+    }
   },
   "extension": {
     "promo": {
@@ -6440,7 +6541,6 @@
       "dismiss": "今後は表示しない"
     },
     "stage": {
-      "new": "新着",
       "sammlung": "コレクション"
     }
   },
@@ -6513,17 +6613,27 @@
     "addImage": "画像を添付",
     "addFile": "画像またはファイルを添付",
     "capture": "このページのスクリーンショットを撮る",
-    "annotate": "注釈を付ける",
     "annotateTools": "注釈ツール",
-    "annotateSave": "注釈を適用",
-    "annotateCancel": "キャンセル",
-    "annotateFailed": "注釈を保存できませんでした。",
-    "colorPick": "色を選択",
-    "undo": "直前の注釈を取り消す",
+    "annotateUnavailable": "この画像には書き込めません。",
+    "reset": "書き込みをリセット",
+    "finish": "完了",
     "tool": {
       "rect": "四角形",
       "arrow": "矢印",
-      "pen": "フリーハンド"
+      "pen": "フリーハンド",
+      "eraser": "消しゴム（書き込みのみ）"
+    },
+    "color": {
+      "magenta": "マゼンタ",
+      "yellow": "黄色",
+      "green": "緑色"
+    },
+    "marked": {
+      "pen": "線を描きました",
+      "rect": "四角形を描きました",
+      "arrow": "矢印を描きました",
+      "eraser": "書き込みを消しました",
+      "reset": "書き込みをリセットしました"
     },
     "loading": "添付ファイルを読み込み中…",
     "unavailable": "添付ファイルを利用できません"
@@ -7183,7 +7293,8 @@
           "reserved": "予約済み",
           "scrap": "分解",
           "actions": "操作"
-        }
+        },
+        "variantsOne": "1バリエーション"
       },
       "craftable": {
         "switch": "在庫から製作可能なもののみ",
@@ -7433,6 +7544,14 @@
         "empty": "まだ何も計画されていません",
         "emptyHint": "オペレーションが任務になります。",
         "open": "プランを開く"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "ミッション残り時間"
+        }
+      },
+      "storage": {
+        "where": "保管場所"
       }
     },
     "hotkey": "ホットキー：{{key}}",
@@ -7461,34 +7580,40 @@
       "undone": "元に戻しました",
       "event": {
         "shop": {
-          "purchase": "{{item}}を{{quantity}}個購入しました({{shop}})"
+          "purchase": "{{item}}を{{quantity}}個購入しました({{shop}})",
+          "sale": "{{item}}を{{quantity}}×売却 ({{shop}})"
         },
         "refinery": {
           "complete": "精製所の処理完了：{{count}}件の注文({{location}})"
         },
         "contract": {
           "completed": "ミッション完了：{{name}}",
-          "accepted": "ミッションを受諾しました"
+          "accepted": "ミッションを受諾しました",
+          "failed": "ミッション失敗: {{name}}",
+          "abandoned": "ミッション放棄: {{name}}"
         },
         "qt": {
           "arrived": "量子ジャンプが終了しました",
           "target": "量子航行の目的地を設定しました"
         },
         "hangar": {
-          "ready": "ハンガーの準備ができました"
+          "ready": "ハンガーの準備ができました",
+          "queue": "ハンガーを要請"
         },
         "inventory": {
           "opened": "インベントリを開きました({{location}})"
         },
         "other": "イベント：{{type}}",
         "armistice": {
-          "exited": "休戦ゾーンを出ました"
+          "exited": "休戦ゾーンを出ました",
+          "entered": "休戦区域に進入"
         },
         "jurisdiction": {
           "changed": "管轄区域が変わりました"
         },
         "session": {
-          "quit": "ゲームを終了しました"
+          "quit": "ゲームを終了しました",
+          "joined": "ゲームに参加"
         },
         "mobiglas": {
           "app": "mobiGlasアプリを開きました"
@@ -7496,6 +7621,35 @@
         "disconnect": "接続が切断されました",
         "blueprint": {
           "received": "ブループリントを入手しました：{{name}}"
+        },
+        "restricted": {
+          "entered": "制限区域に進入",
+          "exited": "制限区域から退出"
+        },
+        "monitored": {
+          "entered": "監視空域に進入",
+          "exited": "監視空域から退出",
+          "down": "通信アレイが停止",
+          "restored": "通信アレイが復旧"
+        },
+        "incapacitated": "行動不能",
+        "injury": "負傷",
+        "medbed": {
+          "healed": "メディカルベッドで治療"
+        },
+        "vehicle": {
+          "destroyed": "船を喪失: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "保険請求を申請",
+          "claim_complete": "保険請求が完了"
+        },
+        "crime": {
+          "fined": "罰金を支払い: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStatが上昇"
+        },
+        "fuel": {
+          "low": "燃料残量低下"
         }
       }
     },
@@ -7549,6 +7703,53 @@
       },
       "log": {
         "title": "最新"
+      },
+      "game": {
+        "title": "ゲーム内のライブ値",
+        "off": "ゲームに接続されていません。VC appが再び値を受信すると、すぐに表示されます。",
+        "eta": "残り{{time}}分",
+        "endsAt": "期限：{{at}}",
+        "gauge": {
+          "hydrogen": "水素燃料",
+          "quantumFuel": "量子燃料",
+          "shields": "シールド",
+          "hull": "船体",
+          "health": "体力",
+          "oxygen": "酸素",
+          "hunger": "空腹",
+          "thirst": "喉の渇き"
+        },
+        "row": {
+          "quantum": "量子",
+          "contract": "ミッション",
+          "money": "残高",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "管轄",
+          "player": "プレイヤー",
+          "life": "最新の出来事",
+          "server": "サーバー"
+        },
+        "quantum": {
+          "off": "オフ",
+          "idle": "準備完了",
+          "aligning": "軸合わせ中",
+          "traveling": "移動中",
+          "cooldown": "クールダウン中"
+        },
+        "role": {
+          "pilot": "パイロット席",
+          "gunner": "ガンナー席",
+          "crew": "クルー",
+          "on_foot": "徒歩",
+          "eva": "EVA",
+          "seated": "着席中"
+        },
+        "life": {
+          "actor_spawn": "ゲームに参加",
+          "actor_dead": "死亡",
+          "downed": "行動不能",
+          "respawn": "リスポーン"
+        }
       }
     },
     "plan": {
@@ -8056,6 +8257,38 @@
       "note": "SCCアプリによる過去{{days}}日間のセッションです。aUEC収支は売却額から購入額を引いた値です。",
       "durH": "{{h}}時間{{m}}分",
       "durM": "{{m}}分"
+    },
+    "chart": {
+      "aria": "自分の場所の星図",
+      "systems": "星系",
+      "stop": "経由地 {{n}}",
+      "places": "自分の場所",
+      "all": "すべての場所を表示",
+      "unplaced": "場所なし",
+      "off": "この場所は星図にありません。",
+      "todo": "ここでやること",
+      "refining": "精製中",
+      "stored": "保管中",
+      "nothing": "現在ここにあなたの物はありません。",
+      "counted": "{{ago}}に集計",
+      "openStock": "倉庫で開く",
+      "noPlaces": "まだ場所がありません。倉庫に何か入るか、任務が計画されると表示されます。",
+      "toChart": "星図に切り替え",
+      "toClassic": "以前の表示に切り替え",
+      "horizon": {
+        "title": "この後の予定",
+        "now": "現在",
+        "quantum": "到着",
+        "contract": "ミッション終了",
+        "refinery": "精製完了",
+        "einsatz": "予定の任務"
+      },
+      "everywhere": "すべての場所",
+      "map": {
+        "chart": "星図",
+        "plan": "図解"
+      },
+      "mapView": "ルートの表示方法"
     }
   },
   "verse": {
@@ -8285,6 +8518,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link、動画、Spectrum – Verseの最新情報"
+    },
+    "reveal": {
+      "gallery": "ギャラリーの新着",
+      "news": "ニュースの新着",
+      "patches": "パッチの新着",
+      "count": "新着 {{count}} 件"
     }
   },
   "starmap": {
@@ -9985,6 +10224,14 @@
       "owedIn": "未完了：クルー {{n}} 名からの入金。",
       "editSale": "売却額を編集",
       "soldInvalid": "aUEC を整数で入力してください（例: 12,000,000）。"
+    }
+  },
+  "feedbackDock": {
+    "aimSpot": "場所を指定 · またはF2キーを押しながらその場所をクリック",
+    "panel": {
+      "comment": "コメント",
+      "commentPlaceholder": "ルーティンに伝えておくことは？",
+      "commentSend": "コメントを送信"
     }
   }
 }

@@ -119,7 +119,7 @@ export async function list(ctx: Context): Promise<Response> {
         ctx.responseHeaders,
       );
     }
-    const batch = (data ?? []) as KeybindRow[];
+    const batch = (data ?? []) as unknown as KeybindRow[];
     rows.push(...batch);
     if (batch.length < PAGE_SIZE) break;
   }

@@ -292,7 +292,9 @@ begin
     where encode(sha256(convert_to(lower(u.email), 'UTF8')), 'hex') = want.email_sha256
   );
 
-  if missing is not null then
+  -- A database without any account (npm run db:reset, the CI replay, a restore drill) has no founders to
+  -- protect yet; stopping there made it impossible to build the schema from scratch (2026-12-25).
+  if missing is not null and exists (select 1 from auth.users) then
     raise exception
       'protected_admins seed: no profile found for %. Create the account, then re-run this migration (or: select public.protect_admin(''<uuid>'', ''founder'')).',
       missing

@@ -1,5 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { HQ_EINSATZ_PARAM, HQ_PAGES, HqPageId, hqPageHref } from './hq-routes';
@@ -39,6 +41,14 @@ export class HqPageNavService {
   readonly stockTab = signal<string | null>(null);
   /** The page in view, from the route (Start while no HQ page has reported one yet). */
   readonly active = computed<HqPageId>(() => this.chrome.hqPage() ?? 'start');
+
+  constructor() {
+    // A link inside the app, back or forward: the address names the Einsatz then too, not only on the first load.
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => {
+      const id = this.router.parseUrl(e.urlAfterRedirects).queryParamMap.get(HQ_EINSATZ_PARAM);
+      if (id && id !== this.routeFocus()?.id) this.routeFocus.set({ id });
+    });
+  }
 
   href(page: HqPageId): string {
     return hqPageHref(page);

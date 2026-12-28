@@ -11,7 +11,9 @@ export const ASTEROID_PASS = 0.52;
 
 /**
  * The sky patch left of the hero (the three faint stars), in viewport x and
- * stage-relative y — the same terms the sky behind it uses.
+ * stage-relative y — the same terms the sky behind it uses. The star map link
+ * stands in its upper left corner: a press on the link is a control's, never
+ * the egg's; the sky beside and below it stays the egg's.
  */
 export function inAsteroidZone(x: number, y: number, vw: number, stage: DOMRect): boolean {
   const fx = x / vw;

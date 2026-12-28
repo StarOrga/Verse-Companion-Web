@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { ComposerPayload, FeedbackComposerComponent } from '../../admin/feedback/feedback-composer.component';
+import { renderFeedbackBody } from '../../admin/feedback/markdown.util';
 import { DECLINE_REASONS, DeclineReasonId, declineReasonLabelKey, declineReasonTextKey } from '../../admin/feedback/feedback.types';
 import { AuthService } from '../../auth/auth.service';
 import { isPlainLeftClick } from '../../core/modified-click.util';
@@ -17,7 +20,7 @@ import { feedbackErrorKey } from './dock-errors';
 import { FeedbackDockService } from './feedback-dock.service';
 import { FeedbackStatusPathComponent } from './feedback-status-path.component';
 import { PanelIconComponent } from './panel-icons.component';
-import { PanelTopic, topicLink } from './panel-topics';
+import { PanelTopic, isOwnCut, topicLink } from './panel-topics';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicPageComponent, TopicSincePipe, topicAuthor, topicKindKey } from './topic-text';
 
@@ -36,7 +39,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
  * a review), what it is about, the way to its page, and the step that waits on the reader.
  *
  * The steps: an admin signs a review off or sends it back, releases or declines a topic, sends or
- * drops the routine's question; an author answers a question or withdraws a topic. A topic that
+ * drops the routine's question to the author, answers the routine's own; an author answers a question or withdraws a topic. A topic that
  * waits on nobody here is read-only. Writing a reason or an answer takes the space of the cards
  * below (`is-writing`), the card itself keeps its place.
  */
@@ -51,13 +54,15 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     role: 'article',
     '[attr.aria-label]': 'label()',
     '[class.is-large]': 'dock.large()',
+    '[class.is-backdrop]': 'backdrop()',
     '[class.is-ask]': "topic().state === 'waiting'",
     '[class.is-writing]': '!!form() || !!question()',
   },
   template: `
     @let t = topic();
-    <div class="pic">
+    <div class="pic" #pic>
       <sc-topic-picture [image]="t.image" [before]="t.before" [spot]="t.spot" [tone]="tone()" [zoom]="dock.large() ? 1.6 : 2.2"
+                        [room]="backdrop() ? picHeight() : null" [whole]="ownCut()"
                         [mark]="t.state === 'waiting' ? 'ring' : 'drop'" [caption]="t.state === 'review'" />
       @if (t.image || dock.large()) {
         <button type="button" class="grow" (click)="dock.toggleLarge()"
@@ -69,9 +74,21 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     </div>
     <div class="body">
       <div class="meta">
+        <!-- #516: the way back sits in the meta line, it no longer takes a row of its own below the text. -->
+        @if (t.station !== 'turn') {
+          @let back = 'feedbackDock.panel.toList' | translate;
+          <button type="button" scAction tier="tertiary" class="back" (click)="dock.detailId.set(null)"
+                  [attr.aria-label]="back" [scTooltip]="back" scTooltipTier="label"><sc-panel-icon name="prev" /></button>
+        }
         <b [class]="'t-' + tone()">{{ kindKey() | translate }}</b>
         @if (t.number) { <span>#{{ t.number }}</span> }
         <span class="when">{{ t.at | topicSince }}</span>
+        @if (author(); as a) {
+          <span class="by">
+            @if (a.line) { {{ a.line | translate }} } @else { {{ 'feedbackDock.panel.by' | translate: { name: a.name || (a.nameKey! | translate) } }} }
+            @if (filedApart()) { · {{ 'feedbackDock.panel.filed' | translate: { when: (t.row!.created_at | topicSince) } }} }
+          </span>
+        }
         @if (link(); as l) {
           <a class="page" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"
              [scTooltip]="'feedbackDock.panel.toSpot' | translate">
@@ -91,6 +108,9 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         } @else if (question(); as q) {
           <blockquote>{{ t.text || t.title }}</blockquote>
           <h4 class="ask">{{ q.body }}</h4>
+        } @else if (ask()) {
+          <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
+          @if (askHtml(); as html) { <div class="md" [innerHTML]="html"></div> }
         } @else {
           <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
           @if (t.text) { <p [class.is-quote]="t.quote">{{ t.text }}</p> }
@@ -98,13 +118,6 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
           @if (t.own; as own) { <sc-feedback-status-path [status]="ownStatus()" variant="short" /> }
         }
       </div>
-      @if (author(); as a) {
-        <p class="by">
-          @if (a.line) { {{ a.line | translate }} } @else { {{ 'feedbackDock.panel.by' | translate: { name: a.name || (a.nameKey! | translate) } }} }
-          · {{ 'feedbackDock.panel.filed' | translate: { when: (t.row!.created_at | topicSince) } }}
-        </p>
-      }
-
       @if (error(); as key) { <p class="err" role="alert">{{ key | translate }}</p> }
 
       @if (question(); as q) {
@@ -117,14 +130,34 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         }
         <sc-feedback-composer [draftScope]="replyScope()" [frameless]="true" [compact]="true" [onSubmit]="submitAnswer"
                               placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
+      } @else if (form() === 'answer') {
+        <div class="form">
+          <sc-feedback-composer (keydown.escape)="closeForm($event)" [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
+                                [allowFiles]="true" [busy]="busy()" [onSubmit]="submitRoutineAnswer"
+                                placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
+          <div class="acts">
+            <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
+          </div>
+        </div>
       } @else if (form() === 'reopen') {
         <!-- #498: "Nachbessern" writes in the shared composer, like a new topic: dictation, images and
-             files, and the topic's "Komplex" flag starting from what it carries now. -->
+             files, and the topic's "Komplex" flag starting from what it carries now. "Wieder öffnen" on a
+             finished Live topic (#525) uses the same form. -->
         <div class="form">
           <sc-feedback-composer (keydown.escape)="closeForm($event)" [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
                                 [allowFiles]="true" [complexToggle]="true" [complexStart]="!!t.row?.complex" [busy]="busy()"
                                 [onSubmit]="submitReopen" placeholder="adminFeedback.amOrt.reopenPlaceholder"
                                 sendLabel="adminFeedback.amOrt.reopenSend" />
+          <div class="acts">
+            <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
+          </div>
+        </div>
+      } @else if (form() === 'comment') {
+        <!-- #515: a received topic takes a comment into its thread before the routine starts on it. -->
+        <div class="form">
+          <sc-feedback-composer (keydown.escape)="closeForm($event)" [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
+                                [allowFiles]="true" [busy]="busy()" [onSubmit]="submitComment"
+                                placeholder="feedbackDock.panel.commentPlaceholder" sendLabel="feedbackDock.panel.commentSend" />
           <div class="acts">
             <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
           </div>
@@ -172,15 +205,26 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
                 {{ 'adminFeedback.amOrt.dismissQuestion' | translate }}
               </button>
             }
+            @case ('answer') {
+              <!-- The routine's message runs long, so the text box opens on demand and leaves it the room. -->
+              @for (o of ask()?.options; track o) {
+                <button type="button" scAction tier="secondary" [busy]="answering() === o" [disabled]="!!answering() || busy()" (click)="answerRoutine(o)">{{ o }}</button>
+              }
+              <button type="button" scAction tier="secondary" [disabled]="busy()" (click)="open('answer')">{{ 'feedbackDock.bubble.answer' | translate }}</button>
+            }
             @default {
+              @if (canComment()) {
+                <button type="button" scAction tier="secondary" (click)="open('comment')">{{ 'feedbackDock.panel.comment' | translate }}</button>
+              }
+              @if (canReopen()) {
+                <button type="button" scAction tier="secondary" (click)="open('reopen')">{{ 'feedbackDock.panel.reopenTopic' | translate }}</button>
+              }
               @if (t.own?.can_delete) {
                 <button type="button" scAction tier="secondary" tone="danger" (click)="withdraw()">{{ 'feedbackDock.panel.withdraw' | translate }}</button>
               }
             }
           }
-          @if (t.station !== 'turn') {
-            <button type="button" class="quiet is-back" (click)="dock.detailId.set(null)"><sc-panel-icon name="prev" />{{ 'feedbackDock.panel.toList' | translate }}</button>
-          } @else if (dock.behind().length) {
+          @if (t.station === 'turn' && dock.behind().length) {
             <button type="button" class="quiet" (click)="dock.nextCard()">{{ 'feedbackDock.panel.later' | translate }}<sc-panel-icon name="next" /></button>
           }
         </div>
@@ -198,7 +242,9 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       background: color-mix(in srgb, var(--sc-bg-0) 88%, transparent); color: var(--sc-fg-0); cursor: pointer; transition: background 0.16s ease, color 0.16s ease; }
     .grow:hover { background: var(--sc-accent); color: var(--sc-bg-0); }
     .body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; }
-    .meta { flex: none; display: flex; align-items: center; gap: 12px; min-width: 0; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); white-space: nowrap; }
+    .meta { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); white-space: nowrap; }
+    /* ds-ok: the tertiary back control overhangs the 20px meta line, so the line keeps its height. */
+    .back { flex: none; margin: -6px 0 -6px -8px; --icon: 18px; }
     .meta b { font-weight: 600; }
     .when { overflow: hidden; text-overflow: ellipsis; }
     .t-accent { color: var(--sc-accent); } .t-hot { color: var(--sc-accent-hot); } .t-warning { color: var(--sc-warning); } .t-muted { color: var(--sc-fg-1); }
@@ -213,18 +259,22 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     blockquote { padding: 0; border: 0; font-size: 15px; color: var(--sc-fg-1); }
     blockquote::before, .is-quote::before { content: '„'; } blockquote::after, .is-quote::after { content: '“'; }
     .mute { color: var(--sc-fg-2); }
-    .by { flex: none; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    /* The routine's message is rendered markdown, so its elements carry no scope attribute. */
+    .md { flex: none; color: var(--sc-fg-1); overflow-wrap: anywhere; }
+    .md ::ng-deep :is(p, ul, ol) { margin: 0 0 8px; }
+    .md ::ng-deep :is(ul, ol) { padding-left: 20px; }
+    .md ::ng-deep a { color: var(--sc-accent); }
     .err { color: var(--sc-danger); }
     .opts { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
     /* ds-ok: read-only echoes of the author's answer buttons, not controls. */
     .opts li { padding: 4px 12px; border: 1px solid var(--sc-dock-line); border-radius: 999px; }
     .acts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+    .acts:empty { display: none; }
     /* ds-ok: the primary sits level with the 36px pill beside it, 40px read as too large on this small card (concept round 3). */
     .go.sc-action--primary { min-height: 36px; padding: 4px 12px; gap: 8px; --icon: 16px; --icon-stroke: 2.2; }
-    /* ds-ok: "Später" and "Zur Liste" step through the cards like a stepper, they are no action on the topic. */
+    /* ds-ok: "Später" steps through the cards like a stepper, it is no action on the topic. */
     .quiet { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-left: auto; padding: 0 4px 0 8px; border: 0; border-radius: 4px; background: none;
       color: var(--sc-fg-1); font: inherit; cursor: pointer; --icon: 16px; }
-    .quiet.is-back { order: -1; margin: 0 auto 0 -8px; padding: 0 8px 0 4px; }
     .quiet:hover { color: var(--sc-accent); }
     .form { flex: none; display: flex; flex-direction: column; gap: 8px; }
     .reasons { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -235,6 +285,15 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       font: inherit; font-size: max(14px, var(--sc-fs-input, 0px)); resize: none; }
     textarea:focus { outline: none; border-color: var(--sc-accent); }
     :is(.grow, .page, .quiet, .reasons button, textarea):focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
+    /* ds-new: picture card (#516) — the topic's picture fills the whole card, a scrim of the canvas colour under the text
+       darkens it so the text stays readable (92% canvas keeps --sc-fg-2 above 4.5:1 even over a white shot). StarUI candidate "picture card". */
+    :host(.is-backdrop) { position: relative; --card-scrim: color-mix(in srgb, var(--sc-bg-0) 92%, transparent); }
+    :host(.is-backdrop) .pic { position: static; }
+    :host(.is-backdrop) .pic sc-topic-picture { z-index: 0; }
+    :host(.is-backdrop) .grow { z-index: 2; }
+    :host(.is-backdrop) .body { position: relative; z-index: 1; background: var(--card-scrim); }
+    :host(.is-backdrop) .body::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 48px; pointer-events: none;
+      background: linear-gradient(to bottom, transparent, var(--card-scrim)); }
     /* Large: the picture takes the stage, the text stands beside it. */
     :host(.is-large) { flex-direction: row; }
     :host(.is-large) .body { flex: 0 0 336px; box-sizing: border-box; padding: 20px; border-left: 1px solid var(--sc-dock-line); }
@@ -246,6 +305,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       .acts .sc-action { min-height: 44px; padding: 4px 8px; letter-spacing: 0; }
       .go sc-panel-icon { display: none; }
       .quiet { min-height: 44px; }
+      .back { margin-left: -4px; }
       /* The link keeps its full-size target without spreading the line. */
       .page { margin-block: calc((var(--sc-tap-min) - 24px) / -2); }
       /* One swipeable line, so the text box and its button stay in view. */
@@ -255,6 +315,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       :host(.is-large) { flex-direction: column; }
       :host(.is-large) .body { flex: 0 1 auto; padding: 16px; border-left: 0; border-top: 1px solid var(--sc-dock-line); }
     }
+    @media (pointer: coarse) { .back { margin-block: -14px; } }
   `],
 })
 export class TopicCardComponent {
@@ -271,7 +332,7 @@ export class TopicCardComponent {
   protected readonly reasonKey = declineReasonLabelKey;
   private readonly topicId = computed(() => this.topic().id);
   /** The open note form; another topic starts without one. */
-  readonly form = linkedSignal<string, 'decline' | 'reopen' | null>({ source: this.topicId, computation: () => null });
+  readonly form = linkedSignal<string, 'decline' | 'reopen' | 'comment' | 'answer' | null>({ source: this.topicId, computation: () => null });
   protected readonly text = linkedSignal({ source: this.topicId, computation: () => '' });
   protected readonly reason = linkedSignal<string, DeclineReasonId | null>({ source: this.topicId, computation: () => null });
   protected readonly answering = signal<string | null>(null);
@@ -284,11 +345,35 @@ export class TopicCardComponent {
   /** Who filed the topic (feedback #485); only board topics carry it. */
   protected readonly author = computed(() => topicAuthor(this.topic().row, this.auth.user()?.id ?? null));
   protected readonly link = computed(() => topicLink(this.topic().route));
+  /** "eingereicht vor …" only when the line's time is another moment than the filing (#516). */
+  protected readonly filedApart = computed(() => {
+    const t = this.topic();
+    return !!t.row && t.row.created_at !== t.at;
+  });
+  /**
+   * The picture fills the whole card behind the text (#516). Not for a Vorher / Jetzt comparison (its
+   * cut and tags need the open picture), not for the author's own cut (#530: the text would cover part of
+   * it) and not in the large view, where picture and text stand side by side.
+   */
+  readonly backdrop = computed(() => {
+    const t = this.topic();
+    return !!t.image && !t.before && !this.ownCut() && !this.dock.large();
+  });
+  protected readonly ownCut = computed(() => isOwnCut(this.topic()));
+  /** Height of the picture band above the text: the spot is centred there. */
+  protected readonly picHeight = signal(0);
+  private readonly picBox = viewChild.required<ElementRef<HTMLElement>>('pic');
   protected readonly ownStatus = computed(() => (this.topic().own ? rowUserStatus(this.topic().own!) : 'received'));
   /** The team's question to the reader, who wrote this topic. */
   readonly question = computed(() => {
     const t = this.topic();
     return t.own && t.state === 'waiting' ? openQuestion(this.feedback.messagesFor(t.id)) : null;
+  });
+  /** The routine's question to the admin, or a finished PR it holds for their word. */
+  readonly ask = computed(() => this.topic().item?.ask ?? null);
+  protected readonly askHtml = computed(() => {
+    const body = this.ask()?.body;
+    return body ? renderFeedbackBody(body).html : null;
   });
   protected readonly busy = computed(() => {
     const t = this.topic();
@@ -299,8 +384,25 @@ export class TopicCardComponent {
     const err = this.topic().own && !this.dock.error() ? this.feedback.error() : null;
     return err ? feedbackErrorKey(err) : null;
   });
+  /**
+   * A received board topic takes a comment (#515). Only the admin's board rows: the author channel
+   * accepts a non-admin's message only while a question waits on them (`feedback_awaits_author`).
+   */
+  readonly canComment = computed(() => {
+    const t = this.topic();
+    return !!t.row && !t.item && t.station === 'received';
+  });
+  /**
+   * A finished board topic in the Live list (shipped and signed off, issue created, declined) can be
+   * reopened by the admin (#525): the same note-then-`open` as "Nachbessern" and the board's reply
+   * into an archived topic.
+   */
+  readonly canReopen = computed(() => {
+    const t = this.topic();
+    return !!t.row && !t.item && t.station === 'live';
+  });
   protected readonly replyScope = computed(() => memoScope(this.replyScopes, this.topicId(), draftScopes.userReply));
-  /** "Nachbessern" writes into the admin <-> routine thread, the board's reply scope for that thread. */
+  /** "Nachbessern" and "Kommentieren" write into the admin <-> routine thread, the board's reply scope for that thread. */
   protected readonly reopenScope = computed(() => memoScope(this.reopenScopes, this.topicId(), draftScopes.adminThread));
 
   private readonly noteBox = viewChild<ElementRef<HTMLTextAreaElement>>('note');
@@ -308,6 +410,13 @@ export class TopicCardComponent {
   constructor() {
     // A form that opens is there to be written in.
     effect(() => this.noteBox()?.nativeElement.focus({ preventScroll: true }));
+    const read = () => this.picHeight.set(this.picBox().nativeElement.clientHeight);
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(read) : null;
+    afterNextRender(() => {
+      read();
+      watch?.observe(this.picBox().nativeElement);
+    });
+    inject(DestroyRef).onDestroy(() => watch?.disconnect());
   }
 
   /** A plain click goes to the page and points the spot out there; every other click is the browser's. */
@@ -315,7 +424,7 @@ export class TopicCardComponent {
     if (isPlainLeftClick(ev)) this.dock.goToSpot(this.topic().id);
   }
 
-  protected open(form: 'decline' | 'reopen'): void {
+  protected open(form: 'decline' | 'reopen' | 'comment' | 'answer'): void {
     this.text.set('');
     this.reason.set(null);
     this.form.set(form);
@@ -352,11 +461,20 @@ export class TopicCardComponent {
     if (ok && this.topicId() === id) this.form.set(null);
   }
 
-  /** The composer's "Zurück an die Routine": text, attachments and the Komplex flag in one go (#498). */
+  /** The composer's "Zurück an die Routine": text, attachments and the Komplex flag in one go (#498); a Live topic reopens (#525). */
   protected readonly submitReopen = async (payload: ComposerPayload): Promise<boolean> => {
     const { row, id } = this.topic();
     if (!row) return false;
-    const ok = await this.board.reopenReview(row, payload);
+    const ok = this.topic().item?.kind === 'review' ? await this.board.reopenReview(row, payload) : await this.board.reopenTopic(row, payload);
+    if (ok && this.topicId() === id) this.form.set(null);
+    return ok;
+  };
+
+  /** "Kommentieren" on a received topic: the message lands in its thread, the status stays (#515). */
+  protected readonly submitComment = async (payload: ComposerPayload): Promise<boolean> => {
+    const { row, id } = this.topic();
+    if (!row) return false;
+    const ok = await this.board.comment(row, payload);
     if (ok && this.topicId() === id) this.form.set(null);
     return ok;
   };
@@ -369,6 +487,26 @@ export class TopicCardComponent {
       this.answering.set(null);
     }
   }
+
+  /** One tap on an answer the routine offered: the option's own words go into the thread. */
+  protected async answerRoutine(option: string): Promise<void> {
+    const { row } = this.topic();
+    if (!row || this.answering()) return;
+    this.answering.set(option);
+    try {
+      await this.board.answer(row, { text: option, images: [] }, 'option');
+    } finally {
+      this.answering.set(null);
+    }
+  }
+
+  protected readonly submitRoutineAnswer = async (payload: ComposerPayload): Promise<boolean> => {
+    const { row, id } = this.topic();
+    if (!row) return false;
+    const ok = await this.board.answer(row, payload, 'text');
+    if (ok && this.topicId() === id) this.form.set(null);
+    return ok;
+  };
 
   protected readonly submitAnswer = (payload: ComposerPayload): Promise<boolean> =>
     this.feedback.answerQuestion(this.topicId(), payload.text, 'text');

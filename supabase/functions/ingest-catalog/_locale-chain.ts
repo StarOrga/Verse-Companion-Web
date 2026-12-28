@@ -58,3 +58,32 @@ export function parseLocaleChain(buildId: string, langs: unknown, done: unknown)
   }
   return { build_id: buildId, langs: list, done: prev };
 }
+
+/** Tries of the staging read that starts the chain (`codex_locale_langs`) before the chain gives up. */
+export const LANGS_READ_ATTEMPTS = 3;
+/** Wait before the next try, times the try: 5 s, then 10 s (waiting costs the worker no CPU). */
+export const LANGS_READ_DELAY_MS = 5_000;
+
+/**
+ * The first read of the chain, tried again while Postgres cancels it on its statement timeout. Right
+ * after a finalize the database is at its busiest: for 5.0.0 LIVE (build 6a67023c, 2026-12-19) this
+ * read timed out once, the chain ended before its first language, no table reached R2 and every
+ * translation import of the build failed with `translate.english_missing` (#527). Any other error,
+ * and the last timeout, is thrown as before.
+ */
+export async function readLangsRetrying<T>(
+  read: () => Promise<T>,
+  retryable: (e: unknown) => boolean,
+  sleep: (ms: number) => Promise<void>,
+  attempts = LANGS_READ_ATTEMPTS,
+  delayMs = LANGS_READ_DELAY_MS,
+): Promise<T> {
+  for (let n = 1; ; n++) {
+    try {
+      return await read();
+    } catch (e) {
+      if (n >= attempts || !retryable(e)) throw e;
+      await sleep(delayMs * n);
+    }
+  }
+}

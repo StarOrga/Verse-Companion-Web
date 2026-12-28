@@ -43,12 +43,14 @@
     "step3": "手機開啟此頁面",
     "qrAlt": "用於在手機上開啟此頁面的 QR 碼",
     "loading": "正在建立代碼…",
+    "ready": "就緒",
     "expires": "代碼有效時間為一分鐘，且只能使用一次。",
     "retry": "建立新代碼",
     "connected": "手機已連線",
     "connectedDevice": "已連線：{{device}}",
     "devices": "已連線的手機",
     "noDevice": "未知裝置",
+    "noDevices": "尚未連接手機。",
     "expired": "代碼已過期。",
     "revoked": "交接已結束。"
   },
@@ -1349,6 +1351,7 @@
         "gapHint": "並非這艘艦船的每個貨艙格都在遊戲資料中有定位。缺口會保持可見，而不是悄悄補進總數。",
         "groupsAria": "在全息桌上顯示內部元素",
         "groupsOn": "已顯示",
+        "groupNotOnDeck": "這層甲板上沒有此類元素。",
         "presetTag": "預設",
         "presetTitle": "{{role}} · 預設",
         "presetReset": "重設",
@@ -2280,7 +2283,8 @@
         "upper": "上方",
         "utility": "工具",
         "weapon": "武器",
-        "wing": "機翼"
+        "wing": "機翼",
+        "jumpdrive": "躍遷模組"
       }
     },
     "hardpointMap": {
@@ -2399,7 +2403,13 @@
       "tractorAngle": "最大角度",
       "tractorTetherBreak": "斷裂時間",
       "tractorSpeed": "最大移動速度",
-      "tractorNoStats": "這個牽引光束的範圍與拉力尚未收錄在此次擷取中——將隨下一次重新擷取提供。"
+      "tractorNoStats": "這個牽引光束的範圍與拉力尚未收錄在此次擷取中——將隨下一次重新擷取提供。",
+      "jumpAlignment": "對準速率",
+      "jumpAlignmentDecay": "對準衰減",
+      "jumpTuning": "調諧速率",
+      "jumpTuningDecay": "調諧衰減",
+      "jumpFuelFactor": "燃料消耗係數",
+      "jumpDriveNoStats": "此躍遷模組自身的數值不在本次擷取的資料中。"
     },
     "shipLink": {
       "add": "新增 Pledge 連結",
@@ -3622,15 +3632,17 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "更新說明",
-      "events": "遊戲內活動"
+      "events": "活動",
+      "ingame": "遊戲內",
+      "rewards": "獎勵"
     },
     "events": {
       "title": "遊戲內活動",
       "upcomingTitle": "即將在 'verse 登場",
       "aria": "進行中與即將舉行的遊戲內活動",
-      "allPosts": "所有活動貼文",
       "runningUntil": "進行中 · 至 {{date}}",
       "endsToday": "進行中 · 今天結束",
+      "endedOn": "已結束 · {{date}}",
       "startsTomorrow": "明天起，{{date}}",
       "startsIn": "{{date}} 起 · {{n}} 天後",
       "estimated": "日期為預估",
@@ -3641,7 +3653,16 @@
         "seasonal": "節慶",
         "community": "社群活動",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "即將開始",
+      "startsOn": "{{date}}起",
+      "countdownDays": "天",
+      "countdownDay": "天",
+      "countdownAria": "{{n}}天後開始",
+      "dismiss": "在新活動出現前隱藏遊戲內活動",
+      "subRunning": "{{n}} 個進行中",
+      "subUpcoming": "{{n}} 個即將開始",
+      "progressAria": "活動已過去 {{pct}} %"
     },
     "favorite": {
       "save": "收藏",
@@ -4043,12 +4064,18 @@
     },
     "upcomingShips": {
       "title": "即將推出的艦船",
+      "titlePatch": "新艦船與載具",
+      "patchOne": "Alpha {{patch}} 新增：1 艘艦船或載具",
+      "patchMany": "Alpha {{patch}} 新增：{{count}} 艘艦船與載具",
+      "patchEditions": "另有 {{count}} 個已知艦船的特別版（如 Wikelo）",
       "addedOne": "艦船矩陣新增 1 艘艦船",
       "addedMany": "艦船矩陣新增 {{count}} 艘艦船",
       "wishedUpdated": "你願望清單中有 {{count}} 艘艦船狀態改變",
       "more": "另外 {{count}} 項",
       "open": "開啟即將推出的艦船",
-      "dismiss": "關閉通知"
+      "dismiss": "關閉通知",
+      "tagPatch": "Alpha {{patch}} 新增",
+      "tagAdded": "新近公布"
     },
     "stage": {
       "read": "閱讀",
@@ -4085,24 +4112,14 @@
       "toBoard": "版本中心",
       "toNotes": "閱讀版本說明"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "遊戲內獎勵",
-        "account": "帳戶獎勵",
-        "both": "遊戲內 + 帳戶獎勵",
-        "event": "遊戲內",
-        "eventStream": "直播",
-        "eventOnline": "線上",
-        "eventOther": "活動"
+        "ingame": "遊戲內",
+        "reward": "獎勵"
       },
       "hint": {
-        "ingame": "活動期間可在遊戲中領取的免費物品——請在結束前登入。",
-        "account": "發放到你 RSI 帳戶的免費物品（承諾物品、Twitch Drops、兌換碼或比賽獎品）——查看領取方式。",
-        "both": "遊戲內和 RSI 帳戶都可獲得的免費物品——登入並查看領取方式。",
-        "event": "遊戲內活動：在遊戲中親自參與——正在進行或即將開始。",
-        "eventStream": "在直播中進行（展示會、Twitch Drops）——觀看即可，不在遊戲內。",
-        "eventOnline": "在線上進行（RSI 網站、禮物日曆、比賽、投票）——不在遊戲內。",
-        "eventOther": "正在進行或即將開始的活動——地點見貼文。"
+        "ingame": "需要在遊戲中完成一些內容——請在活動期間登入。",
+        "reward": "這裡有免費物品——取得方式見文章。"
       }
     }
   },
@@ -4433,6 +4450,13 @@
         "descOn": "「意見回饋」標題在例行程序運行或處理中時亮綠燈，無任何處理時亮紅燈。僅適用於你的帳號。",
         "descOff": "「意見回饋」標題顯示四種狀態：綠色表示就緒、藍色表示正在處理、琥珀色表示暫停、紅色表示無法連線。"
       }
+    },
+    "reset": {
+      "title": "重設帳號",
+      "warning": "刪除你的資料：機庫、配裝、HQ 庫存與補給、行動、Verse 進度、地點、願望清單和你的設定。登入、使用者名稱、好友、群組和上傳內容會保留。此操作無法復原。",
+      "resetBtn": "重設帳號",
+      "resetting": "正在重設…",
+      "confirm": "你帳號（{{email}}）的所有資料都將被刪除：機庫、配裝、HQ、行動、Verse 進度、地點、願望清單和設定。登入、使用者名稱、好友和上傳內容會保留。此操作無法復原。確定嗎？"
     },
     "danger": {
       "title": "刪除帳號",
@@ -5164,8 +5188,8 @@
           "license": "授權",
           "status": "狀態",
           "coverage": "涵蓋率",
-          "synced": "上次同步",
-          "folder": "遊戲資料夾"
+          "folder": "遊戲資料夾",
+          "seed": "種子狀態"
         },
         "kinds": {
           "permissive": "寬鬆授權",
@@ -5177,6 +5201,35 @@
           "awaiting_permission": "待取得許可",
           "permitted": "已許可",
           "refused": "已拒絕"
+        },
+        "seed": {
+          "summary": "{{total}} 個來源中 {{current}} 個為最新",
+          "importedAt": "匯入於 {{when}}",
+          "neverImported": "從未匯入",
+          "state": {
+            "current": "最新",
+            "running": "匯入中",
+            "failed": "匯入失敗",
+            "never": "從未匯入",
+            "manual": "未同步",
+            "locked": "已鎖定"
+          },
+          "count": {
+            "current": "最新 {{n}}",
+            "running": "匯入中 {{n}}",
+            "failed": "失敗 {{n}}",
+            "never": "從未匯入 {{n}}",
+            "manual": "未同步 {{n}}",
+            "locked": "已鎖定 {{n}}"
+          },
+          "hint": {
+            "current": "已匯入，此後沒有失敗。每日同步會檢查來源是否有新版本，有則自動開始匯入。",
+            "running": "一個匯入正在背景執行；進度見「背景執行」。",
+            "failed": "上次匯入失敗；原因見「背景執行」。仍使用上一次成功的狀態。",
+            "never": "授權允許匯入，但從未執行過。",
+            "manual": "已匯入，但每日同步不檢查此來源（已停用或授權不再明確）。新版本不會自動到來。",
+            "locked": "因授權未明確，從未匯入。"
+          }
         }
       },
       "passes": {
@@ -5457,7 +5510,8 @@
         "p2": "為了登入，我們的後端供應商 Supabase 會在歐盟區域 eu-central-1（法蘭克福）保存一筆關於你的驗證紀錄：你的電子郵件地址、使用密碼登入時的加鹽密碼雜湊（絕不是明文密碼）、已連結的登入方式，以及邀請、建立與上次登入等時間戳記。",
         "p3": "此外還有一筆個人資料紀錄，包含應用程式為你所需的內容：顯示名稱（一開始是你電子郵件地址 @ 之前的部分）、你自己選擇的使用者名稱、你的語言與遊戲頻道偏好、選填的 RSI handle 與你的旗艦，以及你的角色（檢視者、協作者、管理員）和你的帳號是否已核准。角色與核准狀態決定你可以看到與執行什麼。",
         "p4": "你建立的功能資料（機庫艦船、配裝、艦船連結、已儲存的草稿、設定）儲存在你的帳號下，且只有你可以讀取 — 由資料庫的 row-level security 強制執行。例外：你送出的意見回饋維護者可以看到，並以你的帳號作為寄件者，以便他們回覆；以及你向朋友顯示的內容（請見「朋友與可見度」）。",
-        "p5": "帳號僅限受邀使用。未經核准的註冊無法越過登入頁面，且可連同其資料一併移除。"
+        "p5": "帳號僅限受邀使用。未經核准的註冊無法越過登入頁面，且可連同其資料一併移除。",
+        "p6": "如果你連接 VC app 並在其中開啟即時同步，你目前的遊戲狀態（例如位置、艦船和任務）會儲存在你的帳號下。如果你同時在應用程式中開放遊戲數值，還會加入燃料、護盾、餘額和你的玩家名稱等數值；這些數值只會儲存最新狀態。如果你將遙測錄製檔備份到線上，應用程式會先在你的電腦上加密：我們無法讀取。遊戲數值與錄製檔皆為選用功能，只有你的帳號可以存取，並會隨帳號一併刪除。"
       },
       "google": {
         "title": "使用 Google 登入",
@@ -6190,7 +6244,8 @@
     "details": "詳細資料"
   },
   "feedbackCapture": {
-    "hint": "管理員提示：Shift+點擊可將點擊的元素作為參照 — 即使面板已關閉。",
+    "hint": "管理員提示：按住 F2 並點擊，即可將所點元素作為參照，面板關閉時也可以。",
+    "hintDock": "提示：按住 F2 並點擊其他位置，即可直接在那裡新增主題。",
     "element": "{{role}}「{{name}}」",
     "role": {
       "link": "連結",
@@ -6237,7 +6292,53 @@
       "security": "安全性"
     },
     "expand": "展開",
-    "collapse": "收合"
+    "collapse": "收合",
+    "openLink": "開啟",
+    "openLinkAria": "開啟 {{target}}",
+    "week": {
+      "eyebrow": "本週 · 第 {{week}} 週",
+      "title": "熱門主題",
+      "entries": "{{count}} 則",
+      "entriesOne": "1 則",
+      "releases": "{{count}} 個版本",
+      "releasesOne": "1 個版本"
+    },
+    "stats": {
+      "aria": "版本統計",
+      "total": "迄今版本",
+      "web": "網頁",
+      "cadence": "節奏",
+      "major": "主版本",
+      "minor": "次版本",
+      "patch": "修補",
+      "everyHour": "每小時",
+      "everyHours": "每 {{value}} 小時",
+      "everyDay": "每天",
+      "everyDays": "每 {{value}} 天",
+      "noMajor": "尚無（版本 {{major}}.x）",
+      "none": "尚無",
+      "cadenceNote": "網頁應用程式，自 {{date}} 起的平均值",
+      "record": "紀錄日",
+      "recordNote": "{{date}} 的版本數"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "藝廊",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "好友與個人檔案",
+      "feedback": "Feedback",
+      "translations": "翻譯",
+      "admin": "Admin",
+      "settings": "設定",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "瀏覽器擴充功能",
+      "general": "一般"
+    }
   },
   "extension": {
     "promo": {
@@ -6440,7 +6541,6 @@
       "dismiss": "不再顯示"
     },
     "stage": {
-      "new": "新",
       "sammlung": "收藏"
     }
   },
@@ -6513,17 +6613,27 @@
     "addImage": "附加圖片",
     "addFile": "附加圖片或檔案",
     "capture": "擷取此頁面的螢幕截圖",
-    "annotate": "標註",
     "annotateTools": "標註工具",
-    "annotateSave": "套用標註",
-    "annotateCancel": "取消",
-    "annotateFailed": "無法儲存標註。",
-    "colorPick": "選擇顏色",
-    "undo": "復原上一個標記",
+    "annotateUnavailable": "無法在此圖片上標註。",
+    "reset": "重設標註",
+    "finish": "完成",
     "tool": {
       "rect": "矩形",
       "arrow": "箭頭",
-      "pen": "手繪"
+      "pen": "手繪",
+      "eraser": "橡皮擦（僅標註）"
+    },
+    "color": {
+      "magenta": "洋紅色",
+      "yellow": "黃色",
+      "green": "綠色"
+    },
+    "marked": {
+      "pen": "已繪製線條",
+      "rect": "已繪製矩形",
+      "arrow": "已繪製箭頭",
+      "eraser": "已擦除標註",
+      "reset": "已重設標註"
     },
     "loading": "正在載入附件…",
     "unavailable": "附件無法使用"
@@ -7183,7 +7293,8 @@
           "reserved": "已預留",
           "scrap": "拆解",
           "actions": "操作"
-        }
+        },
+        "variantsOne": "1 個變體"
       },
       "craftable": {
         "switch": "僅顯示可用我的庫存製作的",
@@ -7433,6 +7544,14 @@
         "empty": "尚未規劃任何內容",
         "emptyHint": "行動會轉化為任務。",
         "open": "開啟規劃"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "任務剩餘時間"
+        }
+      },
+      "storage": {
+        "where": "存放地點"
       }
     },
     "hotkey": "快捷鍵：{{key}}",
@@ -7461,34 +7580,40 @@
       "undone": "已復原",
       "event": {
         "shop": {
-          "purchase": "已購買 {{quantity}}× {{item}}（{{shop}}）"
+          "purchase": "已購買 {{quantity}}× {{item}}（{{shop}}）",
+          "sale": "已出售 {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "精煉廠完成：{{count}} 筆訂單（{{location}}）"
         },
         "contract": {
           "completed": "任務完成：{{name}}",
-          "accepted": "已接受任務"
+          "accepted": "已接受任務",
+          "failed": "任務失敗:{{name}}",
+          "abandoned": "任務已放棄:{{name}}"
         },
         "qt": {
           "arrived": "量子躍遷結束",
           "target": "已設定量子目標"
         },
         "hangar": {
-          "ready": "機庫就緒"
+          "ready": "機庫就緒",
+          "queue": "已請求機庫"
         },
         "inventory": {
           "opened": "已開啟庫存（{{location}}）"
         },
         "other": "事件：{{type}}",
         "armistice": {
-          "exited": "已離開停戰區"
+          "exited": "已離開停戰區",
+          "entered": "進入停火區"
         },
         "jurisdiction": {
           "changed": "管轄區域已變更"
         },
         "session": {
-          "quit": "遊戲已結束"
+          "quit": "遊戲已結束",
+          "joined": "加入遊戲"
         },
         "mobiglas": {
           "app": "已開啟 mobiGlas 應用程式"
@@ -7496,6 +7621,35 @@
         "disconnect": "連線中斷",
         "blueprint": {
           "received": "已取得藍圖：{{name}}"
+        },
+        "restricted": {
+          "entered": "進入限制區域",
+          "exited": "離開限制區域"
+        },
+        "monitored": {
+          "entered": "進入監控空域",
+          "exited": "離開監控空域",
+          "down": "通訊陣列已中斷",
+          "restored": "通訊陣列已恢復"
+        },
+        "incapacitated": "失去行動能力",
+        "injury": "受傷",
+        "medbed": {
+          "healed": "在醫療床上治癒"
+        },
+        "vehicle": {
+          "destroyed": "飛船損失:{{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "已申請保險理賠",
+          "claim_complete": "保險理賠完成"
+        },
+        "crime": {
+          "fined": "已繳罰款:{{amount}} aUEC",
+          "crimestat_increased": "CrimeStat 上升"
+        },
+        "fuel": {
+          "low": "燃料不足"
         }
       }
     },
@@ -7549,6 +7703,53 @@
       },
       "log": {
         "title": "最新"
+      },
+      "game": {
+        "title": "遊戲即時數值",
+        "off": "未連線到遊戲。VC app 一收到資料，數值就會顯示。",
+        "eta": "剩餘 {{time}} 分鐘",
+        "endsAt": "到期：{{at}}",
+        "gauge": {
+          "hydrogen": "氫氣",
+          "quantumFuel": "量子燃料",
+          "shields": "護盾",
+          "hull": "船體",
+          "health": "生命值",
+          "oxygen": "氧氣",
+          "hunger": "飢餓",
+          "thirst": "口渴"
+        },
+        "row": {
+          "quantum": "量子",
+          "contract": "任務",
+          "money": "餘額",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "管轄區",
+          "player": "玩家",
+          "life": "最新事件",
+          "server": "伺服器"
+        },
+        "quantum": {
+          "off": "關閉",
+          "idle": "就緒",
+          "aligning": "校準中",
+          "traveling": "航行中",
+          "cooldown": "冷卻中"
+        },
+        "role": {
+          "pilot": "駕駛座",
+          "gunner": "砲手座",
+          "crew": "船員",
+          "on_foot": "步行中",
+          "eva": "EVA",
+          "seated": "已就座"
+        },
+        "life": {
+          "actor_spawn": "進入遊戲",
+          "actor_dead": "已死亡",
+          "downed": "失去行動能力",
+          "respawn": "已重生"
+        }
       }
     },
     "plan": {
@@ -8056,6 +8257,38 @@
       "note": "來自 VC App 的過去 {{days}} 天的場次。aUEC 收支為賣出減去買入。",
       "durH": "{{h}} 小時 {{m}} 分鐘",
       "durM": "{{m}} 分鐘"
+    },
+    "chart": {
+      "aria": "你的地點星圖",
+      "systems": "恆星系",
+      "stop": "第 {{n}} 站",
+      "places": "你的地點",
+      "all": "顯示所有地點",
+      "unplaced": "無地點",
+      "off": "星圖上沒有這個地點。",
+      "todo": "在此待辦",
+      "refining": "精煉中",
+      "stored": "已存放",
+      "nothing": "這裡目前沒有你的東西。",
+      "counted": "{{ago}}清點",
+      "openStock": "在倉庫中開啟",
+      "noPlaces": "還沒有地點。倉庫裡有東西或計劃了行動後就會出現。",
+      "toChart": "切換到星圖",
+      "toClassic": "切換到先前的檢視",
+      "horizon": {
+        "title": "即將到來",
+        "now": "現在",
+        "quantum": "抵達",
+        "contract": "任務結束",
+        "refinery": "精煉完成",
+        "einsatz": "已計劃的行動"
+      },
+      "everywhere": "所有地點",
+      "map": {
+        "chart": "星圖",
+        "plan": "示意圖"
+      },
+      "mapView": "路線顯示方式"
     }
   },
   "verse": {
@@ -8285,6 +8518,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link、影片與 Spectrum——Verse 的最新消息"
+    },
+    "reveal": {
+      "gallery": "畫廊新內容",
+      "news": "新聞新內容",
+      "patches": "補丁新內容",
+      "count": "{{count}} 則新內容"
     }
   },
   "starmap": {
@@ -9985,6 +10224,14 @@
       "owedIn": "未結：船員中 {{n}} 人待繳入。",
       "editSale": "編輯售價",
       "soldInvalid": "請輸入 aUEC 整數（例如 12,000,000）。"
+    }
+  },
+  "feedbackDock": {
+    "aimSpot": "指向某個位置 · 或按住 F2 並點擊該位置",
+    "panel": {
+      "comment": "評論",
+      "commentPlaceholder": "例程需要了解哪些情況？",
+      "commentSend": "傳送評論"
     }
   }
 }

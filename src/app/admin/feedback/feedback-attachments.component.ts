@@ -1,31 +1,42 @@
-import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
+  ElementRef,
+  Injector,
+  OnDestroy,
   TemplateRef,
   ViewContainerRef,
   computed,
+  effect,
   inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
+import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AnalyticsService } from '../../core/analytics.service';
+import { logWarn } from '../../core/log';
+import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { isBesideFrame } from '../../shared/popup/sc-popup.component';
+import { UndoToastComponent } from '../../shared/undo-toast/undo-toast.component';
+import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { FeedbackImage } from './markdown.util';
 import { FeedbackAttachmentSignerService } from '../../feedback/feedback-attachment-signer.service';
 import {
-  ANNOTATION_COLORS,
+  ANNOTATION_PALETTE,
   AnnotationPoint,
   AnnotationShape,
   AnnotationTool,
   drawAnnotations,
   drawShape,
-  exportAnnotated,
+  flattenAnnotated,
+  loadAnnotatableImage,
   strokeWidthFor,
 } from './image-annotation.util';
 
@@ -39,13 +50,24 @@ import {
  */
 export interface AttachmentChip extends FeedbackImage {
   readonly kind?: 'image' | 'file';
+  /** Stable identity of a pending attachment, handed back in {@link AnnotationResult}. */
+  readonly id?: string;
+  /** The picture without its marks, when `src` is the marked-up version. */
+  readonly original?: string;
+  /** The marks `src` carries, so they can still be erased or reset. */
+  readonly marks?: readonly AnnotationShape[];
 }
 
-/** An image the user finished marking up: index in the row plus the new bytes. */
+/** The marks on an image changed: the new bytes, plus the marks as data to reopen it with. */
 export interface AnnotationResult {
   readonly index: number;
-  readonly dataUrl: string;
+  readonly id?: string;
+  /** Flattened picture; `null` when no mark is left and the original counts again. */
+  readonly dataUrl: string | null;
+  readonly marks: readonly AnnotationShape[];
 }
+
+const NO_MARKS: readonly AnnotationShape[] = [];
 
 /**
  * Screenshots of a feedback message, shown the way a chat shows attachments
@@ -67,10 +89,13 @@ export interface AnnotationResult {
  * same wrapping row. The former mini icon button above the field is gone: the
  * place where attachments live is the place where you add one.
  *
- * ANNOTATION (`editable`): an enlarged composer image can be drawn on before it
- * is sent — rectangle, arrow, freehand, four colours. The marks are flattened
- * into the image on save (`exportAnnotated`), so what the author looked at is
- * literally what everyone else receives.
+ * ANNOTATION (`editable`): an enlarged composer image IS a drawing surface, pen
+ * in hand, no mode to enter first (feedback 83b304f8). The marks stay data
+ * while the view is open; the host gets the flattened picture once the undo
+ * window of the last action runs out, and at the latest when the view closes,
+ * pages on or goes away. So there is nothing to apply and nothing to lose, and
+ * no re-encode per stroke. The original travels along on the chip, so a
+ * reopened image can still be erased or reset.
  *
  * The enlarged view is portaled to <body> through a CDK overlay rather than
  * rendered in place: feedback bodies live inside fixed, scrollable panels whose
@@ -81,7 +106,7 @@ export interface AnnotationResult {
 @Component({
   selector: 'sc-feedback-attachments',
   standalone: true,
-  imports: [TranslatePipe, ScTooltipDirective, ScActionDirective],
+  imports: [NgTemplateOutlet, TranslatePipe, ScTooltipDirective, ScActionDirective, UndoToastComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (showRow() && !rowHidden()) {
@@ -201,21 +226,93 @@ export interface AnnotationResult {
     <!-- Enlarged view (CDK overlay, portaled to <body>). -->
     <ng-template #lightboxTpl>
       @if (current(); as img) {
-        <div class="lb-backdrop" (click)="onBackdrop()">
+        <div
+          class="lb-backdrop"
+          [class.editing]="canEdit()"
+          (pointerdown)="pressedBackdrop = $event.target === $event.currentTarget"
+          (click)="onBackdrop($event)">
           <div
+            #frame
             class="lb-frame"
             role="dialog"
             aria-modal="true"
             [attr.aria-label]="img.alt || ('feedbackAttachments.image' | translate)"
             tabindex="-1"
             (click)="$event.stopPropagation()">
+            @if (canEdit()) {
+              <!-- The bar sits ABOVE the picture: the undo toast comes up below it. -->
+              <div class="lb-tools" role="group" [attr.aria-label]="'feedbackAttachments.annotateTools' | translate">
+                <div class="lb-group">
+                  @for (t of tools; track t) {
+                    <button
+                      type="button"
+                      class="lb-tool"
+                      [class.on]="tool() === t"
+                      (click)="tool.set(t)"
+                      [disabled]="!ready() || (t === 'eraser' && shapes().length === 0)"
+                      [attr.aria-pressed]="tool() === t"
+                      [scTooltip]="'feedbackAttachments.tool.' + t | translate"
+                      scTooltipTier="label"
+                      [attr.aria-label]="'feedbackAttachments.tool.' + t | translate">
+                      <svg class="lb-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        @switch (t) {
+                          @case ('pen') { <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20zM14.5 6l3.5 3.5" /> }
+                          @case ('rect') { <rect x="4" y="6" width="16" height="12" rx="1" /> }
+                          @case ('arrow') { <path d="M5 19L19 5M10 5h9v9" /> }
+                          @case ('eraser') { <path d="M8.5 19L4 14.5a1.5 1.5 0 0 1 0-2L12.5 4a1.5 1.5 0 0 1 2 0L20 9.5a1.5 1.5 0 0 1 0 2L12.5 19zM8.5 8.5l7 7M8 19h12" /> }
+                        }
+                      </svg>
+                    </button>
+                  }
+                </div>
+                <div class="lb-group">
+                  @for (c of palette; track c.key) {
+                    <button
+                      type="button"
+                      class="lb-swatch"
+                      [class.on]="color() === c.value"
+                      [style.--swatch]="c.value"
+                      (click)="pickColor(c.value)"
+                      [disabled]="!ready()"
+                      [attr.aria-pressed]="color() === c.value"
+                      [attr.aria-label]="'feedbackAttachments.color.' + c.key | translate"
+                      [scTooltip]="'feedbackAttachments.color.' + c.key | translate"
+                      scTooltipTier="label"></button>
+                  }
+                </div>
+                @if (images().length > 1) {
+                  <div class="lb-group"><ng-container [ngTemplateOutlet]="pager" /></div>
+                }
+                <div class="lb-group">
+                  <button
+                    type="button"
+                    scAction
+                    tier="tertiary"
+                    class="lb-reset"
+                    (click)="reset()"
+                    [disabled]="shapes().length === 0"
+                    [scTooltip]="'feedbackAttachments.reset' | translate"
+                    scTooltipTier="label"
+                    [attr.aria-label]="'feedbackAttachments.reset' | translate">
+                    <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 5v5h5M4.5 10a8 8 0 1 1-.3 4" />
+                    </svg>
+                  </button>
+                  <button type="button" scAction tier="secondary" class="lb-done" (click)="close()">
+                    {{ 'feedbackAttachments.finish' | translate }}
+                  </button>
+                </div>
+              </div>
+              @if (loadFailed()) {
+                <p class="lb-err" role="alert">{{ 'feedbackAttachments.annotateUnavailable' | translate }}</p>
+              }
+            }
             <div class="lb-stage">
-              @if (displaySrc(img); as src) {
+              @if (stageSrc(); as src) {
                 <img
                   class="lb-img"
                   [src]="src"
-                  [alt]="img.alt || ('feedbackAttachments.image' | translate)"
-                  (load)="onImageLoad($event)" />
+                  [alt]="img.alt || ('feedbackAttachments.image' | translate)" />
               } @else {
                 <p
                   class="lb-pending"
@@ -224,115 +321,54 @@ export interface AnnotationResult {
                   {{ pendingKey(img) | translate }}
                 </p>
               }
-              @if (annotating()) {
+              @if (ready() && stageSrc()) {
                 <canvas
+                  #draw
                   class="lb-draw"
+                  [class.erasing]="tool() === 'eraser'"
                   (pointerdown)="onDrawStart($event)"
                   (pointermove)="onDrawMove($event)"
                   (pointerup)="onDrawEnd($event)"
                   (pointercancel)="onDrawEnd($event)"></canvas>
               }
             </div>
-            @if (img.alt && !annotating()) {
-              <p class="lb-caption">{{ img.alt }}</p>
-            }
-
-            @if (annotating()) {
-              <!-- Mark-up bar. Kept to one line of 44px targets so it survives a
-                   phone in portrait, which is where most screenshots are taken. -->
-              <div class="lb-tools" role="toolbar" [attr.aria-label]="'feedbackAttachments.annotateTools' | translate">
-                @for (t of tools; track t) {
-                  <button
-                    type="button"
-                    class="lb-tool"
-                    [class.on]="tool() === t"
-                    (click)="tool.set(t)"
-                    [attr.aria-pressed]="tool() === t"
-                    [scTooltip]="'feedbackAttachments.tool.' + t | translate"
-                    scTooltipTier="label"
-                    [attr.aria-label]="'feedbackAttachments.tool.' + t | translate">
-                    @switch (t) {
-                      @case ('rect') { ▭ }
-                      @case ('arrow') { ➚ }
-                      @default { ✎ }
-                    }
-                  </button>
-                }
-                <span class="lb-sep"></span>
-                @for (c of colors; track c) {
-                  <button
-                    type="button"
-                    class="lb-swatch"
-                    [class.on]="color() === c"
-                    [style.background]="c"
-                    (click)="color.set(c)"
-                    [attr.aria-pressed]="color() === c"
-                    [attr.aria-label]="'feedbackAttachments.colorPick' | translate"
-                    [scTooltip]="'feedbackAttachments.colorPick' | translate"
-                    scTooltipTier="label"></button>
-                }
-                <span class="lb-sep"></span>
-                <button
-                  type="button"
-                  class="lb-tool"
-                  (click)="undo()"
-                  [disabled]="shapes().length === 0"
-                  [scTooltip]="'feedbackAttachments.undo' | translate"
-                  scTooltipTier="label"
-                  [attr.aria-label]="'feedbackAttachments.undo' | translate">↶</button>
-              </div>
-              @if (annotateError()) {
-                <p class="lb-err" role="alert">{{ annotateError()! | translate }}</p>
-              }
-              <div class="lb-nav">
-                <button type="button" scAction tier="secondary" (click)="cancelAnnotate()">
-                  {{ 'feedbackAttachments.annotateCancel' | translate }}
-                </button>
-                <button
-                  type="button"
-                  scAction tier="secondary"
-                  (click)="saveAnnotation()"
-                  [disabled]="shapes().length === 0 || savingAnnotation()">
-                  {{ 'feedbackAttachments.annotateSave' | translate }}
-                </button>
-              </div>
+            @if (canEdit()) {
+              <sc-undo-toast class="lb-toast" [inOverlay]="true" />
             } @else {
-              @if (editable()) {
-                <div class="lb-nav">
-                  <button type="button" scAction tier="secondary" (click)="startAnnotate()">
-                    ✎ {{ 'feedbackAttachments.annotate' | translate }}
-                  </button>
-                </div>
+              @if (img.alt) {
+                <p class="lb-caption">{{ img.alt }}</p>
               }
               <!-- Several screenshots on one message: page through them here
                    rather than closing the overlay for each one. -->
               @if (images().length > 1) {
-                <div class="lb-nav">
-                  <button
-                    type="button"
-                    class="lb-step"
-                    (click)="step(-1)"
-                    [attr.aria-label]="'feedbackAttachments.prev' | translate"
-                    [scTooltip]="'feedbackAttachments.prev' | translate">
-                    ‹
-                  </button>
-                  <span class="lb-count">
-                    {{ 'feedbackAttachments.counter' | translate: { i: (index() ?? 0) + 1, n: images().length } }}
-                  </span>
-                  <button
-                    type="button"
-                    class="lb-step"
-                    (click)="step(1)"
-                    [attr.aria-label]="'feedbackAttachments.next' | translate"
-                    [scTooltip]="'feedbackAttachments.next' | translate">
-                    ›
-                  </button>
-                </div>
+                <div class="lb-nav"><ng-container [ngTemplateOutlet]="pager" /></div>
               }
             }
           </div>
         </div>
       }
+    </ng-template>
+
+    <ng-template #pager>
+      <button
+        type="button"
+        class="lb-step"
+        (click)="step(-1)"
+        [attr.aria-label]="'feedbackAttachments.prev' | translate"
+        [scTooltip]="'feedbackAttachments.prev' | translate">
+        ‹
+      </button>
+      <span class="lb-count">
+        {{ 'feedbackAttachments.counter' | translate: { i: (index() ?? 0) + 1, n: images().length } }}
+      </span>
+      <button
+        type="button"
+        class="lb-step"
+        (click)="step(1)"
+        [attr.aria-label]="'feedbackAttachments.next' | translate"
+        [scTooltip]="'feedbackAttachments.next' | translate">
+        ›
+      </button>
     </ng-template>
   `,
   styles: [`
@@ -504,6 +540,7 @@ export interface AnnotationResult {
       touch-action: none;
       cursor: crosshair;
     }
+    .lb-draw.erasing { cursor: cell; }
     .lb-caption {
       margin: 0;
       color: var(--sc-fg-2);
@@ -517,32 +554,57 @@ export interface AnnotationResult {
       font-size: max(0.78rem, var(--sc-fs-floor));
       text-align: center;
     }
+    /* While marking up, the picture gives way to the bar above it and to the
+       undo toast below it, so the toast never lies on what is being drawn. */
+    .lb-backdrop.editing { --lb-bar: 64px; --lb-toast: 96px; padding-block: 12px var(--lb-toast); cursor: default; }
+    .editing .lb-frame { max-height: none; }
+    .editing .lb-img {
+      max-height: calc(100vh - var(--lb-bar) - var(--lb-toast) - 28px);
+      max-height: calc(100dvh - var(--lb-bar) - var(--lb-toast) - 28px);
+    }
+    .lb-toast { --sc-toast-bottom: max(12px, env(safe-area-inset-bottom, 0px)); --sc-toast-end: 24px; }
     .lb-tools {
       display: flex; align-items: center; justify-content: center;
-      flex-wrap: wrap; gap: 6px;
-      padding: 6px 8px;
-      border: 1px solid var(--sc-border); border-radius: 999px;
+      flex-wrap: wrap; gap: 4px 12px;
+      box-sizing: border-box;
+      max-width: calc(100vw - 16px);
+      padding: 4px 8px;
+      border: 1px solid var(--sc-border); border-radius: 8px;
       background: var(--sc-bg-1);
     }
+    .lb-group { display: flex; align-items: center; gap: 4px; }
     .lb-tool {
       display: inline-flex; align-items: center; justify-content: center;
       /* 44px is the touch floor; the mobile gate measures a hair less than the
          declared size when animations overlap, so 48 is what actually passes. */
-      min-width: 48px; height: 48px; padding: 0 10px;
-      border: 1px solid var(--sc-border); border-radius: 999px;
-      background: transparent; color: var(--sc-fg-1);
-      font-size: 1.1rem; line-height: 1; cursor: pointer;
-    }
-    .lb-tool:hover:not(:disabled) { border-color: var(--sc-accent); color: var(--sc-accent); }
-    .lb-tool.on { border-color: var(--sc-accent); color: var(--sc-accent); background: rgba(0, 212, 255, 0.12); }
-    .lb-tool:disabled { opacity: 0.45; cursor: default; }
-    .lb-swatch {
       width: 48px; height: 48px; padding: 0;
-      border: 2px solid transparent; border-radius: 50%;
-      cursor: pointer;
+      border: 1px solid transparent; border-radius: 8px;
+      background: transparent; color: var(--sc-fg-1); cursor: pointer;
     }
-    .lb-swatch.on { border-color: var(--sc-fg-0); box-shadow: 0 0 0 2px var(--sc-bg-1); }
-    .lb-sep { width: 1px; height: 26px; background: var(--sc-border); }
+    .lb-icon {
+      width: 22px; height: 22px;
+      fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .lb-tool:hover:not(:disabled) { color: var(--sc-accent); }
+    .lb-tool.on {
+      border-color: var(--sc-accent); color: var(--sc-accent);
+      background: color-mix(in srgb, var(--sc-accent) 14%, transparent);
+    }
+    .lb-tool:disabled, .lb-swatch:disabled { opacity: 0.45; cursor: default; }
+    /* A dot in a full-size target: the colour is small, the finger is not. */
+    .lb-swatch {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 48px; padding: 0;
+      border: 0; background: none; cursor: pointer;
+    }
+    .lb-swatch::before {
+      content: ''; width: 22px; height: 22px; border-radius: 999px;
+      background: var(--swatch);
+    }
+    .lb-swatch.on::before { outline: 2px solid var(--sc-fg-0); outline-offset: 2px; }
+    .lb-tool:focus-visible, .lb-swatch:focus-visible {
+      outline: 1px solid transparent; outline-offset: 0; border-radius: 8px; box-shadow: var(--sc-focus-ring);
+    }
 
     .lb-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
     .lb-step {
@@ -563,10 +625,16 @@ export interface AnnotationResult {
       .lb-backdrop { padding: 8px; }
       .lb-img { max-width: calc(100vw - 16px); max-height: 76vh; max-height: 76dvh; }
       .lb-caption { max-width: calc(100vw - 16px); }
+      /* Tools and colours on the first line, paging, reset and done on the second. */
+      .lb-backdrop.editing { --lb-bar: 116px; padding-block: 8px var(--lb-toast); }
+      .lb-tools { gap: 4px; padding: 4px; }
+      .lb-group { gap: 0; }
     }
+    /* A phone on its side has no height to spare: the picture takes the toast's lane. */
+    @media (max-height: 500px) { .lb-backdrop.editing { --lb-toast: 12px; } }
   `],
 })
-export class FeedbackAttachmentsComponent {
+export class FeedbackAttachmentsComponent implements OnDestroy {
   /** Images lifted out of the message body, in source order. */
   readonly images = input<readonly AttachmentChip[]>([]);
   /** Show a remove badge per thumbnail — the composer's pending strip. */
@@ -581,7 +649,7 @@ export class FeedbackAttachmentsComponent {
   readonly captureTile = input(false);
   /** A capture is running — the tile spins and refuses a second press. */
   readonly capturing = input(false);
-  /** Offer mark-up in the enlarged view (composer only). */
+  /** The enlarged view is a drawing surface (composer only). */
   readonly editable = input(false);
   /**
    * Half-size chips (admin feedback 187574ed: "die attachments 50% kleiner").
@@ -606,16 +674,20 @@ export class FeedbackAttachmentsComponent {
   readonly add = output<void>();
   /** The capture tile was pressed. */
   readonly capture = output<void>();
-  /** An image was marked up and saved — new bytes for the given row index. */
+  /** The marks on an image changed — see {@link AnnotationResult}. */
   readonly annotate = output<AnnotationResult>();
 
   private readonly overlay = inject(Overlay);
   private readonly signer = inject(FeedbackAttachmentSignerService);
   private readonly viewContainer = inject(ViewContainerRef);
+  private readonly undoToast = inject(UndoToastService);
+  private readonly injector = inject(Injector);
+  private readonly frame = viewChild<ElementRef<HTMLElement>>('frame');
+  private readonly draw = viewChild<ElementRef<HTMLCanvasElement>>('draw');
   private readonly lightboxTpl = viewChild.required<TemplateRef<unknown>>('lightboxTpl');
 
-  readonly tools: readonly AnnotationTool[] = ['rect', 'arrow', 'pen'];
-  readonly colors = ANNOTATION_COLORS;
+  readonly tools: readonly AnnotationTool[] = ['pen', 'rect', 'arrow', 'eraser'];
+  readonly palette = ANNOTATION_PALETTE;
 
   /** Index of the enlarged image, or null while the lightbox is closed. */
   readonly index = signal<number | null>(null);
@@ -625,23 +697,66 @@ export class FeedbackAttachmentsComponent {
     return i === null ? null : (this.images()[i] ?? null);
   });
 
-  /** Mark-up mode is on (the canvas is live and paging is suspended). */
-  readonly annotating = signal(false);
-  readonly tool = signal<AnnotationTool>('rect');
-  readonly color = signal<string>(ANNOTATION_COLORS[0]);
-  readonly shapes = signal<AnnotationShape[]>([]);
-  readonly savingAnnotation = signal(false);
-  readonly annotateError = signal<string | null>(null);
+  /** The enlarged image can be drawn on: a pending picture, not a sent one and not a file. */
+  readonly canEdit = computed(() => this.editable() && !!this.current() && this.current()?.kind !== 'file');
+  /** What the enlarged view shows: the picture without its marks while they are still editable. */
+  private readonly sourceId = computed(() => {
+    const img = this.current();
+    return img ? ((this.canEdit() ? img.original : undefined) ?? img.src) : null;
+  });
+  readonly stageSrc = computed(() => {
+    const src = this.sourceId();
+    return src ? this.signer.urlFor(src) : null;
+  });
+
+  /**
+   * The picture the marks are burned into, loaded up front (CORS-clean, see
+   * `loadAnnotatableImage`). Drawing waits for it, so every mark that can be
+   * made can also be kept, and flattening never has to wait.
+   */
+  private readonly base = signal<{ id: string; img: HTMLImageElement } | null>(null);
+  private readonly failedId = signal<string | null>(null);
+  readonly ready = computed(() => this.canEdit() && !!this.base() && this.base()?.id === this.sourceId());
+  readonly loadFailed = computed(() => this.canEdit() && this.failedId() === this.sourceId());
+
+  readonly tool = signal<AnnotationTool>('pen');
+  readonly color = signal<string>(ANNOTATION_PALETTE[0].value);
+  readonly shapes = signal<readonly AnnotationShape[]>(NO_MARKS);
+
+  /** The marks before each action, newest last; undo restores the last list. */
+  private history: (readonly AnnotationShape[])[] = [];
+  /** The marks the host already has. */
+  private committed: readonly AnnotationShape[] = NO_MARKS;
+  /** The marks this image was opened with, for the usage event. */
+  private opened: readonly AnnotationShape[] = NO_MARKS;
+  private working = false;
+  /** The press landed on the backdrop itself, not on the picture (a stroke may end out there). */
+  protected pressedBackdrop = true;
 
   private ref: OverlayRef | null = null;
   /** Thumbnail that opened the lightbox — focus goes back there on close. */
   private opener: HTMLElement | null = null;
-  /** Natural size of the enlarged image, the coordinate space of the shapes. */
-  private natural: { w: number; h: number } = { w: 0, h: 0 };
-  private drafting: AnnotationShape | null = null;
+  /** The mark being drawn right now, and the pointer that draws it. */
+  private drafting: (AnnotationShape & { points: AnnotationPoint[] }) | null = null;
+  private pointer: number | null = null;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.close());
+    effect(() => {
+      const id = this.sourceId();
+      const url = this.stageSrc();
+      if (this.canEdit() && id && url) untracked(() => void this.loadBase(id, url));
+    });
+    effect(() => {
+      this.draw();
+      this.shapes();
+      untracked(() => this.redraw());
+    });
+  }
+
+  // Not DestroyRef: outputs are already dead when its callbacks run, and the
+  // last marks still have to reach the host.
+  ngOnDestroy(): void {
+    this.close();
   }
 
   /** The row exists as soon as there is anything in it — chips or add tiles. */
@@ -661,14 +776,14 @@ export class FeedbackAttachmentsComponent {
     const count = this.images().length;
     const i = this.index();
     if (count === 0 || i === null) return;
-    this.index.set((i + delta + count) % count);
-    this.resetAnnotation();
+    this.settle();
+    this.show((i + delta + count) % count);
   }
 
   open(index: number): void {
     if (!this.images()[index]) return;
-    this.index.set(index);
-    this.resetAnnotation();
+    this.settle();
+    this.show(index);
     if (this.ref) return;
 
     const active = document.activeElement;
@@ -682,29 +797,47 @@ export class FeedbackAttachmentsComponent {
     // ESC via the overlay's keyboard dispatcher rather than a document
     // listener: a board renders one of these per message, and only the
     // top-most open overlay should react.
-    ref.keydownEvents().subscribe((e) => {
-      if (e.key === 'Escape') {
-        // While drawing, ESC backs out of mark-up first — losing the marks AND
-        // the enlarged view on one keypress is a trap.
-        if (this.annotating()) this.cancelAnnotate();
-        else this.close();
-      } else if (!this.annotating() && e.key === 'ArrowRight') this.step(1);
-      else if (!this.annotating() && e.key === 'ArrowLeft') this.step(-1);
-    });
+    ref.keydownEvents().subscribe((e) => this.onKey(e));
     this.ref = ref;
 
     ref.overlayElement.querySelector<HTMLElement>('.lb-frame')?.focus();
   }
 
-  /** Backdrop click closes — except mid-mark-up, where it would discard work. */
-  onBackdrop(): void {
-    if (this.annotating()) return;
+  private onKey(e: KeyboardEvent): void {
+    if (e.key === 'Escape') {
+      // Mid-stroke, ESC takes back the stroke; the marks before it are kept either way.
+      if (this.drafting) this.dropDraft();
+      else this.close();
+      return;
+    }
+    if (this.drafting) return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
+      if (!this.canEdit()) return;
+      e.preventDefault();
+      this.undo();
+    } else if (e.key === 'ArrowRight') this.step(1);
+    else if (e.key === 'ArrowLeft') this.step(-1);
+  }
+
+  /**
+   * A click beside the picture closes it; nothing is lost, the marks are kept.
+   * While marking up, a near miss of the picture and a stroke that ends out
+   * there do not count.
+   */
+  onBackdrop(e: MouseEvent): void {
+    const pressed = this.pressedBackdrop;
+    this.pressedBackdrop = true;
+    if (this.canEdit()) {
+      const frame = this.frame()?.nativeElement;
+      if (!pressed || (frame && !isBesideFrame(frame.getBoundingClientRect(), e.clientX, e.clientY))) return;
+    }
     this.close();
   }
 
   close(): void {
+    this.settle();
     this.index.set(null);
-    this.resetAnnotation();
+    this.load(NO_MARKS);
     this.ref?.dispose();
     this.ref = null;
     this.opener?.focus();
@@ -713,81 +846,174 @@ export class FeedbackAttachmentsComponent {
 
   // ---- Annotation --------------------------------------------------------
 
-  private resetAnnotation(): void {
-    this.annotating.set(false);
-    this.shapes.set([]);
-    this.drafting = null;
-    this.savingAnnotation.set(false);
-    this.annotateError.set(null);
+  private show(index: number): void {
+    this.index.set(index);
+    this.load(this.images()[index]?.marks ?? NO_MARKS);
   }
 
-  startAnnotate(): void {
-    if (!this.editable()) return;
-    this.shapes.set([]);
-    this.annotateError.set(null);
-    this.annotating.set(true);
-    // The canvas only exists after the template re-renders for the new mode.
-    setTimeout(() => this.syncCanvas());
+  private load(marks: readonly AnnotationShape[]): void {
+    this.history = [];
+    this.committed = this.opened = marks;
+    this.shapes.set(marks);
+    if (this.tool() === 'eraser') this.tool.set('pen');
   }
 
-  cancelAnnotate(): void {
-    this.annotating.set(false);
-    this.shapes.set([]);
-    this.drafting = null;
-    this.annotateError.set(null);
+  /** Done with this image: finish the stroke, hand the marks over, take the toast down. */
+  private settle(): void {
+    this.finishDraft();
+    this.commit();
+    if (this.undoToast.current()?.commit === this.commitWhenIdle) this.undoToast.flush();
+    if (this.shapes() !== this.opened) {
+      this.injector.get(AnalyticsService).track('feedback:image_update', { marks: this.shapes().length });
+      this.opened = this.shapes();
+    }
   }
 
+  private async loadBase(id: string, url: string): Promise<void> {
+    if (this.base()?.id === id) return;
+    try {
+      const img = await loadAnnotatableImage(url);
+      if (this.sourceId() !== id) return;
+      this.failedId.set(null);
+      this.base.set({ id, img });
+    } catch (err) {
+      // Almost always a cross-origin source that refused the CORS request, which
+      // is a fact about the image, not something the user did wrong.
+      logWarn('feedback.annotate', 'image could not be loaded for marking', err);
+      if (this.sourceId() === id) this.failedId.set(id);
+    }
+  }
+
+  /** Hand the current marks to the host, unless it has them already. */
+  private commit(): void {
+    const marks = this.shapes();
+    const index = this.index();
+    const img = this.current();
+    const base = this.base();
+    if (marks === this.committed || index === null || !img || !base) return;
+    try {
+      const dataUrl = marks.length > 0 ? flattenAnnotated(base.img, marks) : null;
+      this.committed = marks;
+      this.annotate.emit({ index, id: img.id, dataUrl, marks });
+    } catch (err) {
+      logWarn('feedback.annotate', 'marks could not be flattened', err);
+    }
+  }
+
+  /**
+   * The undo window closed. A newer action closes it too, and then the image is
+   * still being worked on: its own window hands everything over at once.
+   */
+  private readonly commitWhenIdle = (): void => {
+    if (!this.working) this.commit();
+  };
+
+  /** One finished action: remember what was there, apply it, offer to take it back. */
+  private act(kind: AnnotationTool | 'reset', next: readonly AnnotationShape[]): void {
+    this.history.push(this.shapes());
+    this.shapes.set(next);
+    if (next.length === 0) this.tool.set('pen');
+    this.quietly(() =>
+      this.undoToast.offer({
+        messageKey: `feedbackAttachments.marked.${kind}`,
+        commit: this.commitWhenIdle,
+        onUndo: () => this.undo(),
+        inOverlay: true,
+      }),
+    );
+  }
+
+  /** Change the toast without its closing window counting as "idle". */
+  private quietly(change: () => void): void {
+    this.working = true;
+    change();
+    this.working = false;
+  }
+
+  /** Take back the last action, whatever it was. */
   undo(): void {
-    this.shapes.update((list) => list.slice(0, -1));
-    this.redraw();
+    const before = this.history.pop();
+    if (!before) return;
+    this.shapes.set(before);
+    if (before.length === 0 && this.tool() === 'eraser') this.tool.set('pen');
+    // Ctrl+Z got here before the toast's button: its offer is spent. Closing the
+    // view hands the marks over, so taking the toast down need not.
+    this.quietly(() => {
+      if (this.undoToast.current()?.commit === this.commitWhenIdle) this.undoToast.flush();
+    });
+    // The toast's button had focus and is gone now.
+    this.frame()?.nativeElement.focus({ preventScroll: true });
   }
 
-  /** Remember the source resolution — the shapes live in those coordinates. */
-  onImageLoad(e: Event): void {
-    const img = e.target as HTMLImageElement;
-    this.natural = { w: img.naturalWidth || img.width, h: img.naturalHeight || img.height };
-    if (this.annotating()) this.syncCanvas();
+  /** Back to the unmarked picture. */
+  reset(): void {
+    if (this.shapes().length > 0) this.act('reset', NO_MARKS);
+  }
+
+  /** A colour is for drawing: picking one puts the eraser down. */
+  pickColor(value: string): void {
+    this.color.set(value);
+    if (this.tool() === 'eraser') this.tool.set('pen');
   }
 
   onDrawStart(e: PointerEvent): void {
-    const canvas = this.canvasEl();
-    if (!canvas) return;
-    (e.target as Element).setPointerCapture?.(e.pointerId);
+    const canvas = this.draw()?.nativeElement;
+    // One pointer draws; a second finger or another button is not a new mark.
+    if (!canvas || this.drafting || e.button > 0) return;
     e.preventDefault();
-    const p = this.toImagePoint(e, canvas);
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // The pointer is already gone; the stroke then simply ends at the edge.
+    }
+    this.pointer = e.pointerId;
+    const tool = this.tool();
     this.drafting = {
-      tool: this.tool(),
+      tool,
       color: this.color(),
-      width: strokeWidthFor(this.natural.w, this.natural.h),
-      points: [p],
+      width: strokeWidthFor(canvas.width, canvas.height, tool),
+      points: [this.toImagePoint(e, canvas)],
     };
     this.redraw();
   }
 
   onDrawMove(e: PointerEvent): void {
-    const canvas = this.canvasEl();
-    if (!canvas || !this.drafting) return;
+    const canvas = this.draw()?.nativeElement;
+    const mark = this.drafting;
+    if (!canvas || !mark || e.pointerId !== this.pointer) return;
     e.preventDefault();
-    const p = this.toImagePoint(e, canvas);
-    const pts = this.drafting.points;
-    // rect/arrow only ever need their two corners; the pen keeps the whole path.
-    this.drafting = {
-      ...this.drafting,
-      points: this.drafting.tool === 'pen' ? [...pts, p] : [pts[0], p],
-    };
+    if (mark.tool === 'pen' || mark.tool === 'eraser') {
+      // The browser bundles fast moves into one event; the pen wants them all.
+      const moves = e.getCoalescedEvents?.() ?? [];
+      for (const m of moves.length > 0 ? moves : [e]) mark.points.push(this.toImagePoint(m, canvas));
+    } else {
+      // rect/arrow only ever need their two corners.
+      mark.points = [mark.points[0], this.toImagePoint(e, canvas)];
+    }
     this.redraw();
   }
 
   onDrawEnd(e: PointerEvent): void {
-    if (!this.drafting) return;
+    if (!this.drafting || e.pointerId !== this.pointer) return;
     e.preventDefault();
-    const shape = this.drafting;
-    this.drafting = null;
+    this.finishDraft();
+  }
+
+  private finishDraft(): void {
+    const mark = this.drafting;
+    if (!mark) return;
+    this.dropDraft();
     // A stray tap with a two-point tool leaves a zero-size box behind; drop it.
-    const a = shape.points[0];
-    const b = shape.points[shape.points.length - 1];
-    const tiny = shape.tool !== 'pen' && Math.hypot(b.x - a.x, b.y - a.y) < 4;
-    if (!tiny) this.shapes.update((list) => [...list, shape]);
+    const a = mark.points[0];
+    const b = mark.points[mark.points.length - 1];
+    const twoPoint = mark.tool === 'rect' || mark.tool === 'arrow';
+    if (twoPoint && Math.hypot(b.x - a.x, b.y - a.y) < 4) return;
+    this.act(mark.tool, [...this.shapes(), mark]);
+  }
+
+  private dropDraft(): void {
+    this.drafting = null;
+    this.pointer = null;
     this.redraw();
   }
 
@@ -810,53 +1036,14 @@ export class FeedbackAttachmentsComponent {
     return this.failed(img) ? 'feedbackAttachments.unavailable' : 'feedbackAttachments.loading';
   }
 
-  async saveAnnotation(): Promise<void> {
-    const img = this.current();
-    const i = this.index();
-    if (!img || i === null || this.shapes().length === 0) return;
-    this.annotateError.set(null);
-    // A restored draft's image lives in the private bucket: the canvas has to
-    // load the SIGNED URL, never the stored public one.
-    const src = this.displaySrc(img);
-    if (!src) {
-      this.annotateError.set('feedbackAttachments.annotateFailed');
-      return;
-    }
-    this.savingAnnotation.set(true);
-    try {
-      const dataUrl = await exportAnnotated(src, this.shapes());
-      this.annotate.emit({ index: i, dataUrl });
-      this.annotating.set(false);
-      this.shapes.set([]);
-      this.close();
-    } catch {
-      // Almost always a cross-origin source that refused the CORS request, which
-      // is a fact about the image, not something the user did wrong.
-      this.annotateError.set('feedbackAttachments.annotateFailed');
-    } finally {
-      this.savingAnnotation.set(false);
-    }
-  }
-
-  private canvasEl(): HTMLCanvasElement | null {
-    return this.ref?.overlayElement.querySelector<HTMLCanvasElement>('canvas.lb-draw') ?? null;
-  }
-
-  /** Match the canvas backing store to the image and paint what exists. */
-  private syncCanvas(): void {
-    const canvas = this.canvasEl();
-    if (!canvas) return;
-    if (this.natural.w > 0 && this.natural.h > 0) {
-      canvas.width = this.natural.w;
-      canvas.height = this.natural.h;
-    }
-    this.redraw();
-  }
-
+  /** Match the canvas to the picture's resolution and paint every mark on it. */
   private redraw(): void {
-    const canvas = this.canvasEl();
+    const canvas = this.draw()?.nativeElement;
+    const img = this.base()?.img;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    if (!canvas || !img || !ctx) return;
+    if (canvas.width !== img.naturalWidth) canvas.width = img.naturalWidth;
+    if (canvas.height !== img.naturalHeight) canvas.height = img.naturalHeight;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawAnnotations(ctx, this.shapes());
     if (this.drafting) drawShape(ctx, this.drafting);

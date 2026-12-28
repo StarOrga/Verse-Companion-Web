@@ -280,3 +280,24 @@ below is canonical — external docs cite it.)
     API key, `docs/analytics/posthog-setup.md`.
     *Why:* the catalogue is the only list of what the app may send; a raw
     `capture('…')` or an unnamed event breaks the PostHog reports silently.
+
+14. **CHANGELOG lines feed the "Was ist neu" page — write them for it.**
+    `scripts/gen-release-notes.js` (prebuild) turns every bullet into an entry of
+    `/release-notes`, with a topic (`area`) for the "Diese Woche" notice and an
+    optional link. So every new bullet:
+    - **opens with its area** where one fits: `News: …`, `Codex: …`,
+      `Data Uploader 0.90.0: …`, `Starscape 0.13.0: …`, `Browser extension 0.1.7: …`.
+      The other apps of this repo write into this one CHANGELOG too; their name at
+      the start gives the entry its app tag on the page.
+    - **ends with `→ /route`** when it is about a page or an element a reader can
+      open: `- News: the events notice drops duplicates. → /verse/news`. Query and
+      fragment are allowed (`→ /codex/fps#weapons`), a detail page too
+      (`→ /codex/ship/aegs_gladius`). Leave it off for admin-only pages and for
+      changes without a place. The generator strips the marker from the text,
+      renders it as a real anchor and drops (with a build warning) a route whose
+      first segment the app does not know. A path already in the prose that is
+      exactly a static route (`/verse/news`) links by itself.
+    Parser and topic table: `scripts/lib/release-notes-parse.mjs`
+    (tests: `scripts/release-notes-parse.test.mjs`, part of `test:gate`).
+    *Why:* admin feedback #523 (2026-12-19) — a weekly top-3 above the timeline
+    and links from new entries to the page they are about, for every app.

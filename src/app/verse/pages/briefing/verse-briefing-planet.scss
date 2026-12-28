@@ -103,6 +103,15 @@
   position: absolute;
   inset: 0 0 var(--lift) 0;
   container-type: inline-size;
+  // The star map link's box (owner, #537: the empty sky top left): the link (briefing-beacons .const-l)
+  // and the comet that lights it read the same place. Its height is 0.7 of the width.
+  --map-l: 10cqw;
+  --map-t: 15%;
+  --map-w: max(7.1cqw, 56px);
+  @media (max-width: 720px) {
+    --map-l: calc(50% - 28px);
+    --map-t: 35%;
+  }
 }
 
 // Hero: the middle of the upper two thirds; the block moves, not the gaps.
@@ -140,8 +149,8 @@
   align-items: center;
   justify-content: center;
   gap: max(8px, 1.2cqw);
-  // Desktop: the row (title + chevrons) stays left of the star map hanging at
-  // the right edge (it starts ~79.5 cqw), so the arrows never sit on top of it.
+  // Desktop: the row (title + chevrons) stays between the star map top left (it
+  // ends ~17 cqw) and the sun (from ~81 cqw), so the arrows never sit on top of them.
   max-width: min(100%, 56cqw);
   margin-top: max(6px, 0.6cqw);
 }
@@ -374,14 +383,15 @@ a.tl:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shad
 .bstage.intro .more-cue { animation: kw-breathe 0.5s cubic-bezier(0.16, 1, 0.3, 1) 5s both; }
 @keyframes kw-breathe { 0% { opacity: 0; scale: 0.94; } 60% { opacity: 1; scale: 1.05; } 100% { opacity: 1; scale: 1; } }
 @keyframes float-in { from { opacity: 0; filter: blur(6px); transform: translateY(28px); } to { opacity: 1; filter: none; transform: none; } }
-// Comet: head at the origin, tail up-right along the flight path, ends on the constellation's centre.
+// Comet: head at the origin (its left end), tail up-right along the flight path, ends on the constellation's
+// centre. Top left the sky above it is short, so the path is too: most of it is on screen.
 // It flies only in the finale — the sign that everything stands.
 .bstage.finale .comet {
   display: block;
   position: absolute;
   z-index: 6;
-  right: calc(25cqw + max(2.6cqw, 28px));
-  top: calc(43% + max(1.82cqw, 19.6px));
+  left: calc(var(--map-l) + var(--map-w) / 2);
+  top: calc(var(--map-t) + var(--map-w) * 0.35);
   width: 140px;
   height: 3px;
   border-radius: 3px;
@@ -395,7 +405,7 @@ a.tl:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shad
 @keyframes ltr-in { from { opacity: 0; filter: blur(12px); transform: scale(1.7); } to { opacity: 1; filter: none; transform: none; } }
 @keyframes detail-in { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
 @keyframes comet-fly {
-  0% { opacity: 0; transform: rotate(-30deg) translateX(58cqw) scaleX(0.4); }
+  0% { opacity: 0; transform: rotate(-30deg) translateX(34cqw) scaleX(0.4); }
   15% { opacity: 1; }
   85% { opacity: 1; transform: rotate(-30deg) translateX(0) scaleX(1); }
   100% { opacity: 0; transform: rotate(-30deg) translateX(0) scaleX(0.2); }

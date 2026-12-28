@@ -25,6 +25,7 @@ import {
   ScenePoseId,
   doorRects,
   sceneTargetOf,
+  starmapCarry,
   zoomAbout,
 } from './scene.model';
 import { SceneCameraService } from './scene-camera.service';
@@ -179,13 +180,16 @@ export class ShellSceneComponent {
       out[`--r-${d}-y`] = `${r[1].toFixed(3)}vw`;
       out[`--r-${d}-s`] = `${r[2].toFixed(3)}vw`;
     }
+    const map = starmapCarry(this.cam.verseAnchors());
+    out['--carry-map-at'] = `${map.x.toFixed(3)}vw ${map.y.toFixed(3)}vw`;
+    out['--carry-map-s'] = map.s.toFixed(3);
     return out;
   });
 
   constructor() {
     const root = this.document.documentElement;
     effect(() => {
-      const hidden = !(POSES[this.cam.target()].show.planet ?? 0);
+      const hidden = this.cam.covered() || !(POSES[this.cam.target()].show.planet ?? 0);
       const ms = this.cam.moveMs();
       untracked(() => {
         if (this.parkTimer !== null) clearTimeout(this.parkTimer);

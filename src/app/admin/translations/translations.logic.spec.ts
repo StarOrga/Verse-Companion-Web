@@ -14,6 +14,8 @@ import {
   judgeScore,
   monthStartUtc,
   revertPatch,
+  seedState,
+  seedStateCounts,
   spendPercent,
   sumLedger,
 } from './translations.logic';
@@ -191,6 +193,52 @@ describe('translations.logic', () => {
       expect(canStartFullRun(true, full, false)).toBe(false);
       expect(canStartFullRun(true, gap, true)).toBe(false);
       expect(canStartFullRun(false, gap, false)).toBe(false);
+    });
+  });
+
+  describe('seedState (#520)', () => {
+    const src = (o: Partial<{ status: string; enabled: boolean; last_synced_at: string | null }> = {}) => ({
+      id: 'a', status: 'licensed', enabled: true, last_synced_at: '2026-12-19T05:00:00Z', ...o,
+    });
+    const pass = (status: string, at: string, source_id: string | null = 'a', kind = 'seed') => ({
+      kind, source_id, status, created_at: at, updated_at: at,
+    });
+
+    it('is current when imported, watched and nothing failed since', () => {
+      expect(seedState(src(), [pass('done', '2026-12-19T04:50:00Z')])).toBe('current');
+      expect(seedState(src(), [])).toBe('current');
+    });
+
+    it('is running while a seed pass of this source is open', () => {
+      expect(seedState(src(), [pass('open', '2026-12-20T04:00:00Z')])).toBe('running');
+      expect(seedState(src(), [pass('open', '2026-12-20T04:00:00Z', 'b')])).toBe('current');
+      expect(seedState(src(), [pass('open', '2026-12-20T04:00:00Z', 'a', 'learn')])).toBe('current');
+    });
+
+    it('is failed only when the newest seed pass failed after the last import', () => {
+      expect(seedState(src(), [pass('failed', '2026-12-20T04:00:00Z')])).toBe('failed');
+      expect(seedState(src(), [pass('failed', '2026-12-18T04:00:00Z')])).toBe('current');
+      expect(seedState(src({ last_synced_at: null }), [pass('failed', '2026-12-18T04:00:00Z')])).toBe('failed');
+      // A newer successful pass outranks an older failure, whatever order the list has.
+      expect(seedState(src(), [pass('failed', '2026-12-17T04:00:00Z'), pass('done', '2026-12-19T04:00:00Z')])).toBe('current');
+    });
+
+    it('tells never imported from locked by the licence', () => {
+      expect(seedState(src({ last_synced_at: null }), [])).toBe('never');
+      expect(seedState(src({ last_synced_at: null, status: 'permitted' }), [])).toBe('never');
+      expect(seedState(src({ last_synced_at: null, status: 'awaiting_permission' }), [])).toBe('locked');
+      expect(seedState(src({ last_synced_at: null, status: 'refused' }), [])).toBe('locked');
+    });
+
+    it('is manual when imported but the daily sync skips the source', () => {
+      expect(seedState(src({ enabled: false }), [])).toBe('manual');
+      expect(seedState(src({ status: 'refused' }), [])).toBe('manual');
+    });
+
+    it('counts every state', () => {
+      expect(seedStateCounts(['current', 'current', 'never'])).toEqual({
+        current: 2, running: 0, failed: 0, never: 1, manual: 0, locked: 0,
+      });
     });
   });
 });

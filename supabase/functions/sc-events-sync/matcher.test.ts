@@ -53,3 +53,35 @@ test('roll-forward leaves a series alone while a hidden upcoming row holds its s
   const hidden: EventRow = { ...base, id: 'aw-2957', name: 'Alien Week 2957', start_date: '2027-06-16', end_date: '2027-07-05', date_status: 'estimated', locked: false, hidden: true };
   assert.equal(planUpserts([past, hidden], [], '2026-10-16').upserts.length, 0);
 });
+
+// ---- side posts (feedback #535): the Drops, contest or bundle of an edition never stand for the edition
+
+const LUM = 'https://robertsspaceindustries.com/comm-link/transmission/21461-Luminalia-2956';
+const DROPS = 'https://robertsspaceindustries.com/comm-link/transmission/21470-Twitch-Drops-Luminalia-2956';
+const luminalia = () => matchCommLinks([
+  { id: 21461, title: 'Luminalia 2956 - Glow & Behold', url: LUM, publishedAt: '2026-12-08T17:00:00Z', body: '13 Days of Luminalia\nFrom December 10 through 22, there is a new gift to unwrap each day.' },
+  { id: 21470, title: 'Twitch Drops: Luminalia 2956', url: DROPS, publishedAt: '2026-12-01T17:00:00Z', body: 'From December 10 to January 2 , celebrate the season by watching any Drops-enabled stream.' },
+], Date.parse('2026-12-22T12:00:00Z')).candidates;
+const lumRow = (over: Partial<EventRow>): EventRow => ({
+  id: 'lum-2956', series: 'luminalia', kind: 'seasonal', name: 'Luminalia 2956', start_date: '2026-12-10', end_date: '2027-01-02', date_status: 'confirmed',
+  status: 'scheduled', free_fly: false, url: DROPS, locked: false, hidden: false, source: 'title', source_comm_link_id: 21470, source_published_at: '2026-12-10T17:00:00Z', ...over,
+});
+
+test('the gift calendar post, not its Twitch Drops, files the Luminalia row', () => {
+  const [row] = planUpserts([], luminalia(), '2026-12-22').upserts;
+  assert.deepEqual([row.url, row.start_date, row.end_date], [LUM, '2026-12-10', '2026-12-22']);
+});
+
+test('a row already filed from the Drops post is corrected, also when its dates match', () => {
+  const [row] = planUpserts([lumRow({})], luminalia(), '2026-12-22').upserts;
+  assert.deepEqual([row.id, row.url, row.end_date], ['lum-2956', LUM, '2026-12-22']);
+  assert.equal(planUpserts([lumRow({ end_date: '2026-12-22' })], luminalia(), '2026-12-22').upserts[0].url, LUM);
+  assert.equal(planUpserts([lumRow({ locked: true })], luminalia(), '2026-12-22').upserts.length, 0);
+});
+
+test('a side post never overrides the own post, but stands in while there is none', () => {
+  const drops = luminalia().filter((c) => c.side);
+  assert.equal(drops.length, 1);
+  assert.equal(planUpserts([lumRow({ url: LUM, end_date: '2026-12-22', source_published_at: '2026-11-01T00:00:00Z' })], drops, '2026-12-22').upserts.length, 0);
+  assert.equal(planUpserts([lumRow({ url: '', date_status: 'estimated', source_published_at: null })], drops, '2026-12-11').upserts[0].url, DROPS);
+});

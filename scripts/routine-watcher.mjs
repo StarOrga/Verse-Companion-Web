@@ -53,6 +53,16 @@ const DISALLOWED = 'AskUserQuestion,EnterPlanMode,ExitPlanMode,ScheduleWakeup,Cr
  * (SKILL.md STEP 3), not here. Overridable for a one-off experiment via env.
  */
 const RUN_MODEL = process.env.SCC_ROUTINE_MODEL || 'opus';
+/**
+ * What the aliases mean inside the run, for the session and for every worker it spawns with `model: "opus"`.
+ * The installed CLI resolves an alias to the newest model IT knows, and nothing updates that CLI by itself:
+ * on 2026-12-22 `opus` was still 5.5 a day after 5.6 was out. Raise these with a new model generation.
+ */
+const RUN_MODEL_ENV = {
+  ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-5-6',
+  ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-5-6',
+  ANTHROPIC_DEFAULT_HAIKU_MODEL: 'claude-haiku-5-5',
+};
 const RUN_EFFORT = process.env.SCC_ROUTINE_EFFORT || 'medium';
 /**
  * Prompt cache for the headless run only: 5-minute TTL instead of the 1-hour one. A 1-hour write costs
@@ -649,7 +659,7 @@ async function supervise(sid) {
     }
     const logFile = join(LOGS, `run-${run.startedIso.slice(0, 10)}-${sid.slice(0, 8)}.jsonl`);
     const out = openSync(logFile, 'a');
-    const env = { ...process.env, ...RUN_CACHE_ENV, SCC_ROUTINE_HEADLESS: '1', CLAUDE_CODE_SESSION_ID: sid };
+    const env = { ...process.env, ...RUN_CACHE_ENV, ...RUN_MODEL_ENV, SCC_ROUTINE_HEADLESS: '1', CLAUDE_CODE_SESSION_ID: sid };
     for (const k of ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SSE_PORT']) delete env[k];
     const bin = claudeBin();
     const child = spawn(bin, ['-p', '--session-id', sid, '--model', RUN_MODEL, '--effort', RUN_EFFORT, '--dangerously-skip-permissions', '--disallowedTools', DISALLOWED, '--output-format', 'stream-json', '--verbose'],

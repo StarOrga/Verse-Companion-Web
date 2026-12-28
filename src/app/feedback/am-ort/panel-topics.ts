@@ -1,10 +1,11 @@
 import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback.types';
-import { displayTitle, feedbackBucket, isArchived, plainText, reviewSince, timeOf, topicNumber } from '../../admin/feedback/feedback.types';
-import { TurnItem, splitRoute } from '../../admin/feedback/am-ort/admin-turn.logic';
+import { displayTitle, feedbackBucket, isArchived, plainText, timeOf, topicNumber } from '../../admin/feedback/feedback.types';
+import { TurnItem, splitRoute, turnSince } from '../../admin/feedback/am-ort/admin-turn.logic';
 import { splitViewMarker } from '../feedback-area.types';
 import type { FeedbackSpot } from '../feedback-context';
 import { AuthorFeedbackRow, rowUserStatus } from '../user-feedback.types';
-import { DockPin, DockPinState, isOpenPinState, routePath, sameRoutePath, titleOf } from './dock-pins';
+import { DockPin, DockPinState, isOpenPinState, routePath, titleOf } from './dock-pins';
+import { TopicFiler, topicFiler } from './turn-groups';
 
 /**
  * Pure model of the feedback panel ("Kartei", concept 20261215-2258): every topic this person can
@@ -32,24 +33,40 @@ export interface PanelTopic {
   at: string;
   station: PanelStation;
   state: DockPinState;
-  /** The picture of the spot: the review shot, else the author's page screenshot. */
+  /** The picture of the topic: the review shot, else the picture the author sent (`topicPicture`). */
   image: string | null;
+  /** The picture that shows the page itself: the review shot or the automatic screenshot. Any other `image` is the author's own cut. */
+  pageImage: string | null;
   /** Before picture of a review; null = nothing to compare. */
   before: string | null;
   /** Admin: the step that waits on them. */
   item?: TurnItem;
   /** Admin: the board row. */
   row?: FeedbackRow;
+  /** Board topics: the group of its author (#539); null for an automatic one. */
+  filer?: TopicFiler | null;
   /** The person's own topic (the side that answers questions and withdraws). */
   own?: AuthorFeedbackRow;
 }
 
 const IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
-/** The body picture that shows the page: the automatic page screenshot, else the first picture. */
-export function pagePicture(body: string | null | undefined): string | null {
+/**
+ * The pictures of a body. `page` is the automatic page screenshot; `image` is the one that shows what
+ * the topic is about: that screenshot when there is a spot to cut it to, else the first picture the
+ * author added themselves (#530: on "Ganze Seite" only their own cut says where to look).
+ */
+export function topicPicture(body: string | null | undefined, spot: FeedbackSpot | null | undefined): { image: string | null; page: string | null } {
   const all = [...(body ?? '').matchAll(IMAGE_RE)];
-  return (all.find((m) => m[1].startsWith('screenshot-')) ?? all[0])?.[2] ?? null;
+  const isPage = (m: RegExpMatchArray) => m[1].startsWith('screenshot-');
+  const page = all.find(isPage)?.[2] ?? null;
+  const added = all.find((m) => !isPage(m))?.[2] ?? null;
+  return { image: spotArea(spot) ? (page ?? added) : (added ?? page), page };
+}
+
+/** The picture is the author's own cut, not a shot of the page: it is shown whole, never cropped again. */
+export function isOwnCut(topic: Pick<PanelTopic, 'image' | 'pageImage'>): boolean {
+  return !!topic.image && topic.image !== topic.pageImage;
 }
 
 /** The author's words without markup; empty when they only repeat the title. */
@@ -58,13 +75,14 @@ function wordsOf(body: string, title: string): string {
   return text === title ? '' : text;
 }
 
-const TURN_STATE: Record<TurnItem['kind'], DockPinState> = { release: 'approval', question: 'waiting', review: 'review' };
+const TURN_STATE: Record<TurnItem['kind'], DockPinState> = { release: 'approval', question: 'waiting', answer: 'waiting', review: 'review' };
 
 const TITLE_MAX = 120;
 
 function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | undefined, item: TurnItem | undefined): PanelTopic {
   const title = displayTitle(row, TITLE_MAX);
   const words = wordsOf(row.body, title);
+  const sent = topicPicture(row.body, row.spot);
   const base = {
     id: row.id,
     number: topicNumber(row),
@@ -73,9 +91,11 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
     quote: !!words,
     route: row.route ?? null,
     spot: row.spot ?? null,
-    image: row.review_after_url ?? pagePicture(row.body),
+    image: row.review_after_url ?? sent.image,
+    pageImage: row.review_after_url ?? sent.page,
     before: row.review_before_url && row.review_after_url ? row.review_before_url : null,
     row,
+    filer: topicFiler(row),
   };
   if (item) {
     const changed = item.kind === 'review' ? item.changed : undefined;
@@ -85,7 +105,7 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
       item,
       station: 'turn',
       state: TURN_STATE[item.kind],
-      at: item.kind === 'review' ? reviewSince(row) : row.created_at,
+      at: turnSince(item),
     };
   }
   if (isArchived(row, replies)) {
@@ -105,7 +125,7 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
 
 const newestFirst = (a: PanelTopic, b: PanelTopic): number => timeOf(b.at) - timeOf(a.at);
 
-/** The admin's view: the whole board. The waiting topics keep the order of `items` (release, question, review). */
+/** The admin's view: the whole board. The waiting topics keep the order of `items` (release, question, answer, review). */
 export function boardTopics(
   rows: readonly FeedbackRow[],
   threads: ReadonlyMap<string, readonly FeedbackMessage[]>,
@@ -129,6 +149,7 @@ export function ownTopics(rows: readonly AuthorFeedbackRow[]): PanelTopic[] {
     const title = titleOf(row.body);
     const station: PanelStation = state === 'waiting' ? 'turn' : state === 'declined' ? 'live' : state;
     const words = wordsOf(row.body, title);
+    const sent = topicPicture(row.body, row.spot);
     return {
       id: row.id,
       number: null,
@@ -140,7 +161,8 @@ export function ownTopics(rows: readonly AuthorFeedbackRow[]): PanelTopic[] {
       at: station === 'received' ? row.created_at : row.updated_at,
       station,
       state,
-      image: pagePicture(row.body),
+      image: sent.image,
+      pageImage: sent.page,
       before: null,
       own: row,
     };
@@ -156,8 +178,8 @@ export function withOwnQuestions(board: readonly PanelTopic[], own: readonly Pan
   const asked = own.filter((t) => t.state === 'waiting');
   if (!asked.length) return [...board];
   const ids = new Set(asked.map((t) => t.id));
-  const numbers = new Map(board.map((t) => [t.id, t.number]));
-  return [...asked.map((t) => ({ ...t, number: numbers.get(t.id) ?? null })), ...board.filter((t) => !ids.has(t.id))];
+  const known = new Map(board.map((t) => [t.id, t]));
+  return [...asked.map((t) => ({ ...t, number: known.get(t.id)?.number ?? null, filer: known.get(t.id)?.filer })), ...board.filter((t) => !ids.has(t.id))];
 }
 
 export function stationTopics(topics: readonly PanelTopic[], station: PanelStation): PanelTopic[] {
@@ -217,48 +239,97 @@ export interface PageName {
   key: string | null;
   /** The thing on a detail page ("Freelancer Max"), or the bare path when the page has no name. */
   detail: string | null;
+  /** i18n key of the area a sub-page belongs to ("Admin" in "Admin · Benutzer"); absent for a page of its own. */
+  parent?: string;
 }
 
+/**
+ * A named page: `path` and every path under it, unless `exact`. `parent` marks a real sub-page of an
+ * area, so two of them never read the same in the panel (feedback #514).
+ */
+interface PageEntry {
+  path: string;
+  key: string;
+  parent?: string;
+  exact?: boolean;
+}
+
+const ADMIN = 'nav.adminMenu';
+
 /** Page names by path prefix, most specific first. */
-const PAGE_KEYS: readonly (readonly [string, string])[] = [
-  ['/verse/news', 'fusionBar.place.news'],
-  ['/verse/patches', 'fusionBar.place.patches'],
-  ['/verse/gallery', 'fusionBar.place.gallery'],
-  ['/verse/explorer', 'verse.area.starmap'],
-  ['/verse', 'nav.verse'],
-  ['/codex/refinery', 'fusionBar.place.refinery'],
-  ['/codex/commodities', 'fusionBar.place.commodities'],
-  ['/codex/trade-routes', 'fusionBar.place.tradeRoutes'],
-  ['/codex/upcoming', 'fusionBar.place.upcoming'],
-  ['/codex/keybinds', 'fusionBar.place.keybinds'],
-  ['/codex/fps', 'fusionBar.kinds.fps'],
-  ['/codex', 'nav.codex'],
-  ['/hq/hangar', 'hq.tabs.hangar'],
-  ['/hq/locker', 'hq.tabs.locker'],
-  ['/hq/ops', 'hq.tabs.ops'],
-  ['/hq/spots', 'hq.tabs.spots'],
-  ['/hq', 'nav.hq'],
-  ['/apps/extension', 'fusionBar.place.extension'],
-  ['/apps', 'fusionBar.place.download'],
-  ['/settings', 'fusionBar.place.settings'],
-  ['/social', 'fusionBar.place.social'],
-  ['/release-notes', 'fusionBar.place.releaseNotes'],
-  [BOARD_PATH, 'adminFeedback.title'],
-  ['/admin', 'nav.adminMenu'],
+const PAGE_KEYS: readonly PageEntry[] = [
+  { path: '/verse/news', key: 'fusionBar.place.news' },
+  { path: '/verse/patches', key: 'fusionBar.place.patches' },
+  { path: '/verse/gallery', key: 'fusionBar.place.gallery' },
+  { path: '/verse/explorer', key: 'verse.area.starmap' },
+  { path: '/verse', key: 'nav.verse' },
+  { path: '/codex/refinery', key: 'fusionBar.place.refinery' },
+  { path: '/codex/commodities', key: 'fusionBar.place.commodities' },
+  { path: '/codex/trade-routes', key: 'fusionBar.place.tradeRoutes' },
+  { path: '/codex/upcoming', key: 'fusionBar.place.upcoming' },
+  { path: '/codex/keybinds', key: 'fusionBar.place.keybinds' },
+  { path: '/codex/fps', key: 'fusionBar.kinds.fps' },
+  { path: '/codex', key: 'nav.codex' },
+  { path: '/hq/hangar', key: 'hq.tabs.hangar' },
+  { path: '/hq/locker', key: 'hq.tabs.locker' },
+  { path: '/hq/ops', key: 'hq.tabs.ops' },
+  { path: '/hq/spots', key: 'hq.tabs.spots' },
+  { path: '/hq', key: 'nav.hq' },
+  { path: '/apps/extension', key: 'fusionBar.place.extension' },
+  { path: '/apps', key: 'fusionBar.place.download' },
+  { path: '/settings', key: 'fusionBar.place.settings' },
+  { path: '/social', key: 'fusionBar.place.social' },
+  { path: '/release-notes', key: 'fusionBar.place.releaseNotes' },
+  { path: BOARD_PATH, key: 'adminFeedback.title' },
+  // The admin pages carry the names of their hub tiles.
+  { path: '/admin/hub', key: 'adminHub.title', parent: ADMIN },
+  { path: '/admin/api-tokens', key: 'adminHub.tiles.integrations.title', parent: ADMIN },
+  { path: '/admin/integrations', key: 'adminHub.tiles.integrations.title', parent: ADMIN },
+  { path: '/admin/telemetry', key: 'adminHub.tiles.telemetry.title', parent: ADMIN },
+  { path: '/admin/translations', key: 'adminHub.tiles.translations.title', parent: ADMIN },
+  { path: '/admin/events', key: 'adminHub.tiles.events.title', parent: ADMIN },
+  { path: '/admin', key: 'adminHub.tiles.users.title', parent: ADMIN, exact: true },
+  { path: '/admin', key: ADMIN },
 ];
 const CODEX_KINDS: readonly string[] = ['ship', 'weapon', 'component', 'item', 'ammunition', 'manufacturer', 'blueprint', 'armor'];
+
+function pageEntry(path: string): PageEntry | undefined {
+  return PAGE_KEYS.find((e) => path === e.path || (!e.exact && path.startsWith(`${e.path}/`)));
+}
+
+function codexKind(route: string | null | undefined): string {
+  const kind = new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '').get('kind') ?? '';
+  return CODEX_KINDS.includes(kind) ? kind : '';
+}
 
 /** What a page is called in the panel; a detail page carries its thing's name. */
 export function pageName(route: string | null | undefined): PageName {
   const path = routePath(route);
   const seg = path.split('/').filter(Boolean);
   if (seg[0] === 'codex' && seg.length === 2 && seg[1] === 'index') {
-    const kind = new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '').get('kind') ?? '';
-    return { key: CODEX_KINDS.includes(kind) ? `codex.kinds.${kind}` : 'nav.codex', detail: null };
+    const kind = codexKind(route);
+    return { key: kind ? `codex.kinds.${kind}` : 'nav.codex', detail: null };
   }
   if (seg[0] === 'codex' && seg.length === 3 && CODEX_KINDS.includes(seg[1])) return { key: null, detail: spell(seg[2], seg[1] === 'ship') };
-  const hit = PAGE_KEYS.find(([p]) => path === p || path.startsWith(`${p}/`));
-  return hit ? { key: hit[1], detail: null } : { key: null, detail: path || null };
+  const hit = pageEntry(path);
+  if (!hit) return { key: null, detail: path || null };
+  return hit.parent ? { key: hit.key, detail: null, parent: hit.parent } : { key: hit.key, detail: null };
+}
+
+/**
+ * The page a route's topics are counted under: the named page it lies on, so a detail
+ * (`/verse/gallery/<id>`) joins its page; a codex entry stays its own (it carries its thing's name)
+ * and a codex list splits by kind. A route on no named page stays its path.
+ */
+export function pageGroup(route: string | null | undefined): string {
+  const path = routePath(route);
+  if (path === '/codex/index') {
+    const kind = codexKind(route);
+    return kind ? `${path}?kind=${kind}` : path;
+  }
+  const seg = path.split('/').filter(Boolean);
+  if (seg[0] === 'codex' && seg.length === 3 && CODEX_KINDS.includes(seg[1])) return path;
+  return pageEntry(path)?.path ?? path;
 }
 
 /** A class name as words: "misc_freelancer_max" reads "Freelancer Max" (a ship drops its maker's code). */
@@ -275,7 +346,7 @@ function spell(slug: string, ship: boolean): string {
 }
 
 export interface PageTile {
-  /** The path all its topics share; '' = topics without a page. */
+  /** The page all its topics lie on (`pageGroup`); '' = topics without a page. */
   path: string;
   /** The route its name comes from (path and query). */
   route: string | null;
@@ -283,6 +354,8 @@ export interface PageTile {
   topics: PanelTopic[];
   here: boolean;
   image: string | null;
+  /** `image` is an author's own cut: shown whole. */
+  whole: boolean;
 }
 
 /**
@@ -294,27 +367,32 @@ export function pageTiles(topics: readonly PanelTopic[], route: string, station:
   const groups = new Map<string, PanelTopic[]>();
   for (const t of topics) {
     if (station ? t.station !== station : t.station === 'live') continue;
-    const path = routePath(t.route);
-    groups.set(path, [...(groups.get(path) ?? []), t]);
+    const page = pageGroup(t.route);
+    groups.set(page, [...(groups.get(page) ?? []), t]);
   }
   // A finished topic still shows what its page looks like.
   const pictures = new Map<string, string>();
   for (const t of [...topics].sort(newestFirst)) {
-    const path = routePath(t.route);
-    if (t.image && path && !pictures.has(path)) pictures.set(path, t.image);
+    const page = pageGroup(t.route);
+    if (t.pageImage && page && !pictures.has(page)) pictures.set(page, t.pageImage);
   }
   const tiles = [...groups].map(([path, list]): PageTile => {
     const newest = [...list].sort(newestFirst);
     const first = newest.find((t) => t.route) ?? newest[0];
-    const link = topicLink(first.route);
+    // One topic leads to its very spot; several lead to the page they share, without one topic's filters.
+    const single = list.length === 1;
+    const link = topicLink(single ? first.route : path);
+    // A tile shows the page; an author's own cut only stands in when nobody brought a picture of it.
+    const shot = newest.find((t) => t.pageImage)?.pageImage ?? pictures.get(path) ?? null;
+    const image = shot ?? newest.find((t) => t.image)?.image ?? null;
     return {
       path,
       route: first.route,
-      // The page, not one topic's filters: several topics share the tile.
-      link: link && { path: link.path, query: list.length === 1 ? link.query : {} },
+      link: link && { path: link.path, query: single ? link.query : path.includes('?') ? link.query : {} },
       topics: list,
-      here: !!path && sameRoutePath(path, route),
-      image: newest.find((t) => t.image)?.image ?? pictures.get(path) ?? null,
+      here: !!path && pageGroup(route) === path,
+      image,
+      whole: !!image && !shot,
     };
   });
   const rank = (t: PageTile): number => (!t.path ? 3 : t.here ? 0 : t.topics.some((x) => x.station === 'turn') ? 1 : 2);
@@ -342,36 +420,64 @@ export interface PictureFit {
 const WHOLE_PAGE_SHARE = 0.6;
 /** How far the picture's shape may be off the viewport's and still be a shot of that viewport. */
 const SHAPE_TOLERANCE = 0.03;
+/** A small cut shown whole is enlarged at most this much, past that it only blurs. */
+const WHOLE_MAX_SCALE = 2;
 
 /**
  * Lay a picture into a frame so the reported spot is in the middle, as close up as `zoom` allows,
  * and never past the picture's edge. Only a shot of the author's whole view can be cut that way:
- * the picture's shape tells (a cropped or foreign picture just fills the frame from its top).
+ * the picture's shape tells. Any other picture fills the frame from its top, or with `whole` (the
+ * author's own cut, already the relevant part) lies in it complete and centred.
+ *
+ * `room` is the height of the frame's top part that stays in view (#516: the picture fills the whole
+ * card, the text darkens the rest): the spot is centred and sized in that part, the picture still
+ * covers the whole frame.
  */
-export function fitPicture(image: Size, frame: Size, spot: FeedbackSpot | null, zoom: number): PictureFit | null {
+export function fitPicture(image: Size, frame: Size, spot: FeedbackSpot | null, zoom: number, room = frame.h, whole = false): PictureFit | null {
   if (!(image.w > 0 && image.h > 0 && frame.w > 0 && frame.h > 0)) return null;
+  const seen = Math.min(frame.h, room > 0 ? room : frame.h);
   const cover = Math.max(frame.w / image.w, frame.h / image.h);
   const at = spotShare(image, spot);
+  if (!at && whole) {
+    const scale = Math.min(frame.w / image.w, seen / image.h, WHOLE_MAX_SCALE);
+    const width = image.w * scale;
+    const height = image.h * scale;
+    return { left: (frame.w - width) / 2, top: (seen - height) / 2, width, height, mark: null };
+  }
   if (!at) {
     const width = image.w * cover;
     return { left: (frame.w - width) / 2, top: 0, width, height: image.h * cover, mark: null };
   }
-  const close = 0.8 * Math.min(frame.w / (at.w * image.w), frame.h / (at.h * image.h));
+  const close = 0.8 * Math.min(frame.w / (at.w * image.w), seen / (at.h * image.h));
   const scale = Math.min(Math.max(close, cover), cover * zoom);
   const width = image.w * scale;
   const height = image.h * scale;
-  const pull = (centre: number, size: number, room: number) => Math.min(0, Math.max(room - size, room / 2 - centre * size));
-  const left = pull(at.x + at.w / 2, width, frame.w);
-  const top = pull(at.y + at.h / 2, height, frame.h);
+  const pull = (centre: number, size: number, edge: number, view: number) => Math.min(0, Math.max(edge - size, view / 2 - centre * size));
+  const left = pull(at.x + at.w / 2, width, frame.w, frame.w);
+  const top = pull(at.y + at.h / 2, height, frame.h, seen);
   return { left, top, width, height, mark: { x: left + at.x * width, y: top + at.y * height, w: at.w * width, h: at.h * height } };
 }
 
+interface Share {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /** The visible part of the spot as a share of the picture, or null when there is nothing to cut to. */
-function spotShare(image: Size, spot: FeedbackSpot | null): { x: number; y: number; w: number; h: number } | null {
+function spotShare(image: Size, spot: FeedbackSpot | null): Share | null {
+  const vp = spot?.viewport;
+  const at = spotArea(spot);
+  if (!vp || !at) return null;
+  return Math.abs(image.w / image.h / (vp.w / vp.h) - 1) > SHAPE_TOLERANCE ? null : at;
+}
+
+/** The visible part of the spot as a share of the author's view; null for no spot, or one that is (nearly) the whole page. */
+function spotArea(spot: FeedbackSpot | null | undefined): Share | null {
   const vp = spot?.viewport;
   const r = spot?.rect;
   if (!vp || !r || !(vp.w > 0 && vp.h > 0)) return null;
-  if (Math.abs(image.w / image.h / (vp.w / vp.h) - 1) > SHAPE_TOLERANCE) return null;
   const x = Math.max(0, r.x);
   const y = Math.max(0, r.y);
   const w = Math.min(vp.w, r.x + r.w) - x;

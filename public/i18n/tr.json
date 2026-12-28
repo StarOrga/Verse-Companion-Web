@@ -43,12 +43,14 @@
     "step3": "Telefon bu sayfayı açıyor",
     "qrAlt": "Bu sayfayı telefonda açmak için QR kodu",
     "loading": "Kod oluşturuluyor …",
+    "ready": "Hazır",
     "expires": "Kod bir dakika geçerlidir ve yalnızca bir kez çalışır.",
     "retry": "Yeni kod oluştur",
     "connected": "Telefon bağlandı",
     "connectedDevice": "Bağlandı: {{device}}",
     "devices": "Bağlı telefonlar",
     "noDevice": "Bilinmeyen cihaz",
+    "noDevices": "Henüz bağlı telefon yok.",
     "expired": "Kodun süresi doldu.",
     "revoked": "Devir işlemi sonlandırıldı."
   },
@@ -1349,6 +1351,7 @@
         "gapHint": "Bu geminin her kargo ızgarasının konumu oyun verilerinde belli değil. Boşluk, toplam sessizce tamamlanmasın diye görünür bırakılıyor.",
         "groupsAria": "İç mekân öğelerini masada göster",
         "groupsOn": "Gösterilenler",
+        "groupNotOnDeck": "Bu güvertede bu türden bir öğe yok.",
         "presetTag": "Ön ayar",
         "presetTitle": "{{role}} · ön ayar",
         "presetReset": "sıfırla",
@@ -2280,7 +2283,8 @@
         "upper": "üst",
         "utility": "Yardımcı",
         "weapon": "Silah",
-        "wing": "Kanat"
+        "wing": "Kanat",
+        "jumpdrive": "Sıçrama Modülü"
       }
     },
     "hardpointMap": {
@@ -2399,7 +2403,13 @@
       "tractorAngle": "Maks. açı",
       "tractorTetherBreak": "Kopma süresi",
       "tractorSpeed": "Maks. hareket hızı",
-      "tractorNoStats": "Bu çekici ışının menzili ve çekme gücü henüz bu çıkarımda yok — bir sonraki yeniden çıkarımla gelecekler."
+      "tractorNoStats": "Bu çekici ışının menzili ve çekme gücü henüz bu çıkarımda yok — bir sonraki yeniden çıkarımla gelecekler.",
+      "jumpAlignment": "Hizalama hızı",
+      "jumpAlignmentDecay": "Hizalama kaybı",
+      "jumpTuning": "Ayarlama hızı",
+      "jumpTuningDecay": "Ayarlama kaybı",
+      "jumpFuelFactor": "Yakıt kullanım çarpanı",
+      "jumpDriveNoStats": "Bu atlama modülünün kendi değerleri bu veri çıkarımında yok."
     },
     "shipLink": {
       "add": "Pledge bağlantısı ekle",
@@ -3622,15 +3632,17 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Patch notları",
-      "events": "Oyun içi etkinlikler"
+      "events": "Etkinlikler",
+      "ingame": "Oyun içi",
+      "rewards": "Ödüller"
     },
     "events": {
       "title": "Oyun içi etkinlikler",
       "upcomingTitle": "Yakında Verse'te",
       "aria": "Devam eden ve yaklaşan oyun içi etkinlikler",
-      "allPosts": "Tüm etkinlik gönderileri",
       "runningUntil": "Devam ediyor · {{date}} tarihine kadar",
       "endsToday": "Devam ediyor · bugün bitiyor",
+      "endedOn": "Sona erdi · {{date}}",
       "startsTomorrow": "Yarından itibaren, {{date}}",
       "startsIn": "{{date}} tarihinden itibaren · {{n}} gün sonra",
       "estimated": "tarih tahmini",
@@ -3641,7 +3653,16 @@
         "seasonal": "Festival",
         "community": "Topluluk etkinliği",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Yakında",
+      "startsOn": "{{date}} itibarıyla",
+      "countdownDays": "gün",
+      "countdownDay": "gün",
+      "countdownAria": "{{n}} gün içinde başlıyor",
+      "dismiss": "Yeni bir etkinlik gelene kadar oyun içi etkinlikleri gizle",
+      "subRunning": "{{n}} devam ediyor",
+      "subUpcoming": "{{n}} yakında",
+      "progressAria": "Etkinliğin % {{pct}} kadarı geçti"
     },
     "favorite": {
       "save": "Koleksiyona ekle",
@@ -4043,12 +4064,18 @@
     },
     "upcomingShips": {
       "title": "Yaklaşan Gemiler",
+      "titlePatch": "Yeni gemiler ve araçlar",
+      "patchOne": "Alpha {{patch}} ile yeni: 1 gemi veya araç",
+      "patchMany": "Alpha {{patch}} ile yeni: {{count}} gemi ve araç",
+      "patchEditions": "Ayrıca bilinen gemilerin {{count}} özel sürümü (ör. Wikelo)",
       "addedOne": "Ship matrix'te 1 yeni gemi",
       "addedMany": "Ship matrix'te {{count}} yeni gemi",
       "wishedUpdated": "İstek listendeki {{count}} geminin durumu değişti",
       "more": "+{{count}} daha",
       "open": "Yaklaşan gemileri aç",
-      "dismiss": "Bildirimi kapat"
+      "dismiss": "Bildirimi kapat",
+      "tagPatch": "Alpha {{patch}} ile yeni",
+      "tagAdded": "Yeni duyuruldu"
     },
     "stage": {
       "read": "Oku",
@@ -4085,24 +4112,14 @@
       "toBoard": "Yama Merkezi",
       "toNotes": "Yama notlarını oku"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "Oyun içi ödül",
-        "account": "Hesap ödülü",
-        "both": "Oyun içi + hesap ödülü",
-        "event": "Oyun içi",
-        "eventStream": "Yayın",
-        "eventOnline": "Çevrim içi",
-        "eventOther": "Etkinlik"
+        "ingame": "Oyun içi",
+        "reward": "Ödül"
       },
       "hint": {
-        "ingame": "Bu süre içinde oyunda toplayacağın ücretsiz eşyalar — bitmeden giriş yap.",
-        "account": "RSI hesabın için ücretsiz eşyalar (pledge eşyaları, Twitch Drops, kodlar veya yarışma ödülleri) — nasıl alacağını kontrol et.",
-        "both": "Oyunda ve RSI hesabın için ücretsiz eşyalar — giriş yap ve nasıl alacağını kontrol et.",
-        "event": "Oyun içi etkinlik: oyunun kendisinde oynanır — şu anda sürüyor veya yakında.",
-        "eventStream": "Bir yayında gerçekleşir (showcase, Twitch Drops) — izlersin, oyunda değil.",
-        "eventOnline": "Çevrim içi gerçekleşir (RSI sitesi, hediye takvimi, yarışma, oylama) — oyunda değil.",
-        "eventOther": "Süren veya yaklaşan bir etkinlik — nerede olduğu gönderide yazar."
+        "ingame": "Oyunun içinde yapılacak bir şey var — sürerken giriş yap.",
+        "reward": "Burada ücretsiz eşyalar var — nasıl alınacağı gönderide yazıyor."
       }
     }
   },
@@ -4433,6 +4450,13 @@
         "descOn": "“Geri bildirim” başlığı, rutin çalışırken veya iş yaparken yeşil, hiçbir şey işlenmezken kırmızı yanar. Yalnızca senin hesabın için geçerlidir.",
         "descOff": "“Geri bildirim” başlığı dört durum gösterir: yeşil hazır, mavi şu an çalışıyor, sarı duraklatıldı, kırmızı ulaşılamıyor."
       }
+    },
+    "reset": {
+      "title": "Hesabı sıfırla",
+      "warning": "Verilerini siler: hangar, loadout’lar, HQ stok ve ikmali, operasyonlar, Verse ilerlemesi, spotlar, istek listesi ve ayarların. Girişin, kullanıcı adın, arkadaşların, grupların ve yüklemelerin kalır. Geri alınamaz.",
+      "resetBtn": "Hesabı sıfırla",
+      "resetting": "Sıfırlanıyor…",
+      "confirm": "Hesabının ({{email}}) tüm verileri silinecek: hangar, loadout’lar, HQ, operasyonlar, Verse ilerlemesi, spotlar, istek listesi ve ayarlar. Girişin, kullanıcı adın, arkadaşların ve yüklemelerin kalır. Geri alınamaz. Emin misin?"
     },
     "danger": {
       "title": "Hesabı sil",
@@ -5164,8 +5188,8 @@
           "license": "Lisans",
           "status": "Durum",
           "coverage": "Kapsam",
-          "synced": "Son eşitleme",
-          "folder": "Oyun klasörü"
+          "folder": "Oyun klasörü",
+          "seed": "Seed durumu"
         },
         "kinds": {
           "permissive": "serbest",
@@ -5177,6 +5201,35 @@
           "awaiting_permission": "İzin bekleniyor",
           "permitted": "İzinli",
           "refused": "Reddedildi"
+        },
+        "seed": {
+          "summary": "{{total}} kaynaktan {{current}} tanesi güncel",
+          "importedAt": "{{when}} içe aktarıldı",
+          "neverImported": "hiç içe aktarılmadı",
+          "state": {
+            "current": "Güncel",
+            "running": "İçe aktarılıyor",
+            "failed": "İçe aktarma başarısız",
+            "never": "Hiç içe aktarılmadı",
+            "manual": "Eşitlenmiyor",
+            "locked": "Kilitli"
+          },
+          "count": {
+            "current": "{{n}} güncel",
+            "running": "{{n}} içe aktarılıyor",
+            "failed": "{{n}} başarısız",
+            "never": "{{n}} hiç içe aktarılmadı",
+            "manual": "{{n}} eşitlenmiyor",
+            "locked": "{{n}} kilitli"
+          },
+          "hint": {
+            "current": "İçe aktarıldı ve o zamandan beri hata yok. Günlük eşitleme kaynağın yeni sürümünü denetler ve varsa içe aktarmayı kendisi başlatır.",
+            "running": "Arka planda bir içe aktarma sürüyor; ilerleme \"Arka plan işlemleri\" altında.",
+            "failed": "Son içe aktarma başarısız oldu; nedeni \"Arka plan işlemleri\" altında. Son başarılı durum kullanılmaya devam eder.",
+            "never": "Lisans içe aktarmaya izin veriyor, ancak hiç çalıştırılmadı.",
+            "manual": "İçe aktarıldı, ancak günlük eşitleme bu kaynağı denetlemiyor (devre dışı ya da lisans artık netleşmiş değil). Yeni sürümler kendiliğinden gelmez.",
+            "locked": "Lisans netleşmediği için hiç içe aktarılmadı."
+          }
         }
       },
       "passes": {
@@ -5457,7 +5510,8 @@
         "p2": "Giriş için arka uç sağlayıcımız Supabase, AB bölgesi eu-central-1'de (Frankfurt) hakkında bir auth kaydı tutar: e-posta adresin, parola girişi kullanıyorsan tuzlanmış bir parola karması (asla düz metin parola değil), bağlı giriş yöntemleri ve davet, oluşturma ve son giriş gibi zaman damgaları.",
         "p3": "Buna ek olarak, uygulamanın senin için ihtiyaç duyduğu bilgileri içeren bir profil kaydı vardır: bir görünen ad (başlangıçta e-posta adresinin @ öncesi kısmı), kendi seçtiğin kullanıcı adı, dil ve oyun kanalı tercihin, isteğe bağlı olarak RSI handle'ın ve amiral geminin, ayrıca rolün (viewer, collaborator, admin) ve hesabının onaylı olup olmadığı. Rol ve onay, neyi görüp yapabileceğini belirler.",
         "p4": "Oluşturduğun özellik verileri (hangar gemileri, loadout'lar, gemi bağlantıları, kayıtlı taslaklar, ayarlar) hesabın altında saklanır ve senin tarafından okunabilir — veritabanında row-level security ile sağlanır. İstisnalar: gönderdiğin geri bildirimi bakımcılar görür, yanıt verebilsinler diye gönderen olarak hesabınla; ve arkadaşlarına gösterdiklerin (bkz. \"Arkadaşlar ve görünürlük\").",
-        "p5": "Hesaplar yalnızca davetle kullanılabilir. Onaylanmamış kayıtlar giriş sayfasını geçemez ve verileriyle birlikte silinebilir."
+        "p5": "Hesaplar yalnızca davetle kullanılabilir. Onaylanmamış kayıtlar giriş sayfasını geçemez ve verileriyle birlikte silinebilir.",
+        "p6": "VC app'i bağlayıp orada canlı senkronizasyonu açarsan, güncel oyun durumun (örneğin konum, gemi ve görev) hesabın altında saklanır. Uygulamada oyun değerlerini de paylaşıma açarsan yakıt, kalkan, bakiye ve oyuncu adın gibi değerler eklenir; bunların yalnızca en son durumu saklanır. Telemetri kayıtlarını çevrimiçi yedeklersen, uygulama bunları önce bilgisayarında şifreler: biz okuyamayız. Oyun değerleri ve kayıtlar isteğe bağlıdır, yalnızca hesabın erişebilir ve hesapla birlikte silinir."
       },
       "google": {
         "title": "Google ile giriş",
@@ -6190,7 +6244,8 @@
     "details": "Ayrıntılar"
   },
   "feedbackCapture": {
-    "hint": "Yönetici ipucu: Shift+tıklama tıklanan öğeyi referans olarak alır – panel kapalıyken bile.",
+    "hint": "Yönetici ipucu: F2 basılıyken tıklamak, tıklanan öğeyi referans alır; panel kapalıyken de.",
+    "hintDock": "İpucu: F2 basılıyken başka bir yere tıklamak orada yeni bir konu açar.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Bağlantı",
@@ -6237,7 +6292,53 @@
       "security": "Güvenlik"
     },
     "expand": "Genişlet",
-    "collapse": "Daralt"
+    "collapse": "Daralt",
+    "openLink": "Aç",
+    "openLinkAria": "{{target}} aç",
+    "week": {
+      "eyebrow": "Bu hafta · H{{week}}",
+      "title": "Öne çıkan konular",
+      "entries": "{{count}} kayıt",
+      "entriesOne": "1 kayıt",
+      "releases": "{{count}} sürüm",
+      "releasesOne": "1 sürüm"
+    },
+    "stats": {
+      "aria": "Sürüm özeti",
+      "total": "Şimdiye kadarki sürümler",
+      "web": "Web",
+      "cadence": "Ritim",
+      "major": "Major",
+      "minor": "Minor",
+      "patch": "Yama",
+      "everyHour": "her saat",
+      "everyHours": "her {{value}} saatte",
+      "everyDay": "her gün",
+      "everyDays": "her {{value}} günde",
+      "noMajor": "henüz yok (sürüm {{major}}.x)",
+      "none": "henüz yok",
+      "cadenceNote": "Web uygulaması, {{date}} tarihinden beri ortalama",
+      "record": "Rekor gün",
+      "recordNote": "{{date}} tarihindeki sürümler"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "Galeri",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "Arkadaşlar ve profil",
+      "feedback": "Feedback",
+      "translations": "Çeviriler",
+      "admin": "Admin",
+      "settings": "Ayarlar",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "Tarayıcı uzantısı",
+      "general": "Genel"
+    }
   },
   "extension": {
     "promo": {
@@ -6440,7 +6541,6 @@
       "dismiss": "Bir daha gösterme"
     },
     "stage": {
-      "new": "Yeni",
       "sammlung": "Koleksiyon"
     }
   },
@@ -6513,17 +6613,27 @@
     "addImage": "Görsel ekle",
     "addFile": "Görsel veya dosya ekle",
     "capture": "Bu sayfanın ekran görüntüsünü al",
-    "annotate": "İşaretle",
     "annotateTools": "İşaretleme araçları",
-    "annotateSave": "İşareti uygula",
-    "annotateCancel": "İptal",
-    "annotateFailed": "İşaret kaydedilemedi.",
-    "colorPick": "Renk seç",
-    "undo": "Son işareti geri al",
+    "annotateUnavailable": "Bu görsel işaretlenemiyor.",
+    "reset": "İşaretleri sıfırla",
+    "finish": "Bitti",
     "tool": {
       "rect": "Dikdörtgen",
       "arrow": "Ok",
-      "pen": "Serbest çizim"
+      "pen": "Serbest çizim",
+      "eraser": "Silgi (yalnızca işaretler)"
+    },
+    "color": {
+      "magenta": "Macenta renk",
+      "yellow": "Sarı renk",
+      "green": "Yeşil renk"
+    },
+    "marked": {
+      "pen": "Çizgi çizildi",
+      "rect": "Dikdörtgen çizildi",
+      "arrow": "Ok çizildi",
+      "eraser": "İşaret silindi",
+      "reset": "İşaretler sıfırlandı"
     },
     "loading": "Ek yükleniyor…",
     "unavailable": "Ek kullanılamıyor"
@@ -7183,7 +7293,8 @@
           "reserved": "Rezerve",
           "scrap": "Sök",
           "actions": "İşlemler"
-        }
+        },
+        "variantsOne": "1 varyant"
       },
       "craftable": {
         "switch": "Yalnızca depomdan üretilebilenler",
@@ -7433,6 +7544,14 @@
         "empty": "Henüz bir şey planlanmadı",
         "emptyHint": "Bir Operasyon bir Einsatz'a dönüşür.",
         "open": "Planı aç"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "Kalan görev süresi"
+        }
+      },
+      "storage": {
+        "where": "Nerede duruyor"
       }
     },
     "hotkey": "Kısayol: {{key}}",
@@ -7461,34 +7580,40 @@
       "undone": "Geri alındı",
       "event": {
         "shop": {
-          "purchase": "{{quantity}}× {{item}} satın alındı ({{shop}})"
+          "purchase": "{{quantity}}× {{item}} satın alındı ({{shop}})",
+          "sale": "{{quantity}}× {{item}} satıldı ({{shop}})"
         },
         "refinery": {
           "complete": "Rafineri tamamlandı: {{count}} sipariş ({{location}})"
         },
         "contract": {
           "completed": "Görev tamamlandı: {{name}}",
-          "accepted": "Görev kabul edildi"
+          "accepted": "Görev kabul edildi",
+          "failed": "Görev başarısız: {{name}}",
+          "abandoned": "Görev bırakıldı: {{name}}"
         },
         "qt": {
           "arrived": "Kuantum sıçraması bitti",
           "target": "Kuantum hedefi belirlendi"
         },
         "hangar": {
-          "ready": "Hangar hazır"
+          "ready": "Hangar hazır",
+          "queue": "Hangar istendi"
         },
         "inventory": {
           "opened": "Envanter açıldı ({{location}})"
         },
         "other": "Olay: {{type}}",
         "armistice": {
-          "exited": "Ateşkes bölgesinden çıkıldı"
+          "exited": "Ateşkes bölgesinden çıkıldı",
+          "entered": "Ateşkes bölgesine girildi"
         },
         "jurisdiction": {
           "changed": "Yargı bölgesi değişti"
         },
         "session": {
-          "quit": "Oyundan çıkıldı"
+          "quit": "Oyundan çıkıldı",
+          "joined": "Oyuna girildi"
         },
         "mobiglas": {
           "app": "mobiGlas uygulaması açıldı"
@@ -7496,6 +7621,35 @@
         "disconnect": "Bağlantı kesildi",
         "blueprint": {
           "received": "Şema alındı: {{name}}"
+        },
+        "restricted": {
+          "entered": "Yasak bölgeye girildi",
+          "exited": "Yasak bölgeden çıkıldı"
+        },
+        "monitored": {
+          "entered": "İzlenen alana girildi",
+          "exited": "İzlenen alandan çıkıldı",
+          "down": "İletişim dizisi devre dışı",
+          "restored": "İletişim dizisi yeniden çalışıyor"
+        },
+        "incapacitated": "Etkisiz hale geldi",
+        "injury": "Yaralandı",
+        "medbed": {
+          "healed": "Tıbbi yatakta iyileşti"
+        },
+        "vehicle": {
+          "destroyed": "Gemi kaybedildi: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Sigorta talebi gönderildi",
+          "claim_complete": "Sigorta talebi tamamlandı"
+        },
+        "crime": {
+          "fined": "Ceza ödendi: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat yükseldi"
+        },
+        "fuel": {
+          "low": "Yakıt az"
         }
       }
     },
@@ -7549,6 +7703,53 @@
       },
       "log": {
         "title": "En son"
+      },
+      "game": {
+        "title": "Canlı oyun değerleri",
+        "off": "Oyunla bağlantı yok. VC app yeniden veri aldığında değerler görünür.",
+        "eta": "{{time}} dk kaldı",
+        "endsAt": "Bitiş: {{at}}",
+        "gauge": {
+          "hydrogen": "Hidrojen",
+          "quantumFuel": "Kuantum yakıtı",
+          "shields": "Kalkanlar",
+          "hull": "Gövde",
+          "health": "Sağlık",
+          "oxygen": "Oksijen",
+          "hunger": "Açlık",
+          "thirst": "Susuzluk"
+        },
+        "row": {
+          "quantum": "Kuantum",
+          "contract": "Görev",
+          "money": "Bakiye",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Yetki bölgesi",
+          "player": "Oyuncu",
+          "life": "Son olay",
+          "server": "Sunucu"
+        },
+        "quantum": {
+          "off": "Kapalı",
+          "idle": "Hazır",
+          "aligning": "Hizalanıyor",
+          "traveling": "Yolda",
+          "cooldown": "Soğuyor"
+        },
+        "role": {
+          "pilot": "Pilot koltuğu",
+          "gunner": "Nişancı koltuğu",
+          "crew": "Mürettebat",
+          "on_foot": "Yaya",
+          "eva": "EVA",
+          "seated": "Oturuyor"
+        },
+        "life": {
+          "actor_spawn": "Oyuna girdi",
+          "actor_dead": "Öldü",
+          "downed": "Etkisiz halde",
+          "respawn": "Yeniden doğdu"
+        }
       }
     },
     "plan": {
@@ -8056,6 +8257,38 @@
       "note": "VC uygulamasından son {{days}} günün oturumları. aUEC bilançosu satışlar eksi alışlardır.",
       "durH": "{{h}} sa {{m}} dk",
       "durM": "{{m}} dk"
+    },
+    "chart": {
+      "aria": "Yerlerinin yıldız haritası",
+      "systems": "Yıldız sistemi",
+      "stop": "Durak {{n}}",
+      "places": "Yerlerin",
+      "all": "Tüm yerleri göster",
+      "unplaced": "Yer yok",
+      "off": "Bu yer haritada yok.",
+      "todo": "Burada yapılacaklar",
+      "refining": "Rafine ediliyor",
+      "stored": "Depolanan",
+      "nothing": "Şu anda burada sana ait bir şey yok.",
+      "counted": "Sayım: {{ago}}",
+      "openStock": "Depoda aç",
+      "noPlaces": "Henüz yer yok. Deponda bir şey olduğunda veya bir görev planlandığında görünürler.",
+      "toChart": "Yıldız haritasına geç",
+      "toClassic": "Önceki görünüme geç",
+      "horizon": {
+        "title": "Sırada",
+        "now": "Şimdi",
+        "quantum": "Varış",
+        "contract": "Görev bitiyor",
+        "refinery": "Rafinaj hazır",
+        "einsatz": "Görev planlandı"
+      },
+      "everywhere": "Her yer",
+      "map": {
+        "chart": "Harita",
+        "plan": "Şema"
+      },
+      "mapView": "Rotanın gösterimi"
     }
   },
   "verse": {
@@ -8285,6 +8518,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link'ler, videolar ve Spectrum – Verse'ten en yeniler"
+    },
+    "reveal": {
+      "gallery": "Galeride yeni",
+      "news": "Haberlerde yeni",
+      "patches": "Yamalarda yeni",
+      "count": "{{count}} yeni"
     }
   },
   "starmap": {
@@ -9985,6 +10224,14 @@
       "owedIn": "Açık: mürettebattan {{n}} kişinin yatırması gerekiyor.",
       "editSale": "Satışı düzenle",
       "soldInvalid": "Tam sayı olarak aUEC gir (ör. 12.000.000)."
+    }
+  },
+  "feedbackDock": {
+    "aimSpot": "Bir yeri göster · ya da F2 basılıyken o yere tıkla",
+    "panel": {
+      "comment": "Yorum yap",
+      "commentPlaceholder": "Rutin bu konuda neyi bilmeli?",
+      "commentSend": "Yorumu gönder"
     }
   }
 }

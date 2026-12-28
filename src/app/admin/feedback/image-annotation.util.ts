@@ -3,18 +3,19 @@
  *
  * "Here — this button" is the single most common thing a bug report needs, and
  * writing it out in prose is exactly the step people skip. So every image
- * attached to a feedback message can be drawn on before it is sent: a couple of
- * high-contrast colours, a rectangle, an arrow and a freehand pen.
+ * attached to a feedback message can be drawn on before it is sent: a freehand
+ * pen, a rectangle, an arrow, a few loud colours and an eraser.
  *
  * Deliberately its own tiny geometry module rather than a drawing library: the
  * shapes are stored as plain data in *image* pixel coordinates, so the same
  * list renders identically on the small on-screen canvas and on the full-size
- * export canvas — only the scale differs. That also makes undo a `pop()` and
- * makes the whole thing unit-testable without a DOM.
+ * export canvas — only the scale differs. The eraser is a shape like the others:
+ * a path that takes paint away. Marks live on a layer of their own, so it can
+ * never touch the picture underneath, and undo is always the previous list.
  */
 
-/** The three marks the lightbox offers. */
-export type AnnotationTool = 'rect' | 'arrow' | 'pen';
+/** What the lightbox offers; `eraser` removes paint, never the picture. */
+export type AnnotationTool = 'pen' | 'rect' | 'arrow' | 'eraser';
 
 /** A point in *image* pixel coordinates (not screen coordinates). */
 export interface AnnotationPoint {
@@ -22,7 +23,7 @@ export interface AnnotationPoint {
   readonly y: number;
 }
 
-/** One drawn mark. `rect`/`arrow` use the first and last point, `pen` all of them. */
+/** One drawn mark. `rect`/`arrow` use the first and last point, `pen`/`eraser` all of them. */
 export interface AnnotationShape {
   readonly tool: AnnotationTool;
   readonly color: string;
@@ -32,22 +33,39 @@ export interface AnnotationShape {
 }
 
 /**
- * Palette. Picked for contrast against both the dark app chrome and the light
- * cards, and kept to four so the row fits next to the tool buttons on a phone.
- * These are literal colours, not theme tokens: they are burned into an image
- * that will be looked at outside the app, where a CSS variable means nothing.
+ * Palette. The first entry is the default: pure magenta occurs nowhere in the
+ * app (which is dark blue, cyan, red for admin and danger, copper), so a person
+ * and an AI reading the screenshot both see at once what was drawn by hand.
+ * Literal colours, not theme tokens: they are burned into an image that is
+ * looked at outside the app, where a CSS variable means nothing. `key` names
+ * the colour in `feedbackAttachments.color.*`.
  */
-export const ANNOTATION_COLORS = ['#ff3b30', '#ffd60a', '#00d4ff', '#30d158'] as const;
+export const ANNOTATION_PALETTE = [
+  { key: 'magenta', value: '#ff00ff' },
+  { key: 'yellow', value: '#ffd60a' },
+  { key: 'green', value: '#39ff14' },
+] as const;
+
+/** The eraser is this much wider than the pen: rubbing out is coarse work. */
+const ERASER_FACTOR = 5;
 
 /**
  * Stroke width relative to the image's longest edge, so a mark on a 4K
  * screenshot is as visible as the same mark on a phone shot.
  */
-export function strokeWidthFor(imageWidth: number, imageHeight: number): number {
-  return Math.max(2, Math.round(Math.max(imageWidth, imageHeight) / 260));
+export function strokeWidthFor(
+  imageWidth: number,
+  imageHeight: number,
+  tool: AnnotationTool = 'pen',
+): number {
+  const pen = Math.max(2, Math.round(Math.max(imageWidth, imageHeight) / 200));
+  return tool === 'eraser' ? pen * ERASER_FACTOR : pen;
 }
 
-/** Draw every mark onto a context already scaled to the image's coordinates. */
+/**
+ * Draw every mark onto a context already scaled to the image's coordinates.
+ * The context must hold the marks ONLY: an eraser path clears whatever is there.
+ */
 export function drawAnnotations(
   ctx: CanvasRenderingContext2D,
   shapes: readonly AnnotationShape[],
@@ -66,10 +84,18 @@ export function drawShape(ctx: CanvasRenderingContext2D, shape: AnnotationShape)
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  if (shape.tool === 'pen') {
+  if (shape.tool === 'pen' || shape.tool === 'eraser') {
+    if (shape.tool === 'eraser') ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    // Curves through the midpoints: a fast hand leaves few samples, and straight
+    // segments between them would look like a polygon instead of a pen.
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mid = { x: (pts[i].x + pts[i + 1].x) / 2, y: (pts[i].y + pts[i + 1].y) / 2 };
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, mid.x, mid.y);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last.x, last.y);
     // A single tap is a dot, not nothing — otherwise a tap looks like a bug.
     if (pts.length === 1) ctx.lineTo(pts[0].x + 0.01, pts[0].y);
     ctx.stroke();
@@ -136,32 +162,42 @@ export function loadAnnotatableImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/**
- * Burn the marks into the image and return a JPEG data URI.
- *
- * Flattening rather than storing the shapes alongside the image is the whole
- * point: the annotated picture is what gets uploaded, so it is also what the
- * routine, the admin board and every later reader see — there is no second
- * rendering path that could disagree with the one the author looked at.
- */
-export async function exportAnnotated(
-  src: string,
-  shapes: readonly AnnotationShape[],
-  quality = 0.9,
-): Promise<string> {
-  const img = await loadAnnotatableImage(src);
-  const w = Math.max(1, img.naturalWidth || img.width);
-  const h = Math.max(1, img.naturalHeight || img.height);
+function canvas2d(w: number, h: number): CanvasRenderingContext2D {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('canvas 2d context unavailable');
+  return ctx;
+}
+
+/**
+ * Burn the marks into the image and return a JPEG data URI.
+ *
+ * The flattened picture is what gets uploaded, so it is also what the routine,
+ * the admin board and every later reader see — there is no second rendering
+ * path that could disagree with the one the author looked at.
+ *
+ * Synchronous on purpose, from an image loaded beforehand
+ * (`loadAnnotatableImage`): closing the enlarged view can then never outrun it.
+ */
+export function flattenAnnotated(
+  img: HTMLImageElement,
+  shapes: readonly AnnotationShape[],
+  quality = 0.9,
+): string {
+  const w = Math.max(1, img.naturalWidth || img.width);
+  const h = Math.max(1, img.naturalHeight || img.height);
+  // The marks get a layer of their own, or an eraser path would cut a hole into
+  // the picture itself.
+  const marks = canvas2d(w, h);
+  drawAnnotations(marks, shapes);
+  const out = canvas2d(w, h);
   // White matte first: the source may be a transparent PNG and JPEG has no
   // alpha, which would otherwise come out black.
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(img, 0, 0, w, h);
-  drawAnnotations(ctx, shapes);
-  return canvas.toDataURL('image/jpeg', quality);
+  out.fillStyle = '#ffffff';
+  out.fillRect(0, 0, w, h);
+  out.drawImage(img, 0, 0, w, h);
+  out.drawImage(marks.canvas, 0, 0);
+  return out.canvas.toDataURL('image/jpeg', quality);
 }

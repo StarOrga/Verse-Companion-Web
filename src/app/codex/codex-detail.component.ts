@@ -81,6 +81,8 @@ import { CodexDetailHeadComponent } from './detail/codex-detail-head.component';
 import { CodexDetailShellComponent } from './detail/codex-detail-shell.component';
 import { detailProfileFor, type DetailProfile, type DetailTabId } from './detail/codex-detail-profile';
 import { DisplayStatGroup, toDisplayStatGroups } from './detail/stat-labels';
+import { CodexShipPicturesComponent } from './detail/codex-ship-pictures.component';
+import { shipPictures } from './detail/ship-pictures';
 import { CodexShipStageComponent } from './detail/codex-ship-stage.component';
 import { CodexHeroHoloOverlayComponent } from './detail/codex-hero-holo-overlay.component';
 import { CodexHeroPartPopupComponent, resolveHeroPart, type HeroPartPick } from './detail/codex-hero-part-popup.component';
@@ -267,6 +269,7 @@ import {
 import {
   carriedByPort,
   carriedSlots,
+  isUnarmedMount,
   nestedCarriedClassNames,
   stockLoadoutClassNames,
 } from './stock-loadout';
@@ -345,7 +348,7 @@ let shipHardpointsSeq = 0;
 @Component({
   selector: 'sc-codex-detail',
   standalone: true,
-  imports: [CodexExtraStatsComponent, ScSkeletonComponent, DeferErrorComponent,ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
+  imports: [CodexExtraStatsComponent, ScSkeletonComponent, DeferErrorComponent,ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexShipPicturesComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
   providers: [ShipLinkFormStore, CodexLoadoutDraftStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -547,7 +550,8 @@ let shipHardpointsSeq = 0;
               (hovered)="setActivePorts($event)"
               (locatable)="glbLocatablePorts.set($event)"
               (artAvailable)="onArtAvailable($event)"
-              (viewToggle)="toggleHeroView()" />
+              (viewToggle)="toggleHeroView()"
+              (picturesOpen)="openShipPictures($event)" />
           }
         </header>
 
@@ -931,7 +935,7 @@ let shipHardpointsSeq = 0;
           <!-- The ship page sits in the same detail shell as every item page: the ship profile projects the
                holotable as the shell's stage (head band and tab pill are the shared components inside it). -->
           <sc-codex-detail-shell class="ship-shell" animate.enter="view-in" [profile]="shipProfile" activeTab="einordnung">
-          <sc-codex-holo-stage shellStage (viewChange)="onStageViewChange()"
+          <sc-codex-holo-stage shellStage
             [holding]="holdDim()"
             [detail]="detail()!"
             [displayName]="displayName()"
@@ -1114,6 +1118,9 @@ let shipHardpointsSeq = 0;
       <!-- Full stat sheet for one clicked module (461288f9). Rendered last so
            its fixed-position backdrop sits above everything on the page. -->
       <sc-codex-component-modal [entry]="inspected()" (closed)="closeInspect()" />
+      @if (picturesFrom(); as url) {
+        <sc-codex-ship-pictures [pictures]="shipPictures()" [startUrl]="url" (closed)="picturesFrom.set(null)" />
+      }
       <sc-codex-craft-dialog [entry]="craftDialog()" (apply)="applyCraft($event)" (resetToStock)="resetCraft()" (closed)="craftTarget.set(null)" />
       <sc-codex-swap-picker #swapPicker [target]="swapTarget()" (closed)="swapTarget.set(null)" (picked)="onSwapPicked($event)" />
       <sc-codex-weapon-detail [entry]="weaponDetail()" [shipSignature]="shipSignature()" (closed)="closeWeaponDetail()" />
@@ -2161,21 +2168,6 @@ export class CodexDetailComponent implements OnInit {
     return cls ? (this.hangar.ships().find((s) => s.shipClassName === cls && s.status === 'owned') ?? null) : null;
   });
   private readonly ownCardRef = viewChild(CodexOwnStationsComponent);
-  private readonly holoStage = viewChild(CodexHoloStageComponent);
-  /** The ship whose catalog came back without any 3D model; null = unknown or has one. */
-  private readonly noModelSlug = signal<string | null>(null);
-  /** The reader switched the view on this page, so the no-model default must not override it. */
-  private readonly viewPicked = signal(false);
-  /** A ship without a 3D model opens on the Akte (once per page load, only while the reader has not chosen). */
-  private readonly akteDefault = effect(() => {
-    const slug = this.noModelSlug();
-    const stage = this.holoStage();
-    if (!slug || !stage || this.viewPicked() || this.detail()?.classNameSlug !== slug) return;
-    untracked(() => {
-      stage.akteOpen.set(true);
-      this.noModelSlug.set(null);
-    });
-  });
   private readonly swapPicker = viewChild<CodexSwapPickerComponent>('swapPicker');
   private readonly anOffense = viewChild<TemplateRef<unknown>>('anOffense');
   private readonly anDefense = viewChild<TemplateRef<unknown>>('anDefense');
@@ -3614,6 +3606,7 @@ export class CodexDetailComponent implements OnInit {
     else this.initItemView();
     // A new ship is a new answer to "is there a model?" — see onArtAvailable.
     this.has3dView.set(false);
+    this.picturesFrom.set(null);
     this.closeHero3d();
     const hold = kind === 'ship' && this.holoStageOn() && this.detail()?.kind === 'ship';
     this.holdStage.set(hold);
@@ -3636,6 +3629,9 @@ export class CodexDetailComponent implements OnInit {
             })
             .catch(() => undefined)
         : Promise.resolve();
+    // The skin catalog too: it says whether there is a 3D model, so the stage enters on the right view
+    // (the Akte without one, #536) instead of switching after its first frame.
+    const skinsEarly: Promise<unknown> = kind === 'ship' ? this.shipSkins.listSkins(className).catch(() => undefined) : Promise.resolve();
     try {
       const d = await this.svc.getDetail(kind, className);
       if (seq !== this.loadSeq) return;
@@ -3655,8 +3651,8 @@ export class CodexDetailComponent implements OnInit {
         ]);
         if (seq !== this.loadSeq) return;
         this.holdDim.set(false);
-        // The stage waits (briefly) for its hull rather than entering on an empty table.
-        if (kind === 'ship') await Promise.race([silEarly, new Promise<void>((r) => setTimeout(r, SILHOUETTE_HOLD_MS))]);
+        // The stage waits (briefly) for its hull and its view rather than entering on an empty or a wrong table.
+        if (kind === 'ship') await Promise.race([Promise.all([silEarly, skinsEarly]), new Promise<void>((r) => setTimeout(r, SILHOUETTE_HOLD_MS))]);
         if (seq !== this.loadSeq) return;
         if (kind === 'ship') {
           // The reader's choice per ship wins; else the Holotisch opens on the Einsatz of the
@@ -3743,9 +3739,8 @@ export class CodexDetailComponent implements OnInit {
     this.skinOptions.set([]);
     this.editionOptions.set([]);
     this.modelOptions.set([]);
+    this.familyNames.set([]);
     this.akteLiveries.set([]);
-    this.noModelSlug.set(null);
-    this.viewPicked.set(false);
     this.rankCohort.set(null);
     this.rankCohortLoading.set(false);
     this.rankCohortFailed.set(false);
@@ -3882,8 +3877,10 @@ export class CodexDetailComponent implements OnInit {
       this.techStats.set({
         quantum: rangeGm !== null ? { ...stats.quantum, jumpRangeMm: rangeGm * 1_000_000 } : stats.quantum,
         quantumDriveClassName: qdClassName,
-        hydrogenCapacity: hydrogen,
-        quantumFuelCapacity: qtFuel,
+        // The build's own tank sums first: newer extracts no longer list the
+        // tanks as loadout components.
+        hydrogenCapacity: (d.payload as ShipPayload | undefined)?.fuel?.hydrogen ?? hydrogen,
+        quantumFuelCapacity: (d.payload as ShipPayload | undefined)?.fuel?.quantum ?? qtFuel,
       });
     } catch (error) {
       logWarn('codex', 'ship tech failed', error);
@@ -3969,17 +3966,19 @@ export class CodexDetailComponent implements OnInit {
       if (this.detail()?.classNameSlug !== className) return;
       this.editionOptions.set(resolveEditionGroup(siblings, className) ?? []);
       this.modelOptions.set(resolveModelVariants(siblings, className) ?? []);
+      this.familyNames.set(siblings.map((s) => cleanLocaleValue(s.nameLocalized)).filter((n): n is string => !!n));
     } catch (error) {
       logWarn('codex', 'edition group failed', { className, error });
       this.editionOptions.set([]);
       this.modelOptions.set([]);
+      this.familyNames.set([]);
     }
     if (kind === 'ship') void this.loadShipLiveries(className);
   }
 
   /** The paints of this record for the Akte's Lackierung tiles (ship_skins, C21). Best effort. */
   private async loadShipLiveries(className: string): Promise<void> {
-    const { skins, error } = await this.shipSkins.listSkins(className);
+    const { skins } = await this.shipSkins.listSkins(className);
     if (this.detail()?.classNameSlug !== className) return;
     const tiles: AkteLivery[] = skins.map((s) => ({
       id: s.skinId,
@@ -3989,13 +3988,6 @@ export class CodexDetailComponent implements OnInit {
     // The factory paint leads; it carries the official image.
     tiles.sort((a, b) => Number(b.id === AKTE_STANDARD_LIVERY) - Number(a.id === AKTE_STANDARD_LIVERY));
     this.akteLiveries.set(tiles);
-    // No catalog error and no skin with a model: the 3D view cannot show anything, so the Akte leads.
-    if (!error && !skins.some((s) => !!s.modelPath)) this.noModelSlug.set(className);
-  }
-
-  /** The reader picked a view on the bottom row: from here on the default no longer decides. */
-  onStageViewChange(): void {
-    this.viewPicked.set(true);
   }
 
   /** Reverse lookup: crafting blueprints that consume this entity as an ingredient. */
@@ -4183,6 +4175,24 @@ export class CodexDetailComponent implements OnInit {
     if (local) out.push(local);
     return out;
   });
+
+  /** Names of the records of this hull family (same read as the edition and model pickers), for their pictures. */
+  private readonly familyNames = signal<readonly string[]>([]);
+  /** The ship's pictures are open (#544), starting on this file of the hero picture; null = closed. */
+  readonly picturesFrom = signal<string | null>(null);
+  /** Every picture the app has of this ship: hero art, paints, the other models of the family. */
+  readonly shipPictures = computed(() =>
+    shipPictures(
+      { title: this.displayName(), urls: this.heroArt() },
+      this.akteLiveries(),
+      this.familyNames().map((title) => ({ title, urls: this.rsi.heroArtFor(title) })),
+    ),
+  );
+
+  openShipPictures(url: string): void {
+    this.picturesFrom.set(url);
+    this.analytics.track('codex:ship_pictures_open', { pictures: this.shipPictures().length });
+  }
 
   /** The game's flat top-down vehicle icon for the Holotable's default silhouette (null = none in this extract). */
   readonly previewSilhouetteUrl = computed<string | null>(() => {
@@ -4865,7 +4875,7 @@ export class CodexDetailComponent implements OnInit {
   });
 
   /** Shield bays the game runs as RESERVE (beyond the two active generators,
-   * `withReserveShields`): their card is tagged passive like a hidden bay. */
+   * `withReserveShields`) in the STOCK loadout: part of a row's grouping key. */
   private readonly reserveShieldPorts = computed(() => {
     const shields = this.resolvedLoadout()
       .filter((r) => r.section === 'shields' && !!r.item.className)
@@ -4883,6 +4893,17 @@ export class CodexDetailComponent implements OnInit {
     const marked = withReserveShields(shields.map((s) => s.occ));
     return new Set(shields.filter((_, i) => marked[i]?.passive === true).map((s) => s.port));
   });
+
+  /** The same for the DRAFT loadout: what a card's tag and the section's
+   * "2 aktiv · 1 passiv" count say, so they follow a swapped generator. */
+  private readonly draftReserveShieldPorts = computed(
+    () =>
+      new Set(
+        withReserveShields(this.draftSummaryOccupants().filter((o) => o.section === 'shields'))
+          .filter((o) => o.passive === true && !!o.slotKey)
+          .map((o) => o.slotKey!),
+      ),
+  );
   private readonly currentKpiSheet = computed(() =>
     computeKpiSheet(this.poweredOccupants(), this.kpiShipInput()),
   );
@@ -5296,7 +5317,7 @@ export class CodexDetailComponent implements OnInit {
           payload: pending ? null : overlay.item.payload,
           ammoPayload: pending ? undefined : overlay.item.ammoPayload,
           count: 1,
-          passive: this.passiveByPort(r.section, r.item.port),
+          passive: this.passiveByPort(r.section, r.item.port) || this.draftReserveShieldPorts().has(r.item.port),
         });
       }
       if (draftEntry === undefined) {
@@ -5370,6 +5391,20 @@ export class CodexDetailComponent implements OnInit {
   });
   readonly deckPlanLang = computed(() => this.lang());
 
+  /** The Schiff panel's sheet: IR and current EM are the dock's own live
+   * figures, idle / maximum / quantum come from the same model. */
+  private readonly shipFactSheet = computed<KpiSheet>(() => {
+    const sheet = withPowerSignature(
+      this.currentKpiSheet(),
+      this.draftSummaryOccupants(),
+      (this.shipPayload()?.stats ?? null) as Record<string, Record<string, unknown>> | null,
+      this.build()?.schemaVersion ?? null,
+    );
+    if (!this.powerSheet()) return sheet;
+    const { ir, em } = this.shipSignature();
+    return { ...sheet, ir, emLoad: em };
+  });
+
   /** Schiff panel — flight/mass/systems/signature/hull, grouped, gaps honoured (buildShipFactGroups). */
   readonly shipFactGroups = computed<ShipFactGroup[]>(() => {
     const d = this.detail();
@@ -5379,7 +5414,7 @@ export class CodexDetailComponent implements OnInit {
         detail: d,
         dimensions: this.dimensions(),
         techStats: this.techStats(),
-        kpiSheet: this.currentKpiSheet(),
+        kpiSheet: this.shipFactSheet(),
         occupants: this.poweredOccupants(),
         decks: shipDeckNames(d.payload as ShipPayload | undefined, this.lang()),
         decksDerived: shipDecksDerived(d.payload as ShipPayload | undefined),
@@ -5517,6 +5552,7 @@ export class CodexDetailComponent implements OnInit {
         const pending = o.state === 'pending';
         return {
           ...slot,
+          typeLabel: slot.typeLabel ?? equippedTypeLabel(o.item),
           className: o.className,
           kind: o.kind,
           name: o.name,
@@ -5536,6 +5572,8 @@ export class CodexDetailComponent implements OnInit {
       const item = this.childItemOf(slot.className);
       return {
         ...slot,
+        // A sub-port the mount never declares has no type; the item names itself (#543).
+        typeLabel: slot.typeLabel ?? equippedTypeLabel(item),
         grade: hit?.grade ?? null,
         manufacturerCode: hit?.manufacturerCode ?? null,
         damageChannels: damageChannelsOf(item.payload, item.ammoPayload),
@@ -5718,7 +5756,12 @@ export class CodexDetailComponent implements OnInit {
         damageChannels: damageChannelsOf(overlay.item.payload, overlay.item.ammoPayload),
         stats: overlay.state === 'pending' ? [] : equippedStats(this.poweredCardItem(overlay.item, l.port, overlay.className)),
         statsMissing: overlay.state === 'pending' ? false : weaponStatsUnavailable(overlay.item),
-        statsNoteKey: overlay.state === 'pending' ? null : equippedStatsNoteKey(overlay.item),
+        statsNoteKey: overlay.state === 'pending'
+          ? null
+          : equippedStatsNoteKey(overlay.item) ??
+            (l.className && overlay.className === l.className && isUnarmedMount((r.payload as { itemPorts?: ItemPort[] } | null)?.itemPorts, children)
+              ? 'codex.equipped.unarmedTurret'
+              : null),
         children,
         portSize: this.portSizeOf(l.port) ?? fit?.size ?? null,
         // Two identical mounts holding different things must not collapse.
@@ -5747,7 +5790,7 @@ export class CodexDetailComponent implements OnInit {
                 payload: overlay.item.payload,
                 ammoPayload: overlay.item.ammoPayload,
                 count: 1,
-                passive: this.passiveByPort(r.section, l.port),
+                passive: this.passiveByPort(r.section, l.port) || this.draftReserveShieldPorts().has(l.port),
               })
               ? 'codex.module.badge.passive'
               : 'codex.module.badge.active'
@@ -5852,8 +5895,8 @@ export class CodexDetailComponent implements OnInit {
           kind: ev.child.kind,
           name: ev.child.name,
           size: ev.child.size,
-          grade: null as string | null,
-          manufacturerCode: null as string | null,
+          grade: ev.child.grade ?? null,
+          manufacturerCode: ev.child.manufacturerCode ?? null,
           typeLabel: ev.child.typeLabel,
           port: ev.child.port,
         }

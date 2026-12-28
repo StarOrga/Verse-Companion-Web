@@ -29,6 +29,8 @@ export interface RankCardCopy {
   /** Cohort line by scope; `{{n}}` = cohort size, `{{k}}` = the size-class input. */
   cohort: Partial<Record<RankScope, string>>;
   verdict: string;
+  /** The verdict once the group is big enough for a place; `verdict` is the fallback. */
+  verdictPlace?: string;
   percentileTooltip: string;
   radarAria: string;
   legendCompare: string;
@@ -56,6 +58,7 @@ const SHIP_COPY: RankCardCopy = {
     all: 'codex.rank.nShips',
   },
   verdict: 'codex.rank.verdict',
+  verdictPlace: 'codex.rank.verdictPlace',
   percentileTooltip: 'codex.rank.percentileTooltip',
   radarAria: 'codex.rank.radarAria',
   legendCompare: 'codex.rank.legend.compare',
@@ -277,7 +280,7 @@ function readShapePref(): 'hex' | 'bars' {
           <!-- The panel's head says it once. -->
         } @else if (result()!.overall != null) {
             <p class="verdict">
-              {{ copy().verdict | translate: { pct: result()!.overall, band: (result()!.bandKey! | translate), n: result()!.cohortSize } }}
+              {{ verdictKey() | translate: { pct: pct(result()!.overall), rank: result()!.rank, band: (result()!.bandKey! | translate), n: result()!.cohortSize } }}
               <button
                 type="button"
                 class="tip"
@@ -711,6 +714,13 @@ export class CodexRankCardComponent {
     this.langTick();
     return n == null ? '—' : formatNumber(n, undefined, 1);
   }
+
+  /** The band word follows the PLACE, so the place is what stands beside it:
+   * "65,7 % — oberes Viertel" read as a contradiction. */
+  readonly verdictKey = computed<string>(() => {
+    const { verdict, verdictPlace } = this.copy();
+    return verdictPlace && this.result()?.rank != null ? verdictPlace : verdict;
+  });
 
   /** Holo rank line: the band word agrees with the place ("Rang 1 von 16" is never "im Mittelfeld"). */
   readonly holoBandKey = computed<string | null>(() => {

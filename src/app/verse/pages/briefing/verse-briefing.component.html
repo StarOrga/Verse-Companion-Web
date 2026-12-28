@@ -87,7 +87,7 @@
     @if (buildStep() >= 2) {
       <sc-briefing-hub id="verse-hub" class="hub sc-below-stage" [attr.data-cols]="hubShown()"
                        [news]="hubNews()" [newsLoading]="news.loading()" [newsError]="news.error()"
-                       [live]="hubLive()" [liveDays]="liveDays()" [patchImage]="hubPatchImage()" [channels]="hubChannels()"
+                       [live]="hubLive()" [liveDays]="liveDays()" [patchImages]="hubPatchImages()" [channels]="hubChannels()"
                        [gallery]="hubGallery()" [incoming]="dockFlying() && dock() !== 'docked'"
                        (retryNews)="retryNews()" (openItem)="openItem($event)" (openDoor)="openDoor($event)" />
     } @else {

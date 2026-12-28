@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { RoleService } from '../auth/role.service';
+import { FEEDBACK_KEY, trackFeedbackKey } from '../core/feedback-press.util';
 import { FeedbackCaptureComponent } from './feedback-capture.component';
 import {
   captureLine,
@@ -25,45 +26,88 @@ function click(init: MouseEventInit): MouseEvent {
   return new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init });
 }
 
+function key(type: 'keydown' | 'keyup', k = FEEDBACK_KEY, init: KeyboardEventInit = {}, on: EventTarget = document.body): void {
+  on.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true, ...init }));
+}
+
 describe('isCaptureClick', () => {
+  const MODS = ['shiftKey', 'altKey', 'ctrlKey', 'metaKey'] as const;
   const link = document.createElement('a');
   link.href = '#x';
   const inner = document.createElement('span');
   link.append(inner);
   const plain = document.createElement('div');
-  const field = document.createElement('input');
+  let stop: () => void;
 
-  it('Shift+click captures anywhere, links included (#496)', () => {
-    expect(isCaptureClick(click({ shiftKey: true }), plain)).toBe(true);
-    expect(isCaptureClick(click({ shiftKey: true }), inner)).toBe(true);
+  beforeEach(() => {
+    stop = trackFeedbackKey();
   });
+  afterEach(() => stop());
 
-  it('Ctrl+click never captures, on a link or anywhere else (#482)', () => {
-    expect(isCaptureClick(click({ ctrlKey: true }), plain)).toBe(false);
-    expect(isCaptureClick(click({ ctrlKey: true }), inner)).toBe(false);
-    expect(isCaptureClick(click({ ctrlKey: true }), field)).toBe(false);
-  });
-
-  it('Alt+click no longer captures (#496): on a link it is the browser download', () => {
-    expect(isCaptureClick(click({ altKey: true }), plain)).toBe(false);
-    expect(isCaptureClick(click({ altKey: true }), inner)).toBe(false);
-  });
-
-  it('leaves plain, chorded (Ctrl/Alt/Cmd + Shift) and non-left clicks alone', () => {
+  it('a click while F2 is held captures anywhere, links included (#540)', () => {
     expect(isCaptureClick(click({}), plain)).toBe(false);
-    expect(isCaptureClick(click({ ctrlKey: true, altKey: true }), plain)).toBe(false);
-    expect(isCaptureClick(click({ metaKey: true }), plain)).toBe(false);
-    expect(isCaptureClick(click({ shiftKey: true, ctrlKey: true }), inner)).toBe(false);
-    expect(isCaptureClick(click({ shiftKey: true, altKey: true }), plain)).toBe(false);
-    expect(isCaptureClick(click({ shiftKey: true, metaKey: true }), plain)).toBe(false);
-    expect(isCaptureClick(click({ shiftKey: true, button: 1 }), plain)).toBe(false);
+    key('keydown');
+    expect(isCaptureClick(click({}), plain)).toBe(true);
+    expect(isCaptureClick(click({}), inner)).toBe(true);
+    key('keydown', FEEDBACK_KEY, { repeat: true });
+    expect(isCaptureClick(click({}), plain)).toBe(true);
+    key('keyup');
+    expect(isCaptureClick(click({}), plain)).toBe(false);
+  });
+
+  it('works with the caret in a text field (F2 types nothing), even when the field stops the key event', () => {
+    const field = document.createElement('textarea');
+    field.addEventListener('keydown', (e) => e.stopImmediatePropagation());
+    document.body.append(field);
+    key('keydown', FEEDBACK_KEY, {}, field);
+    expect(isCaptureClick(click({}), plain)).toBe(true);
+    field.remove();
+  });
+
+  it('no browser modifier captures: Shift (#540), Alt (#496), Ctrl (#482), Cmd', () => {
+    for (const mod of MODS) {
+      expect(isCaptureClick(click({ [mod]: true }), plain)).toBe(false);
+      expect(isCaptureClick(click({ [mod]: true }), inner)).toBe(false);
+    }
+  });
+
+  it('leaves chorded and non-left clicks alone while F2 is held', () => {
+    key('keydown');
+    for (const mod of MODS) expect(isCaptureClick(click({ [mod]: true }), plain)).toBe(false);
+    expect(isCaptureClick(click({ button: 1 }), plain)).toBe(false);
+  });
+
+  it('a chorded F2 and any other key arm nothing', () => {
+    key('keydown', FEEDBACK_KEY, { ctrlKey: true });
+    key('keydown', 'f');
+    expect(isCaptureClick(click({}), plain)).toBe(false);
+  });
+
+  it('a release the page never sees leaves no stuck key: blur, tab change; a repeat does not re-arm', () => {
+    key('keydown');
+    window.dispatchEvent(new Event('blur'));
+    expect(isCaptureClick(click({}), plain)).toBe(false);
+    key('keydown', FEEDBACK_KEY, { repeat: true });
+    expect(isCaptureClick(click({}), plain)).toBe(false);
+    key('keydown');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(isCaptureClick(click({}), plain)).toBe(false);
+  });
+
+  it('follows no key once stopped', () => {
+    key('keydown');
+    stop();
+    expect(isCaptureClick(click({}), plain)).toBe(false);
+    key('keydown');
+    expect(isCaptureClick(click({}), plain)).toBe(false);
   });
 
   it('never captures the feedback UI itself', () => {
     const fab = document.createElement('sc-feedback-fab');
     const btn = document.createElement('button');
     fab.append(btn);
-    expect(isCaptureClick(click({ shiftKey: true }), btn)).toBe(false);
+    key('keydown');
+    expect(isCaptureClick(click({}), btn)).toBe(false);
   });
 });
 
@@ -150,7 +194,7 @@ describe('capture of the shell header (feedback #342)', () => {
 
   const q = (id: string) => root.querySelector(`#${id}`)!;
 
-  it('a Shift+click on the avatar image names the account button, not a nameless image', () => {
+  it('an F2+click on the avatar image names the account button, not a nameless image', () => {
     const el = meaningfulElement(q('pic'));
     expect(el.id).toBe('avatar');
     expect(roleOf(el)).toBe('button');
@@ -224,6 +268,14 @@ describe('FeedbackCaptureComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  /** The gesture: F2 down, the click, F2 up. */
+  function point(el: Element): MouseEvent {
+    key('keydown');
+    const ev = fire(el, {});
+    key('keyup');
+    return ev;
+  }
+
   /** The page's own handler cancels the link, so no spec can open a real tab. */
   function fire(el: Element, init: MouseEventInit): MouseEvent {
     const ev = click(init);
@@ -231,9 +283,9 @@ describe('FeedbackCaptureComponent', () => {
     return ev;
   }
 
-  it('admin: Shift+click captures the element, cancels its action and seeds the draft', () => {
+  it('admin: F2+click captures the element, cancels its action and seeds the draft', () => {
     const { page, seeds, root } = setup(true);
-    const ev = fire(root.querySelector('#btn')!, { shiftKey: true });
+    const ev = point(root.querySelector('#btn')!);
     expect(ev.defaultPrevented).toBe(true);
     expect(page.componentInstance.fired()).toBe(0);
     const body = seeds.take('admin:new')?.body ?? '';
@@ -243,7 +295,7 @@ describe('FeedbackCaptureComponent', () => {
     root.remove();
   });
 
-  it('admin: Ctrl+click captures nothing and reaches the page; on a link it is left to open a tab', () => {
+  it('admin: Ctrl+click and Shift+click capture nothing and reach the page (#482, #540)', () => {
     const { page, seeds, root } = setup(true);
     const ev = fire(root.querySelector('#btn')!, { ctrlKey: true });
     expect(ev.defaultPrevented).toBe(false);
@@ -252,12 +304,17 @@ describe('FeedbackCaptureComponent', () => {
 
     fire(root.querySelector('#lnk')!, { ctrlKey: true });
     expect(seeds.openRequests()).toBe(0);
+
+    const shifted = fire(root.querySelector('#btn')!, { shiftKey: true });
+    expect(shifted.defaultPrevented).toBe(false);
+    expect(page.componentInstance.fired()).toBe(2);
+    expect(seeds.openRequests()).toBe(0);
     root.remove();
   });
 
   it('non-admin: nothing is captured and the click reaches the page', () => {
     const { page, seeds, root } = setup(false);
-    const ev = fire(root.querySelector('#btn')!, { shiftKey: true });
+    const ev = point(root.querySelector('#btn')!);
     fire(root.querySelector('#btn')!, { ctrlKey: true });
     expect(ev.defaultPrevented).toBe(false);
     expect(page.componentInstance.fired()).toBe(2);
@@ -273,13 +330,13 @@ describe('FeedbackCaptureComponent', () => {
     cap.detectChanges();
     TestBed.tick();
 
-    const ev = fire(root.querySelector('#btn')!, { shiftKey: true });
+    const ev = point(root.querySelector('#btn')!);
     expect(ev.defaultPrevented).toBe(true);
     expect(page.componentInstance.fired()).toBe(0);
     expect(picked.map((el) => el.id)).toEqual(['btn']);
     expect(seeds.openRequests()).toBe(0);
 
-    // Ctrl+click never points (#482): on a link it opens the tab; Shift+click points at it (#496).
+    // Ctrl+click never points (#482): on a link it opens the tab.
     fire(root.querySelector('#btn')!, { ctrlKey: true });
     expect(picked.length).toBe(1);
     fire(root.querySelector('#lnk')!, { ctrlKey: true });
@@ -287,8 +344,8 @@ describe('FeedbackCaptureComponent', () => {
     // Alt+click no longer points (#496) — on a link it is the browser's download.
     fire(root.querySelector('#btn')!, { altKey: true });
     expect(picked.length).toBe(1);
-    // The Shift+click on the link is cancelled, so the browser opens no new window.
-    const onLink = fire(root.querySelector('#lnk')!, { shiftKey: true });
+    // The F2+click on a link is cancelled, so nothing navigates.
+    const onLink = point(root.querySelector('#lnk')!);
     expect(onLink.defaultPrevented).toBe(true);
     expect(picked.map((el) => el.id)).toEqual(['btn', 'lnk']);
     root.remove();
