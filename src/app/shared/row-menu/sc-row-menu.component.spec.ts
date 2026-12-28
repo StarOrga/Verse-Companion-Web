@@ -78,7 +78,8 @@ describe('ScRowMenuComponent', () => {
       trigger().click();
       fixture.detectChanges();
       expect(menuItems().length).toBe(3);
-      const dispose = vi.spyOn(create.mock.results[i].value as OverlayRef, 'dispose');
+      // The newest overlay is the menu: the trigger's tooltip makes one too when the focus comes back after a keyboard spec.
+      const dispose = vi.spyOn(create.mock.results.at(-1)!.value as OverlayRef, 'dispose');
       await scrollUntil(() => expect(dispose).toHaveBeenCalledTimes(1));
       expect(menuItems().length).toBe(0);
     }
