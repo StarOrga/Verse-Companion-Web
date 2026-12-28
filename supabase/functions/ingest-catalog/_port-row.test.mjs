@@ -8,7 +8,7 @@ const port = (index, extra = {}) => ({
 });
 const KEY = PORT_CONFLICT.split(',');
 
-/** A codex_item_ports stand-in; `unique` = the 20261226230000 index exists. */
+/** A codex_item_ports stand-in; `unique` = the 20261228140200 index exists. */
 function fakeTable({ unique = true, transform = true } = {}) {
   const stored = [];
   const refuse = (rows) => (!transform && rows.some((r) => 'position' in r)

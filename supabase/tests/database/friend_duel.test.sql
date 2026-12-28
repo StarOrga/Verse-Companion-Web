@@ -1,4 +1,4 @@
--- Friend duel (#1414, migration 20261226200000_friend_duel.sql).
+-- Friend duel (#1414, migration 20261228140000_friend_duel.sql).
 -- Pins: the worked example (11 : 9, mirrored 9 : 11), points independent of
 -- `play`, hidden values absent from the response, `stats` as the way out,
 -- `play` off by default, old setters leaving it alone, and no access for

@@ -1,4 +1,4 @@
--- Standing checks in policies run once per statement (migration 20261227000800):
+-- Standing checks in policies run once per statement (migration 20261228140900):
 -- `(select public.is_approved())` instead of `is_approved()`, and nobody sees or
 -- writes a row more or less for it. Proof: every table with such a policy is read,
 -- emptied and written as six kinds of account, once with the policies as they are

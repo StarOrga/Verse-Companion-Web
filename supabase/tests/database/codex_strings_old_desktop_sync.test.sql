@@ -1,4 +1,4 @@
--- Migration 20261227000500: released desktop apps end their codex sync, at no cost.
+-- Migration 20261228140600: released desktop apps end their codex sync, at no cost.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(6);

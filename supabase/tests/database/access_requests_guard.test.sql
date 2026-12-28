@@ -1,4 +1,4 @@
--- Migration 20261227000400_access_requests_caller_cap.sql: a cap per caller, and
+-- Migration 20261228140500_access_requests_caller_cap.sql: a cap per caller, and
 -- no answer that tells whether an address has applied. begin ... rollback, real roles.
 begin;
 create extension if not exists pgtap with schema extensions;

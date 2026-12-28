@@ -17,7 +17,7 @@ const PORT_TRANSFORM_COLUMNS = ['helper_name', 'position', 'rotation'] as const;
  * What makes a port the same port: its place in the parent's own list. The
  * uploader numbers each parent's `itemPorts` from 0 and the extractor writes one
  * file per class name and kind, so the key is unique within a build
- * (unique index of migration 20261226230000).
+ * (unique index of migration 20261228140200).
  */
 export const PORT_CONFLICT = 'build_id,parent_class_name,parent_kind,port_index';
 

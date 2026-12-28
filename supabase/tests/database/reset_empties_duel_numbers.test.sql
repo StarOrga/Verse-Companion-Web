@@ -1,5 +1,5 @@
 -- "Account zurücksetzen" empties the duel numbers taken earlier the same day
--- (20261227000700), and does not open the day for a second look (probing).
+-- (20261228140800), and does not open the day for a second look (probing).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(5);

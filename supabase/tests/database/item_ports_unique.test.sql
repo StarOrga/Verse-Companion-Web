@@ -1,4 +1,4 @@
--- codex_item_ports: one row per hardpoint, so an upload slice can be sent twice (migration 20261226230000).
+-- codex_item_ports: one row per hardpoint, so an upload slice can be sent twice (migration 20261228140200).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(5);

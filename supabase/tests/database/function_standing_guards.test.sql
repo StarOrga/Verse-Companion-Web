@@ -1,4 +1,4 @@
--- Migration 20261227000300_function_standing_guards.sql: share links with a source
+-- Migration 20261228140400_function_standing_guards.sql: share links with a source
 -- config, blocked followers, standing of the caller on friend reads, bundle
 -- uploader, search counter and username rule. begin ... rollback, real roles.
 begin;

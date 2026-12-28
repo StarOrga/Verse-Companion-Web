@@ -1,4 +1,4 @@
--- Crew slots keep their holder (migration 20261226220000_einsatz_slots_keep_holders.sql).
+-- Crew slots keep their holder (migration 20261228140100_einsatz_slots_keep_holders.sql).
 --
 -- Asserts: removing, renaming and reordering through save_einsatz_slots() never moves a
 -- holder to another slot; the old set_einsatz_slots() matches by label before position; a

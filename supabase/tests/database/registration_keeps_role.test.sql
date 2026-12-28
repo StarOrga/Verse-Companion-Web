@@ -1,4 +1,4 @@
--- Migration 20261227000600_registration_keeps_role.sql: no path of the
+-- Migration 20261228140700_registration_keeps_role.sql: no path of the
 -- registration (allowlist, invite-user with the service key) changes the role of
 -- an account that has one. set_user_role() stays the one deliberate way.
 begin;

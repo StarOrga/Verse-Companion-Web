@@ -1,4 +1,4 @@
--- 20261227000100 · is_admin(uuid) follows the rule of is_admin() (admin feedback #506)
+-- 20261228140300 · is_admin(uuid) follows the rule of is_admin() (admin feedback #506)
 --
 -- The token lifetime itself is 20261228120000_api_token_expiry.sql.
 --
