@@ -7255,7 +7255,8 @@
           "reserved": "Réservé",
           "scrap": "Démonter",
           "actions": "Actions"
-        }
+        },
+        "variantsOne": "1 variante"
       },
       "craftable": {
         "switch": "Seulement fabricable avec mon stock",
@@ -7505,6 +7506,14 @@
         "empty": "Rien de planifié pour l'instant",
         "emptyHint": "Une opération devient un Einsatz.",
         "open": "Ouvrir la planification"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "Temps de mission restant"
+        }
+      },
+      "storage": {
+        "where": "Où c’est rangé"
       }
     },
     "hotkey": "Raccourci : {{key}}",
@@ -7533,34 +7542,40 @@
       "undone": "Annulé",
       "event": {
         "shop": {
-          "purchase": "{{quantity}}× {{item}} acheté ({{shop}})"
+          "purchase": "{{quantity}}× {{item}} acheté ({{shop}})",
+          "sale": "Vendu {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "Raffinerie terminée : {{count}} commandes ({{location}})"
         },
         "contract": {
           "completed": "Mission terminée : {{name}}",
-          "accepted": "Mission acceptée"
+          "accepted": "Mission acceptée",
+          "failed": "Mission échouée : {{name}}",
+          "abandoned": "Mission abandonnée : {{name}}"
         },
         "qt": {
           "arrived": "Saut quantique terminé",
           "target": "Cible quantique définie"
         },
         "hangar": {
-          "ready": "Hangar prêt"
+          "ready": "Hangar prêt",
+          "queue": "Hangar demandé"
         },
         "inventory": {
           "opened": "Inventaire ouvert ({{location}})"
         },
         "other": "Événement : {{type}}",
         "armistice": {
-          "exited": "Zone d'armistice quittée"
+          "exited": "Zone d'armistice quittée",
+          "entered": "Entrée en zone d’armistice"
         },
         "jurisdiction": {
           "changed": "Juridiction changée"
         },
         "session": {
-          "quit": "Jeu quitté"
+          "quit": "Jeu quitté",
+          "joined": "Partie rejointe"
         },
         "mobiglas": {
           "app": "Application mobiGlas ouverte"
@@ -7568,6 +7583,35 @@
         "disconnect": "Déconnecté",
         "blueprint": {
           "received": "Plan reçu : {{name}}"
+        },
+        "restricted": {
+          "entered": "Entrée en zone restreinte",
+          "exited": "Sortie de zone restreinte"
+        },
+        "monitored": {
+          "entered": "Entrée en espace surveillé",
+          "exited": "Sortie d’espace surveillé",
+          "down": "Relais comm hors service",
+          "restored": "Relais comm rétabli"
+        },
+        "incapacitated": "Neutralisé",
+        "injury": "Blessé",
+        "medbed": {
+          "healed": "Soigné dans un lit médical"
+        },
+        "vehicle": {
+          "destroyed": "Vaisseau perdu : {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Demande d’assurance envoyée",
+          "claim_complete": "Demande d’assurance traitée"
+        },
+        "crime": {
+          "fined": "Amende payée : {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat en hausse"
+        },
+        "fuel": {
+          "low": "Carburant faible"
         }
       }
     },
@@ -8175,6 +8219,38 @@
       "note": "Sessions des {{days}} derniers jours depuis l'app VC. Le bilan aUEC correspond aux ventes moins les achats.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "chart": {
+      "aria": "Carte stellaire de tes lieux",
+      "systems": "Système stellaire",
+      "stop": "Étape {{n}}",
+      "places": "Tes lieux",
+      "all": "Afficher tous les lieux",
+      "unplaced": "Sans lieu",
+      "off": "Ce lieu ne figure pas sur la carte.",
+      "todo": "À faire ici",
+      "refining": "En raffinage",
+      "stored": "Stocké",
+      "nothing": "Rien à toi ici pour l'instant.",
+      "counted": "Compté {{ago}}",
+      "openStock": "Ouvrir dans Stockage",
+      "noPlaces": "Aucun lieu pour l'instant. Ils apparaissent dès que quelque chose se trouve dans ton stockage ou qu'un Einsatz est planifié.",
+      "toChart": "Passer à la carte stellaire",
+      "toClassic": "Passer à l'affichage précédent",
+      "horizon": {
+        "title": "À venir",
+        "now": "Maintenant",
+        "quantum": "Arrivée",
+        "contract": "Fin de la mission",
+        "refinery": "Raffinage terminé",
+        "einsatz": "Einsatz planifié"
+      },
+      "everywhere": "Partout",
+      "map": {
+        "chart": "Carte",
+        "plan": "Schéma"
+      },
+      "mapView": "Affichage de l'itinéraire"
     }
   },
   "verse": {

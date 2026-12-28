@@ -260,6 +260,9 @@ html[data-sc-scene] body { background: transparent; }
   // ── G1: one planet. The live WebGL planet draws over the world's planet (its anchor) in its own
   // viewport layer between sky and world; once it is drawn the CSS planet keeps only its geometry
   // and the HQ city hint. The layer fades with the pose like every object.
+  // A page with a world of its own (HQ star chart): only the sky stays.
+  .tilt.near, .live-planet { transition: opacity 500ms ease, visibility 0s; }
+  .scene[data-covered] :is(.tilt.near, .live-planet) { opacity: 0; visibility: hidden; transition: opacity 500ms ease, visibility 0s 500ms; }
   .live-planet {
     position: absolute;
     inset: 0;

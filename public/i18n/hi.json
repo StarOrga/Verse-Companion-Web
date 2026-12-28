@@ -7255,7 +7255,8 @@
           "reserved": "आरक्षित",
           "scrap": "डिसमैंटल",
           "actions": "क्रियाएँ"
-        }
+        },
+        "variantsOne": "1 प्रकार"
       },
       "craftable": {
         "switch": "केवल मेरे भंडार से बनने योग्य",
@@ -7505,6 +7506,14 @@
         "empty": "अभी कुछ प्लान नहीं किया गया",
         "emptyHint": "एक ऑपरेशन से एक ऑप बनता है।",
         "open": "प्लानिंग खोलें"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "मिशन का बचा समय"
+        }
+      },
+      "storage": {
+        "where": "कहाँ रखा है"
       }
     },
     "hotkey": "हॉटकी: {{key}}",
@@ -7533,34 +7542,40 @@
       "undone": "पूर्ववत किया गया",
       "event": {
         "shop": {
-          "purchase": "{{quantity}}× {{item}} खरीदा ({{shop}})"
+          "purchase": "{{quantity}}× {{item}} खरीदा ({{shop}})",
+          "sale": "{{quantity}}× {{item}} बेचा ({{shop}})"
         },
         "refinery": {
           "complete": "रिफ़ाइनरी पूरी: {{count}} ऑर्डर ({{location}})"
         },
         "contract": {
           "completed": "मिशन पूरा: {{name}}",
-          "accepted": "मिशन स्वीकार किया"
+          "accepted": "मिशन स्वीकार किया",
+          "failed": "मिशन विफल: {{name}}",
+          "abandoned": "मिशन छोड़ा: {{name}}"
         },
         "qt": {
           "arrived": "क्वांटम जंप पूरा",
           "target": "क्वांटम टारगेट सेट"
         },
         "hangar": {
-          "ready": "हैंगर तैयार"
+          "ready": "हैंगर तैयार",
+          "queue": "हैंगर का अनुरोध किया"
         },
         "inventory": {
           "opened": "इन्वेंटरी खोली ({{location}})"
         },
         "other": "इवेंट: {{type}}",
         "armistice": {
-          "exited": "आर्मिस्टिस ज़ोन से बाहर निकले"
+          "exited": "आर्मिस्टिस ज़ोन से बाहर निकले",
+          "entered": "युद्धविराम क्षेत्र में प्रवेश"
         },
         "jurisdiction": {
           "changed": "क्षेत्राधिकार बदला"
         },
         "session": {
-          "quit": "गेम बंद किया"
+          "quit": "गेम बंद किया",
+          "joined": "गेम में शामिल हुए"
         },
         "mobiglas": {
           "app": "mobiGlas ऐप खोला"
@@ -7568,6 +7583,35 @@
         "disconnect": "डिस्कनेक्ट हो गया",
         "blueprint": {
           "received": "ब्लूप्रिंट मिला: {{name}}"
+        },
+        "restricted": {
+          "entered": "प्रतिबंधित क्षेत्र में प्रवेश",
+          "exited": "प्रतिबंधित क्षेत्र से बाहर"
+        },
+        "monitored": {
+          "entered": "निगरानी वाले क्षेत्र में प्रवेश",
+          "exited": "निगरानी वाले क्षेत्र से बाहर",
+          "down": "कॉम ऐरे बंद हुआ",
+          "restored": "कॉम ऐरे फिर चालू"
+        },
+        "incapacitated": "अक्षम हुए",
+        "injury": "घायल",
+        "medbed": {
+          "healed": "मेडबेड में इलाज हुआ"
+        },
+        "vehicle": {
+          "destroyed": "यान खोया: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "बीमा दावा भेजा",
+          "claim_complete": "बीमा दावा पूरा"
+        },
+        "crime": {
+          "fined": "जुर्माना चुकाया: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat बढ़ा"
+        },
+        "fuel": {
+          "low": "ईंधन कम"
         }
       }
     },
@@ -8175,6 +8219,38 @@
       "note": "VC App से पिछले {{days}} दिनों के सेशन। aUEC बैलेंस = बिक्री घटा खरीद।",
       "durH": "{{h}} घंटे {{m}} मिनट",
       "durM": "{{m}} मिनट"
+    },
+    "chart": {
+      "aria": "आपकी जगहों का तारा मानचित्र",
+      "systems": "तारा प्रणाली",
+      "stop": "पड़ाव {{n}}",
+      "places": "आपकी जगहें",
+      "all": "सभी जगहें दिखाएं",
+      "unplaced": "कोई जगह नहीं",
+      "off": "यह जगह मानचित्र पर नहीं है।",
+      "todo": "यहां करना है",
+      "refining": "रिफ़ाइन हो रहा है",
+      "stored": "भंडारित",
+      "nothing": "अभी यहां आपका कुछ नहीं है।",
+      "counted": "गिनती {{ago}}",
+      "openStock": "भंडार में खोलें",
+      "noPlaces": "अभी कोई जगह नहीं। जैसे ही आपके भंडार में कुछ होगा या कोई अभियान नियोजित होगा, वे दिखेंगी।",
+      "toChart": "तारा मानचित्र पर जाएं",
+      "toClassic": "पिछले दृश्य पर जाएं",
+      "horizon": {
+        "title": "आगे",
+        "now": "अभी",
+        "quantum": "आगमन",
+        "contract": "मिशन समाप्त",
+        "refinery": "रिफ़ाइनिंग तैयार",
+        "einsatz": "नियोजित अभियान"
+      },
+      "everywhere": "हर जगह",
+      "map": {
+        "chart": "मानचित्र",
+        "plan": "आरेख"
+      },
+      "mapView": "मार्ग का प्रदर्शन"
     }
   },
   "verse": {

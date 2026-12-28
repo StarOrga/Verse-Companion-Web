@@ -8042,7 +8042,8 @@
           "reserved": "Reserved",
           "scrap": "Dismantle",
           "actions": "Actions"
-        }
+        },
+        "variantsOne": "1 variant"
       },
       "here": {
         "none": "No location",
@@ -8389,7 +8390,8 @@
           "ship": "Ship: {{ship}}",
           "contract": "Contract: {{name}}",
           "more": "+{{n}} more",
-          "go": "Open Now"
+          "go": "Open Now",
+          "missionEnds": "Mission time left"
         },
         "empty": {
           "title": "Your storage is still empty",
@@ -8428,6 +8430,7 @@
         "sets": "sets",
         "item": "item",
         "items": "items",
+        "where": "Where it lies",
         "topPlace": "Top place"
       },
       "plan": {
@@ -8511,34 +8514,40 @@
       "undone": "Undone",
       "event": {
         "shop": {
-          "purchase": "Bought {{quantity}}× {{item}} ({{shop}})"
+          "purchase": "Bought {{quantity}}× {{item}} ({{shop}})",
+          "sale": "Sold {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "Refinery done: {{count}} orders ({{location}})"
         },
         "contract": {
           "completed": "Mission completed: {{name}}",
-          "accepted": "Mission accepted"
+          "accepted": "Mission accepted",
+          "failed": "Mission failed: {{name}}",
+          "abandoned": "Mission abandoned: {{name}}"
         },
         "qt": {
           "arrived": "Quantum jump finished",
           "target": "Quantum target set"
         },
         "hangar": {
-          "ready": "Hangar ready"
+          "ready": "Hangar ready",
+          "queue": "Hangar requested"
         },
         "inventory": {
           "opened": "Inventory opened ({{location}})"
         },
         "other": "Event: {{type}}",
         "armistice": {
-          "exited": "Left armistice zone"
+          "exited": "Left armistice zone",
+          "entered": "Entered an armistice zone"
         },
         "jurisdiction": {
           "changed": "Jurisdiction changed"
         },
         "session": {
-          "quit": "Game quit"
+          "quit": "Game quit",
+          "joined": "Joined the game"
         },
         "mobiglas": {
           "app": "mobiGlas app opened"
@@ -8546,6 +8555,35 @@
         "disconnect": "Disconnected",
         "blueprint": {
           "received": "Blueprint received: {{name}}"
+        },
+        "restricted": {
+          "entered": "Entered a restricted area",
+          "exited": "Left a restricted area"
+        },
+        "monitored": {
+          "entered": "Entered monitored space",
+          "exited": "Left monitored space",
+          "down": "Comm array went down",
+          "restored": "Comm array is back"
+        },
+        "incapacitated": "Incapacitated",
+        "injury": "Injured",
+        "medbed": {
+          "healed": "Healed in a medbed"
+        },
+        "vehicle": {
+          "destroyed": "Ship lost: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Insurance claim requested",
+          "claim_complete": "Insurance claim complete"
+        },
+        "crime": {
+          "fined": "Fine paid: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat went up"
+        },
+        "fuel": {
+          "low": "Fuel is low"
         }
       }
     },
@@ -9172,6 +9210,38 @@
       "spots": {
         "subtitle": "Your saved places from the desktop app."
       }
+    },
+    "chart": {
+      "aria": "Star chart of your places",
+      "systems": "Star system",
+      "stop": "Stop {{n}}",
+      "places": "Your places",
+      "all": "Show all places",
+      "unplaced": "No place",
+      "off": "This place is not on the chart.",
+      "todo": "To do here",
+      "refining": "Refining",
+      "stored": "Stored",
+      "nothing": "Nothing of yours is here right now.",
+      "counted": "Counted {{ago}}",
+      "openStock": "Open in Storage",
+      "noPlaces": "No places yet. They appear as soon as something is in your storage or an Einsatz is planned.",
+      "toChart": "Switch to the star chart",
+      "toClassic": "Switch to the previous view",
+      "horizon": {
+        "title": "Coming up",
+        "now": "Now",
+        "quantum": "Arrival",
+        "contract": "Mission ends",
+        "refinery": "Refinery ready",
+        "einsatz": "Einsatz planned"
+      },
+      "everywhere": "Everywhere",
+      "map": {
+        "chart": "Chart",
+        "plan": "Diagram"
+      },
+      "mapView": "How the route is shown"
     }
   },
   "verse": {

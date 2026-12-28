@@ -1,4 +1,5 @@
 import { HqLiveEventRow } from '../data/hq-db.types';
+import { humanizeClassName } from '../../codex/codex-format';
 import { spotPlaceOf } from '../stock/hq-spot-places';
 
 export interface LiveLocation {
@@ -224,7 +225,9 @@ export function readContracts(state: Record<string, unknown> | null): LiveContra
     .filter((x) => x.name);
 }
 
-const KNOWN_EVENTS = ['shop.purchase', 'refinery.complete', 'contract.completed', 'qt.arrived', 'hangar.ready', 'inventory.opened', 'blueprint.received', 'contract.accepted', 'jurisdiction.changed', 'armistice.exited', 'session.quit', 'qt.target', 'mobiglas.app', 'disconnect'];
+const formatShipClass = (cls: string | null): string => (cls ? humanizeClassName(cls.replace(/_\d{5,}$/, '')) : '');
+
+const KNOWN_EVENTS = ['shop.purchase', 'refinery.complete', 'contract.completed', 'qt.arrived', 'hangar.ready', 'inventory.opened', 'blueprint.received', 'contract.accepted', 'jurisdiction.changed', 'armistice.exited', 'session.quit', 'qt.target', 'mobiglas.app', 'disconnect', 'armistice.entered', 'restricted.entered', 'restricted.exited', 'monitored.entered', 'monitored.exited', 'monitored.down', 'monitored.restored', 'session.joined', 'incapacitated', 'injury', 'medbed.healed', 'vehicle.destroyed', 'insurance.claim_requested', 'insurance.claim_complete', 'crime.fined', 'crime.crimestat_increased', 'contract.failed', 'contract.abandoned', 'fuel.low', 'hangar.queue'];
 
 /** i18n key + params of an event line; unknown types fall back to a generic line that names the type. */
 export function eventLabel(ev: Pick<HqLiveEventRow, 'type' | 'data'>): { key: string; params: Record<string, unknown> } {
@@ -236,8 +239,11 @@ export function eventLabel(ev: Pick<HqLiveEventRow, 'type' | 'data'>): { key: st
     name: str(d['name']) ?? '',
     count: typeof d['count'] === 'number' ? d['count'] : 1,
     quantity: typeof d['quantity'] === 'number' ? d['quantity'] : 1,
+    ship: formatShipClass(str(d['ship'])),
+    amount: typeof d['amount'] === 'number' ? d['amount'].toLocaleString() : '?',
     type: ev.type,
   };
+  if (ev.type === 'shop.purchase' && d['kind'] === 'sell') return { key: 'hq.log.event.shop.sale', params };
   return KNOWN_EVENTS.includes(ev.type) ? { key: `hq.log.event.${ev.type}`, params } : { key: 'hq.log.event.other', params };
 }
 

@@ -7255,7 +7255,8 @@
           "reserved": "Zarezerwowane",
           "scrap": "Demontaż",
           "actions": "Akcje"
-        }
+        },
+        "variantsOne": "1 wariant"
       },
       "craftable": {
         "switch": "Tylko do wytworzenia z mojego magazynu",
@@ -7505,6 +7506,14 @@
         "empty": "Nic jeszcze nie zaplanowano",
         "emptyHint": "Z operacji powstaje zadanie.",
         "open": "Otwórz planowanie"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "Pozostały czas misji"
+        }
+      },
+      "storage": {
+        "where": "Gdzie leży"
       }
     },
     "hotkey": "Skrót: {{key}}",
@@ -7533,34 +7542,40 @@
       "undone": "Cofnięto",
       "event": {
         "shop": {
-          "purchase": "Kupiono {{quantity}}× {{item}} ({{shop}})"
+          "purchase": "Kupiono {{quantity}}× {{item}} ({{shop}})",
+          "sale": "Sprzedano {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "Rafineria gotowa: zlecenia: {{count}} ({{location}})"
         },
         "contract": {
           "completed": "Misja ukończona: {{name}}",
-          "accepted": "Misja przyjęta"
+          "accepted": "Misja przyjęta",
+          "failed": "Misja nieudana: {{name}}",
+          "abandoned": "Misja porzucona: {{name}}"
         },
         "qt": {
           "arrived": "Skok kwantowy zakończony",
           "target": "Cel kwantowy ustawiony"
         },
         "hangar": {
-          "ready": "Hangar gotowy"
+          "ready": "Hangar gotowy",
+          "queue": "Poproszono o hangar"
         },
         "inventory": {
           "opened": "Otwarto ekwipunek ({{location}})"
         },
         "other": "Zdarzenie: {{type}}",
         "armistice": {
-          "exited": "Opuszczono strefę rozejmu"
+          "exited": "Opuszczono strefę rozejmu",
+          "entered": "Wejście do strefy rozejmu"
         },
         "jurisdiction": {
           "changed": "Zmiana jurysdykcji"
         },
         "session": {
-          "quit": "Zamknięto grę"
+          "quit": "Zamknięto grę",
+          "joined": "Dołączono do gry"
         },
         "mobiglas": {
           "app": "Otwarto aplikację mobiGlas"
@@ -7568,6 +7583,35 @@
         "disconnect": "Rozłączono",
         "blueprint": {
           "received": "Otrzymano schemat: {{name}}"
+        },
+        "restricted": {
+          "entered": "Wejście do strefy zastrzeżonej",
+          "exited": "Opuszczenie strefy zastrzeżonej"
+        },
+        "monitored": {
+          "entered": "Wejście w monitorowaną przestrzeń",
+          "exited": "Opuszczenie monitorowanej przestrzeni",
+          "down": "Stacja łączności nie działa",
+          "restored": "Stacja łączności znów działa"
+        },
+        "incapacitated": "Obezwładnienie",
+        "injury": "Rana",
+        "medbed": {
+          "healed": "Wyleczono w łóżku medycznym"
+        },
+        "vehicle": {
+          "destroyed": "Utracony statek: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Zgłoszono szkodę ubezpieczycielowi",
+          "claim_complete": "Szkoda rozliczona"
+        },
+        "crime": {
+          "fined": "Zapłacona grzywna: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat wzrósł"
+        },
+        "fuel": {
+          "low": "Mało paliwa"
         }
       }
     },
@@ -8175,6 +8219,38 @@
       "note": "Sesje z ostatnich {{days}} dni z aplikacji VC. Bilans aUEC to sprzedaż minus zakupy.",
       "durH": "{{h}} godz. {{m}} min",
       "durM": "{{m}} min"
+    },
+    "chart": {
+      "aria": "Mapa gwiezdna twoich miejsc",
+      "systems": "Układ gwiezdny",
+      "stop": "Przystanek {{n}}",
+      "places": "Twoje miejsca",
+      "all": "Pokaż wszystkie miejsca",
+      "unplaced": "Bez miejsca",
+      "off": "Tego miejsca nie ma na mapie.",
+      "todo": "Do zrobienia tutaj",
+      "refining": "W rafinerii",
+      "stored": "W magazynie",
+      "nothing": "Nie ma tu teraz nic twojego.",
+      "counted": "Policzono {{ago}}",
+      "openStock": "Otwórz w Magazynie",
+      "noPlaces": "Nie ma jeszcze miejsc. Pojawią się, gdy coś trafi do magazynu lub zaplanujesz zadanie.",
+      "toChart": "Przełącz na mapę gwiezdną",
+      "toClassic": "Przełącz na poprzedni widok",
+      "horizon": {
+        "title": "Nadchodzące",
+        "now": "Teraz",
+        "quantum": "Przylot",
+        "contract": "Koniec misji",
+        "refinery": "Rafinacja gotowa",
+        "einsatz": "Zaplanowane zadanie"
+      },
+      "everywhere": "Wszędzie",
+      "map": {
+        "chart": "Mapa",
+        "plan": "Schemat"
+      },
+      "mapView": "Sposób pokazania trasy"
     }
   },
   "verse": {
