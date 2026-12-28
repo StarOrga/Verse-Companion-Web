@@ -215,7 +215,7 @@ export class FeedbackPinsLayerComponent {
       if (frame) cancelAnimationFrame(frame);
     });
 
-    this.followJumps();
+    this.followJumps(zone);
   }
 
   /**
@@ -223,12 +223,14 @@ export class FeedbackPinsLayerComponent {
    * point it out. While it is pointed out a page still growing above it is scrolled after, until the
    * reader moves on their own. Leaving the page ends the jump in the dock service, and with it all of this.
    */
-  private followJumps(): void {
+  private followJumps(zone: NgZone): void {
     let active: SpotJump | null = null;
     let settled = false;
     let hold = false;
     let pulls = 0;
     let timer = 0;
+    // Outside the zone: a pending wait must not hold the app's stability back.
+    const later = (run: () => void, ms: number) => zone.runOutsideAngular(() => window.setTimeout(run, ms));
     const letGo = () => {
       hold = false;
       for (const ev of USER_EVENTS) window.removeEventListener(ev, letGo);
@@ -244,7 +246,7 @@ export class FeedbackPinsLayerComponent {
     const settle = (jump: SpotJump, el: Element | null) => {
       settled = true;
       clearTimeout(timer);
-      timer = window.setTimeout(() => this.dock.endJump(), SPOT_FLASH_MS);
+      timer = later(() => this.dock.endJump(), SPOT_FLASH_MS);
       this.hit.set(`topic:${jump.topicId}`);
       if (!el) {
         if (jump.spot) this.dock.lostSpot.set(jump.topicId);
@@ -264,7 +266,7 @@ export class FeedbackPinsLayerComponent {
         if (jump !== active) {
           reset();
           active = jump;
-          if (jump) timer = window.setTimeout(() => settle(jump, locateSpot(jump.spot, document)), jump.spot ? SPOT_WAIT_MS : 0);
+          if (jump) timer = later(() => settle(jump, locateSpot(jump.spot, document)), jump.spot ? SPOT_WAIT_MS : 0);
         }
         if (!jump?.spot) return;
         const el = locateSpot(jump.spot, document);
