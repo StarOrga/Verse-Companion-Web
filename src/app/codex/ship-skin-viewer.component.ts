@@ -612,7 +612,8 @@ const GLB_HEAD_TIMEOUT_MS = 10_000;
       .hp-hint {
         position: absolute;
         left: 0.6rem;
-        bottom: 0.5rem;
+        /* A host with a control of its own in this corner lifts the hint over it. */
+        bottom: var(--sc-hp-hint-bottom, 0.5rem);
         margin: 0;
         color: #7f92ab;
       }

@@ -402,7 +402,6 @@ the prepared seam (request row → signed link in a mail → confirmed token →
 | Function | Purpose | `verify_jwt` |
 |---|---|---|
 | `fetch-verse-news` | Proxies `api.star-citizen.wiki` Comm-Link + RSI status RSS into a single `VerseFeed` JSON. Also **server-side caches** each news image into the public `news-images` bucket (service-role download w/ RSI `Referer`, re-encoded variant ladder, `verse_image_cache` index, ≤4 new images/request, processed sequentially) and rewrites the urls — fixes broken hotlinked RSI CDN thumbnails. | `true` |
-| `process-p4k` | Analyzes a P4K upload's first 64KB, writes back via service-role. | `true` |
 | `concept-page` | Hosts interactive concept pages (admin feedback #224). `POST /ticket` (admin JWT → 12-h HMAC ticket, keyed with the service-role key, bound to one concept id) and, behind the ticket, `GET /:id` (the stored html with an injected fetch shim) plus the concept engine's bridge protocol (`/decisions`, `/reload`, `/heartbeat`, `/draft`; `/attachments` → 501). The ticket also carries the minting admin's uid; a real submit (`POST /decisions`, `submitted: true`) is echoed into the topic's thread as a HUMAN `admin_feedback_messages` row (`is_system=false`, `author_id=<uid>`, body from `echo.ts`) so the routine's queue picks the topic up — replays (same `submission_id` / identical payload) are skipped. Serves the document with `frame-ancestors <app origins>`, `no-store`, `noindex`. Reads/writes `concept_pages` with the service role. | `false` (iframe navigation cannot carry headers; auth is the ticket) |
 | `ship-link` | Write authority for user-supplied RSI pledge links (`set`/`remove` own, admin `promote`/`unpromote` global). Enforces the URL allowlist server-side + a per-user rate limit (20 writes / 5 min, in-isolate) + a hard ceiling of 500 links per user. Uses **no service-role key** — it writes through the caller's own client so RLS still applies. | `true` |
 
@@ -485,7 +484,7 @@ this project on 2026-09-13, and a non-interactive scheduled-task session cannot 
 ## Deployment checklist (after merging to main)
 
 1. Frontend: pushed to main → Vercel auto-deploys.
-2. Migration changes: `npm run db:push` against cloud (or `apply_migration` via MCP for one-off DDL).
+2. Migration changes: `npm run db:push` against cloud (starts a user-data backup first, `docs/backup.md`; `-- --no-backup` skips it) (or `apply_migration` via MCP for one-off DDL).
 3. Edge-function changes: `npm run functions:deploy` (or `deploy_edge_function` via MCP).
 4. Auth provider / secrets changes: dashboard, manual.
 
@@ -560,6 +559,32 @@ cycle (9th to 9th, 31 days for Dec 2026); "projected" = used / days elapsed × d
 | Date | Days in | Egress (5 GB) | Log ingestion (1 GB) | DB size sc-companion (0.5 GB) | DB Hatchit | Storage (1 GB) | Fn invocations (500k) | MAU |
 |------|---------|---------------|----------------------|-------------------------------|-----------|----------------|-----------------------|-----|
 | 2026-12-14 | 5.5 / 31 | 0.375 GB → 2.1 GB (42 %) | 0.101 GB → 0.57 GB (57 %) | 377 MB (75 %, flat: no new `codex_payloads` since 2026-11-16) | 35 MB | 0.023 GB | 3 425 → 19 k | 4 |
+| 2026-12-21 | 12.6 / 31 | 1.131 GB → 2.78 GB (56 %; +56 % a day vs last week) | 0.367 GB → 0.90 GB (90 %) | **508 MB dashboard / 494 MB `pg_database_size` (over quota)** | 44 MB | 0.05 GB | 22 353 → 55 k | 4 |
+
+2026-12-21 findings:
+
+- **Database over 0.5 GB.** Patch 5.0.0 (build 13468618) landed 2026-12-19: +8 646 `codex_payloads`
+  (31 MB of jsonb, 146 MB with TOAST and index now) and a fourth build's `*_rows`. Retention 3 should
+  have pruned build 12913470 (4.10.2), but `codex-build-retention` **failed on 2026-12-20 and 12-21**:
+  its two `translation_jobs` both booked a ledger row with ref `main:0`; `on delete set null` detached
+  both into `(null, 'main:0')` and `translation_ledger_ref_uniq` aborted the whole prune. Fix:
+  migration `20261221140000_translation_ledger_detach_unique_ref.sql` (BEFORE DELETE trigger on
+  `translation_jobs` suffixes the ref with the job id; spend kept). Dry-run in a rolled-back
+  production transaction: refs became `…#job:<id>`, sum of usd unchanged.
+- **Staging not emptied.** `codex_locale_strings` still holds all 308 201 rows (71 MB) of build
+  13468618 although every one of its 11 languages has an R2 index with the same `count`. The
+  paged delete after the verified publish did not run or failed; the 2026-12-19 function logs are
+  gone (logs reach back ~24 h), so the cause is not proven. Redo: `locale_publish` with
+  `delete_source: true` for the build.
+- `net._http_response`: 33 MB on disk for 45 live rows (bloat, last autovacuum 2026-11-19).
+- Egress per day (dashboard): 17 Dec 83 MB (Storage 42), 19 Dec 219 MB (PostgREST 126, Storage 78),
+  20 Dec 261 MB (PostgREST 172, Storage 64, Auth 18.5), 21 Dec ~0 by noon. Log ingestion 19 Dec
+  71 MB, 20 Dec 97 MB, other days 10–30 MB; the last 24 h carry ~17 MB of logs. Both spikes are the
+  5.0.0 release days; paths cannot be attributed any more (logs rotated). Next patch: run the
+  limits watch within 24 h of the ingest.
+- Vercel Hobby (30 days): fast data transfer 3.03 of 100 GB, CDN requests 103 k, function
+  invocations 6.1 k, active CPU 24 min. GitHub Actions: repo public, minutes free (650 runs since
+  2026-12-14).
 
 Egress per day, 2026-12-09..13 (dashboard tooltip, PostgREST share in brackets): 37 (34) · 44 (40) ·
 36 (34) · 82 (67) · 150 (129) MB; 2026-12-14 was back at ~15 MB by noon. Evidence from the logs
@@ -581,3 +606,16 @@ response size measured on the table:
 - Vercel Hobby (rolling 30 days): CDN requests 10 %, active CPU 10 %, fast data transfer 2.4 of
   100 GB. GitHub Actions: the repo is public, so minutes are free (2 855 min in Dec, net $0).
 
+
+## Guards around the database (2026-12-25)
+
+- **Replay + pgTAP on every PR with SQL** (`web-ci.yml` job `database`): all migrations from an empty database, then
+  `supabase/tests`. Locally: `supabase db start`, `npm run db:test`. A migration must therefore not require rows that only
+  production has; guard such a check with `exists (select 1 from auth.users)`.
+- **Function deploy waits for migrations**: `scripts/check-applied-migrations.mjs` compares the repo with the live ledger
+  and stops the deploy when a recent one is missing. Emergency exit: input `skip_migration_check`.
+- **New SECURITY DEFINER function = `revoke … from public, anon`** next to the grant. `grant … to authenticated` alone
+  leaves it open to signed-out callers (PUBLIC holds EXECUTE by default).
+- **A policy never reads its own table** (42P17 on every write); count through a SECURITY DEFINER helper.
+- `db_health()` (service role only) feeds `service-health`: size from 400 MB, SQL jobs whose last run failed, live builds
+  without published texts or lists. One board item per finding, repeated at most daily (`guard_runs`, mode `finding:<ref>`).

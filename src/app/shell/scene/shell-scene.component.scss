@@ -148,10 +148,12 @@ html[data-sc-scene] body { background: transparent; }
   }
   .scene[data-pose^='hq'] .planet .lights { animation: sc-scene-city 9s ease-in-out infinite; }
 
-  // HQ outpost on the right limb: hangar + storage yard (sc-briefing-hq-base), standing on the curve -
-  // its bottom centre on the limb (world 173.75 x 89.6 vw), tilted with the planet's normal there (17.5deg).
-  .hqst { left: 169.25vw; top: 85.1vw; width: 9vw; height: 4.5vw; opacity: var(--o-hqst, 0); transform-origin: 50% 100%; rotate: 17.5deg; container-type: inline-size; }
+  // HQ outpost on top of the planet, in the middle (owner, #529): landing pad, freight lift, outpost and container yard
+  // (sc-briefing-hq-base), its bottom centre on the planet's top (world 149.688 x 85.9 vw), upright.
+  .hqst { left: 145.188vw; top: 81.4vw; width: 9vw; height: 4.5vw; opacity: var(--o-hqst, 0); transform-origin: 50% 100%; container-type: inline-size; }
   .hqst > sc-briefing-hq-base { width: 100%; height: 100%; }
+  // Phones: at 9vw the outpost is a 39px speck; twice the size it reads as a place (concept 20261220-1505, r4).
+  @media (max-width: 720px) { .hqst { scale: 2; } }
 
   // The hub's planets as world objects (Crusader = News, ArcCorp = Patches, microTech = Galerie).
   .pl { border-radius: 50%; }
@@ -258,6 +260,9 @@ html[data-sc-scene] body { background: transparent; }
   // ── G1: one planet. The live WebGL planet draws over the world's planet (its anchor) in its own
   // viewport layer between sky and world; once it is drawn the CSS planet keeps only its geometry
   // and the HQ city hint. The layer fades with the pose like every object.
+  // A page with a world of its own (HQ star chart): only the sky stays.
+  .tilt.near, .live-planet { transition: opacity 500ms ease, visibility 0s; }
+  .scene[data-covered] :is(.tilt.near, .live-planet) { opacity: 0; visibility: hidden; transition: opacity 500ms ease, visibility 0s 500ms; }
   .live-planet {
     position: absolute;
     inset: 0;
@@ -278,6 +283,8 @@ html[data-sc-scene] body { background: transparent; }
   .scene[data-carry] .news { --carry-to: var(--o-news, 0); }
   .scene[data-carry] .patches { --carry-to: var(--o-patches, 0); }
   .scene[data-carry] .gallery { --carry-to: var(--o-gallery, 0); }
+  // The Sternkarte piece fades in from the hub's star map link and glides to the place its pose frames.
+  .scene[data-carry] .starmap { animation: sc-scene-carry-map var(--scene-move) cubic-bezier(0.65, 0, 0.35, 1) both; }
 
   // ── S5: the camera tilts slightly with scroll (stars slower than the page) ──
   // Scroll-driven animations run on the compositor; no scroll listener, no layout read.
@@ -339,5 +346,6 @@ html[data-sc-brief-world] body { overflow: clip; }
 @keyframes sc-scene-fade-b { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sc-scene-ignite { from { opacity: 0; } }
 @keyframes sc-scene-carry { from { opacity: 1; } to { opacity: var(--carry-to, 0); } }
+@keyframes sc-scene-carry-map { from { translate: var(--carry-map-at, 0 0); scale: var(--carry-map-s, 1); } }
 @keyframes sc-scene-tilt-far { to { transform: translateY(-3vh); } }
 @keyframes sc-scene-tilt-near { to { transform: translateY(-7vh) scale(1.015); } }

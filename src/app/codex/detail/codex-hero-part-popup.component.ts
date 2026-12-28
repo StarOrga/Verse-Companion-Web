@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AssetPackageViewerComponent, type PlacementSelection } from '../asset-package/asset-package-viewer.component';
 import { AssetPackageService } from '../asset-package/asset-package.service';
@@ -7,6 +8,7 @@ import type { LayoutSection, LayoutSlot } from '../codex-hardpoint-layout.compon
 import { formatEquippedStat } from '../codex-equipped-stats';
 import { displayItemName } from '../codex-format';
 import { partFocusOf, type PartFocus } from '../holo/codex-holo-inspector.component';
+import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ItemPathComponent } from '../../shared/item-path/item-path.component';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
 import { logWarn } from '../../core/log';
@@ -49,13 +51,13 @@ export function resolveHeroPart(sections: readonly LayoutSection[], pick: HeroPa
  * the classic 3D overlay opens this small card over the "Einordnung" column —
  * no scrim, no blur. It shows the part's own 3D model when its asset package
  * exists (the same viewer and lookup the item pages use) and its values under
- * it, the ones the Holotisch's Bauteile tab lists. Another hotspot swaps the
+ * it, the ones the Holotisch's Bauteile tab lists; a link leads to the part's own page. Another hotspot swaps the
  * content; the X or Escape closes it.
  */
 @Component({
   selector: 'sc-codex-hero-part-popup',
   standalone: true,
-  imports: [DeferErrorComponent, TranslatePipe, AssetPackageViewerComponent, ItemPathComponent, ScPopupComponent],
+  imports: [DeferErrorComponent, TranslatePipe, AssetPackageViewerComponent, ItemPathComponent, RouterLink, ScActionDirective, ScPopupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.over-full]': 'overFull()' },
   template: `
@@ -90,6 +92,11 @@ export function resolveHeroPart(sections: readonly LayoutSection[], pick: HeroPa
       }
       @if (part().kind && part().className) {
         <div class="hpp-act">
+          <!-- No close on click: the page drops the popup when it changes. On a phone the popup owns a history entry,
+               and closing it steps back, which could race the navigation. -->
+          <a scAction tier="secondary" class="hpp-open" [routerLink]="['/codex', part().kind, part().className]">
+            {{ 'codex.inspect.openDetail' | translate }}
+          </a>
           <sc-item-path [kind]="part().kind!" [className]="part().className!" [name]="title()" level="tertiary" />
         </div>
       }
@@ -106,7 +113,8 @@ export function resolveHeroPart(sections: readonly LayoutSection[], pick: HeroPa
     :host(.over-full) { position: fixed; inset-block-start: 64px; inset-inline: auto 16px; z-index: 1001;
       max-height: calc(100vh - 80px - var(--sc-float-bottom, 16px));
       max-height: calc(100dvh - 80px - var(--sc-float-bottom, 16px)); }
-    .hpp-body { display: flex; flex-direction: column; gap: 10px; }
+    /* The popup body scrolls: the add moment's streak starts right of the button and must not widen it (#548). */
+    .hpp-body { display: flex; flex-direction: column; gap: 10px; overflow-x: clip; }
     .hpp-meta { display: block; color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
 .hpp-stage { position: relative; flex: 0 0 auto; height: 200px; overflow: hidden; border: 1px solid var(--sc-border); }
     /* The viewer's own 18rem floor would make its canvas taller than the 200px box: the framed
@@ -119,7 +127,12 @@ export function resolveHeroPart(sections: readonly LayoutSection[], pick: HeroPa
     .hpp-stats dt { font-size: max(10px, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.08em; color: var(--sc-fg-2); }
     .hpp-stats dd { margin: 0; color: var(--sc-fg-0); font-variant-numeric: tabular-nums; }
     .hpp-empty { margin: 0; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
-    .hpp-act { display: flex; justify-content: flex-end; }
+    /* Room for what the path nodes draw outside their box (the "+" on hover -4px, the Route badge -5px, the add pulse):
+       at the edge of the scrolling popup body it made a scrollbar appear and the content jump (#548). */
+    .hpp-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 0 8px 8px 0; }
+    /* A long label wraps inside the narrow panel instead of running out of it. */
+    .hpp-open.sc-action { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; text-align: center; }
+    .hpp-act sc-item-path { margin-inline-start: auto; }
   `],
 })
 export class CodexHeroPartPopupComponent {

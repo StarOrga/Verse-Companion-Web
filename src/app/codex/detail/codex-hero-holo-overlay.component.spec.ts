@@ -100,6 +100,41 @@ describe('CodexHeroHoloOverlayComponent', () => {
     expect(picks).toEqual([['hp_shield'], null]);
   });
 
+  it('fills the whole panel with the model; title, X and "Vollbild" lie over it and only the controls take the pointer (#545)', () => {
+    const { fixture, overlay, open, instance } = setup();
+    open();
+    const q = (sel: string) => overlay()!.querySelector(sel) as HTMLElement;
+    for (const step of ['panel', 'fullscreen']) {
+      const main = q('.scp-main').getBoundingClientRect();
+      const stage = q('.hho-stage').getBoundingClientRect();
+      expect([step, stage.top, stage.bottom, stage.left, stage.right]).toEqual([step, main.top, main.bottom, main.left, main.right]);
+      for (const sel of ['.scp-x', '.hho-full']) {
+        const r = q(sel).getBoundingClientRect();
+        expect(r.top).toBeGreaterThanOrEqual(stage.top);
+        expect(r.bottom).toBeLessThanOrEqual(stage.bottom);
+        expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(sel)).toBe(q(sel));
+      }
+      const t = q('.scp-title').getBoundingClientRect();
+      expect(q('.hho-stage').contains(document.elementFromPoint(t.left + 5, t.top + t.height / 2))).toBe(true);
+      q('.hho-full').click();
+      fixture.detectChanges();
+    }
+    // The camera's safe area covers the controls, and the title still names the dialog.
+    expect(instance().safeArea().top).toBeGreaterThan(0);
+    expect(instance().safeArea().bottom).toBeGreaterThan(0);
+    expect(q('.scp-frame').getAttribute('aria-labelledby')).toBe(q('.scp-title').id);
+  });
+
+  it('never scrolls the page on a wheel over it, with the legacy viewer too (#545)', () => {
+    const { overlay, open } = setup(null);
+    open();
+    for (const sel of ['.hho-stage', '.hho-full']) {
+      const ev = new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true });
+      overlay()!.querySelector(sel)!.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(true);
+    }
+  });
+
   it('closes on its X', () => {
     const { fixture, overlay, open } = setup();
     open();

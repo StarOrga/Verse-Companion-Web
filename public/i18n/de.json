@@ -1153,6 +1153,7 @@
         "previewOpen": "Detailseite öffnen",
         "viewAkte": "Akte",
         "view3dUnavailable": "Für dieses Schiff gibt es noch kein 3D-Modell.",
+        "viewNeedsModel": "Für dieses Schiff gibt es noch kein 3D-Modell. Bis es da ist, gibt es hier nur die Akte.",
         "viewsAria": "Ansicht",
         "filtersAria": "Teile auf dem Tisch einblenden",
         "filterParts": "Teile",
@@ -1455,10 +1456,12 @@
         "deckEvery": "Alle Decks",
         "deckCount": "{{n}} Decks",
         "deckEveryOnly3d": "Alle Decks gleichzeitig zeigt nur die 3D-Ansicht — in Einfach liegt immer ein Deck auf dem Tisch.",
+        "deckNoPlan": "Zu diesen Räumen gibt es noch keinen Grundriss.",
         "gap": "{{located}} von {{total}} SCU verortet",
         "gapHint": "Nicht jedes Fracht-Grid dieses Schiffs ist in den Spieldaten verortet. Die Lücke bleibt sichtbar, statt die Summe heimlich zu ergänzen.",
         "groupsAria": "Innen-Elemente auf dem Tisch einblenden",
         "groupsOn": "Eingeblendet",
+        "groupNotOnDeck": "Auf diesem Deck gibt es davon nichts.",
         "presetTag": "Voreinstellung",
         "presetTitle": "{{role}} · Voreinstellung",
         "presetReset": "zurücksetzen",
@@ -1958,6 +1961,7 @@
       "profileLabel": "Profil",
       "scopeLabel": "Vergleichsfeld",
       "verdict": "{{pct}} % — {{band}} gegenüber {{n}} Schiffen.",
+      "verdictPlace": "Platz {{rank}} von {{n}} — {{band}} · im Mittel {{pct}} %",
       "percentile": "Perzentil",
       "percentileTooltip": "Beschreiben, nicht vorschreiben: der Wert sagt, wo dieses Schiff im Vergleichsfeld steht — nicht, ob es gut ist. 50 % ist genau die Mitte.",
       "lensNote": "Die Einordnung folgt dem Einsatz-Profil nicht — sie behält ihre eigenen drei Profile.",
@@ -2309,6 +2313,7 @@
         "readiness": "Gefechtsbereitschaft"
       },
       "coolingValue": "{{used}} / {{total}}",
+      "coolingOver": "> {{pct}} %",
       "coolingPercent": "{{pct}} %",
       "readiness": {
         "ok": "Umschaltbar auf Gefecht — Reaktor und Kühler tragen alle Systeme auf Minimum",
@@ -2331,6 +2336,7 @@
         "noReactorData": "Keine Reaktordaten in diesem Build — das Energiebudget bleibt leer, bis der Extract sie mitbringt.",
         "reExtractPending": "Dieser Katalog-Build bringt noch keine Energiewerte mit — weder für die einzelnen Module noch für das Budget. Sie kommen mit dem nächsten Katalog-Upload (Extract-Schema 3).",
         "noChannelInMode": "In diesem Flugmodus hat diese Gruppe keinen Kanal.",
+        "coolersOff": "Alle Kühler sind aus: Die Wärme kann nirgends hin, das Schiff überhitzt.",
         "noCoolingData": "Keine Kühlerdaten in diesem Build — die Kühllast bleibt leer.",
         "noCoolantDraw": "Die Spieldaten nennen nicht, wie viel Kühlmittel die Bauteile ziehen — die Kühllast bleibt leer.",
         "noSignatureData": "Keine Signaturdaten in diesem Extract — Re-Extract ausstehend."
@@ -2589,6 +2595,7 @@
         "gatling": "Gatling",
         "gun": "Kanone",
         "gunturret": "Geschützturm",
+        "jumpdrive": "Sprungmodul",
         "jumpmodule": "Sprungmodul",
         "laser": "Laser",
         "lasercannon": "Laserkanone",
@@ -2731,6 +2738,7 @@
       "irSignature": "IR-Signatur",
       "derivedHint": "Abgeleiteter Wert, aus anderen extrahierten Werten berechnet.",
       "noStats": "Für diese Waffe liegen im aktuellen Extract keine Werte vor.",
+      "unarmedTurret": "Trägt keine Waffe: Die Waffenplätze dieses Turms sind im Spiel ab Werk leer.",
       "armamentMissing": "{{count}} Waffenaufhängungen führen in diesem Extract keine Standardwaffe — das Spiel hinterlegt Standard-Bewaffnung in einem separaten Datensatz, den unser P4K-Extractor noch nicht auflöst.",
       "missileCount": "Raketen",
       "missileSize": "Raketengröße",
@@ -2750,6 +2758,12 @@
       "tractorTetherBreak": "Reißzeit",
       "tractorSpeed": "Max. Bewegungstempo",
       "tractorNoStats": "Reichweite und Zugkraft dieses Traktorstrahls stecken noch nicht in diesem Extract — sie kommen mit dem nächsten Re-Extract.",
+      "jumpAlignment": "Ausrichtungsrate",
+      "jumpAlignmentDecay": "Ausrichtungsverlust",
+      "jumpTuning": "Abstimmungsrate",
+      "jumpTuningDecay": "Abstimmungsverlust",
+      "jumpFuelFactor": "Treibstofffaktor",
+      "jumpDriveNoStats": "Die eigenen Werte dieses Sprungmoduls stecken nicht in diesem Extract.",
       "coolingFull": "bei vollen Pips",
       "aimAssistFull": "Zielhilfe bei vollen Pips",
       "fireTime": "Feuer bis Pause",
@@ -3885,7 +3899,9 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Patch-Notes",
-      "events": "Ingame-Events"
+      "events": "Events",
+      "ingame": "Ingame",
+      "rewards": "Belohnungen"
     },
     "events": {
       "title": "Ingame-Events",
@@ -3894,6 +3910,7 @@
       "imageOpen": "Offizielles Bild zu {{name}} in voller Größe öffnen",
       "runningUntil": "Läuft · bis {{date}}",
       "endsToday": "Läuft · endet heute",
+      "endedOn": "Beendet · {{date}}",
       "startsTomorrow": "Ab morgen, {{date}}",
       "startsIn": "Ab {{date}} · in {{n}} Tagen",
       "estimated": "Termin geschätzt",
@@ -4363,26 +4380,16 @@
       "toBoard": "Patch-Zentrale",
       "toNotes": "Patch-Notes lesen"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "Ingame-Belohnung",
-        "account": "Account-Belohnung",
-        "both": "Ingame- + Account-Belohnung",
-        "store": "Pledge-Store",
-        "event": "Ingame",
-        "eventStream": "Stream",
-        "eventOnline": "Online",
-        "eventOther": "Event"
+        "ingame": "Ingame",
+        "reward": "Belohnung",
+        "store": "Pledge-Store"
       },
       "hint": {
-        "ingame": "Gratis-Items, die du dabei im Spiel einsammelst – rechtzeitig einloggen.",
-        "account": "Gratis-Items für deinen RSI-Account (Pledge-Items, Twitch Drops, Codes oder Wettbewerbspreise) – nachlesen, wie du sie bekommst.",
-        "both": "Gratis-Items im Spiel und für deinen RSI-Account – einloggen und nachlesen, wie du sie bekommst.",
-        "store": "Ein Angebot im RSI-Pledge-Store – Pledge-Items gegen Geld, keine Gratis-Items.",
-        "event": "Ein Ingame-Event: du spielst es im Spiel selbst – es läuft gerade oder steht bevor.",
-        "eventStream": "Findet im Stream statt (Showcase, Twitch Drops) – zuschauen, nicht im Spiel.",
-        "eventOnline": "Findet online statt (RSI-Website, Geschenkekalender, Wettbewerb, Abstimmung) – nicht im Spiel.",
-        "eventOther": "Ein Event, das gerade läuft oder bevorsteht – wo es stattfindet, steht im Beitrag."
+        "ingame": "Hier musst du im Spiel selbst etwas tun – einloggen, solange es läuft.",
+        "reward": "Hier gibt es Gratis-Items – wie du sie bekommst, steht im Beitrag.",
+        "store": "Ein Angebot im RSI-Pledge-Store – Pledge-Items gegen Geld, keine Gratis-Items."
       }
     }
   },
@@ -5791,7 +5798,7 @@
     },
     "privacy": {
       "title": "Datenschutz­erklärung",
-      "updated": "Stand: November 2026",
+      "updated": "Stand: Dezember 2026",
       "summary": {
         "title": "Kurz gefasst",
         "noAds": "Keine Werbung, keine Werbenetzwerke.",
@@ -5811,7 +5818,8 @@
         "p2": "Für die Anmeldung legt unser Backend-Anbieter Supabase in der EU-Region eu-central-1 (Frankfurt) einen Auth-Eintrag zu dir an: deine E-Mail-Adresse, bei der Passwort-Anmeldung einen gesalzenen Passwort-Hash (nie das Passwort im Klartext), die verknüpften Anmeldeverfahren und Zeitstempel wie Einladung, Anlage und letzte Anmeldung.",
         "p3": "Dazu kommt ein Profil-Datensatz mit dem, was die App für dich braucht: ein Anzeigename (beim Anlegen automatisch der Teil deiner E-Mail-Adresse vor dem @), dein selbst gewählter Nutzername, Sprach- und Spielkanal-Einstellung, optional dein RSI-Handle und dein Flaggschiff sowie deine Rolle (Viewer, Collaborator, Admin) und ob dein Konto freigeschaltet ist. Rolle und Freischaltung entscheiden, was du sehen und tun darfst.",
         "p4": "Funktionsdaten, die du anlegst (Hangar-Schiffe, Loadouts, Schiffs-Links, gespeicherte Entwürfe, Einstellungen), liegen unter deinem Konto und sind für dich lesbar — durchgesetzt per Row-Level-Security in der Datenbank. Ausnahmen: Feedback, das du absendest, sehen die Maintainer, und zwar mit deinem Konto als Absender, damit sie antworten können; und was du Freunden zeigst (siehe „Freunde und Sichtbarkeit“).",
-        "p5": "Konten sind nur auf Einladung nutzbar. Nicht freigeschaltete Registrierungen kommen nicht über die Anmeldeseite hinaus und können samt Daten entfernt werden."
+        "p5": "Konten sind nur auf Einladung nutzbar. Nicht freigeschaltete Registrierungen kommen nicht über die Anmeldeseite hinaus und können samt Daten entfernt werden.",
+        "p6": "Verbindest du die VC-App und schaltest dort den Live-Sync ein, liegt dein aktueller Spielstand (zum Beispiel Ort, Schiff und Mission) unter deinem Konto. Gibst du in der App zusätzlich die Spielwerte frei, kommen Werte wie Treibstoff, Schilde, Kontostand und dein Spielername dazu; davon ist immer nur der letzte Stand gespeichert. Sicherst du Telemetrie-Aufzeichnungen online, verschlüsselt die App sie vorher auf deinem PC: Wir können sie nicht lesen. Spielwerte und Aufzeichnungen sind freiwillig, nur für dein Konto abrufbar und werden mit dem Konto gelöscht."
       },
       "google": {
         "title": "Anmeldung mit Google",
@@ -6582,8 +6590,8 @@
     "details": "Details"
   },
   "feedbackCapture": {
-    "hint": "Admin-Tipp: Shift+Klick übernimmt das angeklickte Element als Bezug – auch bei geschlossenem Panel.",
-    "hintDock": "Tipp: Shift+Klick auf eine andere Stelle öffnet dort direkt ein neues Thema.",
+    "hint": "Admin-Tipp: Ein Klick bei gedrückter F2-Taste übernimmt das angeklickte Element als Bezug – auch bei geschlossenem Panel.",
+    "hintDock": "Tipp: Ein Klick bei gedrückter F2-Taste auf eine andere Stelle öffnet dort direkt ein neues Thema.",
     "element": "{{role}} „{{name}}“",
     "role": {
       "link": "Link",
@@ -6640,6 +6648,24 @@
       "entriesOne": "1 Eintrag",
       "releases": "{{count}} Versionen",
       "releasesOne": "1 Version"
+    },
+    "stats": {
+      "aria": "Bilanz der Versionen",
+      "total": "Versionen bisher",
+      "web": "Web",
+      "cadence": "Rhythmus",
+      "major": "Major",
+      "minor": "Minor",
+      "patch": "Patch",
+      "everyHour": "stündlich",
+      "everyHours": "alle {{value}} Std.",
+      "everyDay": "täglich",
+      "everyDays": "alle {{value}} Tage",
+      "noMajor": "noch keins (Version {{major}}.x)",
+      "none": "noch keins",
+      "cadenceNote": "Web-App, im Schnitt seit {{date}}",
+      "record": "Rekordtag",
+      "recordNote": "Versionen am {{date}}"
     },
     "area": {
       "news": "News",
@@ -6935,17 +6961,27 @@
     "addImage": "Bild anhängen",
     "addFile": "Bild oder Datei anhängen",
     "capture": "Screenshot dieser Seite aufnehmen",
-    "annotate": "Markieren",
     "annotateTools": "Werkzeuge zum Markieren",
-    "annotateSave": "Markierung übernehmen",
-    "annotateCancel": "Abbrechen",
-    "annotateFailed": "Markierung konnte nicht gespeichert werden.",
-    "colorPick": "Farbe wählen",
-    "undo": "Letzte Markierung zurücknehmen",
+    "annotateUnavailable": "Dieses Bild lässt sich nicht markieren.",
+    "reset": "Markierungen zurücksetzen",
+    "finish": "Fertig",
     "tool": {
+      "pen": "Stift",
       "rect": "Rechteck",
       "arrow": "Pfeil",
-      "pen": "Freihand"
+      "eraser": "Radierer (nur Markierungen)"
+    },
+    "color": {
+      "magenta": "Farbe Magenta",
+      "yellow": "Farbe Gelb",
+      "green": "Farbe Grün"
+    },
+    "marked": {
+      "pen": "Strich gezeichnet",
+      "rect": "Rechteck gezeichnet",
+      "arrow": "Pfeil gezeichnet",
+      "eraser": "Markierung wegradiert",
+      "reset": "Markierungen zurückgesetzt"
     },
     "loading": "Anhang wird geladen …",
     "unavailable": "Anhang nicht verfügbar"
@@ -8038,7 +8074,8 @@
           "reserved": "Reserviert",
           "scrap": "Zerlegen",
           "actions": "Aktionen"
-        }
+        },
+        "variantsOne": "1 Variante"
       },
       "here": {
         "none": "Kein Standort",
@@ -8385,7 +8422,8 @@
           "ship": "Schiff: {{ship}}",
           "contract": "Mission: {{name}}",
           "more": "+{{n}} weitere",
-          "go": "Jetzt öffnen"
+          "go": "Jetzt öffnen",
+          "missionEnds": "Mission noch"
         },
         "empty": {
           "title": "Dein Lager ist noch leer",
@@ -8424,6 +8462,7 @@
         "sets": "Sets",
         "item": "Item",
         "items": "Items",
+        "where": "Wo es liegt",
         "topPlace": "Größter Ort"
       },
       "plan": {
@@ -8507,34 +8546,40 @@
       "undone": "Rückgängig gemacht",
       "event": {
         "shop": {
-          "purchase": "{{quantity}}× {{item}} gekauft ({{shop}})"
+          "purchase": "{{quantity}}× {{item}} gekauft ({{shop}})",
+          "sale": "{{quantity}}× {{item}} verkauft ({{shop}})"
         },
         "refinery": {
           "complete": "Raffinerie fertig: {{count}} Aufträge ({{location}})"
         },
         "contract": {
           "completed": "Mission abgeschlossen: {{name}}",
-          "accepted": "Mission angenommen"
+          "accepted": "Mission angenommen",
+          "failed": "Mission gescheitert: {{name}}",
+          "abandoned": "Mission abgebrochen: {{name}}"
         },
         "qt": {
           "arrived": "Quantum-Sprung beendet",
           "target": "Quantum-Ziel gesetzt"
         },
         "hangar": {
-          "ready": "Hangar bereit"
+          "ready": "Hangar bereit",
+          "queue": "Hangar angefragt"
         },
         "inventory": {
           "opened": "Inventar geöffnet ({{location}})"
         },
         "other": "Ereignis: {{type}}",
         "armistice": {
-          "exited": "Waffenstillstandszone verlassen"
+          "exited": "Waffenstillstandszone verlassen",
+          "entered": "Waffenstillstandszone betreten"
         },
         "jurisdiction": {
           "changed": "Rechtsgebiet gewechselt"
         },
         "session": {
-          "quit": "Spiel beendet"
+          "quit": "Spiel beendet",
+          "joined": "Spiel gestartet"
         },
         "mobiglas": {
           "app": "mobiGlas-App geöffnet"
@@ -8542,6 +8587,35 @@
         "disconnect": "Verbindung getrennt",
         "blueprint": {
           "received": "Blaupause erhalten: {{name}}"
+        },
+        "restricted": {
+          "entered": "Sperrgebiet betreten",
+          "exited": "Sperrgebiet verlassen"
+        },
+        "monitored": {
+          "entered": "Überwachter Raum erreicht",
+          "exited": "Überwachter Raum verlassen",
+          "down": "Comm-Array ausgefallen",
+          "restored": "Comm-Array wieder an"
+        },
+        "incapacitated": "Kampfunfähig",
+        "injury": "Verletzt",
+        "medbed": {
+          "healed": "Im Medbed geheilt"
+        },
+        "vehicle": {
+          "destroyed": "Schiff verloren: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Schiff bei der Versicherung angefordert",
+          "claim_complete": "Schiff von der Versicherung zurück"
+        },
+        "crime": {
+          "fined": "Strafe gezahlt: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat gestiegen"
+        },
+        "fuel": {
+          "low": "Treibstoff knapp"
         }
       }
     },
@@ -8595,6 +8669,53 @@
       },
       "log": {
         "title": "Zuletzt"
+      },
+      "game": {
+        "title": "Spielwerte live",
+        "off": "Keine Verbindung zum Spiel. Die Werte erscheinen, sobald die VC-App wieder welche bekommt.",
+        "eta": "noch {{time}} min",
+        "endsAt": "Läuft ab: {{at}}",
+        "gauge": {
+          "hydrogen": "Wasserstoff",
+          "quantumFuel": "Quantum-Treibstoff",
+          "shields": "Schilde",
+          "hull": "Hülle",
+          "health": "Gesundheit",
+          "oxygen": "Sauerstoff",
+          "hunger": "Hunger",
+          "thirst": "Durst"
+        },
+        "row": {
+          "quantum": "Quantum",
+          "contract": "Mission",
+          "money": "Kontostand",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Zuständigkeit",
+          "player": "Spieler",
+          "life": "Letztes Ereignis",
+          "server": "Server"
+        },
+        "quantum": {
+          "off": "Aus",
+          "idle": "Bereit",
+          "aligning": "Richtet aus",
+          "traveling": "Unterwegs",
+          "cooldown": "Kühlt ab"
+        },
+        "role": {
+          "pilot": "Pilotensitz",
+          "gunner": "Geschützsitz",
+          "crew": "Crew",
+          "on_foot": "Zu Fuß",
+          "eva": "EVA",
+          "seated": "Sitzt"
+        },
+        "life": {
+          "actor_spawn": "Im Spiel erschienen",
+          "actor_dead": "Gestorben",
+          "downed": "Kampfunfähig",
+          "respawn": "Neu aufgewacht"
+        }
       }
     },
     "plan": {
@@ -9121,6 +9242,38 @@
       "spots": {
         "subtitle": "Deine gespeicherten Orte aus der Desktop-App."
       }
+    },
+    "chart": {
+      "aria": "Sternkarte deiner Orte",
+      "systems": "Sternsystem",
+      "stop": "Halt {{n}}",
+      "places": "Deine Orte",
+      "all": "Alle Orte zeigen",
+      "unplaced": "Ohne Ort",
+      "off": "Dieser Ort ist auf der Karte nicht verzeichnet.",
+      "todo": "Hier zu tun",
+      "refining": "In der Raffinerie",
+      "stored": "Eingelagert",
+      "nothing": "Hier liegt gerade nichts von dir.",
+      "counted": "Gezählt {{ago}}",
+      "openStock": "Im Lager öffnen",
+      "noPlaces": "Noch keine Orte. Sie erscheinen, sobald etwas in deinem Lager liegt oder ein Einsatz geplant ist.",
+      "toChart": "Zur Sternkarte wechseln",
+      "toClassic": "Zur bisherigen Ansicht wechseln",
+      "horizon": {
+        "title": "Als Nächstes",
+        "now": "Jetzt",
+        "quantum": "Ankunft",
+        "contract": "Mission endet",
+        "refinery": "Raffinerie fertig",
+        "einsatz": "Einsatz geplant"
+      },
+      "everywhere": "Überall",
+      "map": {
+        "chart": "Karte",
+        "plan": "Plan"
+      },
+      "mapView": "Darstellung der Route"
     }
   },
   "verse": {
@@ -10991,7 +11144,7 @@
     "title": "Feedback",
     "report": "Melden",
     "reportNow": "Etwas melden, ohne Stelle · Alt+Shift+F",
-    "aimSpot": "Auf eine Stelle zeigen · oder direkt Shift+Klick auf die Stelle",
+    "aimSpot": "Auf eine Stelle zeigen · oder F2 gedrückt halten und die Stelle anklicken",
     "waiting": "{{count}} wartet auf dich",
     "adminOnly": "(nur Admin)",
     "minimize": "Feedback minimieren",
@@ -11083,6 +11236,7 @@
       "question": "Rückfrage",
       "accept": "Passt",
       "reopen": "Nachbessern",
+      "reopenTopic": "Wieder öffnen",
       "later": "Später",
       "comment": "Kommentieren",
       "commentPlaceholder": "Was soll die Routine dazu wissen?",
@@ -11105,9 +11259,19 @@
       "allPages": "Alle Seiten zeigen",
       "noPagesIn": "Auf keiner Seite hängt ein Thema aus „{{step}}“.",
       "by": "Von {{name}}",
+      "group": {
+        "only": "nur {{name}}",
+        "all": "alle Themen",
+        "next": "Nächster Klick: {{what}}"
+      },
       "byYou": "Von dir",
       "byNoAccount": "Von einem gelöschten Konto",
       "filed": "eingereicht {{when}}"
+    },
+    "clipboard": {
+      "question": "Bild aus der Zwischenablage anhängen?",
+      "add": "Anhängen",
+      "dismiss": "Nicht anhängen"
     }
   }
 }

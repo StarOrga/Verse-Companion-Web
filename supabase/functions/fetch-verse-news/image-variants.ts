@@ -136,7 +136,7 @@ export interface VariantCodecs {
  */
 export function planVariantWidths(sourceWidth: number, maxWidth = MAX_VARIANT_WIDTH): number[] {
   const top = Math.max(1, Math.min(Math.round(sourceWidth), maxWidth));
-  const out = RUNG_WIDTHS.filter((w) => w < top);
+  const out: number[] = RUNG_WIDTHS.filter((w) => w < top);
   out.push(top);
   return out;
 }

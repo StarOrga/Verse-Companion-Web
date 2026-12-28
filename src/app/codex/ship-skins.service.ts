@@ -53,6 +53,8 @@ const BUCKET_PUBLIC = shipSkinsBase(environment.assets?.r2BaseUrl);
 @Injectable({ providedIn: 'root' })
 export class ShipSkinsService {
   private readonly supabase = inject(SupabaseClientProvider);
+  /** Catalog answers by ship id, in flight or settled: the page, its stage and the viewer ask for the same ship. */
+  private readonly catalogs = new Map<string, Promise<{ skins: ShipSkin[]; error: boolean }>>();
 
   /** Public URL for a ship-skins object path (glb model or webp icon). */
   assetUrl(path: string | null | undefined): string | null {
@@ -70,10 +72,21 @@ export class ShipSkinsService {
   /**
    * Skins for a ship, ordered by sort. Returns a discriminated result so the UI
    * can tell a genuinely skin-less ship (`error:false, skins:[]`) apart from a
-   * transient query/RLS failure (`error:true`) and offer a retry.
+   * transient query/RLS failure (`error:true`) and offer a retry. An answer is
+   * kept for the session, a failure is not: the next call asks again.
    */
-  async listSkins(shipId: string): Promise<{ skins: ShipSkin[]; error: boolean }> {
-    if (!shipId) return { skins: [], error: false };
+  listSkins(shipId: string): Promise<{ skins: ShipSkin[]; error: boolean }> {
+    if (!shipId) return Promise.resolve({ skins: [], error: false });
+    const known = this.catalogs.get(shipId);
+    if (known) return known;
+    const asked = this.querySkins(shipId);
+    this.catalogs.set(shipId, asked);
+    const forget = (): void => { if (this.catalogs.get(shipId) === asked) this.catalogs.delete(shipId); };
+    asked.then((res) => { if (res.error) forget(); }, forget);
+    return asked;
+  }
+
+  private async querySkins(shipId: string): Promise<{ skins: ShipSkin[]; error: boolean }> {
     const { data, error } = await this.supabase.client
       .from('ship_skins')
       .select(

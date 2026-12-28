@@ -1351,6 +1351,7 @@
         "gapHint": "Nem todo grid de carga desta nave está localizado nos dados do jogo. A lacuna permanece visível em vez de completar o total em silêncio.",
         "groupsAria": "Mostrar elementos internos na mesa",
         "groupsOn": "Exibidos",
+        "groupNotOnDeck": "Não há nada disso neste deck.",
         "presetTag": "Predefinição",
         "presetTitle": "{{role}} · predefinição",
         "presetReset": "redefinir",
@@ -2282,7 +2283,8 @@
         "upper": "Superior",
         "utility": "Utilitário",
         "weapon": "Arma",
-        "wing": "Asa"
+        "wing": "Asa",
+        "jumpdrive": "Módulo de salto"
       }
     },
     "hardpointMap": {
@@ -2401,7 +2403,13 @@
       "tractorAngle": "Ângulo máx.",
       "tractorTetherBreak": "Tempo de rompimento",
       "tractorSpeed": "Velocidade máx. de movimento",
-      "tractorNoStats": "O alcance e a tração deste raio trator ainda não estão nesta extração — eles chegam com a próxima reextração."
+      "tractorNoStats": "O alcance e a tração deste raio trator ainda não estão nesta extração — eles chegam com a próxima reextração.",
+      "jumpAlignment": "Taxa de alinhamento",
+      "jumpAlignmentDecay": "Perda de alinhamento",
+      "jumpTuning": "Taxa de sintonização",
+      "jumpTuningDecay": "Perda de sintonização",
+      "jumpFuelFactor": "Fator de consumo de combustível",
+      "jumpDriveNoStats": "Os valores próprios deste módulo de salto não estão nesta extração."
     },
     "shipLink": {
       "add": "Adicionar link de pledge",
@@ -3624,7 +3632,9 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Patch notes",
-      "events": "Eventos no jogo"
+      "events": "Eventos",
+      "ingame": "No jogo",
+      "rewards": "Recompensas"
     },
     "events": {
       "title": "Eventos no jogo",
@@ -3632,6 +3642,7 @@
       "aria": "Eventos no jogo em andamento e futuros",
       "runningUntil": "Em andamento · até {{date}}",
       "endsToday": "Em andamento · termina hoje",
+      "endedOn": "Encerrado · {{date}}",
       "startsTomorrow": "A partir de amanhã, {{date}}",
       "startsIn": "A partir de {{date}} · em {{n}} dias",
       "estimated": "data estimada",
@@ -4101,24 +4112,14 @@
       "toBoard": "Central de patches",
       "toNotes": "Ler as notas do patch"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "Recompensa no jogo",
-        "account": "Recompensa na conta",
-        "both": "Recompensa no jogo + na conta",
-        "event": "No jogo",
-        "eventStream": "Stream",
-        "eventOnline": "Online",
-        "eventOther": "Evento"
+        "ingame": "No jogo",
+        "reward": "Recompensa"
       },
       "hint": {
-        "ingame": "Itens grátis que você coleta no jogo durante isso — entre antes que acabe.",
-        "account": "Itens grátis para sua conta RSI (itens de pledge, Twitch Drops, códigos ou prêmios de concursos) — veja como resgatá-los.",
-        "both": "Itens grátis no jogo e para sua conta RSI — entre e veja como resgatá-los.",
-        "event": "Um evento no jogo: você joga no próprio jogo, agora ou em breve.",
-        "eventStream": "Acontece em uma transmissão (showcase, Twitch Drops): você assiste, não no jogo.",
-        "eventOnline": "Acontece online (site da RSI, calendário de presentes, concurso, votação), não no jogo.",
-        "eventOther": "Um evento em andamento ou em breve: a publicação diz onde acontece."
+        "ingame": "Há algo para fazer no próprio jogo — entre enquanto durar.",
+        "reward": "Itens grátis aqui — a publicação explica como consegui-los."
       }
     }
   },
@@ -5503,7 +5504,8 @@
         "p2": "Para o login, nosso provedor de backend Supabase mantém um registro de autenticação seu na região da UE eu-central-1 (Frankfurt): seu e-mail, um hash de senha com salt ao usar login com senha (nunca a senha em texto puro), os métodos de login vinculados e carimbos de data/hora como convite, criação e último login.",
         "p3": "Além disso há um registro de perfil com o que o app precisa de você: um nome de exibição (inicialmente a parte do e-mail antes do @), o nome de usuário que você escolhe, sua preferência de idioma e de canal do jogo, opcionalmente seu handle RSI e sua nave-capitânia, além do seu papel (visualizador, colaborador, admin) e se a sua conta está aprovada. Papel e aprovação definem o que você pode ver e fazer.",
         "p4": "Os dados de recursos que você cria (naves do hangar, loadouts, links de naves, rascunhos salvos, configurações) ficam armazenados na sua conta e só você pode lê-los — garantido por row-level security no banco de dados. Exceções: o feedback que você envia fica visível para os mantenedores, com a sua conta como remetente para que possam responder; e o que você mostra a amigos (veja \"Amigos e visibilidade\").",
-        "p5": "As contas são apenas por convite. Cadastros não aprovados nunca passam da página de login e podem ser removidos junto com seus dados."
+        "p5": "As contas são apenas por convite. Cadastros não aprovados nunca passam da página de login e podem ser removidos junto com seus dados.",
+        "p6": "Se você conectar o VC app e ativar a sincronização ao vivo nele, o estado atual do seu jogo (por exemplo, localização, nave e missão) fica armazenado na sua conta. Se você também liberar os valores do jogo no app, são adicionados valores como combustível, escudos, saldo e seu nome de jogador; só o estado mais recente deles é armazenado. Se você fizer backup online das gravações de telemetria, o app as criptografa primeiro no seu PC: nós não conseguimos lê-las. Os valores do jogo e as gravações são opcionais, ficam disponíveis apenas para a sua conta e são excluídos junto com ela."
       },
       "google": {
         "title": "Login com o Google",
@@ -6236,7 +6238,8 @@
     "details": "Detalhes"
   },
   "feedbackCapture": {
-    "hint": "Dica de admin: Shift+clique usa o elemento clicado como referência — mesmo com o painel fechado.",
+    "hint": "Dica para admins: um clique com F2 pressionada usa o elemento clicado como referência, mesmo com o painel fechado.",
+    "hintDock": "Dica: um clique em outro lugar com F2 pressionada abre um novo tópico ali mesmo.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Link",
@@ -6293,6 +6296,24 @@
       "entriesOne": "1 entrada",
       "releases": "{{count}} versões",
       "releasesOne": "1 versão"
+    },
+    "stats": {
+      "aria": "Balanço de versões",
+      "total": "Versões até agora",
+      "web": "Web",
+      "cadence": "Ritmo",
+      "major": "Major",
+      "minor": "Minor",
+      "patch": "Patch",
+      "everyHour": "a cada hora",
+      "everyHours": "a cada {{value}} h",
+      "everyDay": "diariamente",
+      "everyDays": "a cada {{value}} dias",
+      "noMajor": "nenhuma ainda (versão {{major}}.x)",
+      "none": "nenhuma ainda",
+      "cadenceNote": "App web, média desde {{date}}",
+      "record": "Dia recorde",
+      "recordNote": "versões em {{date}}"
     },
     "area": {
       "news": "News",
@@ -6586,17 +6607,27 @@
     "addImage": "Anexar uma imagem",
     "addFile": "Anexar uma imagem ou arquivo",
     "capture": "Capturar uma tela desta página",
-    "annotate": "Anotar",
     "annotateTools": "Ferramentas de anotação",
-    "annotateSave": "Aplicar anotação",
-    "annotateCancel": "Cancelar",
-    "annotateFailed": "Não foi possível salvar a anotação.",
-    "colorPick": "Escolher uma cor",
-    "undo": "Desfazer a última marcação",
+    "annotateUnavailable": "Não é possível marcar esta imagem.",
+    "reset": "Redefinir as marcações",
+    "finish": "Concluir",
     "tool": {
       "rect": "Retângulo",
       "arrow": "Seta",
-      "pen": "Mão livre"
+      "pen": "Mão livre",
+      "eraser": "Borracha (somente marcações)"
+    },
+    "color": {
+      "magenta": "Cor magenta",
+      "yellow": "Cor amarela",
+      "green": "Cor verde"
+    },
+    "marked": {
+      "pen": "Traço desenhado",
+      "rect": "Retângulo desenhado",
+      "arrow": "Seta desenhada",
+      "eraser": "Marcação apagada",
+      "reset": "Marcações redefinidas"
     },
     "loading": "Carregando anexo…",
     "unavailable": "Anexo indisponível"
@@ -7256,7 +7287,8 @@
           "reserved": "Reservado",
           "scrap": "Desmontar",
           "actions": "Ações"
-        }
+        },
+        "variantsOne": "1 variante"
       },
       "craftable": {
         "switch": "Só o que dá para fabricar com meu estoque",
@@ -7506,6 +7538,14 @@
         "empty": "Nada planejado ainda",
         "emptyHint": "De uma Operação nasce um Einsatz.",
         "open": "Abrir planejamento"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "Tempo restante da missão"
+        }
+      },
+      "storage": {
+        "where": "Onde está"
       }
     },
     "hotkey": "Atalho: {{key}}",
@@ -7534,34 +7574,40 @@
       "undone": "Desfeito",
       "event": {
         "shop": {
-          "purchase": "Comprou {{quantity}}× {{item}} ({{shop}})"
+          "purchase": "Comprou {{quantity}}× {{item}} ({{shop}})",
+          "sale": "Vendido {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "Refinaria concluída: {{count}} pedidos ({{location}})"
         },
         "contract": {
           "completed": "Missão concluída: {{name}}",
-          "accepted": "Missão aceita"
+          "accepted": "Missão aceita",
+          "failed": "Missão fracassada: {{name}}",
+          "abandoned": "Missão abandonada: {{name}}"
         },
         "qt": {
           "arrived": "Salto quântico concluído",
           "target": "Destino quântico definido"
         },
         "hangar": {
-          "ready": "Hangar pronto"
+          "ready": "Hangar pronto",
+          "queue": "Hangar solicitado"
         },
         "inventory": {
           "opened": "Inventário aberto ({{location}})"
         },
         "other": "Evento: {{type}}",
         "armistice": {
-          "exited": "Saiu da zona de armistício"
+          "exited": "Saiu da zona de armistício",
+          "entered": "Entrou em zona de armistício"
         },
         "jurisdiction": {
           "changed": "Jurisdição alterada"
         },
         "session": {
-          "quit": "Jogo encerrado"
+          "quit": "Jogo encerrado",
+          "joined": "Entrou no jogo"
         },
         "mobiglas": {
           "app": "App mobiGlas aberto"
@@ -7569,6 +7615,35 @@
         "disconnect": "Desconectado",
         "blueprint": {
           "received": "Blueprint recebido: {{name}}"
+        },
+        "restricted": {
+          "entered": "Entrou em área restrita",
+          "exited": "Saiu da área restrita"
+        },
+        "monitored": {
+          "entered": "Entrou em espaço monitorado",
+          "exited": "Saiu do espaço monitorado",
+          "down": "Matriz de comunicação fora do ar",
+          "restored": "Matriz de comunicação restaurada"
+        },
+        "incapacitated": "Incapacitado",
+        "injury": "Ferido",
+        "medbed": {
+          "healed": "Curado em uma cama médica"
+        },
+        "vehicle": {
+          "destroyed": "Nave perdida: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Sinistro solicitado ao seguro",
+          "claim_complete": "Sinistro do seguro concluído"
+        },
+        "crime": {
+          "fined": "Multa paga: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat subiu"
+        },
+        "fuel": {
+          "low": "Combustível baixo"
         }
       }
     },
@@ -7622,6 +7697,53 @@
       },
       "log": {
         "title": "Mais recente"
+      },
+      "game": {
+        "title": "Valores do jogo ao vivo",
+        "off": "Sem conexão com o jogo. Os valores aparecem assim que o VC app voltar a receber algum.",
+        "eta": "Faltam {{time}} min",
+        "endsAt": "Expira em: {{at}}",
+        "gauge": {
+          "hydrogen": "Hidrogênio",
+          "quantumFuel": "Combustível quântico",
+          "shields": "Escudos",
+          "hull": "Casco",
+          "health": "Saúde",
+          "oxygen": "Oxigênio",
+          "hunger": "Fome",
+          "thirst": "Sede"
+        },
+        "row": {
+          "quantum": "Quantum",
+          "contract": "Missão",
+          "money": "Saldo",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Jurisdição",
+          "player": "Jogador",
+          "life": "Último evento",
+          "server": "Servidor"
+        },
+        "quantum": {
+          "off": "Desligado",
+          "idle": "Pronto",
+          "aligning": "Alinhando",
+          "traveling": "Viajando",
+          "cooldown": "Resfriando"
+        },
+        "role": {
+          "pilot": "Assento do piloto",
+          "gunner": "Assento do artilheiro",
+          "crew": "Tripulação",
+          "on_foot": "A pé",
+          "eva": "EVA",
+          "seated": "Sentado"
+        },
+        "life": {
+          "actor_spawn": "Entrou no jogo",
+          "actor_dead": "Morreu",
+          "downed": "Incapacitado",
+          "respawn": "Renasceu"
+        }
       }
     },
     "plan": {
@@ -8129,6 +8251,38 @@
       "note": "Sessões dos últimos {{days}} dias do app VC. O saldo de aUEC é vendas menos compras.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "chart": {
+      "aria": "Mapa estelar dos seus locais",
+      "systems": "Sistema estelar",
+      "stop": "Parada {{n}}",
+      "places": "Seus locais",
+      "all": "Mostrar todos os locais",
+      "unplaced": "Sem local",
+      "off": "Este local não está no mapa.",
+      "todo": "A fazer aqui",
+      "refining": "Refinando",
+      "stored": "Armazenado",
+      "nothing": "No momento não há nada seu aqui.",
+      "counted": "Contado {{ago}}",
+      "openStock": "Abrir no Armazém",
+      "noPlaces": "Ainda não há locais. Eles aparecem assim que houver algo no seu armazém ou uma missão planejada.",
+      "toChart": "Mudar para o mapa estelar",
+      "toClassic": "Mudar para a visualização anterior",
+      "horizon": {
+        "title": "A seguir",
+        "now": "Agora",
+        "quantum": "Chegada",
+        "contract": "Fim da missão",
+        "refinery": "Refino pronto",
+        "einsatz": "Missão planejada"
+      },
+      "everywhere": "Em todo lugar",
+      "map": {
+        "chart": "Mapa",
+        "plan": "Esquema"
+      },
+      "mapView": "Como a rota é exibida"
     }
   },
   "verse": {
@@ -10067,6 +10221,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "Apontar um lugar · ou segure F2 e clique nele",
     "panel": {
       "comment": "Comentar",
       "commentPlaceholder": "O que a rotina deve saber sobre isso?",

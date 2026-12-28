@@ -240,6 +240,9 @@ The view matches the author's too: a spot filed since #464 carries the author's 
 (`spot.beta`) and the capture seeds exactly those; for an older one it seeds `feedback`, the beta
 `shell` and the route's nav item (`verse`/`codex`).
 
+**No review shots:** the panel falls back to the author's pictures; which one and how it is cut:
+[`admin-panel.md`](admin-panel.md), "Which picture a topic shows" (#530).
+
 **Enlargeable.** In the dock's "Alle Themen" sheet both images are real anchors to the full image
 (Ctrl/middle click: new tab); a plain click enlarges them in the feedback panel's own image lightbox
 (scrim click / Escape close, ‹ › switch between Vorher and Nachher).

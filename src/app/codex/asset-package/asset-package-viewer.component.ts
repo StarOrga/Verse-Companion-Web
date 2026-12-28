@@ -427,6 +427,8 @@ export class AssetPackageViewerComponent {
   readonly swapOffered = input(true);
   /** Hover, click, wheel and camera behaviour; see {@link ViewerInteraction}. */
   readonly interaction = input<ViewerInteraction>('classic');
+  /** The plain wheel zooms the model too and never scrolls the page; off, it needs Ctrl (#404). For a popup that is only the model (#545). */
+  readonly wheelZoom = input(false);
   /** Insets the model stays out of, CSS px (table only). The chip row is reserved on top of `bottom` by the viewer itself. */
   readonly safeArea = input<Partial<SafeArea> | null>(null);
   /** Which dots show (table only); the "all parts" chip writes it too. */
@@ -1115,12 +1117,15 @@ export class AssetPackageViewerComponent {
   /**
    * Both modes: the wheel belongs to the page. It is never cancelled, so every
    * notch scrolls, whichever element lies under the pointer; only Ctrl/Cmd + wheel
-   * (a trackpad pinch reports the same) zooms the model (#404).
+   * (a trackpad pinch reports the same) zooms the model (#404). A host that sets
+   * `wheelZoom` gives the plain wheel to the model as well (#545).
    */
   private readonly onWheel = (ev: WheelEvent): void => {
+    // The model is still loading: a host that owns the wheel keeps the page still already.
+    if (this.wheelZoom()) ev.preventDefault();
     if (!this.scene) return;
     ev.stopPropagation();
-    if (ev.ctrlKey || ev.metaKey) {
+    if (this.wheelZoom() || ev.ctrlKey || ev.metaKey) {
       ev.preventDefault();
       this.scene.zoomBy(ev.deltaMode === WheelEvent.DOM_DELTA_LINE ? ev.deltaY * WHEEL_LINE_PX : ev.deltaY);
       return;

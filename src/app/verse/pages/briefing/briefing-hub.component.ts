@@ -2,18 +2,17 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import type { VerseNewsItem } from '../../../news/news.service';
+import { NewsService, type VerseNewsItem } from '../../../news/news.service';
 import { relativeTime } from '../../../news/relative-time';
 import type { VerseDigestItem, VerseDoor } from '../../data/verse.models';
 import { verseItemLink } from '../verse-item-link';
 import { AccordionIntent } from './briefing-accordion';
 import { StabilityChipComponent } from '../../../news/stability-chip.component';
-import { HubChannel, HubEntry, hubEntries } from './briefing-hub';
+import { HUB_NEWS, HubChannel, HubEntry, commLinkId, hubEntries } from './briefing-hub';
 import { ScActionDirective } from '../../../shared/action/sc-action.directive';
-import { eventReward, newsMarker, type NewsMarker, type RewardKind } from '../../../news/news-rewards';
+import { eventTags, newsTags, type NewsTag } from '../../../news/news-tags';
 import { daysUntil, type VerseEvent } from '../../../news/news-events';
 import { VerseEventsService } from '../../../news/verse-events.service';
-import { eventBadge, eventVenue, type EventBadge } from '../../../news/event-venue';
 import { AuthService } from '../../../auth/auth.service';
 import { AnalyticsService } from '../../../core/analytics.service';
 import { RewardBadgeComponent } from '../../../news/reward-badge.component';
@@ -30,9 +29,8 @@ export const MOSAIC_SLOTS = ['m1', 'm2', 's1', 's2', 's3', 's4'] as const;
  *
  * - News: an accordion, the newest entry open, hover intent in TS
  *   ({@link AccordionIntent}); leaving the list keeps the open entry. The
- *   running and next in-game events are sorted in among the posts with an
- *   "Ingame" tag ({@link hubEntries}, feedback #466) — the separate events
- *   band below the columns is gone.
+ *   running and next events and the reward posts still in their run are sorted
+ *   in among the posts ({@link hubEntries}, feedback #466, #535).
  * - Patches: the LIVE patch's RSI image with its stability chip, then the fixed
  *   Hotfix / PTU / Evocati slots, each with its own chip (Evocati none) and the
  *   same wording ("gerade keiner im Lauf" when quiet).
@@ -80,13 +78,16 @@ export class BriefingHubComponent {
     this.candidates().slice(1, 1 + MOSAIC_SLOTS.length).map((item, i) => ({ slot: MOSAIC_SLOTS[i], item })));
 
   private readonly eventsSvc = inject(VerseEventsService);
+  private readonly newsSvc = inject(NewsService);
+  /** The whole feed: `news` holds only the newest few, a running reward or an event's own post may be weeks old. */
+  private readonly pool = computed<readonly VerseNewsItem[]>(() => this.newsSvc.feed()?.news ?? this.news());
   private readonly auth = inject(AuthService);
   private readonly analytics = inject(AnalyticsService);
 
   /** The news rows with the in-game events sorted in (feedback #466); `Date.now()` is read again whenever either list changes. */
   readonly entries = computed<HubEntry[]>(() => {
     const now = Date.now();
-    return hubEntries(this.news(), this.eventsSvc.teaser(now), now);
+    return hubEntries(this.news(), this.eventsSvc.teaser(now), now, HUB_NEWS, this.pool());
   });
 
   constructor() {
@@ -97,25 +98,32 @@ export class BriefingHubComponent {
     });
   }
 
-  /** The reward an event hands out (feedback #461), joined with the reward posts of the feed. */
-  eventMarker(e: VerseEvent): RewardKind | null {
-    return eventReward(e, this.news());
+  /** "Ingame" and / or "Belohnung" of an event, joined with the posts of the feed that name it (feedback #535). */
+  tagsOfEvent(e: VerseEvent): readonly NewsTag[] {
+    return eventTags(e, this.pool());
   }
 
-  /** Where the event takes place (feedback #471): "Ingame" only for one you play; Stream, Online or a neutral "Event" otherwise. */
-  eventPlace(e: VerseEvent): EventBadge {
-    return eventBadge(eventVenue(e, this.news()));
+  /** An event's picture: the timeline's, else (none known, or it failed to load) the one of its post in the feed. */
+  eventImage(e: VerseEvent): string | null {
+    const id = commLinkId(e.url);
+    const post = id ? this.pool().find((n) => commLinkId(n.url ?? '') === id) : undefined;
+    return [e.image?.url, post?.thumbnail].find((u) => !!u && !this.broken().has(u)) ?? null;
   }
 
   /** "Läuft · bis 2. Jan." / "Ab 4. Feb. · in 53 Tagen" — the same wording as the events teaser. */
   eventWhen(e: Extract<HubEntry, { kind: 'event' }>): string {
     const t = (k: string, p?: object): string => this.translate.instant(k, p);
     const now = Date.now();
-    if (e.phase === 'running') {
-      return daysUntil(e.event.end, now) <= 0 ? t('news.events.endsToday') : t('news.events.runningUntil', { date: this.day(e.event.end) });
-    }
+    if (e.phase === 'running') return this.runsUntil(e.event.end);
     const n = daysUntil(e.event.start, now);
     return t(n === 1 ? 'news.events.startsTomorrow' : 'news.events.startsIn', { date: this.day(e.event.start), n });
+  }
+
+  /** "Läuft · bis 2. Jan." / "Läuft · endet heute" — a running event, or a reward post still in its run (feedback #535). */
+  runsUntil(end: string): string {
+    return daysUntil(end, Date.now()) <= 0
+      ? this.translate.instant('news.events.endsToday')
+      : this.translate.instant('news.events.runningUntil', { date: this.day(end) });
   }
 
   eventOpened(phase: 'running' | 'upcoming'): void {
@@ -138,10 +146,8 @@ export class BriefingHubComponent {
     this.broken.update((b) => new Set(b).add(url));
   }
 
-  /** Reward / pledge-store marker of a news row — the one helper every news surface uses (feedback #462). */
-  marker(n: VerseNewsItem): NewsMarker | null {
-    return newsMarker(n);
-  }
+  /** The tags of a news row — the one helper every news surface uses (feedback #462, #535). */
+  readonly tagsOf = newsTags;
 
   link(item: VerseDigestItem): ReturnType<typeof verseItemLink> {
     return verseItemLink(item.url);

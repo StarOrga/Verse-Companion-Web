@@ -74,7 +74,7 @@ function world({ settings = {}, hasBase = true, llmMode = 'good', noKey = false,
         const msg = r.params.messages[0].content;
         if (r.custom_id === 'j0') {
           const n = JSON.parse(msg).length;
-          yield { custom_id: 'j0', type: 'succeeded', text: JSON.stringify({ r: Array.from({ length: n }, () => ({ score: 9, back: 'x' })) }), stop_reason: 'end_turn', usage: { input_tokens: 100, output_tokens: 100 }, model: 'claude-opus-5-5' };
+          yield { custom_id: 'j0', type: 'succeeded', text: JSON.stringify({ r: Array.from({ length: n }, () => ({ score: 9, back: 'x' })) }), stop_reason: 'end_turn', usage: { input_tokens: 100, output_tokens: 100 }, model: 'claude-opus-5-6' };
           continue;
         }
         const g = JSON.parse(msg.slice(msg.indexOf('{"g"'))).g;
@@ -185,7 +185,7 @@ describe('delta lifecycle', () => {
     await run(w, TERMINAL);
     const reqs = w.llm.batches.flatMap((b) => b.requests).filter((r) => r.custom_id !== 'j0');
     const models = new Set(reqs.map((r) => r.params.model));
-    assert.deepEqual([...models].sort(), ['claude-opus-5-5', 'claude-sonnet-5-5']);
+    assert.deepEqual([...models].sort(), ['claude-opus-5-6', 'claude-sonnet-5-6']);
     for (const r of reqs) {
       assert.ok(!('temperature' in r.params));
       assert.equal(r.params.system[0].cache_control.ttl, '1h');
@@ -673,7 +673,7 @@ describe('creating a batch', () => {
       const j = await newJob(w);
       const results = w.llm.results.bind(w.llm);
       w.llm.results = async function* (id) {
-        if (ghost) yield { custom_id: 'ghost', type: 'succeeded', text: '{}', stop_reason: 'end_turn', usage: { input_tokens: 1_000_000, output_tokens: 0 }, model: 'claude-sonnet-5-5' };
+        if (ghost) yield { custom_id: 'ghost', type: 'succeeded', text: '{}', stop_reason: 'end_turn', usage: { input_tokens: 1_000_000, output_tokens: 0 }, model: 'claude-sonnet-5-6' };
         yield* results(id);
       };
       await run(w, TERMINAL);

@@ -10,6 +10,8 @@ import { PageHeaderComponent } from '../shared/page-header/page-header.component
 import { ReleaseWeekComponent } from './release-week.component';
 import { ReleaseLinkPipe } from './release-link.pipe';
 import { weekSummary } from './release-week';
+import { ReleaseStatsComponent } from './release-stats.component';
+import { releaseStats } from './release-stats';
 
 /** Releases rendered per batch; the next batch loads when the end scrolls near. */
 const BATCH = 5;
@@ -31,7 +33,8 @@ const APP_AREAS: ReadonlySet<string> = new Set(['uploader', 'starscape', 'extens
  * sentinel loads the next five as the reader nears the bottom, the newest
  * three are open and older ones fold to their section headlines.
  *
- * Above the timeline a "Diese Woche" notice ranks the current calendar week's
+ * Above the timeline a tally (releases so far, release rhythm, record day)
+ * counts up on load, then a "Diese Woche" notice ranks the current calendar week's
  * biggest topics (none when the week is empty). Every app of the repo writes
  * into the one CHANGELOG; entries of the Data Uploader, Starscape and the
  * browser extension carry an app tag, and an entry about a page links to it.
@@ -39,7 +42,7 @@ const APP_AREAS: ReadonlySet<string> = new Set(['uploader', 'starscape', 'extens
 @Component({
   selector: 'sc-release-notes',
   standalone: true,
-  imports: [ScDatePipe, TranslatePipe, ScSkeletonComponent, ScActionDirective, PageHeaderComponent, RouterLink, ReleaseWeekComponent, ReleaseLinkPipe],
+  imports: [ScDatePipe, TranslatePipe, ScSkeletonComponent, ScActionDirective, PageHeaderComponent, RouterLink, ReleaseWeekComponent, ReleaseStatsComponent, ReleaseLinkPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -57,6 +60,9 @@ const APP_AREAS: ReadonlySet<string> = new Set(['uploader', 'starscape', 'extens
           <button type="button" scAction tier="secondary" (click)="retry()">{{ 'errors.retry' | translate }}</button>
         </div>
       } @else if (releases().length) {
+        @if (stats(); as st) {
+          <sc-release-stats class="stats" [stats]="st" />
+        }
         @if (week(); as w) {
           <sc-release-week class="week" [summary]="w" />
         }
@@ -138,7 +144,7 @@ const APP_AREAS: ReadonlySet<string> = new Set(['uploader', 'starscape', 'extens
        cannot push it (layout shift). */
     :host { display: block; min-height: 100vh; min-height: 100dvh; }
     sc-page-header { margin-bottom: 1.5rem; }
-    .week { margin-bottom: var(--sc-space-5); }
+    .stats, .week { display: block; margin-bottom: var(--sc-space-5); }
     .state { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
     .state-text { margin: 0; color: var(--sc-fg-1); }
     .release { content-visibility: auto; contain-intrinsic-size: auto 160px; }
@@ -259,6 +265,8 @@ export class ReleaseNotesComponent implements OnInit {
   readonly visibleReleases = computed(() => this.releases().slice(0, this.shown()));
   /** This calendar week's top topics; null (no notice) when the week has no entries. */
   readonly week = computed(() => weekSummary(this.releases(), this.today()));
+  /** Releases so far, release rhythm and record day (#524); null without a dated web release. */
+  readonly stats = computed(() => releaseStats(this.releases()));
   /** Injectable "now" for the week notice (tests pin it). */
   readonly today = signal(new Date());
   readonly hiddenCount = computed(() => Math.max(0, this.releases().length - this.shown()));

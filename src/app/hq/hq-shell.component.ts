@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, effect, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
@@ -7,11 +7,18 @@ import { BetaService } from '../core/beta.service';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { NachschubService } from './nachschub/nachschub.service';
+import { HqChartStageComponent } from './chart/hq-chart-stage.component';
+import { HqViewService } from './chart/hq-view.service';
+import { PageCornerService, type PageViewToggle } from '../shell/corners/page-corner.service';
+import { SceneCameraService } from '../shell/scene/scene-camera.service';
 import { HqPageBarComponent } from './hq-page-bar.component';
 import { HqPageNavService } from './hq-page-nav.service';
 import { wireHqPageHotkeys } from './hq-page-scroll';
 import { HqRailComponent } from './hq-rail.component';
-import { HQ_ROOT, hqHangar, hqLocker, hqOps, hqPage, hqSpots } from './hq-routes';
+import { HQ_ROOT, hqPageOfUrl, hqHangar, hqLocker, hqOps, hqPage, hqSpots } from './hq-routes';
+
+/** The star chart: a star with two orbits and their planets. */
+const CHART_ICON = 'M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 7c3.9 0 7 2.2 7 5s-3.1 5-7 5-7-2.2-7-5 3.1-5 7-5zM17.2 7.2a1.4 1.4 0 1 0 2.8 0 1.4 1.4 0 0 0-2.8 0zM4 17a1.4 1.4 0 1 0 2.8 0A1.4 1.4 0 0 0 4 17z';
 
 /** One category tab of the HQ frame. */
 export interface HqTab {
@@ -39,11 +46,14 @@ export const HQ_TABS: readonly HqTab[] = [
   // No track class: the frame places it by layout — the cinematic overview spans the
   // full track (its first view A, the rest B), the sub pages sit in B.
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, ScActionDirective, HqRailComponent, HqPageBarComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, ScActionDirective, HqRailComponent, HqPageBarComponent, HqChartStageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Beta "shell": every HQ page brings its own header; the HQ navigation is the left-edge rail (>= 1024px) and
          the phone bottom bar below it (HQ redesign, round 4). This classic bar stays for the classic view only. -->
+    @if (chartOn()) {
+      <sc-hq-chart-stage />
+    }
     @if (shell() && onPages()) {
       <sc-hq-rail />
     }
@@ -87,7 +97,9 @@ export const HQ_TABS: readonly HqTab[] = [
   `,
   styles: [
     `
-      :host { display: block; }
+      :host { display: block; position: relative; }
+      /* A short page still fills the view, so the page bar stands in its lane and not under the last card. */
+      @media (max-width: 1023px) { :host { display: flex; flex-direction: column; min-height: calc(100vh - 208px); min-height: calc(100dvh - 208px); } sc-hq-page-bar { margin-top: auto; } }
       /* The phone bar spans the viewport on every HQ page, as it does on Start (whose stage is full width): inside
          the page frame it steps out of the frame's side gutter. */
       @media (max-width: 1023px) { sc-hq-page-bar.bleed { margin-inline-start: calc(-1 * var(--sc-page-gutter, 16px)); } }
@@ -144,8 +156,32 @@ export class HqShellComponent {
     const off = wireHqPageHotkeys((p) => {
       if (this.shell() && this.onPages()) nav.open(p);
     }, inject(NgZone));
-    inject(DestroyRef).onDestroy(off);
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(off);
+
+    // Old and new view of the five pages, switched in the shell's corner like the Holotable on a Codex page.
+    const corner = inject(PageCornerService);
+    const reg: PageViewToggle = {
+      holo: computed(() => this.view.view() === 'chart'), toggle: () => this.view.toggle(),
+      labels: { toHolo: 'hq.chart.toChart', toClassic: 'hq.chart.toClassic' }, holoIcon: CHART_ICON,
+    };
+    effect(() => {
+      if (this.viewable()) corner.setView(reg);
+      else corner.release(reg, null);
+    });
+    // The chart brings its own planets: the shell's scene keeps only its sky behind it.
+    const scene = inject(SceneCameraService);
+    effect(() => scene.covered.set(this.chartOn()));
+    destroyRef.onDestroy(() => {
+      corner.release(reg, null);
+      scene.covered.set(false);
+    });
   }
+
+  private readonly view = inject(HqViewService);
+  /** One of the five pages is on screen (the crew orders share their frame, not their views). */
+  private readonly viewable = computed(() => this.shell() && this.onPages() && hqPageOfUrl(this.url()) !== null && !/^\/hq\/mining/.test(this.url() ?? ''));
+  protected readonly chartOn = computed(() => this.viewable() && this.view.view() === 'chart');
 
   readonly tabs = HQ_TABS;
   readonly planen = hqPage('planen');

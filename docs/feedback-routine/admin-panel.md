@@ -238,17 +238,24 @@ number is assigned once, at insert, and never changes.
 ### Pointing at a part of the page (feedback #243)
 
 **Admins point by clicking** (continuation of 2026-10-26): `<sc-feedback-capture>`
-in the shell catches an admin's **Shift+click** anywhere, links included
-(admin feedback #496: it was Alt+click, but on a link the browser's own
-Alt+click downloads the page as an HTML file). The capture cancels the
-mousedown and the click, so the browser's Shift+click — a link in a new window,
-extending a text selection — never runs along with it. **Ctrl+click is not the
-gesture** (admin feedback #482: it opened links in a new tab too often to be
-useful) and stays the browser's — a new tab on a link, the "navigations are
-real anchors" rule; a chord with Ctrl, Alt or ⌘ is ignored. For an admin with
-the capture armed, a page's own Shift+click (the gallery view switch steps back
-with it) gives way to the gesture; such a control keeps a keyboard path.
-Holding Shift alone for 400 ms (a capital letter is quicker) dissolves the open
+in the shell catches an admin's **click while F2 is held** anywhere, links
+included (admin feedback #540). Every browser modifier has a click action of its
+own and was dropped for it: Ctrl opens a new tab (#482), Alt downloads a link as
+an HTML file (#496), Shift opens a new window and extends the text selection
+(#540). They all stay the browser's and the page's (Shift+click steps the
+gallery view switch back), and a chord with one of them is ignored. A letter key
+was no way out: every letter starts the type-to-search of the Codex pages and
+the Verse hub, and types into the search field that holds the caret after a page
+load or into the bubble's own text box. F2 types nothing and has no action in
+the browser, so the gesture also re-aims while the caret is in the bubble. On a
+laptop whose F keys are media keys it needs Fn; „Zeigen“ in the dock does the
+same without a key.
+
+`trackFeedbackKey` (`src/app/core/feedback-press.util.ts`) follows the key in
+one place, only while the capture is armed, and lets go on blur and on a tab
+change, so a missed release never swallows a click. While an iframe (a video)
+has the focus the page sees no key. The capture cancels the mousedown and the
+click. Holding F2 alone for 150 ms dissolves the open
 admin panel so the page behind can be hovered. The
 click's own action is cancelled, the element flashes, and
 `<section label> › <role> „<name>“` becomes the first line of the draft — with
@@ -260,7 +267,7 @@ Code: `src/app/feedback/feedback-capture.{component,util}.ts`.
 (`[scDialog]` with `aria-modal`) makes the rest of the page inert, but the
 feedback tool — `FEEDBACK_TOOL_UI` in `src/app/core/feedback-press.util.ts`: the
 "Feedback am Ort" dock, the old admin panel, the capture flash — is skipped
-(`ModalInertService`), so the admin can Shift+click into the open gallery image
+(`ModalInertService`), so the admin can F2+click into the open gallery image
 and write about it; the dock layers sit above every popup. A modal the
 feedback tool opened itself (a confirm from a topic card) still makes the tool
 inert. In full screen (the Fullscreen API shows only the fullscreen element)
@@ -355,11 +362,45 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
 - **Rückfrage-Entwurf** (`--sc-warning`): the routine's `feedback_author_question_drafts`
   row with its answer buttons; "An Nutzer senden" calls the RPC, "Verwerfen"
   dismisses the draft.
+- **Rückfrage** (`--sc-warning`, `kind: 'answer'`): the routine waits for the admin, either on an
+  unanswered `needs_input` question or on a review hold (`in_progress` **with** a `ship_ref`, newest
+  message from the routine, `awaitsHoldAnswer`). The card shows its message, the one-tap `[[A|B]]`
+  answers and "Antworten" for free text; both are plain thread messages, the status is the routine's.
+  The classic board still lists a hold under its running band.
 - **Abnahme**: `review_before_url` / `review_after_url` (signed like every
   attachment) as one before/after slider, "Passt" (`reviewed_at`), "Nachbessern"
   (a required note into the thread, then `status = 'open'` as on the board).
   "Später" brings the next card forward; a decided card leaves the stack and the
   next one takes its slot. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
+
+**Whose topics the stack shows (#539).** A click on the open "Du bist dran" tab steps through the
+authors: everyone, each admin by name, all collaborators, all viewers, everyone again
+(`src/app/feedback/am-ort/turn-groups.ts`). Only groups with a waiting topic are steps, and when
+one group filed everything the click changes nothing. The tab names the group and its count, the drops and
+the stack hold only its topics. Automatic topics (guard, service, AI) show under everyone only; a
+deleted account and an unknown role count as viewers. Settling a group's last topic or leaving the tab
+leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
+
+**Which picture a topic shows** (`topicPicture`, `fitPicture` in
+`src/app/feedback/am-ort/panel-topics.ts`), in this order:
+
+1. The review shot (`review_after_url`), when there is one.
+2. With a spot on the page: the automatic `screenshot-*`, cut to the spot; without one, the
+   picture the author added.
+3. Without a spot, or with one that is (nearly) the whole page ("Ganze Seite"): the first picture
+   the author added; the automatic screenshot only when they added none.
+
+A picture the author added is already the relevant part: it is shown **whole**, above the text,
+never filled from its top and never behind the text (one with the shape of the author's view is
+still cut to a real spot). A page tile shows a picture of the page first, an author's own cut only
+when nobody brought one.
+
+Incident: #530, 2026-12-22 — a topic about one line of the feedback bubble ("Hängt an: …"), filed on
+"Ganze Seite" with two pasted crops of the bubble and no review shots. The card enlarged a crop
+until it covered the whole card and showed its top, so the line in question, at the crop's bottom,
+lay behind the text; the admin asked why the wrong picture was shown ("devops learn"). When a new
+picture source is added, decide first whether it shows the page (may be cut) or is somebody's cut
+(stays whole).
 
 A card opened from "Eingegangen" (a board topic the routine has not started yet) offers
 "Kommentieren" (#515): the shared composer (text, files, dictation) writes one human message
@@ -367,6 +408,12 @@ into the topic's thread (`AdminTurnService.comment`, same insert as a board thre
 status stays `open`, and the routine reads the comment when it takes the topic up. It emits
 `feedback:comment_add`. A plain user's own received topic gets no comment box: the author
 channel accepts their message only while a question waits on them (`feedback_awaits_author`).
+
+A finished board topic opened from "Live" (shipped and signed off, issue created, declined)
+offers "Wieder öffnen" (#525): the same composer as "Nachbessern", and the same two writes
+(`AdminTurnService.reopenTopic`: the note into the thread first, then `status = 'open'`,
+`reviewed_at` cleared) as the board's reply into an archived topic, so the routine picks it up
+again. It emits `feedback:topic_reopen`.
 
 The dock reads the same `admin_feedback_board_delta` RPC as the board (incl. its
 top-level `question_drafts`) and holds a 60 s poll while it is on an admin's page.

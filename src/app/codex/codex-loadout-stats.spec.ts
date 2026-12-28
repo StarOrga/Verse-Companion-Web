@@ -1,4 +1,5 @@
 import { missionById } from './codex-mission';
+import { markPowerOffline } from './codex.types';
 import {
   KpiSheet,
   SummaryOccupant,
@@ -333,6 +334,15 @@ describe('codex-loadout-stats — buildOffensivePanel', () => {
     ]);
     expect(panel.effectiveRange).toBe(1000);
     expect(panel.longestRangeGun).toBe('LongGun');
+  });
+
+  it('keeps the damage channels at 0 and marks the guns offline without weapon power', () => {
+    const g = gun({ className: 'A', speed: 1000, lifetime: 1 });
+    const on = buildOffensivePanel([g]);
+    const off = buildOffensivePanel([{ ...g, payload: markPowerOffline(g.payload as object) }]);
+    expect(on.gunsOffline).toBe(false);
+    expect(off.gunsOffline).toBe(true);
+    expect(off.damageChannelTotals).toEqual(on.damageChannelTotals.map((c) => ({ ...c, value: 0 })));
   });
 
   it('flags a mixed-range warning only once the longest gun exceeds 115% of the effective range', () => {

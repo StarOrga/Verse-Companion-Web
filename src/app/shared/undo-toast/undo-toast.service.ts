@@ -17,6 +17,12 @@ export interface UndoOffer {
   detailParams?: Record<string, unknown>;
   /** Optional rail icon instead of the undo arrow: `wish` is the shooting star, falling in once. */
   icon?: 'wish';
+  /**
+   * The offer comes from inside a CDK overlay. Overlays are popovers in the browser's top layer, which
+   * covers the shell's toast whatever its z-index: the overlay hosts `<sc-undo-toast [inOverlay]="true" />`
+   * and that one shows the offer instead of the shell's.
+   */
+  inOverlay?: boolean;
 }
 
 /**

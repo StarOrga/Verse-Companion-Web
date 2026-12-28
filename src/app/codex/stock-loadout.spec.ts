@@ -3,6 +3,7 @@ import {
   CarriedEntity,
   carriedByPort,
   carriedSlots,
+  isUnarmedMount,
   nestedCarriedClassNames,
   stockLoadoutClassNames,
 } from './stock-loadout';
@@ -366,5 +367,87 @@ describe('carriedSlots — a manned turret with screens (#450)', () => {
       humanize,
     );
     expect(slots[0].swappable).toBe(true);
+  });
+});
+
+// Feedback #538: every Idris has two camera turrets (upper, lower). By type they
+// are gun turrets with two S3 gun ports each, but neither the ship's nor the
+// item's stock fit puts anything in them, and both ports are `$uneditable` —
+// the loadout showed "4× S3 — Weapon Gun, pick" as if a gun were missing.
+describe('carriedSlots — a turret the game keeps unarmed (#538)', () => {
+  const gun = (portName: string, flags: string[], types = ['WeaponGun']): ItemPort =>
+    ({ portName, minSize: 3, maxSize: 3, types, flags });
+  const CAMERA_PORTS = [gun('turret_left', ['$uneditable']), gun('turret_right', ['$uneditable'])];
+  const resolve = (): CarriedEntity => ({ kind: 'weapon', size: 3, displayName: 'Gun', attachType: 'WeaponGun' });
+  const humanize = (p: string | null): string => p ?? '—';
+
+  it('offers no gun seat on a camera turret and calls it unarmed', () => {
+    const entry: LoadoutEntry = {
+      itemPortName: 'hardpoint_camera_turret_upper',
+      entityClassName: 'AEGS_Idris_Remote_Camera_Turret_Upper',
+    };
+    const slots = carriedSlots(CAMERA_PORTS, carriedByPort(entry), resolve, humanize);
+    expect(slots).toEqual([]);
+    expect(isUnarmedMount(CAMERA_PORTS, slots)).toBe(true);
+  });
+
+  it('keeps the guns of a real turret whose ports carry the same flag', () => {
+    const slots = carriedSlots(
+      CAMERA_PORTS,
+      new Map([['turret_left', 'GUN_A'], ['turret_right', 'GUN_A']]),
+      resolve,
+      humanize,
+    );
+    expect(slots.map((s) => [s.className, s.count])).toEqual([['GUN_A', 2]]);
+    expect(isUnarmedMount(CAMERA_PORTS, slots)).toBe(false);
+  });
+
+  it('drops the locked empty gun seat of the A2 bomb turret but keeps its racks', () => {
+    const ports = [
+      gun('hardpoint_primary_weapon', ['uneditable']),
+      gun('hardpoint_missile_rack1', ['$uneditable'], ['MissileLauncher']),
+    ];
+    const slots = carriedSlots(ports, new Map(), resolve, humanize);
+    expect(slots.map((s) => s.rawPorts)).toEqual([['hardpoint_missile_rack1']]);
+    expect(isUnarmedMount(ports, slots)).toBe(false);
+  });
+
+  it('keeps an empty gun seat a pilot can fill', () => {
+    const ports = [gun('hardpoint_class_2', [])];
+    const slots = carriedSlots(ports, new Map(), resolve, humanize);
+    expect(slots.length).toBe(1);
+    expect(isUnarmedMount(ports, slots)).toBe(false);
+  });
+});
+
+// Feedback #541: the Idris-M nose railgun sits straight on the hull, so its own
+// sub-ports became the row "4× S1 — Weapon Attachment", read as four S1 guns.
+describe('carriedSlots — the innards of a gun are no slots (#541)', () => {
+  const part = (portName: string, size = 1, flags = ['uneditable']): ItemPort =>
+    ({ portName, minSize: size, maxSize: size, types: ['WeaponAttachment'], flags });
+  const resolve = (): CarriedEntity => ({ kind: 'weapon', size: 1, displayName: 'Gun', attachType: 'WeaponGun' });
+  const humanize = (p: string | null): string => p ?? '—';
+
+  it('lists nothing below a railgun with barrel, mechanism, power and ventilation ports', () => {
+    const ports = [part('BAR1'), part('MEC'), part('POW'), part('VEN')];
+    expect(carriedSlots(ports, new Map(), resolve, humanize)).toEqual([]);
+    expect(isUnarmedMount(ports, [])).toBe(false);
+  });
+
+  it('holds for a magazine port, other sizes and a port without the lock flag (Ion S7 cannon)', () => {
+    const ports = [part('magazine_attach', 7), part('MEC', 7), part('POW', 7), part('VEN', 7, [])];
+    expect(carriedSlots(ports, new Map(), resolve, humanize)).toEqual([]);
+  });
+
+  it('keeps four real S1 guns on a big weapon', () => {
+    const seats = ['gun_1', 'gun_2', 'gun_3', 'gun_4'];
+    const ports: ItemPort[] = [
+      ...seats.map((portName) => ({ portName, minSize: 1, maxSize: 1, types: ['WeaponGun'], flags: [] })),
+      part('BAR1'),
+    ];
+    const filled = carriedSlots(ports, new Map(seats.map((s) => [s, 'GUN_S1'])), resolve, humanize);
+    expect(filled.map((s) => [s.className, s.size, s.count])).toEqual([['GUN_S1', 1, 4]]);
+    const empty = carriedSlots(ports, new Map(), resolve, humanize);
+    expect(empty.map((s) => [s.rawTypes, s.count])).toEqual([[['WeaponGun'], 4]]);
   });
 });

@@ -2,49 +2,42 @@ import type { VerseNewsItem } from './news.service';
 import { eventStem, type VerseEvent } from './news-events';
 
 /*
- * Where an event takes place (feedback #471): an event among the hub's news
- * rows was tagged "Ingame" whatever it was, so Luminalia — a website gift
- * calendar, Twitch Drops and a screenshot contest — read as something to do in
- * the game. The tag now names the place:
- *
- * - `ingame`: you play it in the game (expo halls, Free Fly, missions, an
- *   in-game hunt);
- * - `stream`: you watch it (a showcase broadcast, Twitch Drops streams);
- * - `online`: it happens on the RSI website or around it (gift calendar,
- *   contest, community vote);
- * - null: nothing says where — the neutral "Event" tag, never a guess.
+ * Is an event played in the game (feedback #471, #535)? Only such an event wears
+ * the "Ingame" tag. One that happens elsewhere — a website gift calendar, a
+ * contest, a community vote, a broadcast — wears no place tag at all: the missing
+ * "Ingame" already says so, and so does one whose place nothing names.
  *
  * The data is thin: an `sc_events` row carries a name, a kind, a free-fly flag
  * and a family-level summary (supabase/functions/sc-events-sync/matcher.ts
- * FAMILIES). So known families get an explicit place, and anything else reads
+ * FAMILIES). So known families get an explicit answer, and anything else reads
  * the signals in its name, summary and the titles + teasers of the news posts
  * that name it.
  *
  * Pure: no Angular, no I/O.
  */
 
-export type EventVenue = 'ingame' | 'stream' | 'online';
-
 /**
- * Known families, first match wins. Keep in step with FAMILIES in
- * sc-events-sync/matcher.ts when a family is added there.
+ * Known families, first match wins: true = you play it in the game. Keep in step
+ * with FAMILIES in sc-events-sync/matcher.ts when a family is added there.
  */
-const FAMILY_VENUES: readonly (readonly [RegExp, EventVenue | null])[] = [
+const FAMILY_INGAME: readonly (readonly [RegExp, boolean])[] = [
   // Ship expos: the halls stand in the game, with a Free Fly.
-  [/\b(?:invictus|defensecon|intergalactic aerospace expo|iae|captains of industry|fleet week)\b/i, 'ingame'],
-  [/\bfree[- ]fly\b/i, 'ingame'],
+  [/\b(?:invictus|defensecon|intergalactic aerospace expo|iae|captains of industry|fleet week)\b/i, true],
+  [/\bfree[- ]fly\b/i, true],
   // The gift calendar is on the RSI website, the sweaters are Twitch Drops, the prizes come from a contest.
-  [/\bluminalia\b/i, 'online'],
+  [/\bluminalia\b/i, false],
   // A red-envelope hunt in the landing zones.
-  [/\bred festival\b/i, 'ingame'],
+  [/\bred festival\b/i, true],
   // The Guide System runs in the game.
-  [/\bfoundation festival\b/i, 'ingame'],
+  [/\bfoundation festival\b/i, true],
+  // Contracts across Stanton fill career tracks with rewards (feedback #535's example of an in-game event).
+  [/\bdiscovery month\b/i, true],
   // A contested location in Pyro.
-  [/\bjump ?town\b/i, 'ingame'],
+  [/\bjump ?town\b/i, true],
   // A vote on the website.
-  [/\bship showdown\b/i, 'online'],
+  [/\bship showdown\b/i, false],
   // A broadcast (and a convention hall far from most viewers).
-  [/\bcitizencon\b/i, 'stream'],
+  [/\bcitizencon\b/i, false],
 ];
 
 /** Something you do in the game itself. */
@@ -61,45 +54,22 @@ const INGAME_SIGNALS: readonly RegExp[] = [
   /\b(?:stanton|pyro|nyx)\b/i,
 ];
 
-/** Something you watch. */
-const STREAM_SIGNALS: readonly RegExp[] = [
-  /\btwitch\b/i,
-  /\b(?:live ?)?streams?\b/i,
-  /\bbroadcast\b/i,
-  /\bshowcase\b/i,
-  /\bkeynote\b/i,
-  /\bpanels?\b/i,
-];
-
-/** Something on the RSI website or the community around it. */
-const ONLINE_SIGNALS: readonly RegExp[] = [
-  /\b(?:gift |advent )?calendar\b/i,
-  /\bcontests?\b/i,
-  /\bsweepstakes?\b/i,
-  /\bgiveaways?\b/i,
-  /\b(?:community )?vot(?:e|es|ing)\b/i,
-  /\bwebsite\b/i,
-  /\bweb ?hangar\b/i,
-  /\bspectrum\b/i,
-];
-
-const hits = (patterns: readonly RegExp[], text: string) => patterns.some((p) => p.test(text));
-
 /** A Twitch Drops post calls its sweater an "in-game item", yet nothing is done in the game: it never counts as an in-game signal. */
 const DROPS_POST = /\btwitch drops?\b/i;
 
-/**
- * The text one event says about itself: its name, summary and the news posts that name it.
- * `forIngame` leaves the Twitch Drops posts out (see {@link DROPS_POST}).
- */
-function eventText(event: Pick<VerseEvent, 'name' | 'summary'>, news: readonly Pick<VerseNewsItem, 'title' | 'summary'>[], forIngame: boolean): string {
+/** What a known event family in a title says about the place: true / false, or null for no known family. */
+export function familyIngame(title: string): boolean | null {
+  return FAMILY_INGAME.find(([p]) => p.test(title ?? ''))?.[1] ?? null;
+}
+
+/** The text one event says about itself: its name, summary and the news posts that name it (no Twitch Drops). */
+function eventText(event: Pick<VerseEvent, 'name' | 'summary'>, news: readonly Pick<VerseNewsItem, 'title' | 'summary'>[]): string {
   const parts = [event.name, event.summary?.en ?? ''];
   const stem = eventStem(event.name);
   if (stem.length >= 4) {
     for (const n of news) {
       const title = n.title ?? '';
-      if (!title.toLowerCase().includes(stem)) continue;
-      if (forIngame && DROPS_POST.test(title)) continue;
+      if (!title.toLowerCase().includes(stem) || DROPS_POST.test(title)) continue;
       parts.push(title, n.summary ?? '');
     }
   }
@@ -107,32 +77,17 @@ function eventText(event: Pick<VerseEvent, 'name' | 'summary'>, news: readonly P
 }
 
 /**
- * Where an event takes place, or null when nothing says so. Order: a known
- * family; a playable kind (expo, Free Fly); a showcase is watched; then the
- * signals — in game first (an event you play that also has Twitch Drops is
- * still an in-game event), then stream, then website.
+ * True when an event is played in the game. Order: a known family; a playable
+ * kind (expo, Free Fly); a showcase is watched; then the signals in its texts.
  */
-export function eventVenue(
+export function isIngameEvent(
   event: Pick<VerseEvent, 'name' | 'kind' | 'freeFly' | 'summary'>,
   news: readonly Pick<VerseNewsItem, 'title' | 'summary'>[] = [],
-): EventVenue | null {
-  const name = event.name ?? '';
-  const family = FAMILY_VENUES.find(([p]) => p.test(name));
-  if (family) return family[1];
-  if (event.kind === 'expo' || event.kind === 'free-fly' || event.freeFly) return 'ingame';
-  if (event.kind === 'showcase') return 'stream';
-  if (hits(INGAME_SIGNALS, eventText(event, news, true))) return 'ingame';
-  const text = eventText(event, news, false);
-  if (hits(STREAM_SIGNALS, text)) return 'stream';
-  if (hits(ONLINE_SIGNALS, text)) return 'online';
-  return null;
-}
-
-/** The tag an event row wears (`sc-reward-badge` kind): `event` stays the in-game one, its i18n keys keep their meaning. */
-export type EventBadge = 'event' | 'eventStream' | 'eventOnline' | 'eventOther';
-
-const BADGES: Readonly<Record<EventVenue, EventBadge>> = { ingame: 'event', stream: 'eventStream', online: 'eventOnline' };
-
-export function eventBadge(venue: EventVenue | null): EventBadge {
-  return venue ? BADGES[venue] : 'eventOther';
+): boolean {
+  const family = familyIngame(event.name);
+  if (family !== null) return family;
+  if (event.kind === 'expo' || event.kind === 'free-fly' || event.freeFly) return true;
+  if (event.kind === 'showcase') return false;
+  const text = eventText(event, news);
+  return INGAME_SIGNALS.some((p) => p.test(text));
 }

@@ -4,6 +4,241 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.326.2] - 2026-12-28
+
+### Removed
+- The unused server function behind the old P4K web upload. Nothing visible changes.
+
+## [0.326.1] - 2026-12-26
+
+### Changed
+- Backup of user data: the setup needs three values instead of five and works from a phone, and a check run shows that database and files can be read without storing anything.
+
+## [0.326.0] - 2026-12-26
+
+### Added
+- HQ: one star chart stands behind all five pages: your places, stock, route and refinery orders sit on their planets, and changing the page flies there. → /hq
+- HQ: a button at the bottom right switches between the star chart and the previous view. → /hq
+- HQ: Start shows what is coming next with its time: arrival, end of the mission, refinery and planned Einsätze. → /hq
+- HQ: Now shows ship and body values as instruments under the planet you are at. → /hq/now
+
+### Fixed
+- HQ: signing in with another account in the same tab no longer shows the storage of the one before.
+- HQ: a link to an Einsatz switches to it when Plan is already open. → /hq/plan
+
+## [0.325.10] - 2026-12-26
+
+### Added
+- Nightly encrypted backup of all user data, kept for 30 days, with a trial restore every Sunday. It starts once the storage is set up (docs/backup.md).
+- Alarms when the database fills up, a scheduled job fails, a data upload cannot be published or the live site stops answering.
+
+### Fixed
+- HQ: replacing a storage place happens in one step, so a broken connection no longer leaves half a list.
+- Signed-out callers can no longer ask whether two people are friends or block each other.
+- Verse map: suggestions can be sent again; the daily limit used to refuse every one.
+- Edge functions are deployed again when only their shared code changed, and never before their database migration.
+
+### Changed
+- Returning visitors load the site from the cache more often, and a missing file answers with a real 404.
+
+## [0.325.9] - 2026-12-25
+
+### Fixed
+- Energy panel: with every cooler switched off the ship now reads as overheating and not ready, instead of "combat ready" with an empty cooling load. → /codex/ship/cnou_nomad
+- Energy panel: it keeps its size when you change a pip, so the pips no longer slide away under the mouse; the draft note moved into the reset button's tooltip. → /codex/ship/cnou_nomad
+- Ship loadout: a third shield generator that only runs as reserve is tagged and counted as passive. → /codex/ship/cnou_nomad
+- Ship page: the ship panel shows the IR and EM signatures and the fuel tanks instead of dashes. → /codex/ship/cnou_nomad
+- Ship page: with the weapons switched off, the damage types drop to 0, range and projectile speed read "—", and the weapon cards keep their height. → /codex/ship/cnou_nomad
+
+### Changed
+- Ship ranking: the verdict names the place in the group next to its quarter, with the average percentile behind it. → /codex/ship/cnou_nomad
+
+## [0.325.8] - 2026-12-23
+
+### Fixed
+- Ship page: hovering or pressing the buttons in a part's window no longer brings up a scrollbar that makes everything jump.
+
+## [0.325.7] - 2026-12-23
+
+### Added
+- Ship page: the window of a part picked in the 3D view links straight to the part's own page.
+
+## [0.325.6] - 2026-12-23
+
+### Fixed
+- Ship page: the numbers in the key figures band stand on the same height as their names.
+
+## [0.325.5] - 2026-12-23
+
+### Changed
+- Ship page: the 3D panel fills its whole frame, with the name and the full-screen button lying over it, and the mouse wheel zooms without Ctrl.
+
+## [0.325.4] - 2026-12-23
+
+### Fixed
+- Ship loadout: a jump drive shows its values and grade, and the swap window compares the jump modules that fit.
+
+## [0.325.3] - 2026-12-23
+
+### Added
+- Ship page: a click on the ship's picture opens all its pictures (paints and sister models) to page through.
+
+## [0.325.2] - 2026-12-23
+
+### Fixed
+- Holotable: the interior element buttons only offer what the current view has. Elements the ship lacks are gone, elements on another deck are disabled and say why.
+
+## [0.325.1] - 2026-12-23
+
+### Fixed
+- Ship loadout: a gun's own built-in parts no longer show up as empty weapon slots, such as "4× S1 — Weapon Attachment" under the railgun of the Idris-M.
+
+## [0.325.0] - 2026-12-23
+
+### Added
+- News: a new "In-game" filter shows only posts about something to do in the game itself. → /verse/news?filter=ingame
+
+### Changed
+- News: the "In-game events" filter is now called "Events", because it also lists events on the RSI website such as Luminalia. → /verse/news?filter=events
+
+## [0.324.4] - 2026-12-23
+
+### Fixed
+- Feedback panel (beta): topics that wait for the admin's answer, such as a finished change held for approval, stand under "Your turn" instead of "In progress" and can be answered right on the card.
+
+## [0.324.3] - 2026-12-23
+
+### Changed
+- Feedback (admins): hold F2 and click to point at an element; Shift+click belongs to the browser again.
+
+## [0.324.2] - 2026-12-23
+
+### Added
+- Feedback panel (admins): clicking "Your turn" again steps through the topics of each admin, of all collaborators and of all viewers, then back to all.
+
+## [0.324.1] - 2026-12-23
+
+### Fixed
+- VC app (data uploader 0.90.2): when a silhouette build hangs, its report now names the step it stopped at.
+
+## [0.324.0] - 2026-12-23
+
+### Added
+- News: a new "Rewards" filter gathers every post with free items, the ones still running first. → /verse/news?filter=rewards
+- News: cards and the detail view say until when a reward runs, or that it has ended, such as the Luminalia advent calendar on December 22. → /verse/news?filter=rewards
+
+## [0.323.9] - 2026-12-23
+
+### Fixed
+- Ship page, loadout: the Idris camera turrets no longer offer four empty S3 gun slots; the row now says that the turret carries no weapon.
+
+## [0.323.8] - 2026-12-22
+
+### Fixed
+- VC app (data uploader 0.90.1): a clean 3D run no longer reports normal size-reduction steps as warnings, and armor the game never draws is left out.
+
+## [0.323.7] - 2026-12-22
+
+### Fixed
+- Ship page, holo table (beta): a ship without a 3D model opens on its record and the other views are greyed out with the reason; the simple view no longer opens on a deck that has no floor plan yet, the 3D model shows instead.
+
+## [0.323.6] - 2026-12-22
+
+### Changed
+- Verse start page: the star map now stands top left in the free sky, the sun and the planets moved a little towards the middle.
+
+## [0.323.5] - 2026-12-22
+
+### Fixed
+- News: the Luminalia advent calendar shows again as a reward next to the Twitch Drops; the "online" and "account reward" tags are gone, a reward simply carries the gift, and events you have to play for carry an "ingame" tag.
+
+## [0.323.4] - 2026-12-22
+
+### Fixed
+- Telemetry (admin): an error, a service or a desktop diagnosis that already is a feedback topic links to that topic with its number instead of offering to turn it into feedback again.
+
+## [0.323.3] - 2026-12-22
+
+### Changed
+- Feedback: an enlarged picture is ready to draw on at once, with a magenta pen as the default; marks are applied by themselves, and there is an eraser, a reset and an undo after every action.
+
+## [0.323.2] - 2026-12-22
+
+### Changed
+- Feedback (beta): when the clipboard already holds a picture, a new topic asks whether to attach it instead of taking a page screenshot; the camera button still takes one by hand.
+
+## [0.323.1] - 2026-12-22
+
+### Fixed
+- Feedback (beta): a picture you pasted yourself is shown whole above the text of its topic card, no longer enlarged and half covered; a topic about the whole page prefers it over the automatic page screenshot.
+
+## [0.323.0] - 2026-12-22
+
+### Added
+- HQ: "Jetzt" shows the live game values you release in the VC app: fuel, shields, hull, vitals, quantum travel, tracked mission, balance and server. → /hq/now
+- HQ: the VC app can back up telemetry recordings online, encrypted on your PC and readable only by you.
+
+### Changed
+- HQ: ship, place and armistice zone on "Jetzt" come straight from the game while the connection is live. → /hq/now
+- Privacy policy: names the released game values and the encrypted recordings. → /legal/privacy
+
+## [0.322.4] - 2026-12-22
+
+### Changed
+- Feedback (beta): the spot line in the new-topic bubble stays on one line and shows only where the topic is attached; a long path keeps its top level and the exact element and shortens the middle with “…”.
+
+## [0.322.3] - 2026-12-22
+
+### Changed
+- Verse: the HQ outpost sits centred on top of the planet, and sun, the three planets and the HQ are about 18 % smaller. → /verse
+
+## [0.322.2] - 2026-12-22
+
+### Changed
+- Automation: the feedback routine, the translation pipeline and the AI texts (patch teasers, patch summaries, supply and exemplar names, event sheets) run on Opus 5.6 and Sonnet 5.6; the event date check runs on Haiku 5.5.
+
+## [0.322.1] - 2026-12-22
+
+### Changed
+- Verse: the HQ outpost is larger (12 % of the screen width), and planets, sun, star map and admin station grow with it, so the sizes stay balanced. → /verse
+
+## [0.322.0] - 2026-12-22
+
+### Changed
+- Verse: the HQ on the planet's edge is a rendered outpost at night (landing pad, freight lift, containers, blinking tower lamp) that follows the planet's curve, replacing the drawn hangar. → /verse
+- Verse: sun, Patches planet and admin station are larger and the HQ smaller, so no clickable symbol differs more than 30 % from the average size.
+- Verse: the planet's edge is sharp on dense screens, and the HQ shows twice as large on phones.
+
+## [0.321.5] - 2026-12-21
+
+### Fixed
+- Codex: the nightly cleanup of old game builds no longer aborts when two pruned translation jobs booked the same ledger reference, so the database keeps only three builds again.
+
+## [0.321.4] - 2026-12-20
+
+### Fixed
+- Translations: German and Italian seed imports no longer die on the CPU limit while arbitrating conflicts, and the locale publish retries its first read on a statement timeout.
+
+## [0.321.3] - 2026-12-20
+
+### Fixed
+- Translations admin, cards tab: a one-word answer on the duel card shrinks to fit its half instead of breaking mid-word.
+
+## [0.321.2] - 2026-12-20
+
+### Added
+- Feedback panel (beta): a finished topic opened from the Live tab can be reopened with a note ("Wieder öffnen").
+
+## [0.321.1] - 2026-12-20
+
+### Added
+- "Was ist neu" opens with three animated counters: versions so far across all Verse Companion apps, the release rhythm (major, minor, patch) and the record day. → /release-notes
+
+## [0.321.0] - 2026-12-20
+
+### Added
+- Data Uploader 0.90.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
+
 ## [0.320.1] - 2026-12-20
 
 ### Changed

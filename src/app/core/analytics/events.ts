@@ -81,6 +81,7 @@ export const EVENTS = {
   'codex:detail_tab_select': ev<{ kind: string; tab: 'einordnung' | 'werte' | 'bezug' | 'verbaut' | 'aenderungen' | 'bauteile' }>('codex', 'Im Seitenpanel einer Detailseite (Holotisch-Beta, Gegenstand oder Schiff) wurde ein Reiter gewählt (Art, Reiter; bauteile nur beim Schiff).'),
   'codex:buy_open': ev<{ kind: string; tab_remembered: boolean }>('codex', 'Der Reiter Kaufen der Holotisch-Akte wurde geöffnet (Art; ob er die gemerkte Wahl war).'),
   'codex:buy_source_open': ev<{ source: 'rsi' | 'wikelo_guide' }>('codex', 'In der Karte Wo zu kaufen einer Schiffsseite wurde eine weitere Bezugsquelle geöffnet (RSI-Pledge-Seite oder die Wikelo-Anleitung).'),
+  'codex:ship_pictures_open': ev<{ pictures: number }>('codex', 'Auf der klassischen Schiffsseite wurden die Bilder des Schiffs per Klick auf das große Bild geöffnet (Anzahl bekannter Bilder).'),
   'codex:wish_add': ev<{ kind: string; source: 'shop' | 'wikelo' }>('codex', 'Ein Eintrag wurde aus dem Reiter Kaufen auf die Wunschliste gesetzt (Quelle: Laden oder Wikelo-Tausch).'),
   'codex:deck_select': ev<{ ship: string; deck: string; view: '2d' | '3d' }>('codex', 'Im Holotisch wurde im Deck-Filter ein Deck gewählt (Schiff, Deck-Schlüssel oder hull/all, Ansicht 2D oder 3D).'),
   'codex:interior_filter_toggle': ev<{ group: string; on: boolean }>('codex', 'Im Holotisch wurde eine Innen-Elementgruppe (Fracht, Wege, Medizin …) ein- oder ausgeschaltet.'),
@@ -110,6 +111,7 @@ export const EVENTS = {
 
   // --- hq ----------------------------------------------------------------
   'hq:page_view': ev<{ page: string }>('hq', 'Eine Seite des Hangar-Headquarters wurde geöffnet (Start, Inventar, Jetzt, Planen, Statistik).'),
+  'hq:view_select': ev<{ view: 'chart' | 'classic' }>('hq', 'Die Ansicht des HQ wurde umgeschaltet (chart = Sternkarte, classic = bisherige Ansicht).'),
   'hq:next_step_select': ev<{ step: 'now' | 'empty' | 'stale' | 'unplaced' | 'plan'; action: 'open' | 'launch' | 'download' | 'manual' | 'propose' }>('hq', 'Auf HQ Start wurde die Aktion der Karte "Nächster Schritt" gewählt (welcher Schritt, welche Aktion).'),
   'hq:plan_create': ev<{ steps: number }>('hq', 'Ein Einsatz wurde geplant (Anzahl Schritte).'),
   'hq:plan_update': ev<{ change: 'status' | 'step' | 'remove' }>('hq', 'Ein Einsatz wurde geändert (Status, Schritt oder entfernt).'),
@@ -159,7 +161,7 @@ export const EVENTS = {
 
   // --- news --------------------------------------------------------------
   'news:article_open': ev('news', 'Ein News-Artikel wurde geöffnet (kein Titel, keine ID).'),
-  'news:filter_select': ev<{ filter: 'all' | 'comm-link' | 'youtube' | 'spectrum' | 'patch' | 'events' | 'saved' }>('news', 'In Verse News wurde eine Kategorie gewählt (Quelle, Events oder Gesammelt).'),
+  'news:filter_select': ev<{ filter: 'all' | 'comm-link' | 'youtube' | 'spectrum' | 'patch' | 'events' | 'ingame' | 'rewards' | 'saved' }>('news', 'In Verse News wurde eine Kategorie gewählt (Quelle, Events, Ingame, Belohnungen oder Gesammelt).'),
   'news:event_open': ev<{ surface: 'news_top' | 'news_bottom' | 'hub'; phase: 'running' | 'upcoming'; target?: 'post' | 'image' }>('news', 'Ein Ingame-Event aus einem Event-Teaser wurde geöffnet (Verse News oben/unten oder Verse-Hub); target = RSI-Beitrag oder das offizielle Event-Bild in voller Größe.'),
 
   'news:notice_close': ev<{ notice: 'events' | 'ships'; count: number }>('news', 'Ein Hinweis über dem Verse-News-Stream wurde weggeklickt (Ingame-Events oder neue/kommende Schiffe); count = wie viele Einträge er zeigte.'),
@@ -177,14 +179,17 @@ export const EVENTS = {
   'feedback:composer_open': ev<{ surface: string }>('feedback', 'Das Feedback-Fenster wurde geöffnet.'),
   'feedback:item_submit': ev<{ kind: string; surface?: FeedbackSurface; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),
   'feedback:pin_open': ev<{ state: FeedbackPinState }>('feedback', 'Eine Feedback-Nadel an einer Stelle wurde geöffnet (Zustand der Nadel; nie der Text).'),
-  'feedback:spot_select': ev<{ via: 'aim' | 'modifier_click' | 'page' | 'finding' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, Shift+Klick, ganze Seite oder ein Telemetrie-Befund).'),
+  'feedback:spot_select': ev<{ via: 'aim' | 'modifier_click' | 'page' | 'finding' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, F2+Klick, ganze Seite oder ein Telemetrie-Befund).'),
   'feedback:draft_restore': ev<{ count: number }>('feedback', 'Gespeicherte Feedback-Entwürfe wurden als Nadeln wiederhergestellt (Anzahl).'),
-  'feedback:panel_view_select': ev<{ view: 'pins' | 'topics' | 'pages'; station?: 'received' | 'in_progress' | 'turn' | 'live' }>('feedback', 'Im Feedback-Panel wurde eine Ansicht gewählt (Nadeln, Themen oder Seiten; bei Themen der Reiter, bei Seiten der gewählte Reiter-Filter).'),
-  'feedback:question_answer': ev<{ via: 'option' | 'text' }>('feedback', 'Eine Rückfrage zum eigenen Feedback wurde beantwortet (Antwortknopf oder Freitext; nie der Text).'),
+  'feedback:panel_view_select': ev<{ view: 'pins' | 'topics' | 'pages'; station?: 'received' | 'in_progress' | 'turn' | 'live'; group?: 'all' | 'admin' | 'collaborator' | 'viewer' }>('feedback', 'Im Feedback-Panel wurde eine Ansicht gewählt (Nadeln, Themen oder Seiten; bei Themen der Reiter, bei Seiten der gewählte Reiter-Filter; group = wessen Themen ein weiterer Klick auf „Du bist dran“ zeigt, nur die Art der Gruppe, nie ein Name).'),
+  'feedback:clipboard_offer_answer': ev<{ answer: 'attach' | 'dismiss' }>('feedback', 'Die Frage, ob das Bild aus der Zwischenablage an ein neues Feedback angehängt werden soll, wurde beantwortet (nie das Bild).'),
+  'feedback:question_answer': ev<{ via: 'option' | 'text' }>('feedback', 'Eine Rückfrage zu einem Feedback-Thema wurde beantwortet (Antwortknopf oder Freitext; nie der Text).'),
   'feedback:review_accept': ev('feedback', 'Eine Abnahme wurde bestätigt („Passt“).'),
   'feedback:review_reopen': ev('feedback', 'Eine Abnahme wurde zur Nachbesserung zurückgegeben.'),
+  'feedback:topic_reopen': ev('feedback', 'Ein abgeschlossenes Thema (Live) wurde im Feedback-Panel wieder geöffnet und zurück an die Routine gegeben.'),
   'feedback:comment_add': ev('feedback', 'Zu einem eingegangenen Thema wurde im Feedback-Panel ein Kommentar geschrieben (nie der Text).'),
   'feedback:reply_view': ev('feedback', 'Eine Antwort auf das eigene Feedback wurde gelesen.'),
+  'feedback:image_update': ev<{ marks: number }>('feedback', 'Ein Bild im Feedback-Eingabefeld wurde markiert oder zurückgesetzt (Anzahl der Markierungen danach; nie das Bild).'),
   'feedback:dictation_start': ev<{ via: 'button' | 'hotkey' }>('feedback', 'Im Feedback-Eingabefeld wurde das Diktieren per Mikrofon gestartet (Knopf oder Tastenkürzel; nie der Text).'),
 
   // --- desktop -----------------------------------------------------------

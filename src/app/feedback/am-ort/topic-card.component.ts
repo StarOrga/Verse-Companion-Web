@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { ComposerPayload, FeedbackComposerComponent } from '../../admin/feedback/feedback-composer.component';
+import { renderFeedbackBody } from '../../admin/feedback/markdown.util';
 import { DECLINE_REASONS, DeclineReasonId, declineReasonLabelKey, declineReasonTextKey } from '../../admin/feedback/feedback.types';
 import { AuthService } from '../../auth/auth.service';
 import { isPlainLeftClick } from '../../core/modified-click.util';
@@ -19,7 +20,7 @@ import { feedbackErrorKey } from './dock-errors';
 import { FeedbackDockService } from './feedback-dock.service';
 import { FeedbackStatusPathComponent } from './feedback-status-path.component';
 import { PanelIconComponent } from './panel-icons.component';
-import { PanelTopic, topicLink } from './panel-topics';
+import { PanelTopic, isOwnCut, topicLink } from './panel-topics';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicPageComponent, TopicSincePipe, topicAuthor, topicKindKey } from './topic-text';
 
@@ -38,7 +39,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
  * a review), what it is about, the way to its page, and the step that waits on the reader.
  *
  * The steps: an admin signs a review off or sends it back, releases or declines a topic, sends or
- * drops the routine's question; an author answers a question or withdraws a topic. A topic that
+ * drops the routine's question to the author, answers the routine's own; an author answers a question or withdraws a topic. A topic that
  * waits on nobody here is read-only. Writing a reason or an answer takes the space of the cards
  * below (`is-writing`), the card itself keeps its place.
  */
@@ -61,7 +62,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     @let t = topic();
     <div class="pic" #pic>
       <sc-topic-picture [image]="t.image" [before]="t.before" [spot]="t.spot" [tone]="tone()" [zoom]="dock.large() ? 1.6 : 2.2"
-                        [room]="backdrop() ? picHeight() : null"
+                        [room]="backdrop() ? picHeight() : null" [whole]="ownCut()"
                         [mark]="t.state === 'waiting' ? 'ring' : 'drop'" [caption]="t.state === 'review'" />
       @if (t.image || dock.large()) {
         <button type="button" class="grow" (click)="dock.toggleLarge()"
@@ -107,6 +108,9 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         } @else if (question(); as q) {
           <blockquote>{{ t.text || t.title }}</blockquote>
           <h4 class="ask">{{ q.body }}</h4>
+        } @else if (ask()) {
+          <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
+          @if (askHtml(); as html) { <div class="md" [innerHTML]="html"></div> }
         } @else {
           <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
           @if (t.text) { <p [class.is-quote]="t.quote">{{ t.text }}</p> }
@@ -126,9 +130,19 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         }
         <sc-feedback-composer [draftScope]="replyScope()" [frameless]="true" [compact]="true" [onSubmit]="submitAnswer"
                               placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
+      } @else if (form() === 'answer') {
+        <div class="form">
+          <sc-feedback-composer (keydown.escape)="closeForm($event)" [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
+                                [allowFiles]="true" [busy]="busy()" [onSubmit]="submitRoutineAnswer"
+                                placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
+          <div class="acts">
+            <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
+          </div>
+        </div>
       } @else if (form() === 'reopen') {
         <!-- #498: "Nachbessern" writes in the shared composer, like a new topic: dictation, images and
-             files, and the topic's "Komplex" flag starting from what it carries now. -->
+             files, and the topic's "Komplex" flag starting from what it carries now. "Wieder öffnen" on a
+             finished Live topic (#525) uses the same form. -->
         <div class="form">
           <sc-feedback-composer (keydown.escape)="closeForm($event)" [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
                                 [allowFiles]="true" [complexToggle]="true" [complexStart]="!!t.row?.complex" [busy]="busy()"
@@ -191,9 +205,19 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
                 {{ 'adminFeedback.amOrt.dismissQuestion' | translate }}
               </button>
             }
+            @case ('answer') {
+              <!-- The routine's message runs long, so the text box opens on demand and leaves it the room. -->
+              @for (o of ask()?.options; track o) {
+                <button type="button" scAction tier="secondary" [busy]="answering() === o" [disabled]="!!answering() || busy()" (click)="answerRoutine(o)">{{ o }}</button>
+              }
+              <button type="button" scAction tier="secondary" [disabled]="busy()" (click)="open('answer')">{{ 'feedbackDock.bubble.answer' | translate }}</button>
+            }
             @default {
               @if (canComment()) {
                 <button type="button" scAction tier="secondary" (click)="open('comment')">{{ 'feedbackDock.panel.comment' | translate }}</button>
+              }
+              @if (canReopen()) {
+                <button type="button" scAction tier="secondary" (click)="open('reopen')">{{ 'feedbackDock.panel.reopenTopic' | translate }}</button>
               }
               @if (t.own?.can_delete) {
                 <button type="button" scAction tier="secondary" tone="danger" (click)="withdraw()">{{ 'feedbackDock.panel.withdraw' | translate }}</button>
@@ -235,6 +259,11 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     blockquote { padding: 0; border: 0; font-size: 15px; color: var(--sc-fg-1); }
     blockquote::before, .is-quote::before { content: '„'; } blockquote::after, .is-quote::after { content: '“'; }
     .mute { color: var(--sc-fg-2); }
+    /* The routine's message is rendered markdown, so its elements carry no scope attribute. */
+    .md { flex: none; color: var(--sc-fg-1); overflow-wrap: anywhere; }
+    .md ::ng-deep :is(p, ul, ol) { margin: 0 0 8px; }
+    .md ::ng-deep :is(ul, ol) { padding-left: 20px; }
+    .md ::ng-deep a { color: var(--sc-accent); }
     .err { color: var(--sc-danger); }
     .opts { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
     /* ds-ok: read-only echoes of the author's answer buttons, not controls. */
@@ -303,7 +332,7 @@ export class TopicCardComponent {
   protected readonly reasonKey = declineReasonLabelKey;
   private readonly topicId = computed(() => this.topic().id);
   /** The open note form; another topic starts without one. */
-  readonly form = linkedSignal<string, 'decline' | 'reopen' | 'comment' | null>({ source: this.topicId, computation: () => null });
+  readonly form = linkedSignal<string, 'decline' | 'reopen' | 'comment' | 'answer' | null>({ source: this.topicId, computation: () => null });
   protected readonly text = linkedSignal({ source: this.topicId, computation: () => '' });
   protected readonly reason = linkedSignal<string, DeclineReasonId | null>({ source: this.topicId, computation: () => null });
   protected readonly answering = signal<string | null>(null);
@@ -323,12 +352,14 @@ export class TopicCardComponent {
   });
   /**
    * The picture fills the whole card behind the text (#516). Not for a Vorher / Jetzt comparison (its
-   * cut and tags need the open picture) and not in the large view, where picture and text stand side by side.
+   * cut and tags need the open picture), not for the author's own cut (#530: the text would cover part of
+   * it) and not in the large view, where picture and text stand side by side.
    */
   readonly backdrop = computed(() => {
     const t = this.topic();
-    return !!t.image && !t.before && !this.dock.large();
+    return !!t.image && !t.before && !this.ownCut() && !this.dock.large();
   });
+  protected readonly ownCut = computed(() => isOwnCut(this.topic()));
   /** Height of the picture band above the text: the spot is centred there. */
   protected readonly picHeight = signal(0);
   private readonly picBox = viewChild.required<ElementRef<HTMLElement>>('pic');
@@ -337,6 +368,12 @@ export class TopicCardComponent {
   readonly question = computed(() => {
     const t = this.topic();
     return t.own && t.state === 'waiting' ? openQuestion(this.feedback.messagesFor(t.id)) : null;
+  });
+  /** The routine's question to the admin, or a finished PR it holds for their word. */
+  readonly ask = computed(() => this.topic().item?.ask ?? null);
+  protected readonly askHtml = computed(() => {
+    const body = this.ask()?.body;
+    return body ? renderFeedbackBody(body).html : null;
   });
   protected readonly busy = computed(() => {
     const t = this.topic();
@@ -354,6 +391,15 @@ export class TopicCardComponent {
   readonly canComment = computed(() => {
     const t = this.topic();
     return !!t.row && !t.item && t.station === 'received';
+  });
+  /**
+   * A finished board topic in the Live list (shipped and signed off, issue created, declined) can be
+   * reopened by the admin (#525): the same note-then-`open` as "Nachbessern" and the board's reply
+   * into an archived topic.
+   */
+  readonly canReopen = computed(() => {
+    const t = this.topic();
+    return !!t.row && !t.item && t.station === 'live';
   });
   protected readonly replyScope = computed(() => memoScope(this.replyScopes, this.topicId(), draftScopes.userReply));
   /** "Nachbessern" and "Kommentieren" write into the admin <-> routine thread, the board's reply scope for that thread. */
@@ -378,7 +424,7 @@ export class TopicCardComponent {
     if (isPlainLeftClick(ev)) this.dock.goToSpot(this.topic().id);
   }
 
-  protected open(form: 'decline' | 'reopen' | 'comment'): void {
+  protected open(form: 'decline' | 'reopen' | 'comment' | 'answer'): void {
     this.text.set('');
     this.reason.set(null);
     this.form.set(form);
@@ -415,11 +461,11 @@ export class TopicCardComponent {
     if (ok && this.topicId() === id) this.form.set(null);
   }
 
-  /** The composer's "Zurück an die Routine": text, attachments and the Komplex flag in one go (#498). */
+  /** The composer's "Zurück an die Routine": text, attachments and the Komplex flag in one go (#498); a Live topic reopens (#525). */
   protected readonly submitReopen = async (payload: ComposerPayload): Promise<boolean> => {
     const { row, id } = this.topic();
     if (!row) return false;
-    const ok = await this.board.reopenReview(row, payload);
+    const ok = this.topic().item?.kind === 'review' ? await this.board.reopenReview(row, payload) : await this.board.reopenTopic(row, payload);
     if (ok && this.topicId() === id) this.form.set(null);
     return ok;
   };
@@ -441,6 +487,26 @@ export class TopicCardComponent {
       this.answering.set(null);
     }
   }
+
+  /** One tap on an answer the routine offered: the option's own words go into the thread. */
+  protected async answerRoutine(option: string): Promise<void> {
+    const { row } = this.topic();
+    if (!row || this.answering()) return;
+    this.answering.set(option);
+    try {
+      await this.board.answer(row, { text: option, images: [] }, 'option');
+    } finally {
+      this.answering.set(null);
+    }
+  }
+
+  protected readonly submitRoutineAnswer = async (payload: ComposerPayload): Promise<boolean> => {
+    const { row, id } = this.topic();
+    if (!row) return false;
+    const ok = await this.board.answer(row, payload, 'text');
+    if (ok && this.topicId() === id) this.form.set(null);
+    return ok;
+  };
 
   protected readonly submitAnswer = (payload: ComposerPayload): Promise<boolean> =>
     this.feedback.answerQuestion(this.topicId(), payload.text, 'text');

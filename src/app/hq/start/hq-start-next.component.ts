@@ -157,6 +157,10 @@ const ICON = {
       .sub { display: flex; flex-wrap: wrap; gap: 0 var(--sc-space-2, 8px); margin: 0; color: var(--sc-fg-1); font-size: 0.875rem; line-height: 1.4; }
       .sub > span:not(:last-child)::after { content: '·'; margin-left: var(--sc-space-2, 8px); color: var(--sc-fg-2); }
       .go.sc-action, .go ::ng-deep .sc-action { min-height: 44px; padding: var(--sc-space-2, 8px) 20px; }
+      /* On the star chart the step stands on the picture itself: no card, a dark veil under the words. */
+      :host-context(.hq-chart) .next { padding: var(--sc-space-3, 12px) 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+      :host-context(.hq-chart) .title { margin-top: var(--sc-space-2, 8px); font-size: 1.625rem; text-shadow: 0 0 16px #000; }
+      @media (min-width: 1024px) and (max-height: 819px) { :host-context(.hq-chart) .title { margin-top: 4px; font-size: 1.25rem; } }
       @media (max-width: 720px) {
         .next { grid-template-columns: minmax(0, 1fr); row-gap: var(--sc-space-4, 16px); padding: var(--sc-space-4, 16px); }
         .title { align-items: flex-start; font-size: 1.25rem; }

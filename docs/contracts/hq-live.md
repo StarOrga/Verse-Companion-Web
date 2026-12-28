@@ -1,6 +1,6 @@
 # HQ live contract (desktop <-> VC-Web)
 
-Contract version: 3 (2026-11-08). This file exists in BOTH repos at
+Contract version: 4 (2026-12-22, adds `state.game`). This file exists in BOTH repos at
 `docs/contracts/hq-live.md`. The VC-Web file is the master: edit it there, then mirror it into the
 VC-App repo with `npm run contracts:sync` (byte-identical; `npm run contracts:check` reports drift).
 
@@ -123,6 +123,20 @@ attaches to the log of a running game the `session.joined` never arrives and the
 `state.sessionStartedAt` and `recapConsumed` is not set (the client is back in the menu, the process
 still runs).
 
+**Game Telemetry (v4):** `state.game`, optional. The desktop sends it only while `hq.liveSync.enabled` AND
+`gameConnection.share.enabled` are on. Missing = no information; `{ "live": false }` = released, but no connection
+to the game, no values; `{ "live": true, ... }` = values. Fields, rounding and an example: VC-App
+`docs/features/game-telemetry-web-contract.md`.
+
+Reader: HQ Jetzt (`hq-live-game.util.ts`, `hq-now-game.component.ts`). It shows the values only while the life sign
+above says the game runs, clamps every ratio to 0..1, drops a `null` or unreadable field on its own, ignores unknown
+keys and prints an unknown word as plain text. `ship.name`, `place` and `place.armistice` replace the log's ship, place
+and armistice zone while live. The block is never shared with friends or shown publicly.
+
+**Recordings:** private bucket `game-telemetry-recordings`, object `<uid>/<recordingId>.vcrec`, at most 50 MB,
+`application/octet-stream`, encrypted by the app. Owner folder only, approved accounts only, no admin read path, no
+web surface. The player deletes them in the app; deleting the account removes the folder.
+
 ### `hq_inventory_snapshots` PK (user_id, location)
 
 `location text, system text|null, source text, taken_at timestamptz, item_count int`. A new
@@ -139,6 +153,14 @@ cannot empty the location.
 for someone or something ("Spieler X", "Verkauf"); available = `qty` minus their amounts. The
 desktop never writes it: its upsert leaves the column alone, and a name it deletes takes its
 reservations with it.
+
+### `hq_inventory_stacks` PK (user_id, location, name, quality)
+
+Quality split of an item row (VC-Web `docs/contracts/hq-inventory-quality.md`): `quality
+smallint 1..1000, qty numeric > 0`, FK to the item row (on delete cascade). The desktop writes
+stacks only for items whose parsed rows carried a quality, upsert `on_conflict=user_id,location,
+name,quality`: deletes of vanished qualities and lowered amounts before the item upsert, new and
+raised stacks after it, so `sum(stacks) <= item qty` holds at every step.
 
 ### Blueprint shelf (`hq_inventory_items` at `location = 'Blueprints'`)
 
@@ -160,6 +182,22 @@ row and no event row.
 - The 400-items cap applies: the desktop adds at most up to 400 rows at `Blueprints` and logs
   the overflow.
 - Live pickups keep their own path: `blueprint.received` events, applied by the web.
+
+### `hq_replace_inventory(p_location, p_system, p_source, p_taken_at, p_items, p_event)`
+
+One scan of a place in one transaction (migration `20261225190000`): event, snapshot row, items and
+stacks, or nothing. The desktop calls it first and uses the single upserts above only while the
+function is missing (HTTP 404, `PGRST202`).
+
+- `p_items`: 1..400 of `{ name, class_name|null, qty, unit, stacks?: [{ quality, qty }] }`, names
+  unique. An item without `stacks` keeps the stacks it has; kept items keep `reservations`.
+- `p_event` (optional): `{ id, type, data, at }`. The function writes the event itself, with
+  `applied` as described under `inventory.snapshot`; an id that exists already is left alone. A previous
+  content past 64 KB is left out (`previous: null`, `previous_omitted: true`), so that scan has no undo.
+- `p_taken_at` ahead of the server clock counts as now.
+- Answer `{ "applied": true }`, or `{ "applied": false, "reason": "stale" }` when a newer scan of the
+  place is stored: nothing was written, the caller drops the scan.
+- `22023`, `23514` and `42501` are final refusals. An empty scan is refused and keeps its own path.
 
 ### `hq_ship_storage` (user_id, ship_ref, location, source, taken_at)
 

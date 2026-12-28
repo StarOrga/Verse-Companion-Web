@@ -49,10 +49,10 @@ describe('Verse planet — scene', () => {
     expect(first.draw).toHaveBeenCalledTimes(3);
   });
 
-  it('stays at CSS pixels on a dense screen, and redraws after a resize', () => {
+  it('follows a dense screen up to two device pixels per CSS pixel, and redraws after a resize', () => {
     const s = scene();
     s.resize(300, 100, 3);
-    expect([gl.width, gl.height, trains.width, trains.height]).toEqual([300, 100, 300, 100]);
+    expect([gl.width, gl.height, trains.width, trains.height]).toEqual([600, 200, 600, 200]);
     s.draw(view, 1000);
     s.resize(300, 100, 1);
     s.draw(view, 1001);

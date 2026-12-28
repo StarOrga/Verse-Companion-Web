@@ -13,7 +13,8 @@ import { ConsentService } from '../core/consent.service';
 import { readMigrated } from '../core/storage-keys';
 import { VerseEventsService } from './verse-events.service';
 import type { VerseNewsItem } from './news.service';
-import { eventReward, type RewardKind } from './news-rewards';
+import { eventReward } from './news-rewards';
+import { eventTags, type NewsTag } from './news-tags';
 import { RewardBadgeComponent } from './reward-badge.component';
 
 /** Where the teaser stands — also the analytics `surface`. */
@@ -28,8 +29,8 @@ interface TeaserRow {
   readonly kindKey: string;
   /** Upcoming: whole days until the start (the card's countdown), null while running. */
   readonly days: number | null;
-  /** Free items the event hands out (feedback #461), null when none is known. */
-  readonly reward: RewardKind | null;
+  /** "Ingame" and / or "Belohnung" (feedback #461, #535); empty when neither holds. */
+  readonly tags: readonly NewsTag[];
   /** Running: share of the event already behind it (0..1); null while upcoming. */
   readonly progress: number | null;
 }
@@ -89,7 +90,7 @@ export const EVENTS_NOTICE_DISMISSED_KEY = 'verse-companion.events-notice.dismis
     <ng-template #list>
         <ul class="ev-list">
           @for (r of rows(); track r.event.id) {
-            <li class="ev-i" [attr.data-phase]="r.phase" [class.reward]="!!r.reward" [class.with-img]="!!r.event.image" [class.with-media]="!!r.event.image || r.phase === 'upcoming'" [attr.data-img]="r.event.image?.kind ?? null">
+            <li class="ev-i" [attr.data-phase]="r.phase" [class.reward]="r.tags.includes('reward')" [class.with-img]="!!r.event.image" [class.with-media]="!!r.event.image || r.phase === 'upcoming'" [attr.data-img]="r.event.image?.kind ?? null">
               @if (r.phase === 'upcoming') {
                 <!-- ds-new: "coming soon" marker for an event that has not started; the running card has its pulsing dot. -->
                 <span class="ev-soon" aria-hidden="true"><i class="ev-soon-ico"></i>{{ 'news.events.soon' | translate }}</span>
@@ -135,7 +136,7 @@ export const EVENTS_NOTICE_DISMISSED_KEY = 'verse-companion.events-notice.dismis
         @if (r.event.dateStatus === 'estimated') { <span class="ev-est">· {{ 'news.events.estimated' | translate }}</span> }
       </span>
       <span class="ev-name">{{ r.event.name }}</span>
-      @if (r.reward) { <span class="ev-reward"><sc-reward-badge [kind]="r.reward" [focusable]="false" /></span> }
+      @if (r.tags.length) { <span class="ev-tags">@for (tag of r.tags; track tag) { <sc-reward-badge [kind]="tag" [focusable]="false" /> }</span> }
       <span class="ev-kind">
         {{ r.kindKey | translate }}
         @if (r.event.freeFly && r.event.kind !== 'free-fly') { · {{ 'news.events.kind.free-fly' | translate }} }
@@ -187,7 +188,7 @@ export const EVENTS_NOTICE_DISMISSED_KEY = 'verse-companion.events-notice.dismis
     .ev-live { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: ev-pulse 2.4s ease-in-out infinite; }
     .ev-est { color: var(--sc-fg-2); }
     .ev-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-    .ev-reward { display: flex; }
+    .ev-tags { display: flex; flex-wrap: wrap; gap: 4px; }
     /* An event that hands out free items is the one not to miss: its frame takes the reward colour (ds-new: reward marker). */
     .ev-i.reward:not(.with-media) .ev-a, .ev-i.reward.with-media { border-color: color-mix(in srgb, var(--sc-success) 45%, var(--sc-border)); }
     .ev-kind { font-size: max(0.72rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
@@ -320,7 +321,7 @@ export class EventsTeaserComponent {
     // A free item or a free fly is the event not to miss: it leads the running ones (#513).
     const picked: VerseEvent[] =
       this.variant() === 'news_bottom' ? [...teaser.upcoming] : topEvents(teaser, now, (e) => e.freeFly || !!eventReward(e, feed));
-    return picked.map((e) => ({ ...this.row(e, now), reward: eventReward(e, feed) }));
+    return picked.map((e) => ({ ...this.row(e, now), tags: eventTags(e, feed) }));
   });
 
   private readonly consent = inject(ConsentService);
@@ -372,7 +373,7 @@ export class EventsTeaserComponent {
     return (lang === 'de' ? e.summary.de : e.summary.en) || e.summary.en;
   }
 
-  private row(e: VerseEvent, now: number): Omit<TeaserRow, 'reward'> {
+  private row(e: VerseEvent, now: number): Omit<TeaserRow, 'tags'> {
     const phase = eventPhase(e, now) === 'running' ? 'running' : 'upcoming';
     const kindKey = `news.events.kind.${e.kind}`;
     if (phase === 'running') {

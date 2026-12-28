@@ -402,6 +402,18 @@ export function isAwaitingAdmin(row: FeedbackRow, replies: readonly FeedbackMess
 }
 
 /**
+ * True while the routine holds a finished topic for the admin: `in_progress` WITH a PR is a review
+ * hold it does not merge on its own (docs/feedback-routine/holds.md), and its hold message is still
+ * the newest one. A human reply hands the topic back - the routine then clears `ship_ref` - so a
+ * claim it is really working on (no `ship_ref`) and an answered hold both read false.
+ */
+export function awaitsHoldAnswer(row: FeedbackRow, replies: readonly FeedbackMessage[] | undefined): boolean {
+  if (row.status !== 'in_progress' || !row.ship_ref) return false;
+  const last = replies && replies.length ? replies[replies.length - 1] : null;
+  return !last || last.is_system;
+}
+
+/**
  * True when a *shipped* topic has been reopened by a human follow-up: its newest
  * thread reply is the admin's and it landed **after** the ship (`shipped_at`).
  * This is the board side of the routine's post-ship review loop

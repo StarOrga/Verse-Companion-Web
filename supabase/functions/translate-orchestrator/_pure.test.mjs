@@ -97,7 +97,7 @@ describe('_chunk', () => {
     const keys = new Map(items.map((i) => [i.h, [i.key]]));
     const chunks = buildChunks(items, (it) => keys.get(it.h), { lang: 'de' });
     assert.ok(chunks.every((c) => c.items.length <= 100));
-    assert.ok(chunks.filter((c) => c.model === 'claude-opus-5-5').every((c) => c.items.every((i) => isLoreKey(i.key))));
+    assert.ok(chunks.filter((c) => c.model === 'claude-opus-5-6').every((c) => c.items.every((i) => isLoreKey(i.key))));
     assert.equal(chunks.reduce((a, c) => a + c.items.length, 0), 180);
     assert.deepEqual(chunks.map((c) => c.id), chunks.map((_, i) => `c${i}`));
   });
@@ -111,15 +111,15 @@ describe('_chunk', () => {
 
 describe('_cost', () => {
   it('real spend from usage incl. cache', () => {
-    const usd = usageCostUsd('claude-sonnet-5-5', { input_tokens: 1e6, output_tokens: 1e6, cache_read_input_tokens: 1e6, cache_creation_input_tokens: 1e6 });
+    const usd = usageCostUsd('claude-sonnet-5-6', { input_tokens: 1e6, output_tokens: 1e6, cache_read_input_tokens: 1e6, cache_creation_input_tokens: 1e6 });
     assert.ok(Math.abs(usd - (1 + 5 + 0.1 + 2)) < 1e-9);
   });
   it('opus costs more than sonnet for the same chunk', () => {
     const c = { inputChars: 50_000, enChars: 40_000, strings: 100 };
-    const s = estimateJob('de', [{ model: 'claude-sonnet-5-5', ...c }], 5000).usd;
-    const o = estimateJob('de', [{ model: 'claude-opus-5-5', ...c }], 5000).usd;
+    const s = estimateJob('de', [{ model: 'claude-sonnet-5-6', ...c }], 5000).usd;
+    const o = estimateJob('de', [{ model: 'claude-opus-5-6', ...c }], 5000).usd;
     assert.ok(o > s * 2);
-    assert.ok(maxTokensFor('de', { model: 'claude-sonnet-5-5', ...c }) >= 2048);
+    assert.ok(maxTokensFor('de', { model: 'claude-sonnet-5-6', ...c }) >= 2048);
   });
 });
 
@@ -173,11 +173,11 @@ describe('_qa', () => {
 
 describe('_prompt', () => {
   it('request shape per model, no sampling params', () => {
-    const s = requestParams('claude-sonnet-5-5', 4000, 'SYS', 'U');
-    assert.deepEqual(s.thinking, { type: 'between_tools' });
+    const s = requestParams('claude-sonnet-5-6', 4000, 'SYS', 'U');
+    assert.equal(s.thinking, undefined, 'Sonnet 5.6 refuses between_tools');
     assert.equal(s.output_config.effort, 'low');
     assert.equal(s.system[0].cache_control.ttl, '1h');
-    const o = requestParams('claude-opus-5-5', 4000, 'SYS', 'U');
+    const o = requestParams('claude-opus-5-6', 4000, 'SYS', 'U');
     assert.equal(o.thinking, undefined);
     assert.equal(o.output_config.effort, 'medium');
     for (const p of [s, o]) assert.ok(!('temperature' in p) && !('top_p' in p));

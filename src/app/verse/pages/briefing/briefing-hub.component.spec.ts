@@ -109,7 +109,7 @@ describe('BriefingHubComponent — news markers (feedback #462)', () => {
     const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.acc-i')];
     const kinds = rows.map((r) => r.querySelector('sc-reward-badge')?.getAttribute('data-kind') ?? null);
     // The Spectrum thread over the comm-link never takes its reward badge (feedback #464).
-    expect(kinds).toEqual(['both', null, 'store', null]);
+    expect(kinds).toEqual(['reward', null, 'store', null]);
     expect(rows[0].classList.contains('open')).toBe(true);
     // Inside the row's link: nothing focusable may nest in the anchor.
     expect(rows[0].querySelector('sc-reward-badge [tabindex]')).toBeNull();
@@ -201,7 +201,30 @@ describe('Verse hub — in-game events among the news (feedback #466)', () => {
     expect(rows.filter((r) => r.kind === 'event').every((r) => r.kind === 'event' && r.phase === 'running')).toBe(true);
   });
 
-  it('renders an event row with its place tag as a real anchor to its RSI post', () => {
+  // Feedback #535, the state of 2026-12-22: fresh posts all day, the calendar two weeks and the Drops three weeks old.
+  const LUM = 'https://robertsspaceindustries.com/comm-link/transmission/21461-Luminalia-2956';
+  const reward = (id: string, url: string, title: string, ageDays: number, endsIn: number) =>
+    ({ ...post(id, ageDays), url, title, reward: 'account', rewardWindow: { start: day(NOW - 12 * DAY), end: day(NOW + endsIn * DAY) } }) as VerseNewsItem;
+  const calendar = reward('21461', LUM, 'Luminalia 2956 - Glow & Behold', 14, 0);
+  const drops = reward('21470', 'https://robertsspaceindustries.com/comm-link/transmission/21470-Twitch-Drops', 'Twitch Drops: Luminalia 2956', 21, 11);
+  const fresh = [post('a', 0.1), post('b', 0.2), post('c', 0.3), post('d', 0.4)];
+  const none = { running: [], upcoming: [] };
+
+  it('keeps the gift calendar and the Twitch Drops in the news while they run, also on a busy day', () => {
+    const rows = hubEntries(fresh, none, NOW, 4, [...fresh, calendar, drops]);
+    expect(rows.map((r) => r.id)).toEqual(['n:a', 'n:b', 'n:21461', 'n:21470']);
+    expect(rows.map((r) => (r.kind === 'news' ? r.until : null))).toEqual([null, null, day(NOW), day(NOW + 11 * DAY)]);
+    // Their run over: back to the newest posts.
+    expect(hubEntries(fresh, none, NOW + 20 * DAY, 4, [...fresh, calendar, drops]).map((r) => r.id)).toEqual(['n:a', 'n:b', 'n:c', 'n:d']);
+  });
+
+  it('shows an event and the post it links to as one row', () => {
+    const lum = event('lum', NOW - 12 * DAY, NOW, { url: LUM });
+    const rows = hubEntries([...fresh.slice(0, 3), calendar], { running: [lum], upcoming: [] }, NOW, 4, [...fresh, calendar, drops]);
+    expect(rows.map((r) => r.id)).toEqual(['n:a', 'n:b', 'e:lum', 'n:21470']);
+  });
+
+  it('renders an event row with its tags as a real anchor to its RSI post', () => {
     const now = Date.now();
     const ev = event('Luminalia 2956', now - 3 * DAY, now + 10 * DAY, { url: 'https://robertsspaceindustries.com/comm-link/x' });
     TestBed.configureTestingModule({
@@ -219,9 +242,8 @@ describe('Verse hub — in-game events among the news (feedback #466)', () => {
     const a = rows[0].querySelector('a.acc-a')!;
     expect(a.getAttribute('href')).toBe(ev.url);
     expect(a.getAttribute('target')).toBe('_blank');
-    // Luminalia is a website calendar, Twitch Drops and a contest: "Online", not "Ingame" (feedback #471).
-    expect(a.querySelector('sc-reward-badge[data-kind="eventOnline"]')).not.toBeNull();
-    expect(a.querySelector('sc-reward-badge[data-kind="event"]')).toBeNull();
+    // Luminalia is a website calendar, Twitch Drops and a contest: a reward, but no "Ingame" and no counter-tag (feedback #535).
+    expect([...a.querySelectorAll('sc-reward-badge')].map((b) => b.getAttribute('data-kind'))).toEqual(['reward']);
     expect((fixture.nativeElement as HTMLElement).querySelector('sc-events-teaser'), 'no separate band any more').toBeNull();
   });
 });

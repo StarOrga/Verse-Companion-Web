@@ -74,6 +74,8 @@ def main() -> int:
         build: Dict[str, Any] = json.loads(args.build_json)
 
         phase("discover")
+        # One line per step that can block: a stall report names the last one.
+        log("info", "loading p4k reader")
         from .p4k_compat import apply_p4k_compat
         apply_p4k_compat()
         from .p4k_index import open_p4k
@@ -89,6 +91,7 @@ def main() -> int:
             recipe=args.recipe,
         )
         exporter = SilhouetteExporter(p4k, cfg)
+        log("info", "pruning silhouette cache")
         pruned = exporter.prune_cache()
         if pruned:
             log("info", f"silhouette cache: dropped {pruned} entr(y/ies) of older silhouette code")
@@ -96,6 +99,7 @@ def main() -> int:
         cap = max(args.workers, args.max_workers, live.workers)
         exporter.use_processes(cap, lambda: live.workers)
 
+        log("info", "probing GPU raster")
         from . import silhouette_gpu
         from .silhouette import raster_backend
         backend = raster_backend()

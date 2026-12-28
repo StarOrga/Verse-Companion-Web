@@ -7,7 +7,7 @@ import { ReleaseLinkPipe } from './release-link.pipe';
 /**
  * The "Diese Woche" notice above the release timeline: the current calendar
  * week's top topics (see release-week.ts). The parent renders it only when the
- * week has entries. Room below the list for the page stats (#524).
+ * week has entries; the release tally (#524) is its own strip above it.
  */
 @Component({
   selector: 'sc-release-week',

@@ -1028,7 +1028,7 @@ export class VerseBriefingComponent {
 
   /**
    * G1: the hub draws no planet of its own. It lends the scene its layout — the planet geometry
-   * (.brief-world) and its three doors, measured at the top of the page — so the world's one
+   * (.brief-world), its three doors and its star map link, measured at the top of the page — so the world's one
    * planet stands exactly here and its pieces under the doors. Measured again when the page
    * stands, on resize and when the font or the doors move; never mid-scroll (the dock flight
    * moves the doors). The scene's live planet reports when it is drawn, which the finale waits for.
@@ -1044,7 +1044,8 @@ export class VerseBriefingComponent {
         const el = host.querySelector<HTMLElement>(`sc-briefing-transmit .pl[data-door="${d}"]`);
         if (el && !el.style.transform) doors[d] = toVwRect(el.getBoundingClientRect(), y, w);
       }
-      this.camera.setVerseAnchors({ planet: toVwRect(world.getBoundingClientRect(), y, w), doors });
+      const map = host.querySelector<HTMLElement>('sc-briefing-beacons .const-l');
+      this.camera.setVerseAnchors({ planet: toVwRect(world.getBoundingClientRect(), y, w), doors, ...(map ? { starmap: toVwRect(map.getBoundingClientRect(), y, w) } : {}) });
     };
     afterRenderEffect(() => {
       this.stands();

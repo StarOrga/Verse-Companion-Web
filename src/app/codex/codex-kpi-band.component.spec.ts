@@ -171,6 +171,64 @@ describe('CodexKpiBandComponent', () => {
     }
   });
 
+  // #546: the number stands on the same height as its name.
+  describe('value level with its label (#546)', () => {
+    const oneLine = 'DPS';
+    const wrapped = 'Shield regeneration';
+    const delta: KpiCell['delta'] = { direction: 'up', good: true, pctText: '+20%', raw: 200 };
+    const six = (labelKey: string, d: KpiCell['delta']): KpiCell[] =>
+      cells.map((c) => ({ ...c, labelKey, value: 1200, format: 'int', gapKey: null, delta: d }));
+    const box = (root: Element, sel: string): DOMRect => root.querySelector(sel)!.getBoundingClientRect();
+    const middle = (b: DOMRect): number => b.top + b.height / 2;
+    const show = (next: KpiCell[]): HTMLElement => {
+      fixture.componentRef.setInput('cells', next);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    beforeEach(() => {
+      (fixture.nativeElement as HTMLElement).style.width = '1080px';
+    });
+
+    for (const [name, labelKey, lines] of [['one-line', oneLine, 1], ['wrapped', wrapped, 2]] as const) {
+      it(`centres the value on a ${name} label, and a delta moves nothing`, () => {
+        const measure = (d: KpiCell['delta']) => {
+          const host = show(six(labelKey, d));
+          const label = box(host, '.kpi-label');
+          const value = box(host, '.kpi-value');
+          const lineHeight = parseFloat(getComputedStyle(host.querySelector('.kpi-label')!).lineHeight);
+          expect(Math.round(label.height / lineHeight), 'label lines').toBe(lines);
+          expect(Math.abs(middle(value) - middle(label)), 'value vs label centre').toBeLessThanOrEqual(1);
+          return { top: value.top, right: value.right, band: box(host, '.kpi-band').height };
+        };
+        const without = measure(null);
+        expect(fixture.nativeElement.querySelector('.kpi-delta')).toBeNull();
+        const withDelta = measure(delta);
+        expect(fixture.nativeElement.querySelector('.kpi-delta')).toBeTruthy();
+        expect(withDelta).toEqual(without);
+      });
+
+      it(`keeps the chip inside the cell, clear of value and ${name} label`, () => {
+        const host = show(six(labelKey, delta));
+        for (const cell of Array.from(host.querySelectorAll<HTMLElement>('.kpi-cell'))) {
+          const chip = box(cell, '.kpi-delta');
+          const outer = cell.getBoundingClientRect();
+          const border = parseFloat(getComputedStyle(cell).borderBottomWidth);
+          expect(chip.top).toBeGreaterThanOrEqual(box(cell, '.kpi-value').bottom - 0.1);
+          expect(chip.left).toBeGreaterThanOrEqual(box(cell, '.kpi-label').right);
+          expect(chip.bottom).toBeLessThanOrEqual(outer.bottom - border);
+          expect(chip.right).toBeLessThanOrEqual(outer.right);
+        }
+      });
+    }
+
+    // Before #546 the band stood 50.55px tall (accent cell, fine pointer).
+    it('does not make the band taller than it was', () => {
+      const host = show(six(wrapped, delta));
+      expect(box(host, '.kpi-band').height).toBeLessThanOrEqual(51);
+    });
+  });
+
   it('renders no chip at all when the change rounds away to zero', () => {
     fixture.componentRef.setInput('cells', [
       {

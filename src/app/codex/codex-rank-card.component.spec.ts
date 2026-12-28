@@ -227,6 +227,16 @@ describe('CodexRankCardComponent', () => {
     expect(segs).toContain('codex.rank.group.of');
   });
 
+  it('names the place beside the band word, and falls back to the plain verdict without one', () => {
+    const target: RankShipInput = { className: 'CNOU_Nomad', sizeClass: null, career: null, sheet: { alpha: 100, sustainedDps: 1, missiles: 1 } };
+    const other: RankShipInput = { className: 'AEGS_Avenger', sizeClass: null, career: null, sheet: { alpha: 200, sustainedDps: 2, missiles: 2 } };
+    const res = rankShip(target, [target, other], { profile: 'combat', scope: 'all' });
+    fixture.componentRef.setInput('result', res);
+    expect(fixture.componentInstance.verdictKey()).toBe('codex.rank.verdictPlace');
+    fixture.componentRef.setInput('result', { ...res, rank: null });
+    expect(fixture.componentInstance.verdictKey()).toBe('codex.rank.verdict');
+  });
+
   it('the classic card shows the small-group hint as a tooltip marker, never as a block line (#329)', () => {
     const target: RankShipInput = { className: 'CNOU_Nomad', sizeClass: 1, career: null, sheet: { alpha: 100, sustainedDps: 1, missiles: 1 } };
     const other: RankShipInput = { className: 'AEGS_Avenger', sizeClass: 1, career: null, sheet: { alpha: 200, sustainedDps: 2, missiles: 2 } };

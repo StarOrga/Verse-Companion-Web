@@ -26,12 +26,12 @@
 //     publishable key, like patch-stability-sample.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { callClaude, recordAiCall } from '../_shared/ai-ledger.ts';
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2.121.0';
+import { callClaude, THINKING_ROOM, recordAiCall } from '../_shared/ai-ledger.ts';
 import { costUsd } from '../_shared/ai-pricing.ts';
 import {
   type Candidate, type CommLink, type EventRow, FAMILIES, PARSER_VERSION, type Unsure,
-  familyForTitle, isIsoDate, isPlausible, matchCommLinks, parseCommLink, planUpserts,
+  familyForTitle, isIsoDate, isPlausible, isSidePost, matchCommLinks, parseCommLink, planUpserts,
 } from './matcher.ts';
 import {
   type ArticleImage, type EventImage, type HubItem, RSI_BASE, articleBodyUrl, articleImages, articlePriority, bodyText,
@@ -39,6 +39,10 @@ import {
 } from './rsi-pages.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { claimRun } from '../_shared/claim-run.ts';
+
+// No generated Database types here: an any-schema client keeps rows usable instead of `never`.
+// deno-lint-ignore no-explicit-any
+type Db = SupabaseClient<any, 'public', any>;
 
 const API = 'https://api.star-citizen.wiki/api/comm-links';
 const PAGES = 3; // 3 x 100 newest Comm-Links ≈ 4–6 months of posts
@@ -171,6 +175,8 @@ function articleReader(): (url: string) => Promise<Article | null> {
 interface ImageRow {
   id: string; series: string; start_date: string; end_date: string; url: string;
   hidden: boolean; locked: boolean; extra: Record<string, unknown> | null;
+  /** This run gave the row another post: its picture is looked up again at once. */
+  moved?: boolean;
 }
 
 /**
@@ -180,7 +186,7 @@ interface ImageRow {
  * (`kind: 'admin'`) is never replaced; a locked row only gets one when it has none.
  */
 async function resolveImages(
-  db: ReturnType<typeof createClient>, rows: ImageRow[], titles: Array<{ title: string; url: string; id: number }>,
+  db: Db, rows: ImageRow[], titles: Array<{ title: string; url: string; id: number }>,
   read: (url: string) => Promise<Article | null>, today: string,
 ): Promise<Array<{ id: string; kind: string; from: string }>> {
   const horizon = new Date(Date.parse(today) + 120 * 86_400_000).toISOString().slice(0, 10);
@@ -197,7 +203,7 @@ async function resolveImages(
     if (current?.kind === 'admin') continue;
     if (row.locked && current?.url) continue;
     const checked = Date.parse(String(extra.image_checked_at ?? ''));
-    if (Number.isFinite(checked) && Date.now() - checked < IMAGE_RECHECK_MS) continue;
+    if (!row.moved && Number.isFinite(checked) && Date.now() - checked < IMAGE_RECHECK_MS) continue;
     const year = Number(row.start_date.slice(0, 4)) + 930;
     const edition = titles
       .filter((t) => t.url !== row.url && familyForTitle(t.title)?.series === row.series && titleYear(t.title) === year)
@@ -256,8 +262,9 @@ async function askAi(u: Unsure): Promise<AiVerdict | null> {
   const openai = Deno.env.get('OPENAI_API_KEY');
   if (anthropic) {
     const res = await callClaude('sc-events-sync', anthropic, {
-      model: Deno.env.get('SC_EVENTS_AI_MODEL') ?? 'claude-haiku-4-5',
-      max_tokens: 200,
+      model: Deno.env.get('SC_EVENTS_AI_MODEL') ?? 'claude-haiku-5-5',
+      max_tokens: 200 + THINKING_ROOM,
+      output_config: { effort: 'low' },
       messages: [{ role: 'user', content: aiPrompt(u) }],
     }, AI_TIMEOUT_MS);
     return parseVerdict(res.content?.find((c) => c.type === 'text')?.text ?? '');
@@ -307,7 +314,7 @@ async function resolveUnsure(unsure: Unsure[], knownIds: Set<number>): Promise<{
       const ok = v && v.matches_event_family && v.confidence >= 0.8 && isIsoDate(v.start) && isIsoDate(v.end)
         && isPlausible(fam, { start: v.start!, end: v.end! }, new Date(u.publishedAt));
       if (ok) {
-        candidates.push({ series: u.series, start: v!.start!, end: v!.end!, url: u.url, commLinkId: u.commLinkId, publishedAt: u.publishedAt, source: 'ai', freeFly: fam.freeFly });
+        candidates.push({ series: u.series, start: v!.start!, end: v!.end!, url: u.url, commLinkId: u.commLinkId, publishedAt: u.publishedAt, source: 'ai', freeFly: fam.freeFly, side: isSidePost(u.title) });
       } else {
         review.push({ ...u, ai: v ? `rejected (confidence ${v.confidence}, ${v.start}..${v.end})` : 'unparseable answer' });
       }
@@ -384,7 +391,10 @@ Deno.serve(withPosthog('sc-events-sync', async (req) => {
     const before = rows as ImageRow[];
     const upserted = new Map(plan.upserts.map((u) => [u.id, u]));
     const imageRows: ImageRow[] = [
-      ...before.map((r) => ({ ...r, url: upserted.get(r.id)?.url ?? r.url ?? '' })),
+      ...before.map((r) => {
+        const url = upserted.get(r.id)?.url || r.url || '';
+        return { ...r, url, moved: url !== (r.url ?? '') };
+      }),
       ...plan.upserts.filter((u) => !before.some((r) => r.id === u.id)).map((u) => ({
         id: u.id, series: u.series, start_date: u.start_date, end_date: u.end_date, url: u.url, hidden: false, locked: false, extra: {},
       })),

@@ -143,7 +143,7 @@ export function fakeLlm({ bad = () => false, judge = () => 9, usage = () => unde
         }
         if (r.custom_id === 'j0') {
           const sample = JSON.parse(msg);
-          yield { custom_id: 'j0', type: 'succeeded', text: JSON.stringify({ r: sample.map((s) => ({ score: judge(s), back: 'x', terms: [] })) }), stop_reason: 'end_turn', usage: usage(r, 'judge') ?? { input_tokens: 100, output_tokens: 100 }, model: 'claude-opus-5-5' };
+          yield { custom_id: 'j0', type: 'succeeded', text: JSON.stringify({ r: sample.map((s) => ({ score: judge(s), back: 'x', terms: [] })) }), stop_reason: 'end_turn', usage: usage(r, 'judge') ?? { input_tokens: 100, output_tokens: 100 }, model: 'claude-opus-5-6' };
           continue;
         }
         const g = JSON.parse(msg.slice(msg.indexOf('{"g"'))).g;

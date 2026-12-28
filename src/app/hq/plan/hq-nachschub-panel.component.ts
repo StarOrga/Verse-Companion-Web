@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { HQ_CHART } from '../chart/hq-chart-page';
+import { HqChartPlanMapComponent } from '../chart/hq-chart-plan-map.component';
 import { toErrorKey } from '../../core/describe-error';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
@@ -72,7 +74,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
 @Component({
   selector: 'sc-hq-nachschub-panel',
   standalone: true,
-  imports: [NgTemplateOutlet, TranslatePipe, FormsModule, ScActionDirective, ScSelectComponent, ScTooltipDirective, ScQtyStepperComponent, ScSegmentedComponent, HqRouteGraphicComponent, HqEventSectionComponent, HqNachschubGatherComponent, HqEinsatzOrdersComponent],
+  imports: [NgTemplateOutlet, TranslatePipe, FormsModule, ScActionDirective, ScSelectComponent, ScTooltipDirective, ScQtyStepperComponent, ScSegmentedComponent, HqRouteGraphicComponent, HqEventSectionComponent, HqNachschubGatherComponent, HqEinsatzOrdersComponent, HqChartPlanMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="panel" [attr.aria-label]="nachschub().name">
@@ -175,8 +177,22 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
           </div>
           <div class="mapcol">
             <h4 class="h4">{{ 'hq.panel.route' | translate }} @if (selected(); as sel) { <small>{{ sel.title }} · {{ 'hq.panel.places' | translate: { n: placeCount() } }}</small> }</h4>
+            @if (chart()) {
+              <span class="views" role="group" [attr.aria-label]="'hq.chart.mapView' | translate">
+                @for (v of mapViews; track v) { <button type="button" [attr.aria-pressed]="mapView() === v" (click)="mapView.set(v)">{{ 'hq.chart.map.' + v | translate }}</button> }
+              </span>
+            }
+            @if (chart() && mapView() === 'chart') {
+              <sc-hq-chart-plan-map class="map" [steps]="selected()?.steps ?? []" />
+              @if (sharedStops().length) {
+                <p class="shared">
+                  @for (s of sharedStops(); track s.location) { <button type="button" class="good" (click)="goShared(s)">{{ s.location }} · {{ s.name }}</button> }
+                </p>
+              }
+            } @else {
             <sc-hq-route-graphic class="map" [steps]="graphSteps()" [current]="currentOrd()" [filterKey]="filterKey()" [openLabel]="'hq.route.open' | translate"
                                  [shared]="sharedStops()" (sharedPick)="goShared($event)" />
+            }
           </div>
         </div>
       }
@@ -292,6 +308,28 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .n-hint { margin: 0; color: var(--sc-fg-2); max-width: 52ch; }
       @media (max-width: 1023px) { .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(220px, 1fr); } }
       @media (prefers-reduced-motion: reduce) { .track i, .ecard { transition: none; } }
+      /* The star chart view: no box around everything, the chart shows between the list and the window's edge. */
+      :host-context(.hq-chart) .panel { padding: 0; border: 0; background: none; }
+      :host-context(.hq-chart) .mapcol { position: relative; }
+      :host-context(.hq-chart) .ecard { background: color-mix(in srgb, color-mix(in srgb, var(--surface-canvas) 46%, black) 84%, transparent); border-color: var(--sc-border); padding: 12px 16px; }
+      :host-context(.hq-chart) .ecard.on { border-color: color-mix(in srgb, var(--sc-accent) 45%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--sc-accent) 14%, transparent), transparent 60%), color-mix(in srgb, color-mix(in srgb, var(--surface-canvas) 46%, black) 84%, transparent); }
+      :host-context(.hq-chart) :is(.h4, .meta, .lbl, .good, .prog, .eid) { font-size: 0.8125rem; }
+      @media (max-width: 1023px) {
+        :host-context(.hq-chart) .body { grid-template-rows: auto auto; }
+        :host-context(.hq-chart) .mapcol { order: -1; }
+        :host-context(.hq-chart) .map { min-height: 380px; }
+        :host-context(.hq-chart) .prog { order: 1; flex: 1 1 100%; }
+        :host-context(.hq-chart) .prog .track { flex: 1; }
+      }
+      .views { position: absolute; z-index: 1; top: -8px; right: 0; display: flex; gap: 4px; }
+      @media (max-width: 1023px) { .views { position: static; } }
+      .views button { min-height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--sc-fg-2); font: 500 0.875rem / 1 var(--sc-font-display); cursor: pointer; }
+      .views button:hover { color: var(--sc-fg-0); }
+      .views button[aria-pressed='true'] { border-color: color-mix(in srgb, var(--sc-accent) 45%, transparent); color: var(--sc-accent); }
+      .views button:focus-visible, .shared button:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
+      .shared { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+      .shared button { min-height: 32px; background: var(--sc-bg-0); font-family: inherit; cursor: pointer; }
+      @media (pointer: coarse) { .views button, .shared button { min-height: 44px; } }
     `,
   ],
 })
@@ -299,6 +337,10 @@ export class HqNachschubPanelComponent {
   readonly nachschub = input.required<Nachschub>();
   /** Open the flow (step 1 = edit the content, 2 = propose Einsätze). */
   readonly edit = output<1 | 2>();
+  /** In the star chart view the route runs over the chart; the drawn plan with its zoom and legend is one tap away. */
+  protected readonly chart = inject(HQ_CHART, { optional: true }) ?? signal(false).asReadonly();
+  protected readonly mapViews = ['chart', 'plan'] as const;
+  protected readonly mapView = signal<'chart' | 'plan'>('chart');
   private readonly eventsSvc = inject(EventHqService);
   private readonly confirmSvc = inject(ScConfirmService);
   protected readonly isEvent = computed(() => isEventNachschub(this.nachschub()));

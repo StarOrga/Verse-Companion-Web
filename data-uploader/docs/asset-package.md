@@ -108,7 +108,10 @@ Which pieces (`armor.armor_classes`, default of `--armor`): any item record
 outside `scitem/ships|weapons|vehicles` and `…/dev/`, class name passing
 `_is_catalog_entity`, `AttachDef.Type` starting with `Char_Armor_` (Helmet,
 Torso, Arms, Legs, Undersuit, Backpack) or `Char_Clothing_`, geometry present in
-the P4K. The record folder is deliberately not hard-wired: the type is the rule.
+the P4K, and a material the game draws: `invisible_{light,medium,heavy}_backpack`
+hang a real backpack mesh on `visarea_nodraw.mtl`, so there is no model to build
+and they are left out (`is_undrawn`; the other `invisible_*` pieces are drawn and
+stay in). The record folder is deliberately not hard-wired: the type is the rule.
 `entity.className` = `codex_items.class_name`. A piece whose `.cdf` has no
 convertible mesh is skipped with a warning (same as the 27 FPS weapons).
 Gendered/variant geometry: the first `SGeometryResourceParams` path is used.
