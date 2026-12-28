@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, inject, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
+import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { FriendsService } from './friends.service';
 import { SocialService } from './social.service';
@@ -92,16 +93,24 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 
       <div class="sc-card section">
         <h2>{{ 'friends.list.title' | translate }}</h2>
-        @if (friends.loading() && graph().friends.length === 0) {
-          <p class="empty-inline">{{ 'friends.loading' | translate }}</p>
-        } @else if (graph().friends.length === 0) {
-          <div class="empty-state">
-            <p class="empty-inline">{{ 'friends.list.empty' | translate }}</p>
-            <p class="hint">{{ 'social.page.emptyHint' | translate }}</p>
-            <button type="button" scAction tier="secondary" (click)="inviteRequested.emit()">
-              {{ 'social.page.emptyCta' | translate }}
-            </button>
+        @if (friends.loadError(); as key) {
+          <div class="flash error load-error" role="alert">
+            <span>{{ key | translate }}</span>
+            <button type="button" scAction tier="secondary" [busy]="friends.loading()" (click)="friends.load()">{{ 'errors.retry' | translate }}</button>
           </div>
+        }
+        @if (graph().friends.length === 0) {
+          @if (friends.loading()) {
+            <p class="empty-inline">{{ 'friends.loading' | translate }}</p>
+          } @else if (!friends.loadError()) {
+            <div class="empty-state">
+              <p class="empty-inline">{{ 'friends.list.empty' | translate }}</p>
+              <p class="hint">{{ 'social.page.emptyHint' | translate }}</p>
+              <button type="button" scAction tier="secondary" (click)="inviteRequested.emit()">
+                {{ 'social.page.emptyCta' | translate }}
+              </button>
+            </div>
+          }
         } @else {
           <ul class="edge-list">
             @for (e of graph().friends; track e.user_id) {
@@ -253,6 +262,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
       align-items: center;
       gap: 8px;
     }
+    .load-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
     .edge-link { color: var(--sc-fg-0); text-decoration: none; }
     .edge-link:hover { color: var(--sc-accent); text-decoration: underline; }
     .online-dot { display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--sc-success); vertical-align: middle; }
@@ -347,6 +357,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
     .edge-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
     @media (pointer: coarse) {
+      .edge-link { display: inline-block; min-height: 44px; align-content: center; }
       .edge-actions { width: 100%; }
     }
     @media (max-width: 560px) {
@@ -369,6 +380,9 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 export class FriendsComponent implements OnInit {
   readonly friends = inject(FriendsService);
   private readonly social = inject(SocialService);
+  private readonly confirmSvc = inject(ScConfirmService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** The empty state asks the page to bring the invite box into view. */
   readonly inviteRequested = output<void>();
 
@@ -446,13 +460,26 @@ export class FriendsComponent implements OnInit {
     if (await this.friends.withdraw(edge.request_id)) this.flash.set('friends.flash.withdrawn');
   }
 
+  /** Both end the friendship and what was shared, so they ask as the friend page does. */
+  private confirmEnd(what: 'remove' | 'block', edge: FriendEdgeRow): Promise<boolean> {
+    return this.confirmSvc.confirm({
+      titleKey: `social.friendPage.${what}Title`,
+      messageKey: `social.friendPage.${what}Message`,
+      params: { name: edgeLabel(edge) },
+      confirmKey: `friends.actions.${what}`,
+      tone: 'danger',
+    });
+  }
+
   async removeFriend(edge: FriendEdgeRow): Promise<void> {
     this.flash.set(null);
+    if (!(await this.confirmEnd('remove', edge))) return;
     if (await this.friends.removeFriend(edge.user_id)) this.flash.set('friends.flash.removed');
   }
 
   async block(edge: FriendEdgeRow): Promise<void> {
     this.flash.set(null);
+    if (edge.kind === 'friend' && !(await this.confirmEnd('block', edge))) return;
     if (await this.friends.block(edge.user_id)) this.flash.set('friends.flash.blocked');
   }
 
@@ -466,6 +493,12 @@ export class FriendsComponent implements OnInit {
     this.reportCategory.set('other');
     this.reportReason.set('');
     this.reportTarget.set(edge);
+    // The form opens below every list, often off screen: bring it in and put the focus there.
+    afterNextRender(() => {
+      const form = this.host.nativeElement.querySelector<HTMLElement>('.report-card');
+      form?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      form?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    }, { injector: this.injector });
   }
 
   cancelReport(): void {

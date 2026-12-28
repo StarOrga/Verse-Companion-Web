@@ -163,11 +163,17 @@ describe('P4kHistoryComponent — per patch, leading, delete (B4.5)', () => {
   });
 
   it('choosing a leading upload enables it and steps back the other active one of the same channel only', () => {
-    const changes = leadingChanges([at(a, { disabled: true }), b, p], at(a, { disabled: true }), 'why');
+    const otherBuild = at(b, { build_number: '2' });
+    const changes = leadingChanges([at(a, { disabled: true }), otherBuild, p], at(a, { disabled: true }), 'why');
     expect(changes).toEqual([
       { id: a.id, disabled: false, reason: null },
       { id: b.id, disabled: true, reason: 'why' },
     ]);
+  });
+
+  it('an active upload of the same build steps back first: only one may be active per build', () => {
+    const off = at(a, { disabled: true });
+    expect(leadingChanges([off, b, p], off, 'why').map((c) => [c.id, c.disabled])).toEqual([[b.id, true], [a.id, false]]);
   });
 
   it('a superseded upload is never re-enabled as leading', () => {

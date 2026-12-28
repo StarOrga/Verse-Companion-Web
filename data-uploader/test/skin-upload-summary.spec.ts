@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
+  packagesNotBuilt,
+  shipsToUpload,
+  skinsOutcome,
   tallySkinUpload,
   skinUploadFrame,
   skinUploadStatus,
+  skinUploadComplete,
   type SkinUploadTallyInput,
 } from '../src/lib/skin-upload-summary.js';
 import { load as loadI18n, t } from '../src/lib/i18n.js';
@@ -32,6 +36,14 @@ describe('tallySkinUpload', () => {
       pct: 83,
       gate: null,
       notAttempted: 0,
+      packagesFailed: 0,
+      blueprintsFailed: 0,
+      notBuilt: 0,
+      refused: [],
+      damaged: [],
+      waiting: ['?'],
+      noStorage: false,
+      withheld: [],
     });
   });
 
@@ -173,3 +185,157 @@ describe('R2 cost gate', () => {
   });
 });
 
+
+describe('ships the upload never reached', () => {
+  it('are a warning and never "complete", with or without a gate', () => {
+    // A pause used to answer with an empty result list for 300 ships: nothing
+    // failed, so the hulls were recorded as uploaded.
+    const tally = tallySkinUpload([], 300);
+    expect(skinUploadComplete(tally)).toBe(false);
+    expect(skinUploadStatus(tally, echo)).toEqual({
+      level: 'warn',
+      message: 'skins.done{"n":0} · skins.gate.notAttempted{"n":300}',
+    });
+  });
+
+  it('a run that sent everything is complete', () => {
+    expect(skinUploadComplete(tallySkinUpload([...fresh(2), ...empty(1)], 3))).toBe(true);
+    expect(skinUploadComplete(tallySkinUpload([...fresh(2), ...failed(1)], 3))).toBe(false);
+  });
+});
+
+describe('3D packages and drawings that did not land', () => {
+  const lost: SkinUploadTallyInput[] = [
+    { ok: true, package: { ok: false }, blueprint: { ok: true } },
+    { ok: true, cached: true, package: { ok: true }, blueprint: { ok: false } },
+  ];
+
+  it('are counted and keep the run from being complete, although every ship is live', () => {
+    const tally = tallySkinUpload(lost, 2, [{ kind: 'armor', total: 10, live: 7 }]);
+    expect(tally).toMatchObject({ live: 2, failed: 0, packagesFailed: 4, blueprintsFailed: 1 });
+    expect(skinUploadComplete(tally)).toBe(false);
+    expect(skinUploadStatus(tally, echo)).toEqual({
+      level: 'warn',
+      message: 'skins.done{"n":2} · skins.packagesFailed{"n":4} · skins.drawingsFailed{"n":1}',
+    });
+    expect(skinUploadFrame(tally, echo).detail).toBe('skins.packagesFailed{"n":4} · skins.drawingsFailed{"n":1}');
+  });
+
+  it('a gate that closed on a package or a drawing is named like one on a ship', () => {
+    const gate = 'r2_free_tier_guard' as const;
+    expect(tallySkinUpload([{ ok: true, package: { ok: false, gate } }]).gate).toBe(gate);
+    expect(tallySkinUpload([{ ok: true, blueprint: { ok: false, gate } }]).gate).toBe(gate);
+    expect(tallySkinUpload(fresh(1), 1, [{ kind: 'item', total: 3, live: 1, gate }]).gate).toBe(gate);
+  });
+
+  it('are named in both shipped dictionaries', async () => {
+    for (const loc of ['en', 'de'] as const) {
+      await loadI18n(loc);
+      const { message } = skinUploadStatus(tallySkinUpload(lost, 2), t);
+      expect(message, loc).not.toContain('skins.');
+    }
+  });
+});
+
+describe('ships the 3D build lost', () => {
+  it('are not sent, although their folder with the icons is there', () => {
+    const ships = [{ ship_id: 'FINE' }, { ship_id: 'TIMED_OUT' }];
+    expect(shipsToUpload(ships, [{ ship_id: 'TIMED_OUT' }, { ship_id: 'NEVER_BUILT' }])).toEqual([{ ship_id: 'FINE' }]);
+    expect(shipsToUpload(ships, undefined)).toEqual(ships);
+  });
+
+  it('keep a run open whose every built ship is live', async () => {
+    const tally = tallySkinUpload(fresh(3), 3, [], 2);
+    expect(tally).toMatchObject({ live: 3, failed: 0, notBuilt: 2 });
+    expect(skinUploadComplete(tally)).toBe(false);
+    for (const loc of ['en', 'de'] as const) {
+      await loadI18n(loc);
+      const { level, message } = skinUploadStatus(tally, t);
+      expect(level).toBe('warn');
+      expect(message, loc).toMatch(/2 (Schiff|ship)/);
+    }
+  });
+});
+
+describe('packages the 3D build lost', () => {
+  it('keep the run open', () => {
+    const tally = tallySkinUpload([{ ok: true }], 1, [packagesNotBuilt(['helmet_01'])]);
+    expect(tally.packagesFailed).toBe(1);
+    expect(skinUploadComplete(tally)).toBe(false);
+  });
+});
+
+describe('which run uses up an attempt', () => {
+  const lostPackage = [packagesNotBuilt(['helmet_01'])];
+
+  it('one that could not build something', () => {
+    expect(skinsOutcome(tallySkinUpload(fresh(2), 2, [], 1), 0)).toBe('warn');
+    expect(skinsOutcome(tallySkinUpload(fresh(2), 2, lostPackage), 1)).toBe('warn');
+  });
+
+  it('not one the network, the server, the sign-in or the cost gate stopped', () => {
+    const gate = 'r2_free_tier_guard' as const;
+    for (const tally of [
+      tallySkinUpload([...fresh(1), ...failed(1)], 2),
+      tallySkinUpload([{ ok: true, package: { ok: false } }], 1),
+      tallySkinUpload([{ ok: true, blueprint: { ok: false } }], 1),
+      tallySkinUpload(fresh(1), 1, [{ kind: 'armor', total: 3, live: 2 }]),
+      tallySkinUpload([{ ok: false, gate }], 5),
+    ]) {
+      expect(skinsOutcome(tally, 0)).toBe('held');
+    }
+    // Something not built as well: what was built still waits for the server.
+    expect(skinsOutcome(tallySkinUpload(failed(1), 1, lostPackage, 1), 1)).toBe('held');
+  });
+
+  it('one that the server refused for good', () => {
+    const ship = { ship_id: 'IDRIS', ok: false, refused: true as const };
+    for (const tally of [
+      tallySkinUpload([...fresh(1), ship], 2),
+      tallySkinUpload([{ ship_id: 'IDRIS', ok: true, package: { ok: false, refused: true }, blueprint: { ok: false, refused: true } }], 1),
+      tallySkinUpload(fresh(1), 1, [{ kind: 'armor', total: 3, live: 2, refused: ['IDRIS'] }]),
+    ]) {
+      expect(skinsOutcome(tally, 0)).toBe('warn');
+      expect(skinUploadStatus(tally, echo).message).toContain('skins.refused{"names":"IDRIS"}');
+    }
+    // One 5xx next to it does not hide it, but in an outage everything waits for the server.
+    expect(skinsOutcome(tallySkinUpload([ship, ...failed(1)], 2), 0)).toBe('warn');
+    expect(skinsOutcome(tallySkinUpload([ship, ...failed(2)], 3), 0)).toBe('held');
+    expect(skinsOutcome(tallySkinUpload([ship, { ok: false, gate: 'r2_free_tier_guard' }], 3), 0)).toBe('held');
+  });
+
+  it('one that found a package damaged on disk', () => {
+    const tally = tallySkinUpload([{ ship_id: 'IDRIS', ok: true, package: { ok: false, damaged: true } }], 1, [
+      { kind: 'item', total: 2, live: 1, damaged: ['gun'] },
+    ]);
+    expect(skinsOutcome(tally, 0)).toBe('warn');
+    expect(skinUploadStatus(tally, echo).message).toContain('skins.damaged{"names":"IDRIS, gun"}');
+  });
+
+  it('one that failed on this PC, whatever part it was', () => {
+    for (const r of [
+      { ship_id: 'IDRIS', ok: false, damaged: true as const },
+      { ship_id: 'IDRIS', ok: true, blueprint: { ok: false, damaged: true as const } },
+    ]) {
+      const tally = tallySkinUpload([...fresh(1), r], 2);
+      expect(tally).toMatchObject({ damaged: ['IDRIS'], waiting: [] });
+      expect(skinsOutcome(tally, 0)).toBe('warn');
+    }
+  });
+
+  it('one against a server without storage for packages, with the reason once', () => {
+    const tally = tallySkinUpload([{ ship_id: 'IDRIS', ok: true, package: { ok: false, refused: true, error: 'r2_required' } }], 1);
+    expect(skinsOutcome(tally, 0)).toBe('warn');
+    expect(skinUploadStatus(tally, echo).message).toContain('skins.noStorage');
+  });
+
+  it('nor one whose only gap is a model the tools cannot make, which it names', () => {
+    const tally = tallySkinUpload(fresh(1), 1, [], 0, ['IDRIS', 'gun']);
+    expect(skinsOutcome(tally, 0)).toBe('ok');
+    expect(skinUploadStatus(tally, echo)).toMatchObject({ level: 'ok', message: expect.stringContaining('skins.withheld{"names":"IDRIS, gun"}') });
+  });
+
+  it('nor one that sent everything', () => {
+    expect(skinsOutcome(tallySkinUpload([...fresh(2), ...empty(1)], 3), 0)).toBe('ok');
+  });
+});

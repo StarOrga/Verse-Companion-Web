@@ -15,7 +15,7 @@ A data-uploader release is not visible to users until ALL of:
    exists AND is a **full release, not a prerelease**. A prerelease leaves the
    prior `v*.*.0` as "Latest", and GitHub `/releases/latest` + the download page
    skip prereleases → users keep seeing the old version. `ship_release`'s
-   `prerelease: true` (a 0.x convention for the *private* source release) must
+   `prerelease: true` (a 0.x convention for the *source* release) must
    NOT leak into the public mirror.
 3. **`desktop_releases` row registered + `desktop_channels` alpha pointer set**
    in Supabase (`hcnqhvzlavdycidqyaai`). `desktop_releases` is an immutable build
@@ -38,23 +38,13 @@ A data-uploader release is not visible to users until ALL of:
    `gh secret set SUPABASE_SERVICE_ROLE_KEY -R StarOrga/Verse-Companion-Web`.
    The row needs `release_token` (the baked UUID) +
    `platforms` (`win-x64-setup` / `win-x64-portable`: `url`, `kind`, `sha512`,
-   `size_bytes`). The hand-written equivalent (manual fallback, below) is this
-   CTE — insert the build and point alpha at it in one statement:
-
-       WITH new_rel AS (
-         INSERT INTO public.desktop_releases (version, release_token, platforms, notes)
-         VALUES (...) RETURNING id
-       )
-       INSERT INTO public.desktop_channels (product, channel, release_id)
-       SELECT 'uploader', 'alpha', id FROM new_rel
-       ON CONFLICT (product, channel) DO UPDATE
-         SET release_id = EXCLUDED.release_id, updated_at = now();
+   `size_bytes`).
 
    `desktop_channels` is keyed **`(product, channel)`** since 2026-07-26 (Starscape
-   got its own rings). Naming `product` in the conflict target is not optional: the
+   got its own rings). Naming `product` in an `ON CONFLICT` target is not optional: the
    old single-column constraint is gone, so `ON CONFLICT (channel)` now errors out.
 
-   The `/desktop` web page AND the in-app updater resolve the release through the
+   The `/apps/uploader` web page AND the in-app updater resolve the release through the
    channel pointer (role-clamped: admin→alpha, collaborator→beta, viewer→stable),
    NOT GitHub directly — without the row + pointer the page shows the previous
    version even when the GitHub release is correct.
@@ -102,18 +92,13 @@ with a transient GitHub "Error saving asset"; the feedback run pushed
 `data-uploader-v0.30.1` on the SAME source (no `data-uploader/package.json`
 bump), which failed identically. The assets of both builds are named
 `*-0.30.0-x64.exe` and `latest.yml` says `version: 0.30.0` — the binary
-version, which is what the `desktop_releases` row must carry (the CI's
-"Print catalog-register SQL" step reads it from the file name for that
-reason). The mirror release lives under the retry tag, so the `url`s point at
+version, which is what the `desktop_releases` row must carry (CI reads it from
+the setup file name for that reason). The mirror release lives under the retry
+tag, so the `url`s point at
 `…/download/data-uploader-v0.30.1/data-uploader-setup-0.30.0-x64.exe`.
-Recipe used to finish it by hand (~5 min, no rebuild): `gh run download <run>
--n release-token` for the UUID, `gh release download <tag> --repo …-Binaries
---pattern '*.exe'` + `sha512sum` (cross-check the setup hash against the
-base64 `sha512:` in `latest.yml`), then the CTE from point 3 through
-`node scripts/routine-gate.mjs sql --file <file.sql>` so the token never
-enters a command line or a transcript. The feedback routine's loose-ends
-sweep now lists an unregistered release (sweep check 5) so a run that dies
-between mirror and row is caught by the next working run.
+The feedback routine's loose-ends sweep lists an unregistered release (sweep
+check 5), so a run that dies between mirror and row is caught by the next
+working run.
 
 ## BINARIES_RELEASE_TOKEN (cross-repo publish PAT)
 
@@ -126,8 +111,7 @@ be edited after creation — regenerate to change the lifetime.
 
 ## Manual-mirror fallback (CI public-publish failed on the token)
 
-The binary is also published to the private source-repo release (for
-maintainers), so when the public mirror step fails, do NOT rebuild via CI —
+The binary is also published to the source-repo release, so when the public mirror step fails, do NOT rebuild via CI —
 mirror the already-built assets directly with admin `gh` auth (no PAT, no
 ~15-min rebuild):
 
@@ -135,29 +119,9 @@ mirror the already-built assets directly with admin `gh` auth (no PAT, no
     gh release create   data-uploader-v<X.Y.Z> --repo StarOrga/Verse-Companion-Binaries \
         --latest  <tmp>/*.exe <tmp>/*.blockmap        # NOT --prerelease (see point 2)
 
-Then register the release the same way as a normal ship — the `desktop_releases`
-row + `desktop_channels` alpha pointer (the CTE in "What a release needs" point
-3): the `sha512` + `size_bytes` come from the downloaded assets, the
-`release_token` UUID cannot be recovered any more (CI no longer stores it): a build whose CI registration failed must be re-built (bump the version) - never register a hand-made token for already-built files.
-
-## The `desktop_releases` row is the usual headless blocker (Supabase auth)
-
-Points 1–2 (tag → CI build → GitHub release → public mirror) are doable with
-`gh` alone. Point 3 (the `desktop_releases` row) needs Supabase **write**
-access, and the **Supabase MCP is normally NOT authenticated in headless /
-automated sessions** (it needs interactive OAuth). When it isn't:
-
-- The build, GitHub release, and public mirror can all be green while `/desktop`
-  still serves the old version — the row + its alpha channel pointer are the true
-  "make it live" switch.
-- Register it through an authenticated path instead: interactive Supabase MCP
-  (`/mcp` in a terminal session), the Supabase SQL editor, or a linked
-  `supabase` CLI / psql with the project connection. The `release_token` UUID
-  cannot come from an artefact any more (see above); `sha512` / `size_bytes`
-  from the built assets — so the row can only be written **after** the build.
-- Until the row lands, report the release as "binary built + mirrored but NOT
-  live", never as done. (Observed 2026-07-09 shipping uploader 0.13.0: Supabase
-  MCP unauthenticated → row deferred; tag/build/mirror done, `/desktop` stale.)
+A hand-mirrored build has no usable `release_token` (CI never stores it), so it
+cannot be registered: rebuild under a bumped version. Never register a hand-made
+token for already-built files.
 
 ## Verify live in Edge before declaring done
 
@@ -166,7 +130,7 @@ token gaps above all pass CI yet hide the version from users. So after any
 release, verify the actual user-facing surfaces live in Edge (Claude-in-Chrome)
 — not just that the merge/tag landed:
 
-- `versecompanion-alpha.vercel.app/desktop` shows the new version + correct hashes and
+- `versecompanion-alpha.vercel.app/apps/uploader` shows the new version + correct hashes and
   download links (the page is auth-gated → admin/collaborator session in Edge)
 - GitHub `/releases/latest` on the binaries repo returns the new tag
 

@@ -180,7 +180,8 @@ ship, but the admin is *not* sent to look at something that is not there:
 #### Abnahme images: Vorher / Nachher (Feedback am Ort, R3)
 
 For a topic filed from the new panel (it carries `route` and `spot`) the admin
-signs off in the dock's "Alle Themen" sheet with two images side by side. The
+signs off on the topic's card in the panel ("Du bist dran"), where the two images lie
+on top of each other as one before/after slider. The
 routine produces them with `scripts/routine-review-capture.mjs`; it never blocks
 a ship and never writes anything else.
 
@@ -194,14 +195,23 @@ and opens the route in headless Chromium as the **test account**
 (`scripts/playwright/test-session.cjs`, `.claude/deep-knowledge/test-account.md`: a script reads
 the credential, the model never sees a password or token).
 
-**Stills only for a static look.** Two stills prove a change only when the change is visible in a
-single frame: a colour, a label, a layout, a spacing at rest. A **behaviour** topic (scroll, sticky,
-hover, animation, transition, focus/keyboard) shows nothing in a still; there the routine captures
-**no** Abnahme image and says in the review reply what to try on the live page (scroll past the spot,
-hover the element). Never two stills that look identical. An animated capture for those topics is the
-open follow-up: `routine-review-capture.mjs` has no motion mode yet (a Playwright video of a short
-scroll through the spot, converted to an animated WebP the card's `<img>` shows without a template
-change; it needs an encoder and the bucket to accept `image/webp`).
+**Still or animation.** A still proves a change only when the change is visible in a single
+frame: a colour, a label, a layout, a spacing at rest. A **behaviour** topic shows nothing in a
+still, so it is captured moving — the same `before` and `after` calls with `--motion`:
+
+| Topic is about | Call | What is recorded |
+|---|---|---|
+| scroll, sticky, something that appears or moves on scroll | `--motion scroll` | 24 evenly spaced steps through ¾ of the viewport height, centred on where the author stood; always the whole viewport |
+| hover: a lift, a highlight, a popover | `--motion hover` | the spot at rest, then the pointer on its middle; cut around the element (160 px padding) |
+| anything else (click- or load-driven animation, focus/keyboard) | no image | the review reply says what to try on the live page |
+
+The result is a looping animated WebP the card's `<img>` plays as it is, at most 1.5 MB (the
+width and quality step down, then frames are dropped). Frames are Playwright screenshots, encoded
+by Chromium itself and joined by `scripts/lib/webp-anim.mjs`; no encoder to install. A recording
+in which nothing changes is **not stored** (`reason: "no-motion"`), neither is a hover whose
+selector no longer resolves (`no-hover-target`) or a file that cannot be brought under the limit
+(`motion-too-large`). Then the review reply says what to try live; never attach a still instead,
+and never two stills that look identical.
 
 Incident: #458, 2026-12-13 — the topic was the gap above the sticky "Kennzahlen" bar of the classic
 ship view, which only shows while scrolling. The card carried "Vorher" and "Jetzt live" stills of
@@ -243,17 +253,11 @@ The view matches the author's too: a spot filed since #464 carries the author's 
 **No review shots:** the panel falls back to the author's pictures; which one and how it is cut:
 [`admin-panel.md`](admin-panel.md), "Which picture a topic shows" (#530).
 
-**Enlargeable.** In the dock's "Alle Themen" sheet both images are real anchors to the full image
-(Ctrl/middle click: new tab); a plain click enlarges them in the feedback panel's own image lightbox
-(scrim click / Escape close, ‹ › switch between Vorher and Nachher).
-
-**The card reads first, the images come second.** The Abnahme card names what changed without the
+**What the card says.** The Abnahme card names what changed without the
 thread: the "Geändert: …" sentence of the latest system message that carries one (the review reply
-above, `shipChange` in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`), else the topic summary
-("Anliegen:"), clamped to four lines with "Ganz lesen". The title wraps in full. Then the decision
-(✓ Passt / Nachbessern / Nächste Abnahme), and only below it the two images as small thumbnails
-that enlarge on click. Keep the "Geändert:" sentence one line and specific: it is the card's only
-statement of the change.
+above, `shipChange` in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`), else the topic summary.
+Then the decision (✓ Passt / Nachbessern / Später). Keep the "Geändert:" sentence one line and
+specific: it is the card's only statement of the change.
 
 Incident: #467, 2026-12-13 — the card showed two large stills of the /verse start page and the
 request summary, the title cut after "…sollen b…"; the admin could not tell what had been changed.
@@ -269,7 +273,8 @@ shell), and the thumbnails could not be enlarged.
 **Git Bash.** Git Bash rewrites `--route /news` to `C:/Program Files/Git/news` before node sees
 it; the script turns that back (it used to answer `no-route`).
 
-The image goes to `feedback-images/routine/<topic>-<kind>-<ms>-<rand>.png`; the bucket's public
+The image goes to `feedback-images/routine/<topic>-<kind>-<ms>-<rand>.png` (`.jpg` for an oversized still,
+`.webp` for an animation; the bucket has no MIME allow-list since 20260904040000); the bucket's public
 object URL (the stable reference the app signs at render time, like every attachment) is written
 to the column. Output is one JSON line, `{ok:true, origin, …}` or `{ok:false, reason, tried}`,
 exit 0 either way (2 only for a malformed call). `--out <file>` captures to a local file and

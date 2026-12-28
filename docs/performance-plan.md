@@ -106,7 +106,7 @@ PostHog prüfen, ob das echte Nutzer betrifft, bevor man es angeht.
 ## 4. Offen — in dieser Reihenfolge
 
 Jeder Punkt: umsetzen → `npm run typecheck` → betroffene Specs
-(`node scripts/run-karma.mjs --include='src/app/<bereich>/**/*.spec.ts'`) →
+(`npm test -- --include=app/<bereich>/**/*.spec.ts`) →
 committen → pushen → hier abhaken.
 
 1. **`main` regelmäßig mergen** (`git fetch origin main && git merge origin/main`).
@@ -505,3 +505,49 @@ drawing.
 
 Not changed: the big planet behind the hub (`planet/`), and the hub heads' own CSS discs
 (`briefing-hub`), which still paint the SVG art at 20 px.
+
+## 9. What the shell and HQ load without need (audit 2026-12-26)
+
+Production build and faked backend answers. "Before" is `8972493f`.
+
+| What | Before | After |
+|---|---|---|
+| Code loaded statically with the shell, on top of `main` | 1618 kB (480 kB gzip) | 1220 kB (377 kB gzip) |
+| `release-notes.json` on every page | 1011 kB (250 kB gzip) | not requested |
+| Backend requests in the first 6 s, `/hq/storage?bestand=hangar` (one run) | 70 | 59 |
+| Backend requests in the first 6 s, `/hq/plan` (one run) | 53 | 46 |
+| Initial bundle | 983 kB | 983 kB |
+
+- The admin board, the user feedback panel and the feedback dock sit in `@defer` blocks. Never
+  import one of them outside its block: one other use of the symbol pulls it back into the shell.
+- The version check reads `<meta name="app-version">`, not the release notes.
+- `load({ reuse: true })` in `HangarService` / `HqInventoryService` takes an answer younger than
+  10 s (`REUSE_MS`), never after an error or for another account. Only for opening a page.
+
+Startup times (FCP, LCP, long tasks) were not compared: the machine was under load.
+
+Still open:
+
+- `codex-format.ts` (19 kB) is in the initial bundle only for `setNumberLocale`.
+- The shell still loads the QR hand-off (~43 kB), `wish-cart-dialog` (~23 kB) and the
+  `item-path` / `wish-removal-dialog` chunk (~96 kB).
+- Change detection on the codex index and HQ was not profiled.
+
+### Codex index, second look (2026-12-27)
+
+"Before" is `41abc808`, faked answers, 6 s after opening.
+
+| What | Before | After |
+|---|---|---|
+| Layout shift 390 px, reduced motion | 19.3 | 0.2 |
+| Layout shift 1280 px, reduced motion | 3.2 | 0.3 |
+| Layout shift 390 / 1280 px, normal motion | 0.02 / 0.08 | 0.02 / 0.08 |
+| `codex_*` requests | 74 | 69 |
+
+- The shift only met people with reduced motion. `StageHeroDirective` writes its margin and
+  measures again in the same frame, and the reduced motion rule makes every change a 0.01 ms
+  transition: the old margin was measured, and the page height flipped without end. Code that
+  writes a style and measures at once needs `transition-property: none` on that element.
+- `rotationItems()` waits for the build before it asks the memos, which are keyed on it. Three
+  catalogues, the build list and the added ships were read twice.
+- The nine counting requests to `codex_items` are one per category, not duplicates.

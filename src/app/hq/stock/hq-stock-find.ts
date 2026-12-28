@@ -1,5 +1,6 @@
 import { normalizeSearch } from '../../codex/codex-search';
 import type { MapPlace } from '../plan/map/hq-map.types';
+import { roundQty } from './hq-stock-counter';
 import { PlaceTier, placeDistance, placeOfName, placeTier } from '../plan/map/hq-places';
 
 export type StockSort = 'nearest' | 'most';
@@ -91,7 +92,7 @@ function toGroup(name: string, own: readonly StockRow[], q: StockQuery): StockGr
   const want = q.want > 0 ? q.want : 0;
   const takes = planTakes(located.map((l) => l.row.qty), want);
   const hits = located.map((l, i) => ({ location: l.row.location, qty: l.row.qty, tier: l.tier, take: takes[i] }));
-  const total = own.reduce((n, r) => n + r.qty, 0);
+  const total = roundQty(own.reduce((n, r) => n + r.qty, 0));
   return {
     name,
     unit: q.unit,
@@ -110,7 +111,8 @@ function planTakes(qtys: readonly number[], want: number): number[] {
   let left = want;
   return qtys.map((q) => {
     const take = Math.min(q, left);
-    left -= take;
+    // SCU are fractions: 0.8 - 0.7 leaves float dust that would ask for one more stop.
+    left = roundQty(left - take);
     return take;
   });
 }

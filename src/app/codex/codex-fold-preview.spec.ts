@@ -161,6 +161,25 @@ describe('buildFoldPreview dispatch', () => {
     expect(preview.aggregate?.figure).toBe(6400);
   });
 
+  it('reads a missile\'s warhead, which carries no impact damage of its own', () => {
+    const missile: SummaryOccupant = {
+      section: 'missiles',
+      kind: 'component',
+      count: 4,
+      payload: {
+        entityKind: 'component',
+        className: 'MISL_S02_IR_NOVP_Rattler',
+        size: 2,
+        stats: { SCItemMissileParams: { 'explosionParams.damage.DamagePhysical': 1370, 'explosionParams.damage.DamageEnergy': 0 } },
+      },
+      ammoPayload: null,
+    };
+    const preview = buildFoldPreview('missiles', [missile]);
+    expect(preview.chips[0].figure).toBe(5480);
+    expect(preview.chips[0].unitKey).toBe('codex.missile.stat.damage');
+    expect(preview.aggregate?.figure).toBe(5480);
+  });
+
   it('reports the reactor budget for power plants', () => {
     const reactor: SummaryOccupant = {
       section: 'powerPlants',

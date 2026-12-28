@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { LANG_STORAGE_KEY, LocaleService, REGION_STORAGE_KEY } from './locale.service';
+import { LANG_FORMER_KEY, LANG_STORAGE_KEY, LocaleService, REGION_FORMER_KEY, REGION_STORAGE_KEY } from './locale.service';
 
 describe('LocaleService', () => {
   function make(): LocaleService {
@@ -9,13 +9,11 @@ describe('LocaleService', () => {
   }
 
   beforeEach(() => {
-    localStorage.removeItem(LANG_STORAGE_KEY);
-    localStorage.removeItem(REGION_STORAGE_KEY);
+    for (const key of [LANG_STORAGE_KEY, REGION_STORAGE_KEY, LANG_FORMER_KEY, REGION_FORMER_KEY]) localStorage.removeItem(key);
   });
 
   afterEach(() => {
-    localStorage.removeItem(LANG_STORAGE_KEY);
-    localStorage.removeItem(REGION_STORAGE_KEY);
+    for (const key of [LANG_STORAGE_KEY, REGION_STORAGE_KEY, LANG_FORMER_KEY, REGION_FORMER_KEY]) localStorage.removeItem(key);
   });
 
   it('reports "auto" until the user picks something', () => {
@@ -105,6 +103,50 @@ describe('LocaleService', () => {
     svc.clearProfile();
     svc.hydrateFromProfile('en', 'US');
     expect(svc.language()).toBe('en');
+  });
+
+  it("does not hand the previous account's language to one that is on automatic", () => {
+    const svc = make();
+    svc.setBrowserSignals({ languages: ['en-US'] });
+    svc.hydrateFromProfile('de', 'AT');
+    svc.clearProfile();
+    svc.hydrateFromProfile(null, null);
+    expect(svc.languageSetting()).toBe('auto');
+    expect(svc.regionSetting()).toBe('auto');
+    expect(svc.language()).toBe('en');
+    expect(localStorage.getItem(LANG_STORAGE_KEY)).toBeNull();
+  });
+
+  it('still knows after a reload that the language came from an account that left', () => {
+    const before = make();
+    before.hydrateFromProfile('de', 'AT');
+    before.clearProfile();
+    const svc = make();
+    svc.setBrowserSignals({ languages: ['en-US'] });
+    expect(svc.language()).toBe('de'); // the bridge until the next profile arrives
+    svc.hydrateFromProfile(null, null);
+    expect(svc.language()).toBe('en');
+    expect(svc.region()).toBe('US');
+    expect(localStorage.getItem(LANG_FORMER_KEY)).toBeNull();
+  });
+
+  it('keeps a choice made on this device while signed out, and everything when the profile read failed', () => {
+    const svc = make();
+    svc.setBrowserSignals({ languages: ['en-US'] });
+    svc.hydrateFromProfile('de', 'AT');
+    svc.clearProfile();
+    svc.hydrateFromProfile(undefined, undefined);
+    expect(svc.language()).toBe('de');
+    svc.setLanguage('fr');
+    svc.hydrateFromProfile(null, undefined);
+    expect(svc.language()).toBe('fr');
+
+    const other = make();
+    other.setBrowserSignals({ languages: ['en-US'] });
+    other.hydrateFromProfile(null, null);
+    other.clearProfile();
+    other.hydrateFromProfile(null, null);
+    expect(other.language()).toBe('fr');
   });
 
   it('survives junk in localStorage', () => {

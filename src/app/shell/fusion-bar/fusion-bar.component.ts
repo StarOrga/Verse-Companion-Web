@@ -258,6 +258,7 @@ const MAX_TOKENS = 3;
                ONLY way to the panel there (found in a real phone viewport, d-filter). -->
           @if (toolbar() || (segments() && phone())) {
             <button type="button" class="fbtn" [class.on]="panelOpen()" [attr.aria-expanded]="panelOpen()"
+                    [attr.aria-label]="('fusionBar.filters' | translate) + (tokens().length ? ' ' + tokens().length : '')"
                     aria-controls="sc-bar-panel" (click)="togglePanel()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                 <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" />

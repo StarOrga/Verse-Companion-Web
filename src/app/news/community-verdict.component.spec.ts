@@ -42,7 +42,7 @@ describe('CommunityVerdictComponent', () => {
     saving: saving.asReadonly(),
     own: () => ({ verdict: agg()?.ownVerdict ?? null, nextChangeAt: agg()?.ownNextChangeAt ?? null }),
     correctionFor: (s: number) => (agg() ? communityCorrection(s, agg() as VoteAggregate) : null),
-    ensure: () => undefined,
+    ensure: vi.fn(),
     load: async () => { calls.load++; },
     castVote: async (_line: string, w: string) => { calls.cast.push(w); return castResult; },
   };
@@ -80,6 +80,15 @@ describe('CommunityVerdictComponent', () => {
   const SCALE = ['stabil', 'wackelig', 'instabil'];
   const buttons = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLButtonElement>('.vb'))
     .sort((x, y) => SCALE.indexOf(x.dataset['word']!) - SCALE.indexOf(y.dataset['word']!));
+
+  it('asks for the votes again when the account changes', () => {
+    votes.ensure.mockClear();
+    render();
+    expect(votes.ensure).toHaveBeenCalledTimes(1);
+    user.set({ id: 'u2' });
+    TestBed.tick();
+    expect(votes.ensure).toHaveBeenCalledTimes(2);
+  });
 
   it('open: the distribution and the one-line question show together, with no reveal step', () => {
     const { el } = render();

@@ -93,6 +93,15 @@ describe('SetPasswordComponent', () => {
     expect(el().querySelector('.flash.success')?.textContent).toContain('auth.setPassword.resent');
   });
 
+  it('says so when the request never reached the server', async () => {
+    create();
+    typeEmail('pilot@example.com');
+    sendPasswordReset.mockResolvedValue({ data: null, error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 } });
+    await resend();
+    expect(el().querySelector('.flash.error')?.textContent).toMatch(/errors\.(network|offline)/);
+    expect(el().textContent).not.toContain('auth.setPassword.resent');
+  });
+
   it('shows the success state after a clean send', async () => {
     create();
     typeEmail('pilot@example.com');

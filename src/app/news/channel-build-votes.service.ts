@@ -1,6 +1,7 @@
 import { samePatch } from '../verse/data/patch-alias';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { accountScope } from '../core/account-scope';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { CommunityCorrection, StabilityWord, VoteAggregate, channelStability, communityCorrection } from './patch-stability';
@@ -89,6 +90,13 @@ export class ChannelBuildVotesService {
   private readonly _error = signal<string | null>(null);
   private started = false;
 
+  /** Every row carries the reader's own verdict; `started` goes too, so the next account loads its own. */
+  private readonly account = accountScope(() => {
+    this.started = false;
+    this._builds.set(null);
+    this._error.set(null);
+  });
+
   /** Null until the first successful load. */
   readonly builds = this._builds.asReadonly();
   readonly loading = this._loading.asReadonly();
@@ -96,8 +104,9 @@ export class ChannelBuildVotesService {
   /** `errors.*` i18n key of the last failure; null when fine. */
   readonly error = this._error.asReadonly();
 
-  /** Load once; later calls are no-ops (a failed first load is retried with `load()`). */
+  /** Load once per account; later calls are no-ops (a failed first load is retried with `load()`). */
   ensure(): void {
+    this.account.sync();
     if (this.started) return;
     this.started = true;
     void this.load();
@@ -106,14 +115,16 @@ export class ChannelBuildVotesService {
   async load(): Promise<void> {
     this.started = true;
     this._loading.set(true);
+    const stillMine = this.account.capture();
     try {
       const { data, error } = await this.sb.client.rpc('patch_channel_build_vote_state');
+      if (!stillMine()) return;
       if (error) throw error;
       const rows = (Array.isArray(data) ? data : []) as BuildVoteStateRow[];
       this._builds.set(rows.map((r) => toChannelBuildVotes(r)).filter((b): b is ChannelBuildVotes => b !== null));
       this._error.set(null);
     } catch (err) {
-      this._error.set(toErrorKey('news', 'build vote state load', err));
+      if (stillMine()) this._error.set(toErrorKey('news', 'build vote state load', err));
     } finally {
       this._loading.set(false);
     }

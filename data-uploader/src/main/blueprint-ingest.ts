@@ -24,6 +24,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { API_BASE } from '../lib/release-token.js';
 import { isInterrupt } from '../lib/pause-control.js';
+import { HttpError, refusalOf } from '../lib/http-refusal.js';
+import { damageOf, local } from '../lib/local-failure.js';
 import { fetchWithTimeout, putTimeoutMs } from '../lib/fetch-timeout.js';
 import { isSkinGateCode, type SkinGateCode } from '../lib/skin-upload-summary.js';
 import { BLUEPRINT_GENERATOR, buildBlueprints, type BlueprintFiles } from '../lib/blueprint/build.js';
@@ -51,6 +53,10 @@ export interface BlueprintUploadResult {
   gate?: SkinGateCode;
   /** The function cannot store blueprints at all (no R2) — stop asking for this run. */
   unsupported?: boolean;
+  /** The server refused it for good (`lib/http-refusal`): trying again ends the same way. */
+  refused?: true;
+  /** It failed on this PC: the hull cannot be read or drawn. */
+  damaged?: true;
 }
 
 export interface BlueprintUploadDeps {
@@ -83,7 +89,7 @@ async function defaultPut(url: string, bytes: Buffer, contentType: string): Prom
     { method: 'PUT', headers: { 'content-type': contentType }, body: bytes },
     putTimeoutMs(bytes.byteLength),
   );
-  if (!res.ok) throw new Error(`PUT failed: HTTP ${res.status}`);
+  if (!res.ok) throw new HttpError(`PUT failed: HTTP ${res.status}`, res.status);
 }
 
 /** The hull GLB of an exported ship folder (`skins.json` names it), or null. */
@@ -142,7 +148,7 @@ export async function uploadBlueprint(
   try {
     const hullFile = hullFileOf(dir);
     if (!hullFile) return { ok: true, skipped: 'no_hull' };
-    const drawing = await drawingFor(dir, readFileSync(hullFile), deps.draw ?? defaultDraw);
+    const drawing = await local(() => drawingFor(dir, readFileSync(hullFile), deps.draw ?? defaultDraw));
     if (!drawing) {
       deps.onLog(`${shipId}: hull has no drawable geometry — no blueprint`, 'warn');
       return { ok: true, skipped: 'not_drawable' };
@@ -184,7 +190,7 @@ export async function uploadBlueprint(
       // An older function (unknown action) or one without R2 will refuse every ship the same way.
       const unsupported = signed.error === 'r2_required' || signed.error === 'invalid_body';
       deps.onLog(`${shipId}: blueprint sign refused — ${signed.error}`, unsupported ? 'warn' : 'error');
-      return { ok: false, error: signed.error, unsupported };
+      return { ok: false, error: signed.error, unsupported, ...refusalOf(signed) };
     }
     const uploads = (signed.json['uploads'] as { type: string; signedUrl: string; exists?: boolean }[] | undefined) ?? [];
     const put = deps.put ?? defaultPut;
@@ -204,7 +210,7 @@ export async function uploadBlueprint(
     });
     if (!committed.ok) {
       deps.onLog(`${shipId}: blueprint commit refused — ${committed.error}`, 'error');
-      return { ok: false, error: committed.error, uploaded };
+      return { ok: false, error: committed.error, uploaded, ...refusalOf(committed) };
     }
     try {
       writeFileSync(marker, live);
@@ -215,6 +221,6 @@ export async function uploadBlueprint(
   } catch (err) {
     if (isInterrupt(err)) throw err;
     deps.onLog(`${shipId}: blueprint failed — ${(err as Error).message}`, 'error');
-    return { ok: false, error: (err as Error).message };
+    return { ok: false, error: (err as Error).message, ...refusalOf(err), ...damageOf(err) };
   }
 }

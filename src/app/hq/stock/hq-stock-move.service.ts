@@ -76,7 +76,16 @@ export class HqStockMoveService {
   }
 
   /** Moves the entry. False on a blocked plan or a failed write; then {@link error} holds the key and the entry is unchanged. */
-  async move(req: MoveRequest): Promise<boolean> {
+  move(req: MoveRequest): Promise<boolean> {
+    this.error.set(null);
+    return this.inv.exclusive((live) => this.moveNow(req, live)).then((moved) => {
+      // Given up or refused by the queue: the stock service knows why.
+      if (!moved && !this.error()) this.error.set(this.inv.error() ?? 'errors.generic');
+      return moved;
+    });
+  }
+
+  private async moveNow(req: MoveRequest, live: () => boolean): Promise<boolean> {
     const userId = this.auth.user()?.id;
     const source = this.rowAt(req.location, req.name);
     const plan = this.plan(req);
@@ -92,6 +101,7 @@ export class HqStockMoveService {
     const c = this.sb.client;
     const ok = (r: Res): void => {
       if (r.error) throw r.error;
+      if (!live()) throw new Error('the move was given up');
     };
     const items = () => c.from('hq_inventory_items' as never);
     const stacksT = () => c.from('hq_inventory_stacks' as never);
@@ -152,19 +162,25 @@ export class HqStockMoveService {
         ok(await items().update({ qty: plan.source.qty } as never).eq('user_id', userId).eq('location', plan.from).eq('name', plan.name));
       }
     } catch (err) {
+      if (!live()) {
+        // Other writes may have changed both places since: the old amounts must not come back. Nothing is lost, the
+        // source goes last, so at worst both places hold the entry.
+        logWarn('hq', 'move given up between two steps', err);
+        return false;
+      }
       await this.rollback(userId, plan, { snapshotMade, targetTouched, sourceStacksTouched, newReservationIds, logLineId }, writeStack);
       // The database's own refusal of a dead spot (check_violation before anything else was written) reads as that.
       const spotRefused = !targetTouched && spotIdOf(plan.to) !== null && (err as { code?: string } | null)?.code === '23514';
       if (spotRefused) logWarn('hq', 'move: target spot refused', err);
       this.error.set(spotRefused ? 'hq.bestand.move.block.spotGone' : toErrorKey('hq', 'inventory.move', err));
-      await this.inv.load();
+      await this.inv.reload();
       return false;
     }
 
     if (plan.whole) await this.moveLog(userId, plan);
-    await this.fixCounts(userId, plan);
+    if (live()) await this.fixCounts(userId, plan);
     this.analytics.track('hq:inventory_update', { change: 'move', whole: plan.whole, spot: spotIdOf(plan.to) !== null });
-    await this.inv.load();
+    await this.inv.reload();
     return true;
   }
 

@@ -51,6 +51,10 @@ export function stageSlotTarget(viewportHeight: number, top: number = STAGE_FIEL
   standalone: true,
   host: {
     '[attr.data-stage-hero]': "on() ? '' : null",
+    // align() writes the margin and measures again at once. Reduced motion gives every element a
+    // 0.01 ms transition (styles.scss): the old margin was still measured, each pass added the
+    // whole correction once more, and the page jumped up and down without end.
+    '[style.transition-property]': "on() ? 'none' : null",
     // The dock fade (styles.scss) keys on the hero itself: a flip restyles only the hero's
     // subtree, where an html-level state restyled the whole document.
     '[attr.data-hero-docked]': "on() && chrome.stageSearch() === 'docked' ? '' : null",

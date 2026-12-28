@@ -280,7 +280,7 @@ describe('CodexSetGearComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(setSlotCalls[1]).toEqual(['set-1', 'primary', { className: 'behr_rifle_ballistic_01', kind: 'weapon' }, undefined]);
+    expect(setSlotCalls[1]).toEqual(['set-1', 'primary', { className: 'behr_rifle_ballistic_01', kind: 'weapon' }, null]);
     expect(slotEl(fixture, 'primary').querySelector('.gear-note')).toBeNull();
   });
 

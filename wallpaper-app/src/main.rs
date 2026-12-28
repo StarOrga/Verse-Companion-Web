@@ -17,6 +17,7 @@ mod gfx;
 mod live;
 mod log;
 mod net;
+mod rotation;
 mod screensaver;
 mod session;
 mod starmap;
@@ -30,7 +31,7 @@ use std::ffi::c_void;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -1050,42 +1051,56 @@ fn pick_ring(hwnd: HWND, pref: RingPref) {
     std::thread::spawn(move || run_update_cycle(hwnd_isize, true));
 }
 
-/// Resolve the wallpaper list for the configured image selection.
+/// Resolve the wallpaper list for the configured image selection; `None` when
+/// there is nothing better than what `have_list` says is already running.
 ///
 /// Both narrowed selections fall back to the full gallery instead of leaving
 /// the desktop with nothing to rotate. "My upvotes" is legitimately empty —
 /// signed out, or simply before the first thumbs-up — and an empty rotation is
 /// indistinguishable from a broken app, so it degrades to everything and says
-/// so in the log rather than showing nothing at all.
-fn fetch_urls_for_selection() -> Vec<String> {
+/// so in the log rather than showing nothing at all. A request that failed is
+/// not an answer: that fallback is short-lived (see `rotation`).
+fn fetch_listing(have_list: bool) -> Option<rotation::Listing> {
     let source = ui().lock().unwrap().cfg.wallpaper_source;
-    let urls = match source {
+    let selection = match source {
         // The plain gallery has nothing to fall back FROM.
-        WallpaperSource::All => return net::fetch_wallpaper_urls(),
+        WallpaperSource::All => {
+            return rotation::decide(net::fetch_wallpaper_urls(), have_list, || None)
+        }
         WallpaperSource::Top => net::fetch_top_wallpaper_urls(util::TOP_LIMIT),
         WallpaperSource::Mine => match session::ensure_access_token() {
             Some(token) => net::fetch_voted_wallpaper_urls(&token),
+            // Still a stored session: the sign-in server was unreachable.
+            None if session::Session::load().is_some() => None,
             None => {
                 log::line("gallery: 'my upvotes' needs a signed-in account (tray → Account)");
-                Vec::new()
+                Some(Vec::new())
             }
         },
     };
-    if !urls.is_empty() {
-        log::line(&format!("gallery: {} image(s) for selection '{}'", urls.len(), source.as_str()));
-        return urls;
+    let name = source.as_str();
+    match &selection {
+        Some(urls) if !urls.is_empty() => {
+            log::line(&format!("gallery: {} image(s) for selection '{name}'", urls.len()));
+        }
+        Some(_) => log::line(&format!(
+            "gallery: selection '{name}' resolved to nothing — showing the full gallery instead"
+        )),
+        None => log::line(&format!(
+            "gallery: selection '{name}' could not be fetched — {}, retrying soon",
+            if have_list { "keeping the current list" } else { "showing the full gallery" }
+        )),
     }
-    log::line(&format!(
-        "gallery: selection '{}' resolved to nothing — showing the full gallery instead",
-        source.as_str()
-    ));
-    net::fetch_wallpaper_urls()
+    rotation::decide(selection, have_list, net::fetch_wallpaper_urls)
 }
 
-/// Background: fetch the list once, then keep ~3 images ready on disk.
+/// Background: fetch the list, keep ~3 images ready on disk, and ask for the list
+/// again every few hours so new wallpapers show up without a restart.
 fn prefetch_loop(hwnd_isize: isize, q: Arc<Mutex<VecDeque<PathBuf>>>) {
     let cache = util::cache_dir();
     let mut urls: Vec<String> = Vec::new();
+    let mut kind = rotation::Kind::Selected;
+    let mut next_fetch = Instant::now();
     let mut idx: usize = 0;
     let mut counter: u64 = 0;
     let mut warned_empty = false;
@@ -1110,8 +1125,25 @@ fn prefetch_loop(hwnd_isize: isize, q: Arc<Mutex<VecDeque<PathBuf>>>) {
             log::line("prefetch: image selection changed — rebuilding the queue");
         }
 
-        if urls.is_empty() {
-            urls = fetch_urls_for_selection();
+        if urls.is_empty() || Instant::now() >= next_fetch {
+            match fetch_listing(!urls.is_empty()) {
+                Some(new) => {
+                    next_fetch = Instant::now() + new.next;
+                    if new.kind == kind {
+                        urls = rotation::merge(&urls, idx, new.urls);
+                    } else {
+                        if new.kind == rotation::Kind::Selected {
+                            // The selection answers again: what waits in the
+                            // queue is the stand-in, not what the user picked.
+                            q.lock().unwrap().clear();
+                        }
+                        urls = new.urls;
+                        kind = new.kind;
+                    }
+                    idx = 0;
+                }
+                None => next_fetch = Instant::now() + rotation::RETRY,
+            }
             if urls.is_empty() {
                 if !warned_empty {
                     log::line("prefetch: wallpaper list empty/unreachable — retrying every 15s");

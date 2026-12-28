@@ -41,9 +41,9 @@ copies the existing objects (dry run unless `--apply`); a change to
   released contracts per build, ~2.4 MB JSON before TOAST, plain table outside
   the `codex_payloads` dedupe, cascades with its build. Read only through
   `search_missions()` / `codex_mission()` (current LIVE build).
-- `prune_codex_builds(2)` runs nightly (pg_cron job `codex-build-retention`,
-  migration `20260925010000`): per channel the two newest builds stay, the
-  `is_current` one always stays. Two, because the Holotable patch selector and
+- `prune_codex_builds(3)` runs nightly (pg_cron job `codex-build-retention`,
+  migration `20260925010000`): per channel the three newest builds stay, the
+  `is_current` one always stays. The Holotable patch selector and
   the inline patch diff read the previous build.
 - Since `20260928231143` (plan D02) only **finalized** builds count:
   `codex_builds.finalized_at` is set by `set_current_codex_build` (ingest
@@ -458,9 +458,7 @@ It is a manual/operator step (not scheduled: pg_cron would need an HTTP
 extension and the service key in the DB). Run it after a prune has removed a
 build, e.g. together with a check of the nightly reclaim.
 
-Only `de` and `en` reach the staging table: the `locale_strings` op drops every
-other language (the app reads no other), which halves an ingest's temporary
-table growth and the R2 writes. A publish the R2 usage gate refuses leaves the
+A publish the R2 usage gate refuses leaves the
 rows in place and clients keep reading the table; the catalog import is never
 aborted for it.
 
@@ -527,6 +525,8 @@ browser pays the requests once per package.
   decides while Analytics is down (`usageGate`). That reading lives per warm
   isolate only, so a cold start during an outage stays fail-closed. The
   uploader stops the whole livery run at the first gate refusal.
+  - Every other function that writes to R2 asks the same gate: ingest-catalog, the news pictures and the
+    diagnostic logs of ingest-telemetry (`_shared/diag-log.ts`; refused = the event goes out without its log).
   - Only the edge function holds the R2 secret, so "stop signing" works as
     "stop writing".
   - **Deliberately not a token-deleting switch.** Deleting or disabling a

@@ -17,10 +17,10 @@
 
 import { t } from '../../lib/i18n.js';
 
-export type PipelineStep = 'codex' | 'silhouettes' | 'models';
-export const PIPELINE_STEPS: readonly PipelineStep[] = ['codex', 'silhouettes', 'models'];
+import type { PipelineStep, StageKey, StageState } from '../../lib/run-steps.js';
 
-export type StageKey = 'extract' | 'bundle' | 'entries' | 'silBuild' | 'silUpload' | 'skinsBuild' | 'skinsUpload';
+export type { PipelineStep, StageKey };
+export const PIPELINE_STEPS: readonly PipelineStep[] = ['codex', 'silhouettes', 'models'];
 
 export const STEP_STAGES: Record<PipelineStep, readonly StageKey[]> = {
   codex: ['extract', 'bundle', 'entries'],
@@ -29,8 +29,6 @@ export const STEP_STAGES: Record<PipelineStep, readonly StageKey[]> = {
 };
 
 const ALL: readonly StageKey[] = PIPELINE_STEPS.flatMap((s) => STEP_STAGES[s]);
-
-export type StageState = 'pending' | 'active' | 'done' | 'warn' | 'paused' | 'failed' | 'skipped';
 
 const ICON: Record<StageState, string> = {
   pending: '○',

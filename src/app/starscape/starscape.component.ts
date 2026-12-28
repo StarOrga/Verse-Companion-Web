@@ -959,9 +959,13 @@ export class StarscapeComponent implements OnInit {
     }, IMAGE_STALL_MS);
   }
 
-  /** Re-run the page request after a failed or timed-out load. */
+  /**
+   * Re-run the page request after a failed or timed-out load. Once tiles are on
+   * the wall it was a later page that failed: ask for that one again, a reset
+   * would shrink the wall to its first page and throw the reader back up.
+   */
   reload(): void {
-    void this.svc.load(true);
+    void this.svc.load(this.svc.wallpapers().length === 0);
   }
 
   /** Re-attempt one broken tile's preview. */

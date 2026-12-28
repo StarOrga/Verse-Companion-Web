@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { AuthService } from '../auth/auth.service';
 import { LocaleService } from '../core/locale/locale.service';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { CommunityVerdictComponent } from './community-verdict.component';
@@ -236,6 +237,7 @@ export class StabilityLongComponent {
   private readonly t = inject(TranslateService);
   private readonly locale = inject(LocaleService);
   private readonly votes = inject(PatchStabilityVotesService);
+  private readonly auth = inject(AuthService);
   private readonly stability = inject(PatchStabilityService);
 
   readonly verdict = input<StabilityVerdict | null>(null);
@@ -259,6 +261,7 @@ export class StabilityLongComponent {
   readonly withVote = input(true);
 
   private readonly ensure = effect(() => {
+    void this.auth.user()?.id; // a change of account empties the votes: ask again
     const v = this.verdict();
     if (this.votable() && v) untracked(() => this.votes.ensure(v.line));
   });

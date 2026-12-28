@@ -21,6 +21,7 @@ import { FeedbackSpotService } from '../feedback/feedback-spot.service';
 import { draftScopes } from '../feedback/feedback-draft.types';
 import { UserFeedbackPanelComponent } from '../feedback/user-feedback-panel.component';
 import { unreadBadgeText } from '../feedback/user-feedback.types';
+import { DeferErrorComponent } from '../shared/defer-error/defer-error.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
 
@@ -40,7 +41,7 @@ import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
 @Component({
   selector: 'sc-user-feedback-fab',
   standalone: true,
-  imports: [TranslatePipe, UserFeedbackPanelComponent, ScTooltipDirective],
+  imports: [TranslatePipe, UserFeedbackPanelComponent, DeferErrorComponent, ScTooltipDirective],
   // The feedback launcher and its panel are the one thing on screen *because*
   // the user is writing a report, so a page screenshot taken from inside it
   // leaves this whole subtree out (admin feedback 312a4acc, see
@@ -88,7 +89,13 @@ import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
                   {{ 'userFeedback.impersonationBlocked' | translate }}
                 </div>
               }
-              <sc-user-feedback-panel />
+              @defer (on immediate) {
+                <sc-user-feedback-panel />
+              } @loading (after 200ms) {
+                <p class="panel-wait" role="status">{{ 'common.loading' | translate }}</p>
+              } @error {
+                <sc-defer-error source="shell.userFeedback" messageKey="common.deferError.panel" />
+              }
             </div>
           </div>
         }
@@ -259,6 +266,8 @@ import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
       box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.35);
     }
 
+    .panel-wait { margin: auto; color: var(--sc-fg-2); }
+    .panel-body sc-defer-error { margin: auto; }
     .panel-body {
       flex: 1;
       min-height: 0;

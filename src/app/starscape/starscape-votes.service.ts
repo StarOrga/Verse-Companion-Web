@@ -2,6 +2,7 @@ import { logWarn } from '../core/log';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { AuthService } from '../auth/auth.service';
+import { accountScope } from '../core/account-scope';
 import { Wallpaper, mapWallpaperRow } from './starscape.service';
 
 /**
@@ -45,6 +46,12 @@ export class StarscapeVotesService {
   private readonly sb = inject(SupabaseClientProvider);
   private readonly auth = inject(AuthService);
 
+  /** Own votes only; the counts are public and stay. */
+  private readonly account = accountScope(() => {
+    this.mine.set(new Set());
+    this.busy.set(new Set());
+  });
+
   /** Public vote count per image id. A missing entry means zero. */
   readonly counts = signal<ReadonlyMap<string, number>>(new Map());
   /** Image ids the current user has voted for. */
@@ -82,10 +89,12 @@ export class StarscapeVotesService {
   async syncCounts(imageIds: readonly string[]): Promise<void> {
     const ids = [...new Set(imageIds)].filter((id) => id.length > 0);
     if (ids.length === 0) return;
+    const stillMine = this.account.capture();
     try {
       const { data, error } = await this.sb.client.rpc('starscape_vote_state', {
         p_image_ids: ids,
       });
+      if (!stillMine()) return;
       if (error) {
         logWarn('starscape', 'vote state failed', { ids: ids.length, error });
         return;
@@ -123,6 +132,7 @@ export class StarscapeVotesService {
     const user = this.auth.user();
     if (!user || !imageId || this.isBusy(imageId)) return;
     const had = this.hasVoted(imageId);
+    const stillMine = this.account.capture();
     this.markBusy(imageId, true);
     this.applyLocal(imageId, !had);
     try {
@@ -143,9 +153,9 @@ export class StarscapeVotesService {
       }
     } catch (error) {
       logWarn('starscape', 'vote write failed', { imageId, error });
-      this.applyLocal(imageId, had);
+      if (stillMine()) this.applyLocal(imageId, had);
     } finally {
-      this.markBusy(imageId, false);
+      if (stillMine()) this.markBusy(imageId, false);
     }
   }
 
@@ -182,10 +192,12 @@ export class StarscapeVotesService {
   async loadTop(): Promise<void> {
     if (this.topLoading()) return;
     this.topLoading.set(true);
+    const stillMine = this.account.capture();
     try {
       const { data, error } = await this.sb.client.rpc('starscape_top_wallpapers', {
         p_limit: TOP_LIMIT,
       });
+      if (!stillMine()) return;
       if (error) {
         logWarn('starscape', 'top wallpapers failed', error);
         return;
@@ -227,6 +239,7 @@ export class StarscapeVotesService {
         .select('starscape_top_only')
         .eq('id', user.id)
         .maybeSingle();
+      if (this.auth.user()?.id !== user.id) return;
       if (error) logWarn('starscape', 'top-only preference read failed', error);
       if (error || !data) return;
       this.topOnly.set(data['starscape_top_only'] === true);

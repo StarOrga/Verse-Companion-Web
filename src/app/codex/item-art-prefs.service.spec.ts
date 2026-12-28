@@ -14,7 +14,7 @@ describe('ItemArtPrefsService', () => {
       providers: [
         {
           provide: AccountPrefsService,
-          useValue: { prefs, set: (k: string, v: unknown) => writes.push([k, v]) },
+          useValue: { value: (k: string) => prefs()?.[k], set: (k: string, v: unknown) => writes.push([k, v]) },
         },
       ],
     });

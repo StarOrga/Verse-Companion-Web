@@ -9,6 +9,9 @@ import { HandoffService, maskEmail } from './handoff.service';
 /** Same shape check as the edge function: 43 base64url chars. */
 const CODE_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
+/** Failures of the way to the server, as `errors.*` keys. */
+const TRANSIENT = new Set(['errors.offline', 'errors.network', 'errors.timeout', 'errors.server']);
+
 /**
  * Phone landing page of "Continue on your phone". Plain layout (route data).
  *
@@ -31,7 +34,12 @@ const CODE_SHAPE = /^[A-Za-z0-9_-]{43}$/;
         <h1>{{ 'handoff.title' | translate }}</h1>
         @if (errorKey(); as key) {
           <p class="lead" role="alert">{{ key | translate }}</p>
-          <a routerLink="/login" scAction tier="primary">{{ 'handoff.toLogin' | translate }}</a>
+          @if (canRetry()) {
+            <button type="button" scAction tier="primary" [busy]="busy()" [disabled]="busy()" (click)="retry()">
+              {{ 'errors.retry' | translate }}
+            </button>
+          }
+          <a routerLink="/login" scAction [tier]="canRetry() ? 'secondary' : 'primary'">{{ 'handoff.toLogin' | translate }}</a>
         } @else if (account(); as who) {
           <p class="lead">{{ 'handoff.confirm.lead' | translate }}</p>
           <button type="button" scAction tier="primary" [busy]="busy()" [disabled]="busy()" (click)="signIn()">
@@ -69,6 +77,8 @@ export class HandoffComponent implements OnInit {
   /** Masked account the code would sign in; set once the peek succeeded. */
   readonly account = signal<string | null>(null);
   readonly busy = signal(false);
+  /** Looking the code up failed on the way, not because of the code. */
+  readonly canRetry = signal(false);
   private code = '';
   private ownerId = '';
   private targetPath = '/';
@@ -81,13 +91,29 @@ export class HandoffComponent implements OnInit {
       this.errorKey.set('handoff.errors.invalidCode');
       return;
     }
+    await this.lookUp();
+  }
+
+  /** The code left the address bar, so a reload could not ask again: the page itself has to. */
+  async retry(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    await this.lookUp();
+    this.busy.set(false);
+  }
+
+  private async lookUp(): Promise<void> {
     try {
       const peek = await this.handoff.peek(this.code);
       this.ownerId = peek.userId;
       this.targetPath = peek.targetPath;
       this.account.set(peek.account);
+      this.errorKey.set(null);
     } catch (err) {
-      this.errorKey.set(await this.handoff.errorKey('peek', err));
+      const key = await this.handoff.errorKey('peek', err);
+      // A named reason (used, expired, revoked) is final; a dropped connection is not.
+      this.canRetry.set(TRANSIENT.has(key));
+      this.errorKey.set(key);
     }
   }
 
@@ -120,6 +146,7 @@ export class HandoffComponent implements OnInit {
       const path = await this.handoff.redeem(this.code);
       await this.router.navigateByUrl(path, { replaceUrl: true });
     } catch (err) {
+      this.canRetry.set(false);
       this.errorKey.set(await this.handoff.errorKey('redeem', err));
       this.busy.set(false);
     }

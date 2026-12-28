@@ -50,37 +50,54 @@ describe('groupLocations', () => {
 });
 
 describe('stats zero-fill', () => {
-  it('lists 7 day buckets ending today', () => {
+  it('lists the days from the one `now - 7 days` falls into up to today', () => {
     const keys = bucketKeys('7d', 'day', NOW);
-    expect(keys.length).toBe(7);
-    expect(keys[6]).toBe('2026-11-01');
-    expect(keys[0]).toBe('2026-10-26');
+    expect(keys.length).toBe(8);
+    expect(keys[7]).toBe('2026-11-01');
+    expect(keys[0]).toBe('2026-10-25');
   });
 
-  it('lists Monday week buckets for 90 days', () => {
-    const keys = bucketKeys('90d', 'week', NOW);
-    expect(keys.length).toBe(13);
-    expect(keys[12]).toBe('2026-10-26');
+  it('starts week buckets at the Monday of the week `now - days` falls into, on every weekday', () => {
+    for (const range of ['30d', '90d'] as const) {
+      const days = range === '30d' ? 30 : 90;
+      for (let i = 0; i < 7; i++) {
+        const now = NOW + i * DAY;
+        const oldestEvent = new Date(now - days * DAY);
+        const monday = new Date(oldestEvent.getTime() - ((oldestEvent.getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
+        expect(bucketKeys(range, 'week', now)[0]).toBe(monday);
+      }
+    }
+  });
+
+  it('keeps the oldest partial week, so the chart adds up to the total', () => {
+    // Monday 2026-11-09: 30 days back is Saturday 2026-10-10, so the server still counts the week of 2026-10-05.
+    const s = normalizeStats(
+      { bucket: 'week', missions: { total: 5, series: [{ bucket: '2026-10-05', value: 3 }, { bucket: '2026-11-09', value: 2 }] } } as never,
+      '30d',
+      Date.UTC(2026, 10, 9, 12),
+    );
+    expect(s.missions.series.length).toBe(6);
+    expect(s.missions.series.reduce((n, p) => n + p.value, 0)).toBe(s.missions.total);
   });
 
   it('fills gaps with zeros and keeps given values', () => {
     const out = zeroFill([{ bucket: '2026-10-30T00:00:00Z', value: 4 }], '7d', 'day', NOW);
-    expect(out.map((p) => p.value)).toEqual([0, 0, 0, 0, 4, 0, 0]);
+    expect(out.map((p) => p.value)).toEqual([0, 0, 0, 0, 0, 4, 0, 0]);
   });
 
   it('normalizes null / empty data to zeros, not an error', () => {
     const s = normalizeStats(null, '30d', NOW);
-    expect(s.auec.series.length).toBe(30);
+    expect(s.auec.series.length).toBe(5);
     expect(s.missions.total).toBe(0);
     expect(s.deaths_claims.series.every((p) => p.deaths === 0 && p.claims === 0)).toBe(true);
     expect([s.fines.total, s.fines.amount, s.fuel.total]).toEqual([0, 0, 0]);
-    expect(s.fines.series.length).toBe(30);
+    expect(s.fines.series.length).toBe(5);
   });
 
   it('reads fines with their amount and fuel warnings, garbage as zero (#1191)', () => {
     const s = normalizeStats({ fines: { total: 2, amount: 'x' as unknown as number, series: [] }, fuel: { total: 4, series: [] } } as never, '7d', NOW);
     expect([s.fines.total, s.fines.amount, s.fuel.total]).toEqual([2, 0, 4]);
-    expect(s.fuel.series.length).toBe(7);
+    expect(s.fuel.series.length).toBe(8);
   });
 });
 
@@ -96,7 +113,7 @@ describe('HqStatsService', () => {
     const svc = make(vi.fn().mockName('rpc').mockResolvedValue({ data: { range: '7d', bucket: 'day', missions: { total: 2, series: [] } }, error: null }));
     await svc.load('7d');
     expect(svc.stats()?.missions.total).toBe(2);
-    expect(svc.stats()?.missions.series.length).toBe(7);
+    expect(svc.stats()?.missions.series.length).toBe(8);
     expect(svc.error()).toBeNull();
   });
 

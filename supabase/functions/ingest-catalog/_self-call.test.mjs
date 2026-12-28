@@ -47,6 +47,7 @@ describe('callOwnOp', () => {
     assert.equal(f.calls.length, 1);
     assert.equal(f.calls[0].url, `${URL_BASE}/functions/v1/ingest-catalog`);
     assert.equal(f.calls[0].init.method, 'POST');
+    assert.ok(f.calls[0].init.signal instanceof AbortSignal, 'a hung call is given up');
     assert.deepEqual(f.calls[0].init.headers, {
       'content-type': 'application/json',
       authorization: `Bearer ${KEY}`,

@@ -1,4 +1,4 @@
-import { appCoverage, appSlices, exportTable, flattenTable, parseTranslationProduct } from './app-translations.logic';
+import { appCoverage, appSlices, exportFileName, exportTable, flattenTable, parseTranslationProduct, repoFile } from './app-translations.logic';
 import { translationsTabHref } from './translations-nav.component';
 
 describe('app translations logic (#522)', () => {
@@ -45,5 +45,36 @@ describe('app translations logic (#522)', () => {
     const pack = exportTable('pack', 'zh-Hans', null, { k: 'K' }, [{ lang: 'zh-Hans', key: 'k', source_en: 'K', text: '钾' }]) as { locale: string; strings: Record<string, string> };
     expect(pack.locale).toBe('zh-CN');
     expect(pack.strings).toEqual({ k: '钾' });
+  });
+
+  it('keeps the placeholders of a Chrome message, taken from English when the language has none', () => {
+    const count = { count: { content: '$1', example: '12' } };
+    const enRaw = { a: { message: 'Ships: $COUNT$', placeholders: count }, b: { message: 'New: $COUNT$', placeholders: count }, c: { message: 'Close' } };
+    const row = (key: string, text: string) => ({ lang: 'fr', key, source_en: enRaw[key as 'a'].message, text });
+    const own = { count: { content: '$1', example: '7' } };
+    const out = exportTable(
+      'chrome', 'fr', { b: { message: '', description: 'd', placeholders: own } }, flattenTable('chrome', enRaw),
+      [row('a', 'Vaisseaux : $COUNT$'), row('b', 'Nouveaux : $COUNT$'), row('c', 'Fermer')], enRaw,
+    );
+    expect(out).toEqual({
+      a: { message: 'Vaisseaux : $COUNT$', placeholders: count },
+      b: { message: 'Nouveaux : $COUNT$', description: 'd', placeholders: own },
+      c: { message: 'Fermer' },
+    });
+  });
+
+  it.each([
+    ['web', 'zh-Hans', 'zh-Hans.json', 'public/i18n/zh-Hans.json'],
+    ['uploader', 'pt-BR', 'pt-BR.json', 'data-uploader/src/i18n/pt-BR.json'],
+    ['app', 'zh-Hans', 'zh-CN.json', 'public/i18n/scc-app/zh-CN.json'],
+    ['app', 'es-419', 'es-419.json', 'public/i18n/scc-app/es-419.json'],
+    ['extension', 'es-419', 'es_419.messages.json', 'browser-extension/_locales/es_419/messages.json'],
+    ['extension', 'pt-BR', 'pt_BR.messages.json', 'browser-extension/_locales/pt_BR/messages.json'],
+    ['extension', 'zh-Hans', 'zh_CN.messages.json', 'browser-extension/_locales/zh_CN/messages.json'],
+    ['extension', 'zh-Hant', 'zh_TW.messages.json', 'browser-extension/_locales/zh_TW/messages.json'],
+    ['extension', 'de', 'de.messages.json', 'browser-extension/_locales/de/messages.json'],
+  ] as const)('names the %s export of %s like the repo file', (product, lang, file, path) => {
+    expect(exportFileName(product, lang)).toBe(file);
+    expect(repoFile(product, lang)).toBe(path);
   });
 });

@@ -306,7 +306,7 @@ export class CodexHoloPatchComponent {
   readonly activeKpiSheet = input.required<KpiSheet>();
   readonly activeOccupants = input.required<PortOccupantMap>();
   readonly resolveComparisonSide =
-    input.required<(detail: CodexDetail) => HoloPatchComparisonSide | Promise<HoloPatchComparisonSide>>();
+    input.required<(detail: CodexDetail, build: CodexBuild) => HoloPatchComparisonSide | Promise<HoloPatchComparisonSide>>();
   /** The ship's name for "Was sich an der Gladius geändert hat". */
   readonly shipName = input('');
   /** The comparison is on screen: once the list is read, pick the patch before the table's on its own. */
@@ -547,7 +547,7 @@ export class CodexHoloPatchComponent {
   private async sideData(s: HoloPatchSide): Promise<HoloPatchComparisonSide | null> {
     if (s === 'active') return { kpiSheet: this.activeKpiSheet(), occupants: this.activeOccupants() };
     const detail = await this.svc.shipDetailForBuild(this.className(), s.id);
-    return detail ? this.resolveComparisonSide()(detail) : null;
+    return detail ? this.resolveComparisonSide()(detail, s) : null;
   }
 
   private async run(): Promise<void> {

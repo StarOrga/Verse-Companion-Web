@@ -18,14 +18,18 @@ const CONTAINER = 'supabase_db_sc-companion';
 /** A backup older than this in a drill means the nightly run has been failing. */
 const MAX_AGE_H = 50;
 
-/** supabase_admin is the superuser of the local image. Output stays inside: the CI log is public. */
+/**
+ * supabase_admin is the superuser of the local image. Over the socket it needs a password, the image trusts
+ * only 127.0.0.1 inside the container. Output stays inside: the CI log is public.
+ */
 function psql(sqlArgs, input) {
   try {
-    return execFileSync('docker', ['exec', '-i', CONTAINER, 'psql', '-U', 'supabase_admin', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=sqlstate', '-qAt', ...sqlArgs],
+    return execFileSync('docker', ['exec', '-i', CONTAINER, 'psql', '-h', '127.0.0.1', '-U', 'supabase_admin', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=sqlstate', '-qAt', ...sqlArgs],
       { input, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'], env: process.env }).toString('utf8');
   } catch (e) {
-    const line = /ERROR:\s+(\w{5})/.exec(String(e.stderr ?? ''))?.[1];
-    throw new Error(`psql failed (${line ? `SQLSTATE ${line}` : `exit ${e.status ?? '?'}`})`);
+    const err = String(e.stderr ?? '');
+    const line = /ERROR:\s+(\w{5})/.exec(err)?.[1];
+    throw new Error(`psql failed (${line ? `SQLSTATE ${line}` : /connection to server|No such container|not running/.test(err) ? 'no connection to the local database' : `exit ${e.status ?? '?'}`})`);
   }
 }
 

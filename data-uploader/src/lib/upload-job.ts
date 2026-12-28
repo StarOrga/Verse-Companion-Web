@@ -65,6 +65,8 @@ export interface CatalogStage {
 /** The silhouette step: its rows share the catalog's cursor (phase `codex_silhouettes`). */
 export interface SilhouetteStage {
   status: StageStatus;
+  /** Passed without sending any (left out by the plan): a resume must not take them for uploaded. */
+  skipped?: true;
 }
 
 export interface SkinStage {
@@ -279,6 +281,8 @@ export interface ResumeExtractResult {
   entity_counts: Record<string, number>;
   manifest_path: string;
   output_dir: string;
+  /** Odd records the extract left out (named in the log and the manifest's `warnings`). */
+  skipped_records?: number;
   tool_version: string;
 }
 
@@ -338,6 +342,7 @@ export function rehydrateResult(s: UploadJobState | null, io: ExtractIO): Rehydr
       entity_counts: counts,
       manifest_path: manifestPath,
       output_dir: s.outDir,
+      skipped_records: num(manifest.skipped_records),
       tool_version: typeof manifest.tool_version === 'string' ? manifest.tool_version : '',
     },
   };
@@ -376,7 +381,10 @@ export class UploadJobStore {
         },
         // A job written before the silhouettes were their own step has none:
         // pending re-sends them (clear + upsert, idempotent) — never skips them.
-        silhouettes: { status: parsed.silhouettes?.status ?? 'pending' },
+        silhouettes: {
+          status: parsed.silhouettes?.status ?? 'pending',
+          ...(parsed.silhouettes?.skipped ? { skipped: true as const } : {}),
+        },
         skins: {
           status: parsed.skins?.status ?? 'pending',
           doneShips: parsed.skins?.doneShips ?? [],

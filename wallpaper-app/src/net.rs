@@ -275,7 +275,7 @@ unsafe fn read_body(request: *mut c_void) -> Option<Vec<u8>> {
 
 /// Fetch the ordered list of original-resolution wallpaper URLs — one per
 /// artwork, in the shape that fits THIS machine's screen.
-pub fn fetch_wallpaper_urls() -> Vec<String> {
+pub fn fetch_wallpaper_urls() -> Option<Vec<String>> {
     let headers = vec![
         format!("apikey: {SUPA_KEY}"),
         format!("Authorization: Bearer {SUPA_KEY}"),
@@ -285,7 +285,7 @@ pub fn fetch_wallpaper_urls() -> Vec<String> {
         if resp.status == 200 {
             let rows = parse_variant_rows(&String::from_utf8_lossy(&resp.body));
             let (sw, sh) = primary_screen_size();
-            return collapse_variant_groups(&rows, sw, sh, LIST_WALLPAPERS);
+            return Some(collapse_variant_groups(&rows, sw, sh, LIST_WALLPAPERS));
         }
         // 400/404 is PostgREST refusing a column it does not have yet — the app
         // build and the migration ship on separate rails. Anything else (401,
@@ -293,18 +293,18 @@ pub fn fetch_wallpaper_urls() -> Vec<String> {
         // so it is not worth a second round trip.
         log::line(&format!("list: HTTP {} from Supabase", resp.status));
         if resp.status != 400 && resp.status != 404 {
-            return Vec::new();
+            return None;
         }
         log::line("list: variant columns missing, falling back to the unfiltered list");
     }
     let Some(resp) = https_get(SUPA_HOST, LIST_PATH_LEGACY, &headers) else {
-        return Vec::new();
+        return None;
     };
     if resp.status != 200 {
         log::line(&format!("list: HTTP {} from Supabase (legacy list)", resp.status));
-        return Vec::new();
+        return None;
     }
-    parse_source_urls(&String::from_utf8_lossy(&resp.body))
+    Some(parse_source_urls(&String::from_utf8_lossy(&resp.body)))
 }
 
 /// One row of [`LIST_PATH`], as far as the picker cares.
@@ -465,7 +465,7 @@ fn pixels(row: &VariantRow) -> u64 {
 /// Fetch the community-wide Top-N wallpapers (the same ranking the web
 /// gallery's "Top 7" toggle shows). Readable signed out — the RPC is granted to
 /// `anon` and publishes counts, never voters.
-pub fn fetch_top_wallpaper_urls(limit: u32) -> Vec<String> {
+pub fn fetch_top_wallpaper_urls(limit: u32) -> Option<Vec<String>> {
     let headers = vec![
         format!("apikey: {SUPA_KEY}"),
         format!("Authorization: Bearer {SUPA_KEY}"),
@@ -477,22 +477,22 @@ pub fn fetch_top_wallpaper_urls(limit: u32) -> Vec<String> {
         https_text("POST", SUPA_HOST, TOP_PATH, &headers, Some(body.as_bytes()))
     else {
         log::line("list: top-wallpapers request failed");
-        return Vec::new();
+        return None;
     };
     if status != 200 {
         log::line(&format!("list: HTTP {status} from starscape_top_wallpapers"));
-        return Vec::new();
+        return None;
     }
-    parse_source_urls(&text)
+    Some(parse_source_urls(&text))
 }
 
 /// Fetch the wallpapers this account upvoted, newest vote first.
 ///
 /// `access_token` must be a real user JWT: the votes table is self-read only,
 /// so this is the one gallery query that cannot be answered anonymously. An
-/// empty result is a legitimate answer ("nothing upvoted yet"), which is why
-/// the caller — not this function — decides what to show instead.
-pub fn fetch_voted_wallpaper_urls(access_token: &str) -> Vec<String> {
+/// empty list is a legitimate answer ("nothing upvoted yet") and `None` a request
+/// that failed; the caller — not this function — decides what to show instead.
+pub fn fetch_voted_wallpaper_urls(access_token: &str) -> Option<Vec<String>> {
     let headers = vec![
         format!("apikey: {SUPA_KEY}"),
         format!("Authorization: Bearer {access_token}"),
@@ -500,13 +500,13 @@ pub fn fetch_voted_wallpaper_urls(access_token: &str) -> Vec<String> {
     ];
     let Some(resp) = https_get(SUPA_HOST, VOTED_PATH, &headers) else {
         log::line("list: own-votes request failed");
-        return Vec::new();
+        return None;
     };
     if resp.status != 200 {
         log::line(&format!("list: HTTP {} from wallpaper_votes", resp.status));
-        return Vec::new();
+        return None;
     }
-    parse_source_urls(&String::from_utf8_lossy(&resp.body))
+    Some(parse_source_urls(&String::from_utf8_lossy(&resp.body)))
 }
 
 /// The endpoint returns `[{"source_url":"https://..."}, ...]`. Extract each value

@@ -1,9 +1,8 @@
 // #354 storage search (concept d83b72d8, round 4 step 1): the pure part of the Lager search (fields Gegenstand, Ort, Menge).
 import { normalizeSearch } from '../../codex/codex-search';
 import { formatLocationName } from '../now/hq-live.util';
-import { groupPlaces, placeInfo } from './hq-stock-places';
-
-const fold = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+import { roundQty } from './hq-stock-counter';
+import { foldAny as fold, groupPlaces, placeInfo } from './hq-stock-places';
 
 export type OrtKind = 'none' | 'place' | 'area' | 'text';
 
@@ -100,7 +99,7 @@ export function searchStock(rows: readonly SearchRow[], itemText: string, ort: O
   for (const r of hit) {
     const key = `${r.name}\u0000${r.unit}`;
     const g = groups.get(key) ?? { name: r.name, unit: r.unit, total: 0, rows: [] };
-    g.total += r.qty;
+    g.total = roundQty(g.total + r.qty);
     g.rows.push(r);
     groups.set(key, g);
   }
@@ -118,7 +117,7 @@ export function knownItem(rows: readonly SearchRow[], text: string): SearchRow |
 export function itemSuggestions(rows: readonly SearchRow[], text: string, max = 8): string[] {
   const t = normalizeSearch(text.trim());
   const totals = new Map<string, number>();
-  for (const r of rows) if (!t || normalizeSearch(r.name).includes(t)) totals.set(r.name, (totals.get(r.name) ?? 0) + r.qty);
+  for (const r of rows) if (!t || normalizeSearch(r.name).includes(t)) totals.set(r.name, roundQty((totals.get(r.name) ?? 0) + r.qty));
   return [...totals.entries()]
     .filter(([n]) => normalizeSearch(n) !== t)
     .sort((a, b) => Number(!normalizeSearch(a[0]).startsWith(t)) - Number(!normalizeSearch(b[0]).startsWith(t)) || b[1] - a[1] || a[0].localeCompare(b[0]))

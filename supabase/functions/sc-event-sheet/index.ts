@@ -227,7 +227,7 @@ Deno.serve(withPosthog('sc-event-sheet', async (req) => {
   // Past AI runs: when, on which source text and by which extractor (actor_id = `sc-event-sheet:<major>:<hash>`).
   const { data: hist, error: histErr } = await db.from('sc_event_sheet_history')
     .select('event_id, created_at, actor_id').eq('actor_kind', 'ai').order('created_at', { ascending: false }).limit(500);
-  if (histErr) return json({ error: `history: ${histErr.message}` }, 500);
+  if (histErr) return dbError('history', histErr);
   const state = new Map<string, RunState>();
   for (const h of (hist ?? []) as Array<{ event_id: string; created_at: string; actor_id: string | null }>) {
     if (state.has(h.event_id)) continue;
@@ -245,7 +245,7 @@ Deno.serve(withPosthog('sc-event-sheet', async (req) => {
 
   const { data: rows, error: rowsErr } = await db.from('sc_events')
     .select('id, series, name, start_date, end_date, date_status, status, hidden, url, source_comm_link_id, source_published_at');
-  if (rowsErr) return json({ error: `events: ${rowsErr.message}` }, 500);
+  if (rowsErr) return dbError('events', rowsErr);
   const events = (rows ?? []) as EventInfo[];
 
   const recent = await fetchRecentLinks();
@@ -305,3 +305,9 @@ Deno.serve(withPosthog('sc-event-sheet', async (req) => {
   const due = runs.filter((r) => r.status === 'deferred').length;
   return json({ ok: true, llmCalls: calls, due, runs });
 }, { cron: true }));
+
+/** The page itself calls this, signed out too: the database's own words go to the log only. */
+function dbError(step: string, error: { message: string }): Response {
+  console.error(`[sc-event-sheet] ${step}: ${error.message}`);
+  return json({ error: 'db_error' }, 500);
+}

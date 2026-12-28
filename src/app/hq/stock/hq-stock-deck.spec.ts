@@ -160,3 +160,24 @@ describe('hq-stock-deck · Frachtdeck view helpers', () => {
     expect(searched.flatMap((x) => x.bodies.flatMap((b) => b.places.map((p) => p.name)))).toEqual(['Lorville']);
   });
 });
+
+describe('one place written in two ways', () => {
+  const rows: QualityRow[] = [
+    { location: 'Stanton3_Area18', name: 'Gold', class_name: null, qty: 2, unit: 'scu' } as QualityRow,
+    { location: 'Area 18', name: 'Iron', class_name: null, qty: 3, unit: 'scu' } as QualityRow,
+    { location: 'Мой склад', name: 'Tin', class_name: null, qty: 1, unit: 'scu' } as QualityRow,
+    { location: '仓库', name: 'Zinc', class_name: null, qty: 1, unit: 'scu' } as QualityRow,
+  ];
+  const crates = buildCrates(rows, new Map());
+  const none = () => false;
+
+  it('the place filter finds the stock of every spelling', () => {
+    expect(filterCrates(crates, { ...NO_DECK_FILTER, place: 'Area 18' }, none).map((c) => c.name).sort()).toEqual(['Gold', 'Iron']);
+    expect(filterCrates(crates, { ...NO_DECK_FILTER, place: '仓库' }, none).map((c) => c.name)).toEqual(['Zinc']);
+  });
+
+  it('the place list counts them as one entry and keeps names of other scripts apart', () => {
+    const places = groupPlaces(rows.map((r) => r.location), placeCounts(crates, NO_DECK_FILTER, none)).flatMap((g) => g.bodies.flatMap((b) => b.places));
+    expect(places.filter((p) => p.amount > 0).map((p) => p.amount).sort()).toEqual([1, 1, 2]);
+  });
+});

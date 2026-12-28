@@ -76,12 +76,12 @@ describe('list snapshot builders', () => {
 
   it('ship-rank mirrors the ship columns and the client rank keys', () => {
     assert.deepEqual(LIST_COLUMNS['ship-rank'], LIST_COLUMNS.ship);
-    // RANK_PAYLOAD_KEYS of the client first, then what the landing's class comparison adds (COHORT_SHIP_KEYS).
-    assert.deepEqual(SHIP_RANK_PAYLOAD_KEYS, ['career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats', 'crew', 'dimensions']);
+    // RANK_PAYLOAD_KEYS of the client, what the landing's class comparison adds (COHORT_SHIP_KEYS), then `fuel` at the end.
+    assert.deepEqual(SHIP_RANK_PAYLOAD_KEYS, ['career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats', 'crew', 'dimensions', 'fuel']);
     const file = JSON.parse(kindFileJson('ship-rank', []));
     assert.equal(file.kind, 'ship-rank');
     assert.deepEqual(file.payloadKeys, SHIP_RANK_PAYLOAD_KEYS);
-    assert.match(selectFor('ship-rank'), /p_stats:payload->stats, p_crew:payload->crew, p_dimensions:payload->dimensions$/);
+    assert.match(selectFor('ship-rank'), /p_stats:payload->stats, p_crew:payload->crew, p_dimensions:payload->dimensions, p_fuel:payload->fuel$/);
   });
 
   it('the rank files carry every key the landing class comparison reads by class name', () => {

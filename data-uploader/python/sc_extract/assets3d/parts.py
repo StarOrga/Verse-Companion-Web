@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from .. import glb_materials, stage_timing
+from ..build_cache import copy_whole
+from ..converter_report import is_transient, timed_out
 
 LogFn = Callable[[str, str], None]
 # (in_glb, out_glb, texture_size, simplify_error) -> None; raises on failure.
@@ -44,6 +46,10 @@ PART_FORMAT = "part-geometry-v2"
 #: A kill loses at most this window of rows — their blobs stay on disk and only
 #: those few parts are converted again on the next run.
 INDEX_SAVE_INTERVAL_S = 60.0
+
+
+#: Stored for a mesh that converts fine and holds nothing to draw.
+NO_GEOMETRY = "no geometry"
 
 
 class _TrackedIndex(dict):
@@ -234,6 +240,17 @@ class PartStore:
         # (`model_render`). A cache hit renders nothing — the next patch
         # rebuilds the parts and fills it.
         self.render_dir: Optional[Path] = None
+        # Parts this run could not build for a reason that may pass. The package
+        # goes out without them; its builder reads this and has it built again.
+        self.unfinished: List[str] = []
+        # Parts asked for that the converter cannot make, with the stored cause,
+        # also when it is only remembered from an earlier run. A mesh without any
+        # geometry is not one of them.
+        self.broken: List[str] = []
+        # The failure behind each of them, for the rest of this run: hundreds of
+        # packages share one part, and a mesh that ran out of time would take
+        # its ten minutes for every single one.
+        self._given_up: Dict[str, BaseException] = {}
         # Parallel workers share the store directory but each writes its OWN
         # index file (``index.w<N>.json``) — one shared file would lose rows to
         # concurrent read-modify-write. Every index file is read on start, so
@@ -308,7 +325,9 @@ class PartStore:
 
     def _hit(self, row: object, src: str) -> bool:
         """A stored row is reusable: same inputs, and its blob is still there."""
+        # Timeouts stored by older versions are tried again like new ones.
         return (isinstance(row, dict) and row.get("src") == src
+                and not timed_out(row.get("error"))
                 and (row.get("sha256") is None or self.path_of(row["sha256"]).exists()))
 
     def cached_blob(self, name: str, src: str, blob_dir: Path) -> Tuple[bool, Optional[Path]]:
@@ -327,6 +346,15 @@ class PartStore:
         self.index["blob:" + name.lower()] = {
             "src": src, "sha256": path.stem if path is not None else None}
 
+    def _give_up(self, path: str, exc: BaseException) -> None:
+        """Count ``path`` as missing for the package being built now."""
+        self.unfinished.append(path)
+        self._given_up[path.lower()] = exc.with_traceback(None)
+
+    def _note_broken(self, path: str, error: Optional[str]) -> None:
+        if error and error != NO_GEOMETRY:
+            self.broken.append(f"{path.rsplit('/', 1)[-1]}: {error}")
+
     def export(self, geometry_path: str, material_path: Optional[str] = None) -> PartRef:
         """Part for one geometry path; cached by path, deduped by content."""
         key = geometry_path.lower()
@@ -335,16 +363,25 @@ class PartStore:
         if self._hit(row, src):
             assert isinstance(row, dict)
             self.hits += 1
+            self._note_broken(geometry_path, row.get("error"))
             return PartRef(sha256=row.get("sha256"), bytes=row.get("bytes", 0),
                            geometry_path=geometry_path, bounds=row.get("bounds"),
                            error=row.get("error"), cached=True)
         self.misses += 1
+        known = self._given_up.get(key)
         try:
+            if known is not None:
+                raise known
             ref = self._build(geometry_path, material_path)
         except Exception as exc:  # noqa: BLE001 — a part failure never costs the package
             ref = PartRef(sha256=None, geometry_path=geometry_path,
                           error=f"{type(exc).__name__}: {exc}"[:300])
-            self.log("warn", f"  part {geometry_path}: {ref.error}")
+            if known is None:
+                self.log("warn", f"  part {geometry_path}: {ref.error}")
+            if is_transient(exc):  # storing it would drop the part for good
+                self._give_up(geometry_path, exc)
+                return ref
+        self._note_broken(geometry_path, ref.error)
         self.index[key] = {"sha256": ref.sha256, "bytes": ref.bytes,
                            "bounds": ref.bounds, "error": ref.error, "src": src}
         return ref
@@ -363,6 +400,9 @@ class PartStore:
         if isinstance(row, dict) and self.index.get("helpers-src:" + geometry_path.lower()) \
                 == self.helpers_src(geometry_path):
             return row
+        if geometry_path.lower() in self._given_up:
+            self.unfinished.append(geometry_path)
+            return {}
         part_row = self.index.get(geometry_path.lower())
         reuse = material_path is not None and not self._hit(
             part_row, self.part_src(geometry_path, material_path))
@@ -378,6 +418,9 @@ class PartStore:
         except Exception as exc:  # noqa: BLE001 — no nodes = nothing placeable here
             self.log("warn", f"  nodes {geometry_path}: {type(exc).__name__}: {exc}")
             row = {}
+            if is_transient(exc):
+                self._give_up(geometry_path, exc)
+                return row
         finally:
             if not kept and not self.keep_work:
                 shutil.rmtree(scratch, ignore_errors=True)
@@ -471,13 +514,18 @@ class PartStore:
         if self._hit(row, src):
             assert isinstance(row, dict)
             self.hits += 1
+            self._note_broken(key, row.get("error"))
             return PartRef(sha256=row.get("sha256"), bytes=row.get("bytes", 0),
                            geometry_path=key, bounds=row.get("bounds"),
                            error=row.get("error"), cached=True)
         self.misses += 1
         scratch = self.work / f"comp_{hashlib.sha1(k.encode()).hexdigest()[:12]}"
         shutil.rmtree(scratch, ignore_errors=True)
+        known = next((self._given_up[p] for p in (k, *(g.lower() for g, _t, _m in sources))
+                      if p in self._given_up), None)
         try:
+            if known is not None:
+                raise known
             from ..hull3d import _safe_join
             raws = []
             why = ""
@@ -491,6 +539,10 @@ class PartStore:
                 try:
                     raws.append((self.convert_raw(geo, mtl, sub), matrix))
                 except Exception as exc:  # noqa: BLE001 — one missing piece != no body
+                    if is_transient(exc):
+                        # The piece exists; a body without it must not be cached.
+                        self._given_up[geo.lower()] = exc
+                        raise
                     # Debug-level: if NOTHING converts the part's own warning
                     # below carries the first reason; one line, not one per mesh.
                     why = why or f"{geo.rsplit('/', 1)[-1]}: {type(exc).__name__}: {exc}"
@@ -503,10 +555,15 @@ class PartStore:
             ref = self._publish(raw, scratch, key)
         except Exception as exc:  # noqa: BLE001 — a part failure never costs the package
             ref = PartRef(sha256=None, geometry_path=key, error=f"{type(exc).__name__}: {exc}"[:300])
-            self.log("warn", f"  part {key}: {ref.error}")
+            if known is None:
+                self.log("warn", f"  part {key}: {ref.error}")
+            if is_transient(exc):
+                self._give_up(key, exc)
+                return ref
         finally:
             if not self.keep_work:
                 shutil.rmtree(scratch, ignore_errors=True)
+        self._note_broken(key, ref.error)
         self.index[k] = {"sha256": ref.sha256, "bytes": ref.bytes,
                          "bounds": ref.bounds, "error": ref.error, "src": src}
         return ref
@@ -524,7 +581,7 @@ class PartStore:
         self.optimize(raw, out, 256, self.simplify_error)
         gltf, _ = glb_materials.read_glb(out)
         if not any(m.get("primitives") for m in gltf.get("meshes", [])):
-            return PartRef(sha256=None, geometry_path=geometry_path, error="no geometry")
+            return PartRef(sha256=None, geometry_path=geometry_path, error=NO_GEOMETRY)
         sha = sha256_file(out)
         dest = self.path_of(sha)
         publish_blob(out, dest)
@@ -534,7 +591,7 @@ class PartStore:
             try:
                 if not target.exists():
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(still, target)
+                    copy_whole(still, target)
             except OSError as exc:
                 self.log("warn", f"  render {geometry_path}: {exc}")
         return PartRef(sha256=sha, bytes=dest.stat().st_size, geometry_path=geometry_path,

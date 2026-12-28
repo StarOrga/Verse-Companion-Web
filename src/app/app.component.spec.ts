@@ -78,12 +78,12 @@ describe('AppComponent — profile locale on account switch', () => {
         provideTranslateService({ fallbackLang: 'en' }),
         provideServiceWorker('ngsw-worker.js', { enabled: false }),
         // AppComponent.ngOnInit calls auth.init() and presence.init().
-        { provide: AuthService, useValue: { user, realUser: user, init: () => undefined } as Partial<AuthService> },
+        { provide: AuthService, useValue: { user, realUser: user, init: () => undefined, endedElsewhere: signal(false) } as Partial<AuthService> },
         // Real PresenceService would reach realClient.rpc through the stub below.
         { provide: PresenceService, useValue: { init: () => undefined } as Partial<PresenceService> },
         // The request counter and the 30-day presence mask belong to the social specs; the presence
         // interval would also keep whenStable() pending forever.
-        { provide: FriendsService, useValue: { load: () => Promise.resolve(), graph: { set: () => undefined } } as unknown as FriendsService },
+        { provide: FriendsService, useValue: { load: () => Promise.resolve() } as unknown as FriendsService },
         { provide: SocialPresenceService, useValue: { init: () => undefined } as Partial<SocialPresenceService> },
         // The impersonation banner reads the real role; keep it off the DB.
         { provide: RoleService, useValue: { realRole: signal(null) } as unknown as RoleService },
@@ -94,6 +94,30 @@ describe('AppComponent — profile locale on account switch', () => {
       // banners) would pull in services this spec does not stub.
       .overrideComponent(AppComponent, { set: { template: '', imports: [] } })
       .compileComponents();
+  });
+
+  it('loads the friend graph once per account', () => {
+    const load = vi.spyOn(TestBed.inject(FriendsService), 'load').mockResolvedValue(undefined);
+    const fixture = TestBed.createComponent(AppComponent);
+    for (const id of ['a', 'a', 'b', null]) {
+      user.set(id ? ({ id } as User) : null);
+      fixture.detectChanges();
+    }
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops the profile of the first account on a direct switch, before the answer for the next one', async () => {
+    const locale = TestBed.inject(LocaleService);
+    const order: string[] = [];
+    vi.spyOn(locale, 'hydrateFromProfile').mockImplementation((lang) => void order.push(`hydrate ${lang}`));
+    vi.spyOn(locale, 'clearProfile').mockImplementation(() => void order.push('clear'));
+    const fixture = TestBed.createComponent(AppComponent);
+    for (const id of ['a', 'b']) {
+      user.set({ id } as User);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+    expect(order).toEqual(['hydrate de', 'clear', 'hydrate en']);
   });
 
   it('hydrates the profile per account and clears it on sign-out', async () => {

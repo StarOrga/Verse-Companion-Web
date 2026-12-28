@@ -31,7 +31,6 @@ export interface CatalogHookSet {
 export interface SkinHookSet {
   control?: PauseControl;
   pace?: () => Promise<void>;
-  doneShips?: string[];
   onShipDone?: (shipId: string) => void;
 }
 
@@ -90,11 +89,9 @@ export function skinHooks(
   control?: PauseControl,
   throttle?: Pacer,
 ): SkinHookSet {
-  const job = store.load();
   return {
     control,
     pace: pacer(throttle),
-    doneShips: job?.skins.doneShips ?? [],
     onShipDone: (shipId) => {
       store.update((s) => ({
         ...s,

@@ -9,7 +9,8 @@
 //      comments): both threads' nested payload → reply/vote counts, the 25
 //      top-voted replies' Issue-Council ticket metrics, hotfix events.
 //   3. status.robertsspaceindustries.com/issues/index.json → unplanned minutes
-//      over the trailing 7 days, open incident.
+//      over the trailing 7 days, open incident. Page unreadable -> the newest
+//      stored sample's two values are carried over, never "0 minutes".
 //   4. CIG Known Issues article (Zendesk Help Center API) → entry count per
 //      section, when its title names the line.
 //   → one row per line in patch_stability_samples (upsert on the day).
@@ -34,14 +35,17 @@ import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2.1
 import {
   LivePatch,
   ReplyRow,
+  StatusColumns,
   StatusIssue,
   ThreadRow,
   detectLiveThreads,
   draftBlocksOf,
+  finalOutage,
   kbSnapshot,
   parseCigFixSentence,
   parseHotfixEvents,
-  statusWindow,
+  statusColumns,
+  statusIssuesOf,
   topReplyMetrics,
 } from './parsers.ts';
 import { ChannelBuild, groupChannelBuilds, newestHotfixDate, patchVersionPlan } from './channels.ts';
@@ -166,8 +170,9 @@ async function fetchThread(slug: string): Promise<ThreadPayload | null> {
 
 async function fetchStatusIssues(): Promise<StatusIssue[] | null> {
   try {
-    const payload = await fetchJson(STATUS_URL, { headers: { 'User-Agent': USER_AGENT } }) as { pages?: Record<string, StatusIssue> };
-    return payload?.pages ? Object.values(payload.pages) : [];
+    const issues = statusIssuesOf(await fetchJson(STATUS_URL, { headers: { 'User-Agent': USER_AGENT } }));
+    if (!issues) console.error('patch-stability: status answer has no pages, its shape changed');
+    return issues;
   } catch (err) {
     console.error('patch-stability: status fetch failed:', err);
     return null;
@@ -225,6 +230,18 @@ async function upsertPatch(patch: LivePatch, rn: ThreadPayload | null, extra: Re
   if (error) throw new Error(`patches upsert ${patch.line}: ${error.message}`);
 }
 
+/** The status columns of the newest stored sample, for a run that could not read the status page. */
+async function previousStatus(): Promise<StatusColumns | null> {
+  const { data, error } = await admin()
+    .from('patch_stability_samples')
+    .select('outage_min_7d, open_incident')
+    .order('sampled_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`previous status: ${error.message}`);
+  return data ? { outage_min_7d: Number(data.outage_min_7d), open_incident: data.open_incident === true } : null;
+}
+
 async function sampleLine(patch: LivePatch, issues: StatusIssue[] | null, kb: Awaited<ReturnType<typeof fetchKbArticle>>, now: Date) {
   const [rn, hf] = await Promise.all([
     fetchThread(patch.notes.slug),
@@ -234,9 +251,13 @@ async function sampleLine(patch: LivePatch, issues: StatusIssue[] | null, kb: Aw
   await upsertPatch(patch, rn);
 
   const community = communityOf(rn, hf);
-  const statusWin = issues
-    ? statusWindow(issues, new Date(now.getTime() - WINDOW_DAYS * DAY_MS).toISOString(), now.toISOString())
-    : { unplannedMinutes: 0, unplannedCount: 0, openIncident: false };
+  const status = statusColumns(
+    issues,
+    new Date(now.getTime() - WINDOW_DAYS * DAY_MS).toISOString(),
+    now.toISOString(),
+    issues ? null : await previousStatus(),
+  );
+  if (!status) throw new Error(`status page unread and no earlier sample for ${patch.line}`);
   const snap = kb ? kbSnapshot(kb, patch.line) : null;
 
   const { error } = await admin().from('patch_stability_samples').upsert({
@@ -251,8 +272,7 @@ async function sampleLine(patch: LivePatch, issues: StatusIssue[] | null, kb: Aw
     top_ticket_vote_share: community.ticketVoteShare,
     top_tickets: community.tickets,
     hotfix_events: hf ? parseHotfixEvents(hf.content_blocks) : [],
-    outage_min_7d: statusWin.unplannedMinutes,
-    open_incident: statusWin.openIncident,
+    ...status,
     kb_open_total: snap?.openTotal ?? null,
     kb_by_section: snap?.bySection ?? null,
     kb_anchor_ids: snap?.anchorIds ?? null,
@@ -360,7 +380,7 @@ async function runDaily(force: boolean): Promise<Response> {
   if (!force) {
     const newest = await newestSampleAt();
     if (now.getTime() - newest.at < THROTTLE_MS) {
-      if (!newest.readable) return json({ ok: true, skipped: true, reason: 'throttle-unreadable' });
+      if (!newest.readable) return json({ ok: false, error: 'throttle_unreadable' }, 503);
       return json({ ok: true, skipped: true });
     }
   }
@@ -379,10 +399,9 @@ async function runDaily(force: boolean): Promise<Response> {
         // this the daily path would never write final_* for a line that
         // goes live after the one-shot backfill (F2).
         const days = Math.max(1, (Date.parse(lines[0].liveAt) - Date.parse(lines[1].liveAt)) / DAY_MS);
-        const statusWin = issues ? statusWindow(issues, lines[1].liveAt, lines[0].liveAt) : null;
         await upsertPatch(patch, result.rn, {
           final_replies: result.rn.replies_count,
-          final_outage_min_per_day: statusWin ? statusWin.unplannedMinutes / days : null,
+          ...finalOutage(issues, lines[1].liveAt, lines[0].liveAt, days),
           final_ticket_share: result.community.ticketShare,
           final_ticket_vote_share: result.community.ticketVoteShare,
         });
@@ -403,7 +422,11 @@ async function runDaily(force: boolean): Promise<Response> {
   } catch (err) {
     console.error(`patch-stability-sample versions: ${(err as Error).message}`);
   }
-  return json({ ok: true, lines: done, channelBuilds: channels, patchVersions: versions });
+  const result = { lines: done, channelBuilds: channels, patchVersions: versions };
+  // The samples are the job: with none stored the day is lost, whatever the by-products did. A repeat is safe,
+  // the throttle looks at the newest sample and every write is an upsert.
+  if (done.length === 0) return json({ ok: false, error: lines.length ? 'no_line_sampled' : 'no_live_threads', ...result }, 502);
+  return json({ ok: true, ...result });
 }
 
 /**
@@ -441,10 +464,9 @@ async function runBackfill(): Promise<Response> {
       if (i === 0) {
         await upsertPatch(patch, rn);
       } else {
-        const statusWin = issues ? statusWindow(issues, patch.liveAt, endIso) : null;
         await upsertPatch(patch, rn, {
           final_replies: rn.replies_count,
-          final_outage_min_per_day: statusWin ? statusWin.unplannedMinutes / days : null,
+          ...finalOutage(issues, patch.liveAt, endIso, days),
           final_ticket_share: community.ticketShare,
           final_ticket_vote_share: community.ticketVoteShare,
         });
@@ -454,6 +476,7 @@ async function runBackfill(): Promise<Response> {
       console.error(`patch-stability backfill ${patch.line} failed:`, err);
     }
   }
+  if (registered === 0) return json({ ok: false, error: 'no_line_registered', registered }, 502);
   return json({ ok: true, registered });
 }
 
@@ -481,6 +504,6 @@ Deno.serve(withPosthog('patch-stability-sample', async (req) => {
     return await runDaily(wantsForce);
   } catch (err) {
     console.error('patch-stability-sample failed:', err);
-    return json({ ok: false, error: String(err) }, 500);
+    return json({ ok: false, error: 'sample_failed' }, 500); // public route: the reason stays in the log
   }
 }, { cron: true }));

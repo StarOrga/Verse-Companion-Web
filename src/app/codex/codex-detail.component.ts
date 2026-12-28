@@ -12,6 +12,8 @@ import { noteOpenedPage } from '../shell/merkliste/merkliste-opened';
 import { CompareIconComponent } from './compare-icon.component';
 import { ingredientTokenOfCrate } from '../hq/stock/hq-stock-ref';
 import { logWarn } from '../core/log';
+import { onRecentHistoryCleared } from '../core/recent-history.service';
+import { pushRecentShip } from './recent-ships';
 import { defaultMissionForClass } from './holo/codex-holo-columns';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
@@ -147,6 +149,7 @@ import {
   equippedStatsNoteKey,
   equippedTypeLabel,
   isWeaponMountPort,
+  separateMixedDrafts,
   weaponStatsUnavailable,
 } from './codex-equipped-stats';
 import {
@@ -226,12 +229,14 @@ import type { DockPosition } from './codex-power';
 import { CodexMissionBarComponent } from './codex-mission-bar.component';
 import { buildKpiStrip, buildKpiStripForKeys, KpiStripCell } from './codex-kpi-sets';
 import { applyPowerToOccupants, poweredPayloadQueues } from './codex-power-effects';
+import type { CodexBuild } from './codex.types';
 import { CodexCraftDialogComponent, CraftDialogEntry } from './codex-craft-dialog.component';
 import { dismantleView } from './detail/codex-dismantle';
 import { scrapInfo } from '../hq/data/scrap-info';
 import { CraftRecipe, applyCraftMultipliers, craftMultipliers, parseCraftRecipe } from './codex-crafting';
-import { CraftQualityStore } from './detail/codex-craft-quality.store';
-import { computePowerSheet, withReserveShields } from './codex-power';
+import { CraftQualityStore, craftKey } from './detail/codex-craft-quality.store';
+import { withReserveShields } from './codex-power';
+import { defaultKpiSheet, defaultPoweredOccupants, isPassiveShieldPort, stockSideOfBuild } from './codex-stock-sheet';
 import { isPassiveShield, withPowerSignature } from './codex-power';
 import { groupOccupants } from './codex-fold-preview';
 import type { PowerSheet } from './codex-power';
@@ -684,8 +689,8 @@ let shipHardpointsSeq = 0;
                 <sc-codex-loadout-save-bar
                   class="draft-controls"
                   [compact]="true"
-                  [changed]="draftChangedCount()"
-                  [saveable]="saveableEntries().length"
+                  [changed]="draftStore.unsavedCount()"
+                  [saveable]="draftStore.saveableCount()"
                   [saving]="saving()"
                   [error]="saveError()"
                   [inHangar]="true"
@@ -951,7 +956,7 @@ let shipHardpointsSeq = 0;
             [kpiCells]="kpiCells()"
             [activeMissionId]="activeMissionId()"
             [shipCapabilities]="shipCapabilities()"
-            [draftChangedCount]="draftChangedCount()"
+            [draftChangedCount]="draftStore.unsavedCount()"
             [rankResult]="rankResult()"
             [rankLoading]="rankCohortLoading()"
             [rankFailed]="rankCohortFailed()"
@@ -978,7 +983,7 @@ let shipHardpointsSeq = 0;
             [hardpointFrame]="hardpointFrame()"
             [hardpointMarkers]="hardpointMarkers()"
             [shipClassName]="shipClassName()"
-            [saveableCount]="saveableEntries().length"
+            [saveableCount]="draftStore.saveableCount()"
             [saving]="saving()"
             [saveError]="saveError()"
             [inHangar]="personalMode()"
@@ -1521,7 +1526,7 @@ let shipHardpointsSeq = 0;
         [linkCopied]="linkCopied()"
         [signedIn]="!!currentUserId()"
         [inHangar]="inHangar()"
-        [unsavedChanges]="draftChangedCount()"
+        [unsavedChanges]="draftStore.unsavedCount()"
         [readOnly]="draftReadOnly()"
         [saveDraft]="saveDraftForShare"
         [copyHotkey]="holoView() ? 'L' : null"
@@ -2349,39 +2354,10 @@ export class CodexDetailComponent implements OnInit {
   });
 
   /** Wave 2.5 (slot: patch-delta) — the `resolveComparisonSide` adapter
-   * `sc-codex-holo-patch` needs (wave2-patch-share.md §A): a pure-enough
-   * function of an ARBITRARY `CodexDetail`, generalised from this page's own
-   * `kpiShipInput`/`summaryOccupants` shaping. Simplification (discretion,
-   * reported in wave2-stage.md): top-level stock mounts only — a swapped
-   * mount's OWN nested sub-slots (`carriedOccupants`) and per-round ammo
-   * payloads are not resolved for the comparison side, since neither the
-   * KPI headline figures nor the port-occupant Δ (`comparePortOccupants`,
-   * which only ever needs one className per TOP-LEVEL port) depend on them.
-   */
-  readonly resolvePatchComparisonSide = async (detail: CodexDetail): Promise<HoloPatchComparisonSide> => {
-    const payload = detail.payload as ShipPayload;
-    const entries = payload.defaultLoadout ?? [];
-    const classNames = [...new Set(entries.map((e) => e.entityClassName).filter((c): c is string => !!c))];
-    const payloads = await this.svc.getEntityPayloads(classNames);
-    const occupants: Record<string, string | null> = {};
-    const summary: SummaryOccupant[] = [];
-    for (const e of entries) {
-      if (!e.itemPortName) continue;
-      occupants[e.itemPortName] = e.entityClassName ?? null;
-      const hit = e.entityClassName ? payloads.get(e.entityClassName) : undefined;
-      const pl = hit?.payload ?? null;
-      const occ = {
-        entityKind: (pl as { entityKind?: string } | null)?.entityKind ?? hit?.kind ?? null,
-        componentKind: (pl as { kind?: string } | null)?.kind ?? null,
-        subType: (pl as { subType?: string } | null)?.subType ?? null,
-        attachType: (pl as { attachType?: string } | null)?.attachType ?? null,
-      };
-      const section = classifyShipModule(e.itemPortName, occ) as ShipModuleSection;
-      summary.push({ section, kind: hit?.kind ?? null, payload: pl, ammoPayload: undefined, count: 1, passive: false });
-    }
-    const kpiShipInput: KpiShipInput = { flight: payload.flight, fuelQuantum: payload.fuel?.quantum ?? null, stats: payload.stats ?? null };
-    return { kpiSheet: computeKpiSheet(summary, kpiShipInput), occupants };
-  };
+   * `sc-codex-holo-patch` needs: the ship record of another build with THAT
+   * build's parts and rounds, read as `stockKpiSheet` reads this one's. */
+  readonly resolvePatchComparisonSide = (detail: CodexDetail, build: CodexBuild): Promise<HoloPatchComparisonSide> =>
+    stockSideOfBuild(detail, build, this.svc, this.loadoutPayloads());
 
   /** Wave 2.5 (slot: share) — this ship's active hangar config, loaded
    * best-effort so `sc-codex-holo-share` can offer a share link / follow
@@ -2622,32 +2598,9 @@ export class CodexDetailComponent implements OnInit {
   /**
    * Wave 2.5 (user decision 1): "recently viewed" ship slugs, most-recent
    * first, capped at 20 — the Holotable "Einordnung" top-3 candidate pool.
-   * A tiny, purely-local read history; never sent anywhere.
+   * Stored on this device with the preferences consent only (recent-ships.ts).
    */
-  private static readonly RECENT_SHIPS_KEY = 'sc.codex.recentShips';
-  private static readonly RECENT_SHIPS_CAP = 20;
   readonly recentlyViewedShips = signal<string[]>([]);
-
-  private loadRecentShips(): string[] {
-    try {
-      const raw = localStorage.getItem(CodexDetailComponent.RECENT_SHIPS_KEY);
-      const list = raw ? (JSON.parse(raw) as unknown) : [];
-      return Array.isArray(list) ? list.filter((v): v is string => typeof v === 'string') : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private recordRecentShip(classNameSlug: string): void {
-    const existing = this.loadRecentShips().filter((s) => s !== classNameSlug);
-    const next = [classNameSlug, ...existing].slice(0, CodexDetailComponent.RECENT_SHIPS_CAP);
-    this.recentlyViewedShips.set(next);
-    try {
-      localStorage.setItem(CodexDetailComponent.RECENT_SHIPS_KEY, JSON.stringify(next));
-    } catch {
-      /* localStorage unavailable — the in-memory list still works this tab */
-    }
-  }
 
   readonly loading = signal(true);
   /** i18n key, never raw text. */
@@ -3344,6 +3297,7 @@ export class CodexDetailComponent implements OnInit {
         name: this.ingredientName(i),
         role: this.ingredientRole(i) || null,
         qty: i.quantity != null ? this.fmtQty(i.quantity) : null,
+        unit: i.unit,
         minQuality: this.needsQuality(i.minQuality) ? this.fmtQuality(i.minQuality) : null,
       })),
       // #1223: what the item hands back in the fabricator, from the same blueprint row.
@@ -3409,6 +3363,7 @@ export class CodexDetailComponent implements OnInit {
   private readonly lang = signal<Lang>(toLang(this.t.getCurrentLang() || this.t.getFallbackLang()));
 
   constructor() {
+    onRecentHistoryCleared(() => this.recentlyViewedShips.set([]));
     // Crafting: which parts have a recipe, this ship's stored qualities, and
     // the recipes those qualities need (a reload restores the crafted cards).
     effect(() => {
@@ -3427,6 +3382,18 @@ export class CodexDetailComponent implements OnInit {
           .catch((err) => logWarn('codex-detail', 'craftable outputs failed to load', err));
       });
     });
+    // Qualities saved per port alone belong to the part shown there once the reader's loadout is on the table.
+    effect(() => {
+      const craftable = this.craftable();
+      if (!this.craftSettled() || craftable.size === 0) return;
+      untracked(() =>
+        this.craftStore.assignPortKeys((port) => {
+          const stock = this.draftStore.stockValueForPath(port);
+          // Not the part of a stranger's shared loadout.
+          return [this.draftReadOnly() ? null : this.draft().get(port), stock].find((cls) => !!cls && craftable.has(cls)) ?? null;
+        }),
+      );
+    });
     effect(() => {
       const q = this.craftQualities();
       const craftable = this.craftable();
@@ -3434,9 +3401,9 @@ export class CodexDetailComponent implements OnInit {
       const occ = this.draftSummaryOccupants();
       untracked(() => {
         for (const o of occ) {
-          if (!o.slotKey || !q.has(o.slotKey)) continue;
           const cls = (o.payload as { className?: string } | null)?.className;
-          const bp = cls ? craftable.get(cls) : undefined;
+          if (!o.slotKey || !cls || !q.has(craftKey(o.slotKey, cls))) continue;
+          const bp = craftable.get(cls);
           if (bp) this.loadCraftRecipe(bp);
         }
       });
@@ -3664,7 +3631,10 @@ export class CodexDetailComponent implements OnInit {
         }
         if (kind === 'ship') {
           this.pinnedConfigId = null;
-          void this.applyLoadoutSource(d.classNameSlug, seq);
+          this.craftSettled.set(false);
+          void this.applyLoadoutSource(d.classNameSlug, seq).then(() => {
+            if (seq === this.loadSeq) this.craftSettled.set(true);
+          });
         }
         if (kind === 'weapon') void this.loadWeaponAmmo(d, seq);
         if (kind === 'item' || kind === 'weapon' || kind === 'ship') void this.loadWhereToBuy(d);
@@ -3701,8 +3671,7 @@ export class CodexDetailComponent implements OnInit {
         // that in the service).
         if (kind === 'ship') {
           void this.svc.silhouette?.('ship', d.classNameSlug)?.then((s) => this.shipSilhouette.set(s));
-          this.recentlyViewedShips.set(this.loadRecentShips());
-          this.recordRecentShip(d.classNameSlug);
+          this.recentlyViewedShips.update((list) => pushRecentShip(list, d.classNameSlug));
         }
       }
     } catch (err) {
@@ -3807,8 +3776,13 @@ export class CodexDetailComponent implements OnInit {
     const entries = (d.payload as ShipPayload | undefined)?.defaultLoadout ?? [];
     // Sub-items too — a gun that only exists inside a mount still needs its
     // name, size and manufacturer resolved.
-    const entities = await this.svc.resolveEntities(stockLoadoutClassNames(entries));
-    if (this.isCurrentLoad(seq)) this.loadoutEntities.set(entities);
+    try {
+      const entities = await this.svc.resolveEntities(stockLoadoutClassNames(entries));
+      if (this.isCurrentLoad(seq)) this.loadoutEntities.set(entities);
+    } catch (err) {
+      // Best-effort: the parts read as their class names instead of the page failing to load.
+      logWarn('codex', 'loadout names failed', err);
+    }
   }
 
   /**
@@ -4475,7 +4449,7 @@ export class CodexDetailComponent implements OnInit {
   readonly saveDraftForShare = async (): Promise<HangarShipConfig | null> => {
     // Codex mode never saves: sharing first takes the draft into HQ as a variant.
     if (!this.personalMode()) return this.adoptAndOpen();
-    if (this.draftStore.saveableEntries().length === 0) return this.activeHangarConfig();
+    if (this.draftStore.saveableCount() === 0) return this.activeHangarConfig();
     return this.draftStore.saveLoadoutDraft();
   };
 
@@ -4527,7 +4501,7 @@ export class CodexDetailComponent implements OnInit {
       });
       if (!ok) return;
     }
-    this.discardLoadoutDraft();
+    this.draftStore.revertToFactory();
   }
 
   /** #322: a named loadout from this browser goes back on the table as the draft. */
@@ -4745,18 +4719,9 @@ export class CodexDetailComponent implements OnInit {
     return out;
   });
 
-  /**
-   * A shield bay the game never shows the pilot: its item port carries the
-   * `invisible` flag in the hull's port definition (`codex_item_ports.flags`).
-   * That is the only port-level signal the game files offer for a "logical"
-   * third generator (4263fed1) — the Nomad's three bays are all `editable`
-   * there, so this stays false for it and the resource-draw rule decides.
-   * Older catalog builds ingested the flags column empty → always false.
-   */
+  /** A shield bay the game never shows the pilot (4263fed1), see `isPassiveShieldPort`. */
   private passiveByPort(section: ShipModuleSection, portName: string | null): boolean {
-    if (section !== 'shields' || !portName) return false;
-    const port = this.detail()?.ports.find((p) => p.portName === portName);
-    return !!port?.flags?.some((f) => f.replace(/^\$/, '').toLowerCase() === 'invisible');
+    return isPassiveShieldPort(this.detail()?.ports, section, portName);
   }
 
   /** Aggregation input for the Damage / Defence / Power panels. */
@@ -4794,15 +4759,22 @@ export class CodexDetailComponent implements OnInit {
   /** The saved configuration's KPI sheet, same maths as the draft's. */
   readonly savedKpiSheet = computed<KpiSheet | null>(() => {
     const occ = this.savedSummaryOccupants();
-    return occ ? computeKpiSheet(occ, this.kpiShipInput()) : null;
+    return occ ? defaultKpiSheet(occ, this.kpiShipInput(), this.build()?.schemaVersion) : null;
   });
 
+  /** The factory loadout under the dock's own default deal (auto, no pins, SCM):
+   * what a fresh page shows, so opening a ship never shows a delta the pilot
+   * did not cause (shield regen -123 on the Nomad). */
+  private readonly factoryPowered = computed(() =>
+    defaultPoweredOccupants(this.summaryOccupants(), this.kpiShipInput(), this.build()?.schemaVersion),
+  );
+
   /** The factory loadout's panels: the baseline of the Holotisch columns' "Alle Werte". */
-  readonly factoryOffensivePanel = computed(() => (this.kind() === 'ship' ? buildOffensivePanel(this.summaryOccupants()) : null));
+  readonly factoryOffensivePanel = computed(() => (this.kind() === 'ship' ? buildOffensivePanel(this.factoryPowered()) : null));
   readonly factoryDefensivePanel = computed(() => {
     if (this.kind() !== 'ship') return null;
     const hull = (this.detail()?.payload as ShipPayload | undefined)?.hull;
-    return buildDefensivePanel(this.summaryOccupants(), this.armorPayload(), hull?.hp ?? null);
+    return buildDefensivePanel(this.factoryPowered(), this.armorPayload(), hull?.hp ?? null);
   });
   /** Public alias of the stock occupants for the stage. */
   readonly factorySummaryOccupants = computed(() => this.summaryOccupants());
@@ -4825,9 +4797,7 @@ export class CodexDetailComponent implements OnInit {
           slotKey: r.item.port,
         },
       ];
-      if (draftEntry === undefined) {
-        out.push(...this.carriedDraftOccupants(r.section, r.item.port, r.item.carried, r.item.nested ?? [], configurable, draft));
-      }
+      out.push(...this.carriedDraftOccupants(r.section, r.item, draftEntry, r.item.nested ?? [], configurable, draft));
       return out;
     });
   }
@@ -4861,18 +4831,7 @@ export class CodexDetailComponent implements OnInit {
   /** Public since Wave 2.5: the patch-Δ trigger's `activeKpiSheet` input is
    * this EXACT stock sheet, never the viewer's unsaved draft (patch-share
    * handoff §A: "compares two PATCHES, not the draft against a patch"). */
-  /** The factory loadout under the dock's own default deal (auto, no pins,
-   * SCM): the baseline a fresh page compares against, so opening a ship never
-   * shows a delta the pilot did not cause (shield regen -123 on the Nomad). */
-  readonly stockKpiSheet = computed(() => {
-    const stock = this.summaryOccupants();
-    const auto = computePowerSheet({
-      occupants: stock,
-      shipStats: (this.shipPayload()?.stats ?? null) as Record<string, Record<string, unknown>> | null,
-      schemaVersion: this.build()?.schemaVersion ?? null,
-    });
-    return computeKpiSheet(applyPowerToOccupants(stock, auto), this.kpiShipInput());
-  });
+  readonly stockKpiSheet = computed(() => computeKpiSheet(this.factoryPowered(), this.kpiShipInput()));
 
   /** Shield bays the game runs as RESERVE (beyond the two active generators,
    * `withReserveShields`) in the STOCK loadout: part of a row's grouping key. */
@@ -4926,6 +4885,8 @@ export class CodexDetailComponent implements OnInit {
   private readonly craftRecipes = signal<ReadonlyMap<string, CraftRecipe | null>>(new Map());
   private readonly craftRecipeFailed = signal<ReadonlySet<string>>(new Set());
   readonly craftQualities = this.craftStore.qualities;
+  /** The stored, linked or stock loadout of the open ship is on the table. */
+  private readonly craftSettled = signal(false);
   /** The card whose quality dialog is open. */
   readonly craftTarget = signal<{ slotKeys: string[]; className: string; name: string } | null>(null);
 
@@ -4938,8 +4899,8 @@ export class CodexDetailComponent implements OnInit {
     const craftable = this.craftable();
     const recipes = this.craftRecipes();
     return occ.map((o) => {
-      const qualities = o.slotKey ? q.get(o.slotKey) : undefined;
       const cls = (o.payload as { className?: string } | null)?.className;
+      const qualities = o.slotKey ? q.get(craftKey(o.slotKey, cls)) : undefined;
       const bp = cls ? craftable.get(cls) : undefined;
       const recipe = bp ? recipes.get(bp) : undefined;
       return qualities && recipe ? applyCraftMultipliers(o, craftMultipliers(recipe, qualities)) : o;
@@ -5320,9 +5281,7 @@ export class CodexDetailComponent implements OnInit {
           passive: this.passiveByPort(r.section, r.item.port) || this.draftReserveShieldPorts().has(r.item.port),
         });
       }
-      if (draftEntry === undefined) {
-        for (const occ of this.carriedDraftOccupants(r.section, r.item.port, r.item.carried, [], configurable)) push(occ);
-      }
+      for (const occ of this.carriedDraftOccupants(r.section, r.item, draftEntry, [], configurable)) push(occ);
     }
     const grouped = new Map<ShipModuleSection, readonly SummaryOccupant[]>();
     for (const [section, occupants] of out) grouped.set(section, groupOccupants(occupants));
@@ -5606,13 +5565,17 @@ export class CodexDetailComponent implements OnInit {
   /** `carriedOccupants` with the nested draft (`mount.gun`) applied — what the strip and panels aggregate (E9). */
   private carriedDraftOccupants(
     section: ShipModuleSection,
-    topPort: string,
-    carried: ReadonlyMap<string, string>,
+    { port: topPort, carried: stockCarried }: Pick<LoadoutItem, 'port' | 'carried'>,
+    mountDraft: string | null | undefined,
     nested: readonly string[],
     configurable: boolean,
     draft: ReadonlyMap<string, string | null> = this.draft(),
   ): SummaryOccupant[] {
-    if (!configurable) return this.carriedOccupants(section, carried, nested);
+    if (!configurable) return this.carriedOccupants(section, stockCarried, nested);
+    if (mountDraft === null) return [];
+    // A swapped mount leaves its stock guns behind; only what the draft put into it counts.
+    const carried: ReadonlyMap<string, string> = mountDraft === undefined ? stockCarried : new Map();
+    if (mountDraft !== undefined) nested = [];
     const ammo = this.ammoPayloads();
     const payloads = this.loadoutPayloads();
     const items = carriedWithDraft(
@@ -5777,6 +5740,7 @@ export class CodexDetailComponent implements OnInit {
         draftState: overlay.state,
         draftPaths: draftEntry !== undefined ? [l.port] : [],
         deltaPct: overlay.state === 'changed' ? this.headlineStatDeltaPct(item, overlay.item) : null,
+        stockItem: overlay.state === 'changed' ? item : null,
         // Passive generator: desaturated, "nicht am Netz" (MASTER §6, B-C19).
         // `isPassiveShield` reads the resource block — or the port's own
         // `invisible` flag (4263fed1) — so on a schema-2 build (no
@@ -5805,7 +5769,7 @@ export class CodexDetailComponent implements OnInit {
     // which is information; an EMPTY block would just be noise.
     return [...buckets.entries()].map(([section, slots]) => ({
       section,
-      slots,
+      slots: separateMixedDrafts(slots),
       notes: this.sectionNotes(section, slots),
     }));
   });
@@ -5830,7 +5794,8 @@ export class CodexDetailComponent implements OnInit {
     const to = equippedStats(draftItem)[0];
     if (!from || !to || from.labelKey !== to.labelKey) return null;
     if (from.value === 0 || !Number.isFinite(from.value) || !Number.isFinite(to.value)) return null;
-    const pct = Math.round(((to.value - from.value) / Math.abs(from.value)) * 100);
+    // Not rounded: the row turns it back into the absolute change.
+    const pct = ((to.value - from.value) / Math.abs(from.value)) * 100;
     return pct === 0 ? null : pct;
   }
 

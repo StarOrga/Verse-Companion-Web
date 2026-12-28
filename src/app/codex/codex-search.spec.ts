@@ -209,9 +209,13 @@ describe('codex-search (shared Codex search dialect)', () => {
     it('keeps a wildcard-heavy term linear', () => {
       const m = searchMatcher('a' + '*'.repeat(30) + 'z')!;
       const rows = Array.from({ length: 2000 }, (_, i) => `abcdefghijklmnopqrstuvwxy row ${i}`);
-      const t0 = performance.now();
-      for (const r of rows) m(r);
-      expect(performance.now() - t0).toBeLessThan(200);
+      // The best of a few passes: a busy machine can stall one of them, a backtracking pattern is slow in all.
+      const passes = Array.from({ length: 5 }, () => {
+        const t0 = performance.now();
+        for (const r of rows) m(r);
+        return performance.now() - t0;
+      });
+      expect(Math.min(...passes)).toBeLessThan(200);
     });
 
     it('caps the tokens and the term length', () => {

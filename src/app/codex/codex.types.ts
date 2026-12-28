@@ -438,9 +438,19 @@ export const RESOURCE_STATS_GROUP = 'ItemResourceComponentParams';
  */
 const POWER_OFFLINE = new WeakSet<object>();
 
+/** A payload that must not be spread (a rank-parts slice declines a look at keys
+ * it does not carry) copies itself under this key. */
+export const PAYLOAD_COPY = Symbol('payload copy');
+
+/** A copy of `payload` with some of its top-level keys replaced. */
+export function copyPayload<T extends object>(payload: T, patch: Partial<Record<string, unknown>> = {}): T {
+  const copy = (payload as { [PAYLOAD_COPY]?: (patch: object) => object })[PAYLOAD_COPY];
+  return (copy ? copy(patch) : { ...payload, ...patch }) as T;
+}
+
 /** A copy of `payload` marked as having no power. */
 export function markPowerOffline<T extends object>(payload: T): T {
-  const copy = { ...payload };
+  const copy = copyPayload(payload);
   POWER_OFFLINE.add(copy);
   return copy;
 }
@@ -874,6 +884,8 @@ export interface CodexBlueprintIngredient {
   ingredientIndex: number;
   ingredientClassName: string | null;
   quantity: number;
+  /** What `quantity` counts: pieces of an item (`count`), or SCU of a resource (also when absent). */
+  unit?: 'scu' | 'count';
   /** Minimum material quality on CIG's 0–1000 scale; 0 and 1 take any material. */
   minQuality: number | null;
   /** CIG slot name (`FRAME`, `SUBSTRATE`, `BARREL:` …); 'primary' when the row names none. */

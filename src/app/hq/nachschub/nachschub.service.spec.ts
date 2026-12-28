@@ -151,6 +151,7 @@ describe('NachschubService', () => {
   let wish: FakeWish;
   let inventory: { items: ReturnType<typeof signal<{ class_name: string | null; qty: number }[]>>; loaded: ReturnType<typeof signal<boolean>>; error: ReturnType<typeof signal<string | null>>; load: () => Promise<void> };
   let calls: FakeCall[];
+  let user: ReturnType<typeof signal<{ id: string } | null>>;
   let svc: NachschubService;
 
   const answer = (call: FakeCall): FakeResult => {
@@ -200,10 +201,11 @@ describe('NachschubService', () => {
     inventory = { items: signal([]), loaded: signal(true), error: signal<string | null>(null), load: () => Promise.resolve() };
     const fake = fakeSupabase({ answer });
     calls = fake.calls;
+    user = signal<{ id: string } | null>({ id: 'u1' });
     TestBed.configureTestingModule({
       providers: [
         fake.provider,
-        { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
+        { provide: AuthService, useValue: { user } },
         { provide: HqSuppliesService, useValue: supplies },
         { provide: WishlistStore, useValue: wish },
         { provide: HqInventoryService, useValue: inventory },
@@ -217,6 +219,33 @@ describe('NachschubService', () => {
   const addWish = (className: string, qty: number, forClassName = '') => wish.rows.update((rs) => [...rs, { kind: 'item', className, name: className, qty, forClassName }]);
   const upserts = () => calls.filter((c) => chainArgs(c, 'upsert')).length;
   const create = (picks: { key: string; qty?: number }[], name = 'N') => svc.createFromWishlist({ picks, name });
+
+  it('signed out and in again: the stock is waited for, or every line would close when it arrives', async () => {
+    inventory.items.set([{ class_name: 'medpen', qty: 5 }]);
+    addWish('medpen', 2);
+    const r = await create([{ key: 'item:medpen' }]);
+    TestBed.tick();
+    expect(server[0].snapshot).toEqual({ L1: 5 });
+
+    user.set(null);
+    TestBed.tick();
+    expect(svc.packages()).toEqual([]);
+    // What HqInventoryService does on its own: empty until the next load has answered.
+    inventory.items.set([]);
+    inventory.loaded.set(false);
+    inventory.load = async () => {
+      inventory.items.set([{ class_name: 'medpen', qty: 5 }]);
+      inventory.loaded.set(true);
+    };
+    user.set({ id: 'u1' });
+    TestBed.tick();
+    await svc.ensureLoaded();
+    await svc.reconcile();
+    await svc.reconcile();
+    expect(server.find((s) => s.id === r.id)).toMatchObject({ status: 'active', snapshot: { L1: 5 } });
+    expect(supplies.items()[0].done).toBe(false);
+    expect(wish.qty('medpen')).toBe(2);
+  });
 
   describe('createFromWishlist', () => {
     it('H3 / A1: a pick without a line is not assigned and the result says so; every wish keeps its quantity', async () => {

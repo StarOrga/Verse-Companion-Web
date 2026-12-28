@@ -1,8 +1,10 @@
-import { signal } from '@angular/core';
+import { Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
+import { CodexService } from '../../codex/codex.service';
+import { UexShopService } from '../../codex/uex-shop.service';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
 import { fakeSupabase } from '../../testing/fake-supabase';
 import { HqEinsatzService } from '../data/hq-einsatz.service';
@@ -10,7 +12,8 @@ import { EventHqService } from '../events/event-hq.service';
 import { normalizeSheet } from '../events/event-sheet';
 import { NachschubFocusService } from '../nachschub/nachschub-focus.service';
 import { NachschubNamingService } from '../nachschub/nachschub-naming';
-import type { Nachschub, WishPosition } from '../nachschub/nachschub.model';
+import { type Nachschub, type WishPosition, positionKey } from '../nachschub/nachschub.model';
+import { BlueprintNamesService } from '../../codex/blueprint-name';
 import { NachschubService } from '../nachschub/nachschub.service';
 import { litCubes } from '../nachschub/nachschub-crate.component';
 import { HqNeedSourcesService } from './hq-need-sources.service';
@@ -442,7 +445,7 @@ describe('HqNachschubFlowComponent', () => {
   });
   const WISH = [w('item', 'medpen', 12, null, 'Medpen'), w('blueprint', 'gallant', 2, null, 'Gallant'), w('material', 'aluminium', 16, 'gallant', 'Aluminium')];
 
-  function setup(wish: WishPosition[] = WISH, sources = new Map<string, unknown>(), drain = false) {
+  function setup(wish: WishPosition[] = WISH, sources = new Map<string, unknown>(), drain = false, needSources?: HqNeedSourcesService) {
     TestBed.resetTestingModule();
     // The real service empties the wishlist of what it took; `drain` makes the fake do the same (H5).
     const live = signal<readonly WishPosition[]>(wish);
@@ -453,6 +456,7 @@ describe('HqNachschubFlowComponent', () => {
     const fake = {
       wishPositions: () => live(),
       freeWishPositions: () => live(),
+      live,
       packages: signal<Nachschub[]>([]),
       linesOf: () => [],
       createFromWishlist: created,
@@ -469,7 +473,7 @@ describe('HqNachschubFlowComponent', () => {
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: NachschubService, useValue: fake },
         { provide: NachschubNamingService, useValue: { nachschubName: () => Promise.resolve('Gallant-Ausrüstung'), einsatzName: () => Promise.resolve('Ein Einsatz') } },
-        { provide: HqNeedSourcesService, useValue: { ensure: () => undefined, sources: signal(sources) } },
+        { provide: HqNeedSourcesService, useValue: needSources ?? { ensure: () => undefined, sources: signal(sources) } },
         { provide: ShellChromeService, useValue: { startSupplySearch: startSearch } },
       ],
     });
@@ -551,6 +555,29 @@ describe('HqNachschubFlowComponent', () => {
     expect(args[2].map((r) => [r.eventId, r.className])).toEqual([['ev', 'ARGO_KEELBACK']]);
     const steps = vi.mocked(create).mock.lastCall![0].steps;
     expect(steps.map((s) => [s.kind, s.eventId, s.className])).toEqual([['event', 'ev', 'ARGO_KEELBACK']]);
+  });
+
+  it('a wish sent to its event keeps its event step, although saving takes the wish off the free list', async () => {
+    const { f, fake } = setupEdit({ plain: true });
+    const free = signal<WishPosition[]>([{ kind: 'item', className: 'HELM', name: 'Helm', qty: 1, forClassName: null }]);
+    fake.freeWishPositions = () => free();
+    const again = TestBed.createComponent(HqNachschubFlowComponent);
+    f.destroy();
+    fake.linesOf = () => [];
+    fake.addFromWishlist.mockImplementation(async () => {
+      free.set([]);
+      return { ok: true, key: 'hq.nachschub.done.added', id: 'n1' };
+    });
+    again.componentRef.setInput('mode', 'edit');
+    again.componentRef.setInput('nachschubId', 'n1');
+    again.detectChanges();
+    const create = vi.spyOn(TestBed.inject(HqEinsatzService), 'create').mockReturnValue(null);
+    const cmp = again.componentInstance as unknown as { picks: { set(v: unknown): void }; name: { set(v: string): void }; save(): Promise<void> };
+    cmp.picks.set(new Map([[positionKey({ kind: 'item', className: 'HELM', forClassName: null }), 1]]));
+    cmp.name.set('Bestehend');
+    await cmp.save();
+    const steps = create.mock.calls.flatMap(([e]) => e.steps);
+    expect(steps.map((x) => [x.kind, x.eventId, x.className])).toEqual([['event', 'ev', 'HELM']]);
   });
 
   it('edit: an event chosen for a plain Nachschub binds it to the event (type + event id)', async () => {
@@ -727,6 +754,30 @@ describe('HqNachschubFlowComponent', () => {
     expect(r.el.querySelector('.ecard.last')).not.toBeNull();
   });
 
+  it('a failed shop read says so with a retry instead of "no merchant", and never asks again by itself', async () => {
+    const whereToBuyEntity = vi.fn().mockName('whereToBuyEntity').mockRejectedValue(new Error('down'));
+    const codex = { resolveEntities: async (names: string[]) => new Map(names.map((n) => [n, { kind: 'item', name: null, nameLocalized: n }])), getCraftingRecipe: async () => null };
+    const real = Injector.create({
+      providers: [
+        { provide: CodexService, useValue: codex },
+        { provide: UexShopService, useValue: { whereToBuyEntity } },
+        { provide: HqNeedSourcesService, useFactory: () => new HqNeedSourcesService(), deps: [] },
+      ],
+    }).get(HqNeedSourcesService);
+    const r = setup([WISH[0]], undefined, false, real);
+    await toStep2(r);
+    for (let i = 0; i < 5; i++) await whenIdle(r.f);
+    expect(itemRow(r.el).textContent).toContain('hq.flow.sourcesFailed');
+    expect(itemRow(r.el).textContent).not.toContain('hq.flow.noMerchant');
+    expect(whereToBuyEntity).toHaveBeenCalledTimes(1);
+
+    whereToBuyEntity.mockResolvedValue([]);
+    click(r.f, [...itemRow(r.el).querySelectorAll('button')].find((b) => b.textContent?.includes('errors.retry')) ?? null);
+    for (let i = 0; i < 5; i++) await whenIdle(r.f);
+    expect(whereToBuyEntity).toHaveBeenCalledTimes(2);
+    expect(itemRow(r.el).textContent).toContain('hq.flow.noMerchant');
+  });
+
   it('W5.5: a line without a merchant can get a place of its own, or be taken out of the Einsatz and put back', async () => {
     const r = setup(WISH, new Map([['medpen', { state: 'ready', kind: 'item', options: [] }]]));
     await toStep2(r);
@@ -861,6 +912,15 @@ describe('HqNachschubFlowComponent', () => {
     expect(f.componentInstance['nextSlot']()).toBe(2);
     fake.packages.set(Array.from({ length: 7 }, (_, i) => nach('n' + i, 'N' + i, i + 1)));
     expect(f.componentInstance['nextSlot']()).toBeNull();
+  });
+
+  it('names a craft group after its blueprint when only the material is wished, never by the class name', () => {
+    const { f, el } = setup([{ kind: 'material', className: 'laranite', name: 'Laranite', qty: 2, forClassName: 'BP_CRAFT_KLWE_LaserRepeater_S3' }]);
+    expect(el.querySelector('.grp h3')?.textContent).not.toContain('BP');
+    vi.spyOn(TestBed.inject(BlueprintNamesService), 'nameOf').mockReturnValue('CF-337 Panther Repeater');
+    (TestBed.inject(NachschubService) as unknown as { live: { update(fn: (w: readonly WishPosition[]) => readonly WishPosition[]): void } }).live.update((w) => [...w]);
+    f.detectChanges();
+    expect(el.querySelector('.grp h3')?.textContent).toBe('CF-337 Panther Repeater');
   });
 
   it('a blueprint follows its material when only part of the material is taken (2x becomes 1x)', () => {

@@ -1443,6 +1443,13 @@ describe('turnOf / adminAsk (whose move is it)', () => {
     expect(adminAsk(r)).toBeNull();
   });
 
+  it('so does one that was asked before the topic was released', () => {
+    const r = row('a', 'needs_input_author', T0, { source: 'user', triaged: false });
+    expect(turnOf(r)).toBe('user');
+    expect(adminAsk(r)).toBeNull();
+    expect(turnOf({ ...r, status: 'open' })).toBe('admin');
+  });
+
   it('open and in_progress are the routine\'s, a post-ship continuation too', () => {
     expect(turnOf(row('a', 'open', T0))).toBe('routine');
     expect(turnOf(row('b', 'in_progress', T0))).toBe('routine');
@@ -1636,7 +1643,8 @@ describe('waitingSince (band order: longest wait first)', () => {
 });
 
 describe('deliveredByDay (the Geliefert feed)', () => {
-  const day = (d: string, h: string) => `2026-09-${d}T${h}:00:00Z`;
+  // Local hours: the feed groups by the reader's own day, and a UTC evening is tomorrow in Auckland.
+  const day = (d: string, h: string) => new Date(2026, 8, Number(d), Number(h)).toISOString();
 
   it('groups finished topics by local day, newest day first, newest topic first', () => {
     const rows = [

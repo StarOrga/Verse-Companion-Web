@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { readAll } from '../../core/read-all';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import type { AppProduct, AppTranslationRow } from './app-translations.logic';
 import { GlossaryFilters, buildGlossaryQuery, monthStartUtc, revertPatch, sumLedger } from './translations.logic';
@@ -357,10 +358,11 @@ export class TranslationsService {
 
   /** Spend of the current UTC month (sum of the ledger). */
   async monthSpend(now: Date = new Date()): Promise<number> {
-    const rows = await this.rows<{ usd: number | string }[]>(
-      this.sb.client.from('translation_ledger').select('usd').eq('month', monthStartUtc(now)),
+    // Every row: one response stops at 1 000 and would report less than was spent.
+    const rows = await readAll<{ usd: number | string }>((from, to) =>
+      this.sb.client.from('translation_ledger').select('usd').eq('month', monthStartUtc(now)).order('id').range(from, to),
     );
-    return sumLedger(rows ?? []);
+    return sumLedger(rows);
   }
 
   /** Orchestrator op; an `{error}` answer (also on non-2xx) is thrown as an Error carrying the code. */
@@ -418,6 +420,7 @@ export class TranslationsService {
 
   // ── glossary ───────────────────────────────────────────────────────────────
 
+  /** `id` breaks the ties: a term exists once per language, and pages of an unstable order repeat or skip rows. */
   async listGlossary(f: GlossaryFilters): Promise<{ rows: GlossaryEntry[]; total: number }> {
     const q = buildGlossaryQuery(f);
     let b = this.sb.client
@@ -425,7 +428,7 @@ export class TranslationsService {
       .select('id,lang,source_term,target_term,category,origin,locked,needs_retranslate,updated_at', { count: 'exact' });
     if (q.or) b = b.or(q.or);
     for (const [col, val] of q.eq) b = b.eq(col, val);
-    const { data, error, count } = await b.order('source_term').range(q.from, q.to);
+    const { data, error, count } = await b.order('source_term').order('id').range(q.from, q.to);
     if (error) throw error;
     return { rows: (data ?? []) as GlossaryEntry[], total: count ?? data?.length ?? 0 };
   }
@@ -528,11 +531,11 @@ export class TranslationsService {
 
   /** Admin accounts by id (display name + protected flag): names for the leaderboard, protected status for approvals. */
   async people(): Promise<Map<string, AdminPerson>> {
-    const d = await this.rows<
-      { id: string; display_name: string | null; username: string | null; email: string; protected: boolean | null }[]
-    >(this.sb.client.rpc('list_users_for_admin'));
+    const d = await readAll<{ id: string; display_name: string | null; username: string | null; email: string; protected: boolean | null }>(
+      (from, to) => this.sb.client.rpc('list_users_for_admin').range(from, to),
+    );
     return new Map(
-      (d ?? []).map((u) => [u.id, { id: u.id, name: u.display_name || u.username || u.email, isProtected: u.protected === true }]),
+      d.map((u) => [u.id, { id: u.id, name: u.display_name || u.username || u.email, isProtected: u.protected === true }]),
     );
   }
 

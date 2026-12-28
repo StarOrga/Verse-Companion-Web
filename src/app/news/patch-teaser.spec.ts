@@ -1,3 +1,4 @@
+import { type ResizeDriver, installResizeDriver } from '../testing/frames';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TEASER_BOX, TEASER_FALLBACK, TEASER_MAX, TeaserBox, TeaserStripDirective, teaserFit } from './patch-teaser';
@@ -122,45 +123,45 @@ class StripHostComponent {
 }
 
 describe('TeaserStripDirective', () => {
-  /** A ResizeObserver reports on its own schedule — poll instead of a fixed wait. */
-  async function until(cond: () => boolean): Promise<void> {
-    for (let i = 0; i < 250 && !cond(); i++) await new Promise((r) => setTimeout(r, 20));
+  // The browser holds back the reports of a page in the background, which is where a busy parallel run puts some of
+  // them: here the reports come by hand (src/app/testing/frames.ts), measured from the live layout.
+  let resize: ResizeDriver;
+  beforeEach(() => (resize = installResizeDriver()));
+
+  function mount() {
+    const f = TestBed.createComponent(StripHostComponent);
+    f.detectChanges();
+    resize.notify();
+    return f;
   }
 
-  it('measures the strip and reads item, gap, rest and rows from its CSS', async () => {
-    const f = TestBed.createComponent(StripHostComponent);
-    f.detectChanges();
-    await until(() => f.componentInstance.boxes.length > 0);
-
-    expect(f.componentInstance.boxes[0]).toEqual({ width: 300, item: 50, gap: 4, rest: 20, rows: 3 });
+  it('measures the strip and reads item, gap, rest and rows from its CSS', () => {
+    expect(mount().componentInstance.boxes).toEqual([{ width: 300, item: 50, gap: 4, rest: 20, rows: 3 }]);
   });
 
-  it('emits again only when the measured box changes', async () => {
-    const f = TestBed.createComponent(StripHostComponent);
-    f.detectChanges();
-    await until(() => f.componentInstance.boxes.length > 0);
+  it('emits again only when the measured box changes', () => {
+    const f = mount();
+    const { boxes } = f.componentInstance;
+    expect(boxes.map((b) => b.width)).toEqual([300]);
 
     f.componentInstance.width = 200;
     f.detectChanges();
-    await until(() => f.componentInstance.boxes.length > 1);
+    resize.notify();
+    expect(boxes.map((b) => b.width)).toEqual([300, 200]);
 
-    const { boxes } = f.componentInstance;
-    expect(boxes.length).toBe(2);
-    expect(boxes[1].width).toBe(200);
     // A same-size re-render must not produce a third emission.
-    f.componentInstance.width = 200;
     f.detectChanges();
-    await new Promise((r) => setTimeout(r, 60));
+    resize.notify();
     expect(boxes.length).toBe(2);
   });
 
-  it('stops observing when destroyed', async () => {
-    const f = TestBed.createComponent(StripHostComponent);
-    f.detectChanges();
-    await until(() => f.componentInstance.boxes.length > 0);
+  it('stops observing when destroyed', () => {
+    const f = mount();
     const { boxes } = f.componentInstance;
+    expect(resize.observed().length).toBe(1);
     f.destroy();
-    await new Promise((r) => setTimeout(r, 60));
+    expect(resize.observed()).toEqual([]);
+    resize.notify();
     expect(boxes.length).toBe(1);
   });
 });

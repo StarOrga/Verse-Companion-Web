@@ -24,7 +24,7 @@ import {
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { PageCornerService } from '../shell/corners/page-corner.service';
 import { ShareButtonComponent } from '../shared/share-button/share-button.component';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import {
   CODEX_KINDS,
@@ -80,7 +80,7 @@ import { AuthService } from '../auth/auth.service';
 import { ItemPathService } from '../hq/data/item-path.service';
 import { HqInventoryService } from '../hq/data/hq-inventory.service';
 import { NeuroFieldDirective } from '../core/neuro-field.directive';
-import { mirrorQueryParams } from './codex-url-state';
+import { PageArrival, mirrorQueryParams, onPageArrival, pageAddress } from './codex-url-state';
 import {
   FPS_RANGE_DEFS,
   FpsRangeCategory,
@@ -134,7 +134,10 @@ import {
   itemGroupQuery,
 } from './codex-area-taxonomy';
 import { CodexPrefsService } from './codex-prefs.service';
+import { BlueprintGroup, blueprintCategoriesForGroup } from './codex-blueprint-groups';
+import { LIST_START, ListCursor, readListPage } from './codex-browse-new-first';
 import { BuyOption, UexShopService } from './uex-shop.service';
+import { BrowseOffers, OfferRow } from './codex-browse-offers';
 import { shopRouteOf } from './shops/data/shop.util';
 
 /**
@@ -171,41 +174,6 @@ export type { CodexCategory } from './codex-browse-params';
 export { ARMOR_CATEGORY, ARMOR_SLOT_IDS, armorAttachTypeOf, fpsToBrowseParams, inferWeaponSuperGroup } from './codex-browse-params';
 export type { AreaNode, AreaTarget } from './codex-browse-params';
 
-
-/** Blueprint browse taxonomy (prio 4, the board/hangar archive links): the flat
- * category select stays, this only folds it into "on-foot" vs "vehicle" first —
- * `''` is "Alle". */
-export type BlueprintGroup = '' | 'fps' | 'vehicle';
-
-const BLUEPRINT_GROUP_FALLBACK: Record<'fps' | 'vehicle', readonly string[]> = {
-  fps: ['FPSArmours', 'FPSWeapons'],
-  vehicle: [
-    'VehicleComponentS0', 'VehicleComponentS1', 'VehicleComponentS2',
-    'VehicleComponentS3', 'VehicleComponentS4',
-    'VehicleWeaponsS1', 'VehicleWeaponsS2', 'VehicleWeaponsS3',
-    'VehicleWeaponsS4', 'VehicleWeaponsS5', 'VehicleWeaponsS6',
-  ],
-};
-
-/**
- * Pure mapping from a blueprint group to the `codex_blueprints.category`
- * buckets it covers. Intersected against the categories the ACTIVE build
- * actually seeded (`options`, from `blueprintCategories()`) so the filter never
- * asks for a bucket that cannot exist; before that facet read lands (or if it
- * comes back empty) the static S0–S4 / S1–S6 fallback keeps the group usable.
- */
-export function blueprintCategoriesForGroup(
-  group: BlueprintGroup,
-  options: readonly string[],
-): string[] {
-  if (group === '') return [];
-  const present = options.filter((c) =>
-    group === 'fps'
-      ? c === 'FPSArmours' || c === 'FPSWeapons'
-      : c.startsWith('VehicleComponent') || c.startsWith('VehicleWeapons'),
-  );
-  return present.length > 0 ? present : [...BLUEPRINT_GROUP_FALLBACK[group]];
-}
 
 @Component({
   selector: 'sc-codex-browse',
@@ -459,6 +427,9 @@ export function blueprintCategoriesForGroup(
                             } @else {
                               <p class="buy-note">{{ 'codex.buy.none' | translate }}</p>
                             }
+                          } @else if (rowOffers.failed().has(r.classNameSlug)) {
+                            <p class="buy-note" role="alert">{{ 'codex.buy.error' | translate }}</p>
+                            <button type="button" scAction tier="secondary" class="buy-retry" (click)="loadOffers(r)">{{ 'codex.error.retry' | translate }}</button>
                           } @else {
                             <p class="buy-note" role="status">{{ 'codex.buy.loading' | translate }}</p>
                           }
@@ -824,9 +795,9 @@ export function blueprintCategoriesForGroup(
     }
     .where-name { color: var(--sc-fg-1); }
     .where-more { margin-left: 6px; color: var(--sc-fg-2); white-space: nowrap; }
-    @media (max-width: 640px) {
-      /* Phones: the HQ icons no longer fit beside the name, so every row puts them on a second line the
-         same way; the place moves under maker and price, one line, and the bar keeps one fixed height. */
+    @media (max-width: 640px), (min-width: 768px) and (max-width: 900px) {
+      /* Phones, and tablets where the area tree stands beside the list: the HQ icons no longer fit beside the name,
+         so every row puts them on a second line the same way; the place moves under maker and price, one line, and the bar keeps one fixed height. */
       .rows .row-link { flex-basis: 100%; }
       .rows .acts { margin-left: auto; padding-bottom: 6px; }
       /* Compact phone row: the actions fold behind one toggle at the row's end (≈56px row instead of ≈120px);
@@ -948,6 +919,8 @@ export class CodexBrowseComponent implements OnInit {
    * flight: one frame for all its cards was the flight's longest (concept 20261109-1752, r6).
    */
   readonly progressive = input(false);
+  /** The list is what the reader looks at; false while /codex shows its landing above it. */
+  readonly inView = input(true);
   /** #481: fill the host's height and scroll the tree and the list inside it (the /codex lower part, from 768px). */
   readonly fit = input(false);
   protected readonly shellOn = inject(BetaService).isEnabled('shell');
@@ -1025,7 +998,8 @@ export class CodexBrowseComponent implements OnInit {
   /** i18n key of the last failed "Ich habe diese" write. */
   readonly ownError = signal<string | null>(null);
   readonly ownedIcon = PATH_ICONS.owned;
-  private readonly newOrder = signal<{ kind: CodexKind; order: ReadonlyMap<string, number> } | null>(null);
+  /** Class names the patch added to one kind, behind the "New" sort. */
+  private readonly newNames = signal<{ kind: CodexKind; names: ReadonlySet<string> } | null>(null);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
 
@@ -1265,8 +1239,6 @@ export class CodexBrowseComponent implements OnInit {
   setSort(v: string | null): void {
     const on = v === 'new' && NEW_SORT_KINDS.includes(this.kind());
     this.sortNew.set(on);
-    if (on) this.loadNewOrder();
-    mirrorQueryParams(this.router, this.route, this.location, { sort: on ? 'new' : null });
   }
 
   setPatchFresh(on: boolean): void {
@@ -1668,10 +1640,10 @@ export class CodexBrowseComponent implements OnInit {
   private areaCountsBuild = '';
   /** Ship manufacturers for the "Hersteller" sub list. */
   private readonly shipMakers = signal<readonly { code: string; label: string }[]>([]);
-  private readonly uex = inject(UexShopService);
-  /** Package D: in-game offers per ship row (cheapest first), from one shared UEX price table. */
-  readonly shipOffers = signal<ReadonlyMap<string, BuyOption[]>>(new Map());
-  private readonly shipOffersAsked = new Set<string>();
+  /** Package D: in-game offers per row, ships from one shared UEX price table. */
+  protected readonly rowOffers = new BrowseOffers(inject(UexShopService));
+  /** Offers per ship row that is sold somewhere, cheapest first. */
+  readonly shipOffers = computed(() => new Map([...this.rowOffers.ships()].filter(([, o]) => o.length > 0)));
   /** The row whose "where to buy" panel is open. */
   readonly buyOpen = signal<string | null>(null);
   /** The row whose action line is unfolded on a phone (one at a time). */
@@ -1679,18 +1651,10 @@ export class CodexBrowseComponent implements OnInit {
   toggleActs(slug: string): void {
     this.actsOpen.update((cur) => (cur === slug ? null : slug));
   }
-  /** Offers per row for the open panel (ships reuse `shipOffers`); absent = loading. */
-  private readonly entityOffers = signal<ReadonlyMap<string, BuyOption[]>>(new Map());
   /** Rows of these kinds can be bought in game (UEX). */
   readonly buyable = computed(() => ['ship', 'weapon', 'component', 'item', 'ammunition'].includes(this.kind()));
-  readonly buyOffers = computed(() => (this.kind() === 'ship' ? this.shipOffersOrEmpty() : this.entityOffers()));
-  /** Ship offers with an explicit [] for a ship UEX does not sell, so the panel can say so. */
-  private readonly shipOffersOrEmpty = computed(() => {
-    const out = new Map(this.shipOffers());
-    for (const slug of this.shipOffersDone()) if (!out.has(slug)) out.set(slug, []);
-    return out;
-  });
-  private readonly shipOffersDone = signal<ReadonlySet<string>>(new Set());
+  /** Offers per row for the open panel ([] = sold nowhere); absent = loading or failed. */
+  readonly buyOffers = computed(() => (this.kind() === 'ship' ? this.rowOffers.ships() : this.rowOffers.entities()));
   private readonly auecFormat = computed(() => new Intl.NumberFormat(this.dataLang() === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 0 }));
   /** Ship-only facet (package B): RSI role, '' = all roles. */
   readonly shipRole = signal<ShipRole | ''>('');
@@ -1728,6 +1692,8 @@ export class CodexBrowseComponent implements OnInit {
   /** Rows exactly as the server returned them, before display-level folding. */
   private readonly rawRows = signal<CodexListRow[]>([]);
   private readonly serverTotal = signal(0);
+  /** Rows the first page brought: the new entries and the rest's first page can be more than PAGE_SIZE. */
+  private readonly firstPageSize = signal(PAGE_SIZE);
 
   /**
    * What the grid renders, after three display-level passes: near-identical
@@ -1748,7 +1714,7 @@ export class CodexBrowseComponent implements OnInit {
         skinVariants: [] as readonly SkinVariantRef[],
         editions: [] as readonly EditionRef[],
       }));
-      return this.rankFirstPage(raw);
+      return this.newFirst(this.rankFirstPage(raw));
     }
     const grouped = groupSkinRows(foldVariantRows(this.rawRows(), (r) => this.cardName(r)));
     // Edition grouping reads a class-name lineage only the vehicle catalog
@@ -1763,12 +1729,12 @@ export class CodexBrowseComponent implements OnInit {
     return this.newFirst(this.rankFirstPage(rows));
   });
 
-  /** Stable: new-this-patch ships move to the front in diff order, nothing else moves. */
+  /** Stable: entries new in this patch move to the front in the order they were listed, nothing else moves. */
   private newFirst<T extends CodexGridRow>(rows: T[]): T[] {
-    const order = this.newOrder()?.kind === this.kind() ? this.newOrder()!.order : null;
-    if (!this.sortNew() || !order?.size) return rows;
-    const rank = (r: T) => order.get(r.classNameSlug) ?? Number.MAX_SAFE_INTEGER;
-    return rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map((e) => e.r);
+    const added = this.newNames();
+    if (!this.sortNew() || added?.kind !== this.kind() || !added.names.size) return rows;
+    const isNew = (r: T): boolean => added.names.has(r.classNameSlug);
+    return [...rows.filter(isNew), ...rows.filter((r) => !isNew(r))];
   }
 
   /**
@@ -1779,7 +1745,7 @@ export class CodexBrowseComponent implements OnInit {
   private rankFirstPage<T extends CodexGridRow>(rows: T[]): T[] {
     const term = this.searchTerm();
     if (!term) return rows;
-    const firstPage = new Set(this.rawRows().slice(0, PAGE_SIZE).map((r) => r.classNameSlug));
+    const firstPage = new Set(this.rawRows().slice(0, this.firstPageSize()).map((r) => r.classNameSlug));
     const head = rows.filter((r) => firstPage.has(r.classNameSlug));
     const tail = rows.filter((r) => !firstPage.has(r.classNameSlug));
     return [...rankBySearch(term, head, (r) => [this.cardName(r), r.nameLocalized], (r) => [r.classNameSlug]), ...tail];
@@ -1805,7 +1771,7 @@ export class CodexBrowseComponent implements OnInit {
   readonly loading = signal(false);
   /** i18n key, never raw text. */
   readonly error = signal<string | null>(null);
-  private offset = 0;
+  private cursor: ListCursor = LIST_START;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private loadSeq = 0;
 
@@ -2171,11 +2137,17 @@ export class CodexBrowseComponent implements OnInit {
         else this.onSearchInput(term);
       }),
     );
+    // The bar's search knows which list the reader is in (its kind chip); armour is a part of the items.
+    effect(() => {
+      const c = this.category();
+      this.chrome.setCodexKind(this.inView() ? (c === ARMOR_CATEGORY ? 'item' : c) : null);
+    });
+    inject(DestroyRef).onDestroy(() => this.chrome.setCodexKind(null));
     // Package D: in-game prices for the ship rows on screen.
     effect(() => {
       const rows = this.rows();
       if (this.kind() !== 'ship') return;
-      untracked(() => void this.loadShipOffers(rows));
+      untracked(() => void this.rowOffers.loadShips(rows.map((r) => this.offerRow(r))));
     });
     // Package C: the tree's finer counts for the open part of the tree.
     effect(() => {
@@ -2210,6 +2182,7 @@ export class CodexBrowseComponent implements OnInit {
       this.fitsItem();
       this.ammoOf();
       this.patchFresh();
+      this.sortNew();
       this.ownedKey();
       this.size();
       this.grade();
@@ -2252,12 +2225,11 @@ export class CodexBrowseComponent implements OnInit {
     });
     // Ranges belong to one category (damage vs mass): leaving it drops them. The route's own
     // ranges are applied before this first looks.
-    let rangeCat: FpsRangeCategory | null | undefined;
     effect(() => {
       const cat = this.rangeCategory();
       if (!this.routeApplied()) return;
-      if (rangeCat !== undefined && cat !== rangeCat) untracked(() => this.clearRanges());
-      rangeCat = cat;
+      if (this.rangesOf !== undefined && cat !== this.rangesOf) untracked(() => this.clearRanges());
+      this.rangesOf = cat;
     });
     inject(DestroyRef).onDestroy(() => {
       if (this.rangeTimer) clearTimeout(this.rangeTimer);
@@ -2289,6 +2261,9 @@ export class CodexBrowseComponent implements OnInit {
       if (seq === this.facetValuesSeq) this.serverFacets.set(null);
     }
   }
+
+  /** The category the current ranges belong to; undefined until the route's state is applied. */
+  private rangesOf: FpsRangeCategory | null | undefined;
 
   /** Set once the route's state is applied — before that the URL is the source, not the target. */
   private readonly routeApplied = signal(false);
@@ -2327,6 +2302,7 @@ export class CodexBrowseComponent implements OnInit {
       fits: this.kind() === 'ship' ? this.fitsItem() || null : null,
       ammo: this.kind() === 'weapon' ? this.ammoOf() || null : null,
       fresh: this.patchFresh() && this.freshAvailable() ? '1' : null,
+      sort: this.sortNew() ? 'new' : null,
       own: this.ownedOnly() && this.kind() === 'blueprint' ? '1' : null,
       size: this.size() || null,
       grade: this.grade() || null,
@@ -2399,16 +2375,17 @@ export class CodexBrowseComponent implements OnInit {
     this.searchTerm.set(term);
     const q = term || null;
     if (q === this.committedQuery) return;
+    // Enter within the typing pause: the address still holds the last committed search, which keeps its entry.
+    if (this.pushNextQuery) mirrorQueryParams(this.router, this.route, this.location, this.urlParams(), true);
     this.committedQuery = q;
     this.pushNextQuery = q !== null;
   }
 
   async ngOnInit(): Promise<void> {
-    this.applyRouteCategory();
-    this.applyRouteFacets();
-    this.applyRouteQuery();
-    this.applyRouteState();
+    this.applyRoute(pageAddress(this.router, this.route, this.location)?.query ?? this.route.snapshot.queryParamMap);
     this.routeApplied.set(true);
+    const arrivals = onPageArrival(this.router, this.route, this.location, (to) => this.onArrival(to));
+    this.destroyRef.onDestroy(() => arrivals.unsubscribe());
     // RSI artwork for ship cards + the upcoming badge count. Advisory and
     // silent: a failure just leaves the datamined renders as they were.
     void this.rsi.ensureLoaded();
@@ -2417,6 +2394,36 @@ export class CodexBrowseComponent implements OnInit {
     void this.loadShipMakers();
     await this.loadBlueprintCategories();
     if (this.kind() === 'weapon') await this.loadWeaponFacets();
+  }
+
+  private applyRoute(q: ParamMap): void {
+    this.applyRouteCategory(q);
+    this.applyRouteFacets(q);
+    this.applyRouteQuery(q);
+    this.applyRouteState(q);
+  }
+
+  /**
+   * A link or Back/Forward led to this list while it is on screen (the router keeps the component): the
+   * list becomes what the address says, and a facet it does not name is off.
+   */
+  private onArrival({ query, merged }: PageArrival): void {
+    const state = this.urlParams();
+    if (merged) {
+      mirrorQueryParams(this.router, this.route, this.location, state);
+      return;
+    }
+    if (Object.entries(state).every(([key, value]) => (query.get(key) || null) === value)) return;
+    this.clearSearch();
+    this.rsi.query.set('');
+    this.resetFilters();
+    for (const facet of [this.fitsItem, this.ammoOf, this.itemGroup, this.ammoGroup]) facet.set('');
+    this.setCategory((this.route.snapshot.data['category'] as CodexCategory | undefined) ?? 'ship');
+    this.applyRoute(query);
+    this.rangesOf = this.rangeCategory();
+    // The arrived search is a committed one: the next different search gets its own history entry.
+    this.committedQuery = query.get('q')?.trim() || null;
+    this.pushNextQuery = this.committedQuery !== null;
   }
 
   /**
@@ -2438,11 +2445,10 @@ export class CodexBrowseComponent implements OnInit {
    * `/codex/upcoming` deep link, kept alive for the Verse-News CTA and any
    * bookmark) or `?kind=` on `/codex/index`. Unknown values are ignored.
    */
-  private applyRouteCategory(): void {
-    const snap = this.route.snapshot;
+  private applyRouteCategory(q: ParamMap): void {
     // An explicit ?kind= wins over the route's preset: /codex/upcoming?kind=ship
     // is a reader who switched to ships there, and Back must bring ships back.
-    const wanted = (snap.queryParamMap.get('kind') ?? snap.data['category'] ?? '') as string;
+    const wanted = (q.get('kind') ?? this.route.snapshot.data['category'] ?? '') as string;
     const match = this.categories.find((c) => c === wanted);
     if (match) this.setCategory(match);
   }
@@ -2454,14 +2460,13 @@ export class CodexBrowseComponent implements OnInit {
    * run AFTER `applyRouteCategory` — `setKind` resets both facets, and a
    * preset applied before that reset would just be wiped again.
    */
-  private applyRouteFacets(): void {
-    const snap = this.route.snapshot;
+  private applyRouteFacets(q: ParamMap): void {
     if (this.kind() === 'blueprint') {
-      const group = snap.queryParamMap.get('group');
+      const group = q.get('group');
       if (group === 'fps' || group === 'vehicle') this.blueprintGroup.set(group);
     }
     if (this.kind() === 'weapon') {
-      const weaponClass = snap.queryParamMap.get('weaponClass');
+      const weaponClass = q.get('weaponClass');
       if (weaponClass === 'Ship') this.weaponGroup.set('ship');
       else if (weaponClass === 'FPS') this.weaponGroup.set('fps');
     }
@@ -2475,8 +2480,8 @@ export class CodexBrowseComponent implements OnInit {
    *
    * Must run AFTER `applyRouteCategory` — it decides which box that is.
    */
-  private applyRouteQuery(): void {
-    const q = (this.route.snapshot.queryParamMap.get('q') ?? '').trim();
+  private applyRouteQuery(params: ParamMap): void {
+    const q = (params.get('q') ?? '').trim();
     if (!q) return;
     if (this.isUpcoming()) {
       this.rsi.query.set(q);
@@ -2491,8 +2496,7 @@ export class CodexBrowseComponent implements OnInit {
    * facets, weapon rail and the variant switch. Runs after the category is set,
    * because switching the category resets the facets.
    */
-  private applyRouteState(): void {
-    const q = this.route.snapshot.queryParamMap;
+  private applyRouteState(q: ParamMap): void {
     const take = (key: string, set: (v: string) => void) => {
       const v = q.get(key);
       if (v) set(v);
@@ -2539,7 +2543,6 @@ export class CodexBrowseComponent implements OnInit {
     this.patchFresh.set(NEW_SORT_KINDS.includes(this.kind()) && q.get('fresh') === '1');
     this.ownedOnly.set(this.kind() === 'blueprint' && q.get('own') === '1');
     this.sortNew.set(NEW_SORT_KINDS.includes(this.kind()) && q.get('sort') === 'new');
-    if (this.sortNew()) this.loadNewOrder();
   }
 
   /** Armour records per slot for the tree. Advisory — a failure leaves the counts off. */
@@ -2551,16 +2554,13 @@ export class CodexBrowseComponent implements OnInit {
     }
   }
 
-  private loadNewOrder(): void {
-    const kind = this.kind();
-    if (this.newOrder()?.kind === kind) return;
-    void this.injector
-      .get(CodexBuildDiffService)
-      .addedClassNamesMemo(kind)
-      .then((added) => this.newOrder.set({ kind, order: new Map(added.map((cn, i) => [cn, i])) }))
-      .catch(() => this.newOrder.set({ kind, order: new Map() }));
+  /** The class names behind the "New" sort, in diff order; [] for any other sort or without a diff. */
+  private async addedNames(kind: CodexKind): Promise<string[]> {
+    if (!this.sortNew()) return [];
+    const names = await this.injector.get(CodexBuildDiffService).addedClassNamesMemo(kind).catch(() => []);
+    if (kind === this.kind()) this.newNames.set({ kind, names: new Set(names) });
+    return names;
   }
-
 
   /** Facet source for the blueprint kind. Advisory — a failure just hides it. */
   private async loadBlueprintCategories(): Promise<void> {
@@ -2661,6 +2661,7 @@ export class CodexBrowseComponent implements OnInit {
     this.crewBand.set('');
     this.itemGroup.set('');
     this.ammoGroup.set('');
+    if (!NEW_SORT_KINDS.includes(k)) this.sortNew.set(false);
     this.kind.set(k);
     if (k === 'weapon') void this.loadWeaponFacets();
   }
@@ -2820,7 +2821,6 @@ export class CodexBrowseComponent implements OnInit {
   }
 
   loadMore(): void {
-    this.offset += PAGE_SIZE;
     this.runQuery(false);
   }
 
@@ -2862,8 +2862,6 @@ export class CodexBrowseComponent implements OnInit {
       ...(this.category() === 'item' ? itemGroupQuery(this.visibleItemGroup()) : {}),
       ...(this.kind() === 'ammunition' ? ammoGroupQuery(this.ammoGroup()) : {}),
       includeVariants: this.includeVariants(),
-      limit: PAGE_SIZE,
-      offset: this.offset,
     };
   }
 
@@ -2891,20 +2889,13 @@ export class CodexBrowseComponent implements OnInit {
     return this.auecFormat().format(n);
   }
 
-  /** Offers for the ship rows on screen: one shared UEX table, matched per row (package D). */
-  private async loadShipOffers(rows: readonly CodexGridRow[]): Promise<void> {
-    const todo = rows.filter((r) => !this.shipOffersAsked.has(r.classNameSlug));
-    if (!todo.length) return;
-    for (const r of todo) this.shipOffersAsked.add(r.classNameSlug);
-    const results = await Promise.all(
-      todo.map(async (r) => [r.classNameSlug, await this.uex.shipOffers({ guid: r.guid ?? null, name: r.nameLocalized ?? this.cardName(r) })] as const),
-    );
-    this.shipOffers.update((m) => {
-      const next = new Map(m);
-      for (const [slug, offers] of results) if (offers.length) next.set(slug, offers);
-      return next;
-    });
-    this.shipOffersDone.update((done) => new Set([...done, ...results.map(([slug]) => slug)]));
+  private offerRow(r: CodexGridRow): OfferRow {
+    return { slug: r.classNameSlug, guid: r.guid ?? null, name: r.nameLocalized ?? this.cardName(r) };
+  }
+
+  /** The offers of one row: on the panel's first opening, and again after a failed read. */
+  loadOffers(r: CodexGridRow): void {
+    void this.rowOffers.load(this.kind(), this.offerRow(r));
   }
 
   /** Open/close a row's "where to buy" panel; non-ship rows fetch their offers on first open. */
@@ -2915,11 +2906,7 @@ export class CodexBrowseComponent implements OnInit {
       return;
     }
     this.buyOpen.set(slug);
-    if (this.kind() === 'ship' || this.entityOffers().has(slug)) return;
-    const kind = this.kind();
-    void this.uex.whereToBuyEntity(kind, r.nameLocalized ?? this.cardName(r)).then((offers) =>
-      this.entityOffers.update((m) => new Map(m).set(slug, offers)),
-    );
+    this.loadOffers(r);
   }
 
   closeBuy(slug: string): void {
@@ -3025,18 +3012,19 @@ export class CodexBrowseComponent implements OnInit {
   }
 
   private async runQuery(reset: boolean): Promise<void> {
-    if (reset) this.offset = 0;
     const seq = ++this.loadSeq;
     this.loading.set(true);
     this.error.set(null);
     if (reset) this.suggestions.set([]);
     const activeKind = this.kind();
     try {
-      const classNameIn = await this.restriction(activeKind);
+      const [classNameIn, added] = await Promise.all([this.restriction(activeKind), this.addedNames(activeKind)]);
       if (seq !== this.loadSeq) return;
       const filters: CodexListFilters = { ...this.buildFilters(), ...(classNameIn ? { classNameIn } : {}) };
-      const res = await this.svc.listByKind(activeKind, filters);
+      const res = await readListPage((f) => this.svc.listByKind(activeKind, f), filters, added, reset ? LIST_START : this.cursor, PAGE_SIZE);
       if (seq !== this.loadSeq) return;
+      this.cursor = res.next;
+      if (reset) this.firstPageSize.set(res.rows.length);
       this.rawRows.set(reset ? res.rows : [...this.rawRows(), ...res.rows]);
       this.serverTotal.set(res.count);
       if (reset && res.rows.length === 0 && filters.search) {

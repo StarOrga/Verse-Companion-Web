@@ -104,15 +104,16 @@ export const ITEM_CARD_PAYLOAD_KEYS: readonly string[] = [...CARD_PAYLOAD_KEYS, 
 export const SHIP_PAYLOAD_KEYS: readonly string[] = [...CARD_PAYLOAD_KEYS, 'sizeClass', 'career', 'dimensions'];
 
 /**
- * Payload keys of the rank cohort file. Starts with RANK_PAYLOAD_KEYS of
+ * Payload keys of the rank cohort file. Holds the RANK_PAYLOAD_KEYS of
  * src/app/codex/codex.service.ts (the client reads this file instead of
  * `allShipRows`); `crew` and `dimensions` are what the landing's class
  * comparison reads on top (COHORT_SHIP_KEYS, codex-landing-data.service.ts),
- * so `getPayloadKeys` answers from this file too. Readers look keys up by
+ * so `getPayloadKeys` answers from this file too; `fuel` (quantum range) came
+ * later, so the client takes a file without it (OPTIONAL_RANK_PAYLOAD_KEYS). Readers look keys up by
  * name: a key added at the end never breaks an older client.
  */
 export const SHIP_RANK_PAYLOAD_KEYS: readonly string[] = [
-  'career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats', 'crew', 'dimensions',
+  'career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats', 'crew', 'dimensions', 'fuel',
 ];
 
 /** Rows per page of the heavy files (ship-rank, missile, component-rank): several kB a row (allShipRows pages by 200). */

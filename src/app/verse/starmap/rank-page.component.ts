@@ -4,6 +4,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
 import { isPlainLeftClick } from '../../core/modified-click.util';
 import { logWarn } from '../../core/log';
+import { ExplorerStaleComponent } from './explorer-stale.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { LightboxComponent, type LightboxImage } from '../../shared/lightbox/lightbox.component';
 import type { PageCrumb } from '../../shared/page-header/nav-origin.service';
@@ -80,6 +81,7 @@ export function rankWallpaperOptions(st: VerseExplorerState, first: VerseExplore
   host: { class: 'sc-track-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ExplorerStaleComponent,
     RouterLink,
     TranslatePipe,
     ScActionDirective,
@@ -105,7 +107,7 @@ export function rankWallpaperOptions(st: VerseExplorerState, first: VerseExplore
         <p>{{ 'starmap.signedOut' | translate }}</p>
         <a scAction tier="primary" routerLink="/login" [queryParams]="{ redirect: '/verse/explorer/rank' }">{{ 'starmap.signIn' | translate }}</a>
       </section>
-    } @else if (api.explorerState() === 'error') {
+    } @else if (api.explorerState() === 'error' && !state()) {
       <section class="card note" role="alert">
         <p>{{ (api.explorerError() ?? 'errors.generic') | translate }}</p>
         <button type="button" scAction tier="secondary" (click)="reload()">{{ 'errors.retry' | translate }}</button>
@@ -115,6 +117,7 @@ export function rankWallpaperOptions(st: VerseExplorerState, first: VerseExplore
     } @else {
       @let st = state()!;
       @let pr = progress();
+      <sc-explorer-stale />
       <section class="standing" [attr.aria-label]="'starmap.rankPage.standingAria' | translate">
         <div class="tier">
           @if (pr.tier > 0) {

@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { AuthService } from '../../auth/auth.service';
+import { accountScope } from '../../core/account-scope';
 import { toErrorKey } from '../../core/describe-error';
 import { logWarn } from '../../core/log';
 import { starEarnedEvent } from '../starmap/starmap.model';
@@ -97,6 +98,16 @@ export class VerseApiService {
   private constellationsFill: Promise<void> | null = null;
   private readonly _explorerError = signal<string | null>(null);
 
+  /** Stars, seen marks and the last star belong to one account; the digest is the same for everyone and stays. */
+  private readonly account = accountScope(() => {
+    this.constellationsFill = null;
+    this._explorer.set(null);
+    this._explorerState.set('idle');
+    this._explorerError.set(null);
+    this._seen.set(new Set());
+    this._lastStar.set(null);
+  });
+
   readonly digest = this._digest.asReadonly();
   readonly digestState = this._digestState.asReadonly();
   /** `errors.*` key of the last failed digest load. */
@@ -139,8 +150,12 @@ export class VerseApiService {
       this._seen.set(new Set());
       return;
     }
+    const stillMine = this.account.capture();
     try {
-      const { data, error } = await this.sb.client.from('verse_seen').select('item_key').limit(500);
+      const { data, error } = await this.sb.client.from('verse_seen').select('item_key')
+        // The newest 500: without an order the cut could drop what was just seen.
+        .order('seen_at', { ascending: false }).limit(500);
+      if (!stillMine()) return;
       if (error) throw error;
       this._seen.set(new Set((data ?? []).map((r: { item_key: string }) => r.item_key)));
       // Session rollover: what the PREVIOUS session showed counts as seen from now on.
@@ -236,13 +251,14 @@ export class VerseApiService {
   async markSeen(keys: readonly string[]): Promise<VerseResult<void>> {
     const fresh = keys.filter((k) => k && !this._seen().has(k));
     if (!fresh.length || !this.auth.isAuthenticated()) return { ok: true, data: undefined };
+    const stillMine = this.account.capture();
     const before = this._seen();
     this._seen.set(new Set([...before, ...fresh]));
     const { error } = await this.sb.client
       .from('verse_seen')
       .upsert(fresh.map((item_key) => ({ item_key })), { onConflict: 'user_id,item_key' });
     if (error) {
-      this._seen.set(before);
+      if (stillMine()) this._seen.set(before);
       return { ok: false, errorKey: toErrorKey(SCOPE, 'markSeen', error) };
     }
     return { ok: true, data: undefined };
@@ -429,9 +445,10 @@ export class VerseApiService {
 
   /** Reloads the explorer and emits the star event with the milestones this star crossed. */
   private async announceStar(key: VerseStarKey, patchLine: string, before: VerseExplorerState | null): Promise<void> {
+    const stillMine = this.account.capture();
     await this.loadExplorer();
     const after = this._explorer();
-    if (!after) return;
+    if (!after || !stillMine()) return;
     // Without a prior state a reward diff would claim everything: report no unlocks then.
     const ev = starEarnedEvent(key, patchLine, before ?? after, after);
     if (!ev) return;
@@ -454,6 +471,7 @@ export class VerseApiService {
       this._explorerState.set('idle');
       return;
     }
+    const stillMine = this.account.capture();
     this._explorerState.set('loading');
     this._explorerError.set(null);
     try {
@@ -472,10 +490,12 @@ export class VerseApiService {
         await this.fillConstellations();
         ({ data, error, status } = await fetchState());
       }
+      if (!stillMine()) return;
       if (error) throw error;
       this._explorer.set(mapExplorer(data));
       this._explorerState.set('ready');
     } catch (err) {
+      if (!stillMine()) return;
       this._explorerError.set(toErrorKey(SCOPE, 'loadExplorer', err));
       this._explorerState.set('error');
     }

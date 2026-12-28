@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
+import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { FriendsComponent } from './friends.component';
 import { FriendEdgeRow } from './friends.types';
 
@@ -72,6 +73,19 @@ describe('FriendsComponent (smoke)', () => {
     expect(el.textContent).not.toContain('friends.blocked.title');
   });
 
+  it('a failed load is an error with retry, never "no friends yet"', async () => {
+    const errors: Record<string, string> = { list_my_friend_edges: 'boom' };
+    const { fixture, el } = await mount([edge('friend', 'a')], errors);
+    expect(el.querySelector('.load-error')?.textContent).toContain('friends.error.generic');
+    expect(el.textContent).not.toContain('friends.list.empty');
+    delete errors['list_my_friend_edges'];
+    buttonByKey(el, '.load-error', 'errors.retry').click();
+    await settle(fixture);
+    await settle(fixture);
+    expect(el.querySelector('.load-error')).toBeNull();
+    expect(el.querySelector('.edge-name')?.textContent).toContain('pilot_a');
+  });
+
   it('accepting a request calls respond_friend_request(accept=true), reloads and flashes', async () => {
     const { fixture, el, rpc } = await mount([edge('incoming', 'b')]);
     buttonByKey(el, '.edge', 'friends.actions.accept').click();
@@ -97,6 +111,40 @@ describe('FriendsComponent (smoke)', () => {
     await settle(fixture);
     expect(el.querySelector('.flash.error')?.textContent).toContain('friends.error.requestExpired');
     expect(el.querySelector('.flash.success')).toBeNull();
+  });
+
+  it('a request that is gone leaves the list, the reason stays', async () => {
+    const edges = [edge('incoming', 'b')];
+    const { fixture, el } = await mount(edges, { respond_friend_request: 'request_not_found' });
+    edges.length = 0;
+    buttonByKey(el, '.edge', 'friends.actions.accept').click();
+    await settle(fixture);
+    await settle(fixture);
+    expect(el.querySelector('.edge')).toBeNull();
+    expect(el.querySelector('.flash.error')?.textContent).toContain('friends.error.requestNotFound');
+  });
+
+  it('removing and blocking a friend ask first; a no changes nothing', async () => {
+    const { fixture, rpc } = await mount([edge('friend', 'a')]);
+    const confirm = vi.spyOn(TestBed.inject(ScConfirmService), 'confirm').mockResolvedValue(false);
+    const c = fixture.componentInstance;
+    await c.removeFriend(edge('friend', 'a'));
+    await c.block(edge('friend', 'a'));
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(rpc).not.toHaveBeenCalledWith('remove_friend', expect.anything());
+    expect(rpc).not.toHaveBeenCalledWith('block_user', expect.anything());
+    confirm.mockResolvedValue(true);
+    await c.removeFriend(edge('friend', 'a'));
+    expect(rpc).toHaveBeenCalledWith('remove_friend', { target: 'a' });
+  });
+
+  it('the report form takes the focus: it opens below every list', async () => {
+    const { fixture, el } = await mount([edge('friend', 'a')]);
+    document.body.appendChild(el);
+    buttonByKey(el, '.edge', 'friends.actions.report').click();
+    await settle(fixture);
+    expect(el.querySelector('.report-card')?.contains(document.activeElement)).toBe(true);
+    el.remove();
   });
 
   it('every friend name is a real anchor to /social/<handle>', async () => {

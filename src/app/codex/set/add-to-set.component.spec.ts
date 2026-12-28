@@ -84,7 +84,7 @@ describe('AddToSetComponent (L09)', () => {
     fixture.detectChanges();
 
     expect(write).toHaveBeenCalledTimes(1);
-    expect(write).toHaveBeenCalledWith('set-1', 'secondary', { className: 'behr_rifle_01', kind: 'weapon' }, undefined);
+    expect(write).toHaveBeenCalledWith('set-1', 'secondary', { className: 'behr_rifle_01', kind: 'weapon' }, null);
     expect(fixture.componentInstance.view()).toBe('done');
     expect(el.querySelector('a.ats-link')!.getAttribute('href')).toBe('/hq/locker/set-1');
   });
@@ -99,7 +99,7 @@ describe('AddToSetComponent (L09)', () => {
     });
     await open(fixture);
     expect(write).toHaveBeenCalledTimes(1);
-    expect(write).toHaveBeenCalledWith('set-1', 'helmet', { className: 'rsi_helmet_01', kind: 'item' }, undefined);
+    expect(write).toHaveBeenCalledWith('set-1', 'helmet', { className: 'rsi_helmet_01', kind: 'item' }, null);
     expect(el.querySelector('a.ats-link')!.getAttribute('href')).toBe('/hq/locker/set-1');
   });
 
@@ -119,6 +119,19 @@ describe('AddToSetComponent (L09)', () => {
     expect(el.querySelector('.ats-note[role="status"]')).not.toBeNull();
   });
 
+  it('says so when another tab filled the slot shown empty', async () => {
+    const fresh: HangarRoleLoadout = { ...FPS_SET, items: [{ slot: 'helmet', className: 'other_tab_helmet', kind: 'item' }] };
+    const { fixture, el } = await setup({
+      sets: [{ ...FPS_SET, items: [] }],
+      write: vi.fn().mockName('setRoleLoadoutSlot').mockResolvedValue(fresh),
+      piece: { className: 'rsi_helmet_01', kind: 'item', subType: 'Light', attachType: 'Char_Armor_Helmet' },
+    });
+    await open(fixture);
+    expect(el.querySelector('.ats-note[role="status"]')?.textContent).toContain('fps.equip.changedElsewhere');
+    // The fresh set is on screen: the next click replaces that piece knowingly.
+    expect(el.querySelector('.ats-opt[data-slot="helmet"]')?.textContent).toContain('fps.addToSet.replaces');
+  });
+
   it('reports a refused write at the control', async () => {
     const { fixture, el } = await setup({
       sets: [FPS_SET],
@@ -126,6 +139,18 @@ describe('AddToSetComponent (L09)', () => {
     });
     await open(fixture);
     expect(el.querySelector('.ats-err[role="alert"]')).not.toBeNull();
+  });
+
+  it('writes nothing when the popover was closed while the sets were loading', async () => {
+    const { fixture, write } = await setup({
+      sets: [FPS_SET],
+      piece: { className: 'rsi_helmet_01', kind: 'item', subType: 'Light', attachType: 'Char_Armor_Helmet' },
+    });
+    const trigger = fixture.nativeElement.querySelector('.ats-trigger') as HTMLButtonElement;
+    trigger.click();
+    trigger.click();
+    await fixture.whenStable();
+    expect(write).not.toHaveBeenCalled();
   });
 
   it('closes on Escape inside the popover', async () => {

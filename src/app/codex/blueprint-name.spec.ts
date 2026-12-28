@@ -56,14 +56,15 @@ describe('BlueprintNamesService.namesOf', () => {
       return b;
     };
     const resolveEntities = vi.fn(async (names: string[]) => new Map([...resolved].filter(([k]) => names.includes(k))));
+    const loadCurrentBuild = vi.fn(async () => ({ id: 'b1' }) as unknown);
     TestBed.configureTestingModule({
       providers: [
         { provide: SupabaseClientProvider, useValue: { client: { from } } },
-        { provide: CodexService, useValue: { resolveEntities } },
+        { provide: CodexService, useValue: { resolveEntities, loadCurrentBuild } },
         { provide: TranslateService, useValue: { getCurrentLang: () => 'de' } },
       ],
     });
-    return { svc: TestBed.inject(BlueprintNamesService), inCalls, resolveEntities };
+    return { svc: TestBed.inject(BlueprintNamesService), inCalls, resolveEntities, loadCurrentBuild };
   }
 
   it('names every blueprint as its page does, batching the blueprint rows and the output lookups', async () => {
@@ -83,5 +84,31 @@ describe('BlueprintNamesService.namesOf', () => {
     expect(out.get('bp_craft_gun_7')).toBe('Waffe 7');
     expect(out.get('bp_craft_own')).toBe('Eigener Name');
     expect(out.get('bp_craft_missing_thing')).toBe('Missing Thing');
+  });
+
+  it('names whose output cannot be read fall back to the class name, the others stay', async () => {
+    const row = (c: string, own: string | null) => ({ class_name: c, name_localized: own, output_class_name: `${c}_Out`, name: null });
+    const { svc, resolveEntities } = setup([row('BP_CRAFT_Own', 'Eigener Name'), row('BP_CRAFT_Some_Gun', null)], new Map());
+    resolveEntities.mockRejectedValue(new Error('timeout'));
+    const out = await svc.namesOf(['BP_CRAFT_Own', 'BP_CRAFT_Some_Gun'], 'b1');
+    expect(out.get('bp_craft_own')).toBe('Eigener Name');
+    expect(out.get('bp_craft_some_gun')).toBe('Some Gun');
+  });
+
+  it('request + nameOf: the readable class name first, then the crafted item, one read per blueprint, a failed read again', async () => {
+    const cls = 'BP_CRAFT_KLWE_LaserRepeater_S3';
+    const out = 'KLWE_LaserRepeater_S3';
+    const { svc, inCalls, loadCurrentBuild } = setup(
+      [{ class_name: cls, name_localized: null, output_class_name: out, name: null }],
+      new Map([[out, entity(out, t('CF-337 Panther Repeater', 'CF-337-Panther-Repeater'))]]),
+    );
+    expect(svc.nameOf(cls)).not.toMatch(/^BP/);
+    loadCurrentBuild.mockResolvedValueOnce(null);
+    await svc.request([cls]);
+    expect(inCalls.length).toBe(0);
+    await svc.request([cls, cls.toLowerCase()]);
+    await svc.request([cls]);
+    expect(inCalls.length).toBe(1);
+    expect(svc.nameOf(cls)).toBe('CF-337-Panther-Repeater');
   });
 });

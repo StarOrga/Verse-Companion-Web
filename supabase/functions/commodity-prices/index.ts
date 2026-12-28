@@ -1,5 +1,5 @@
 // commodity-prices — read-only commodity price proxy over the UEX Corp API 2.0
-// (`commodities_prices`, `commodities`). Same secret and pattern as uex-proxy:
+// (`commodities_prices_all`, `commodities`). Same secret and pattern as uex-proxy:
 // the bearer token lives ONLY as the `UEX_API_TOKEN` edge secret, never in the
 // repo or the client bundle. UEX data is community-crowdsourced; every response
 // carries `source: 'uex'`, `fetchedAt` and a per-price `updatedAt` (UEX's own
@@ -7,13 +7,15 @@
 // upstream rate limit.
 //
 // Queries: `?list=commodities`, `?list=prices` (every price at every terminal, with system and place),
-// `?id_commodity=<int>` or `?ids=<int>,<int>,...` (at most MAX_BATCH_IDS). `list=prices` and `ids` are answered
-// from ONE upstream call to `commodities_prices_all` (filtered here for `ids`). Nothing else is forwarded.
+// `?id_commodity=<int>` or `?ids=<int>,<int>,...` (at most MAX_BATCH_IDS). All price
+// questions are answered from ONE upstream call to `commodities_prices_all`, filtered here. Nothing else is forwarded.
 // verify_jwt=false (config.toml): public data, signed-out visitors may read it.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { CACHE_SECONDS, TtlCache, UpstreamError, createResolver } from './prices.ts';
+import { clientIp } from '../_shared/client-ip.ts';
 import { withPosthog } from '../_shared/posthog.ts';
+import { RateLimiter } from '../_shared/rate-limiter.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -55,21 +57,28 @@ const resolve = createResolver({
   fetchData,
 });
 
+// Calls one address may cause at UEX. Every price question shares two cached upstream answers, so a reader causes a
+// handful; more only come while UEX fails, because a failure is not cached.
+const limiter = new RateLimiter(30, 10 * 60 * 1000);
+
 Deno.serve(withPosthog('commodity-prices', async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
-  const json = (body: unknown, status = 200, cacheSeconds = 0) =>
+  const json = (body: unknown, status = 200, cacheSeconds = 0, extra: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), {
       status,
       headers: {
         ...CORS_HEADERS,
         'Content-Type': 'application/json',
         ...(cacheSeconds > 0 ? { 'Cache-Control': `public, max-age=${cacheSeconds}` } : {}),
+        ...extra,
       },
     });
 
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405);
   if (!UEX_TOKEN) return json({ error: 'server not configured (UEX token missing)' }, 503);
 
-  const answer = await resolve(new URL(req.url).searchParams);
+  const ip = clientIp(req);
+  const answer = await resolve(new URL(req.url).searchParams, () => limiter.take(ip, 1));
+  if (answer.status === 429) return json(answer.body, 429, 0, { 'Retry-After': String(limiter.retryAfterSeconds(ip)) });
   return json(answer.body, answer.status, answer.cacheSeconds);
 }));

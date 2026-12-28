@@ -196,7 +196,9 @@ type UserFeedbackTab = 'compose' | 'mine';
                     @if (t.author_status === 'declined' && t.decision_note) {
                       <div class="decision">
                         <strong>{{ 'userFeedback.declinedTitle' | translate }}</strong>
-                        <p>{{ t.decision_note }}</p>
+                        @let noteBody = render(t.decision_note);
+                        <div class="note-body" [innerHTML]="noteBody.html"></div>
+                        <sc-feedback-attachments [images]="noteBody.images" />
                       </div>
                     }
 
@@ -431,7 +433,7 @@ type UserFeedbackTab = 'compose' | 'mine';
        9.800-character run overflows THIS box and nothing else, so the card, the
        panel and the 375px page around it keep their width (admin feedback
        0a0fad31). */
-    .body, .reply-body {
+    .body, .reply-body, .note-body {
       font-size: 0.84rem;
       line-height: 1.5;
       color: var(--sc-fg-1);
@@ -447,13 +449,7 @@ type UserFeedbackTab = 'compose' | 'mine';
       border-radius: 4px;
       font-size: 0.82rem;
     }
-    /* Plain interpolation, not markdown, so there is no .sc-longword marker to
-       lean on — the box takes the horizontal overflow itself. */
-    .decision p {
-      margin: 4px 0 0;
-      color: var(--sc-fg-1);
-      overflow-x: auto;
-    }
+    .note-body { margin-top: 4px; }
 
     .thread { display: flex; flex-direction: column; gap: var(--sc-gap-3); }
     /* A rule, not a box (admin feedback ae072e63). Inside the topic card these

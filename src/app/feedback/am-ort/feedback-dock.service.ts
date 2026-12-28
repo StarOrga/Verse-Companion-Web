@@ -272,6 +272,8 @@ export class FeedbackDockService {
    * it waits for the next unfold.
    */
   private reopenCarried(): void {
+    // A failed read says nothing about left text: look again at the next unfold.
+    if (!this.drafts.loaded()) return;
     if (this.carriedChecked || this.bubble() || this.parked || this.mode() === 'aiming') return;
     const view = this.shownView();
     if (!this.expanded() || view === 'topics' || view === 'pages') return;

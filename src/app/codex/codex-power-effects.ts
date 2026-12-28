@@ -38,8 +38,8 @@
 //     Ecouter = 845 + 260 × 0.4 = 949 m).
 // P4b Reserve shields — RULE (`withReserveShields`): beyond two active
 //     generators the rest only adds HP ("POOL HP ONLY"): no power, no regen.
-// P7  Coolers: handled in `codex-power.ts` (F4), which already scales the
-//     coolant they produce with their pips.
+// P7  Coolers — DATA: stated coolant × the band modifier of P3, the figure the
+//     dock's cooling balance uses (`codex-power.ts` F4b, codex-em-model.ts).
 //
 // A number the data does not carry is never invented: such an item simply
 // keeps its stock value.
@@ -54,7 +54,7 @@ import {
   occupantDraw,
   withReserveShields,
 } from './codex-power';
-import { markPowerOffline, RESOURCE_STATS_GROUP, STANDARD_UNITS_PER_SEGMENT, resolveResourceState, resourceKey } from './codex.types';
+import { copyPayload, markPowerOffline, RESOURCE_STATS_GROUP, STANDARD_UNITS_PER_SEGMENT, resolveResourceState, resourceKey } from './codex.types';
 import type { SummaryOccupant } from './ship-summary-panels';
 
 /** One installed unit's power state. */
@@ -229,7 +229,7 @@ function patchStats(payload: unknown, hint: string, patch: (fields: Record<strin
     stats[struct] = copy;
     touched = true;
   }
-  return touched ? { ...p, stats } : payload;
+  return touched ? copyPayload(p, { stats }) : payload;
 }
 
 function setNumeric(fields: Record<string, unknown>, name: string, fn: (v: number) => number): void {
@@ -296,11 +296,13 @@ function poweredRadar(payload: unknown, unit: UnitPower): unknown {
   });
 }
 
-/** A cooler at fewer pips puts out its share of the stated coolant (F4). */
+/** A cooler puts out its stated coolant × the band its pips reach, the dock's
+ * own rule (F4b, #1316); without bands in the data it follows its pips linearly. */
 function poweredCooler(payload: unknown, unit: UnitPower): unknown {
   if (unit.segments <= 0) return payload;
-  const share = unit.online ? Math.max(0, Math.min(1, unit.assigned / unit.segments)) : 0;
-  if (share >= 1) return payload;
+  const running = powerBands(payload).length > 0 ? unit.modifier : Math.max(0, Math.min(1, unit.assigned / unit.segments));
+  const share = unit.online ? running : 0;
+  if (share === 1) return payload;
   return patchStats(payload, 'itemresource', (f) => {
     const key = Object.keys(f).find((k) => /\.coolant\.generate$/i.test(k));
     if (!key) return;
@@ -322,7 +324,7 @@ function poweredWeapon(payload: unknown, ratio: number | null, offline: boolean)
     const v = toFiniteNumber(next[k]);
     if (v !== null) next[k] = v * ratio;
   }
-  return { ...p, weaponParams: next };
+  return copyPayload(p, { weaponParams: next });
 }
 
 function drawsWeaponPower(o: SummaryOccupant): boolean {
@@ -334,10 +336,15 @@ function drawsWeaponPower(o: SummaryOccupant): boolean {
  * The loadout as the current pips leave it: the same occupants, with payloads
  * that carry what each item delivers right now (P4–P6). Returns the input
  * array itself when there is no power sheet, so the stock view is untouched.
+ *
+ * `scope` 'kpi' patches only what `computeKpiSheet` reads (guns and shields).
+ * The ranking cohort needs that: its parts file cuts the radar struct, and a
+ * look inside makes it decline the file for a 26 MB database read.
  */
 export function applyPowerToOccupants(
   occupants: readonly SummaryOccupant[],
   sheet: PowerSheet | null | undefined,
+  scope: 'all' | 'kpi' = 'all',
 ): readonly SummaryOccupant[] {
   const base = withReserveShieldPayloads(occupants);
   const effects = computePowerEffects(base, sheet);
@@ -355,7 +362,7 @@ export function applyPowerToOccupants(
       out.push({ ...o, payload: poweredWeapon(o.payload, offline ? null : effects.weaponRatio, offline) });
       return;
     }
-    if (group === 'shields' || group === 'radar' || group === 'coolers') {
+    if (group === 'shields' || (scope === 'all' && (group === 'radar' || group === 'coolers'))) {
       for (const { unit, count } of groupUnits(power.units)) {
         const payload =
           group === 'shields' ? poweredShield(o.payload, unit) : group === 'radar' ? poweredRadar(o.payload, unit) : poweredCooler(o.payload, unit);

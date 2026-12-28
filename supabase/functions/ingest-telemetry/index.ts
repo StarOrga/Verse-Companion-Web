@@ -36,11 +36,12 @@
 //            503 server misconfigured (secrets missing).
 
 import { resolveTelemetrySecrets } from './_config.ts';
-import { RateLimiter, clamp, isJobDiagnostics, logTextOf, mapEvent, type StoredLogRef, type WireContext } from './_forward.ts';
+import { RATE_LIMIT_PER_IP, RATE_WINDOW_MS, clamp, isJobDiagnostics, logTextOf, mapEvent, type StoredLogRef, type WireContext } from './_forward.ts';
 import { clientIp } from '../_shared/client-ip.ts';
+import { RateLimiter } from '../_shared/rate-limiter.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
 import { captureBatch, withPosthog, type BatchEvent } from '../_shared/posthog.ts';
-import { diagR2, purgeExpiredDiagLogs, uploadDiagLog } from '../_shared/diag-log.ts';
+import { diagLogWriter, diagR2, purgeExpiredDiagLogs } from '../_shared/diag-log.ts';
 import type { R2Config } from '../ingest-skins/_r2.ts';
 
 const CORS = {
@@ -58,7 +59,7 @@ function json(body: unknown, status = 200): Response {
 
 const REPLAY_WINDOW_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 1024 * 1024;
-const limiter = new RateLimiter();
+const limiter = new RateLimiter(RATE_LIMIT_PER_IP, RATE_WINDOW_MS);
 const MAX_BATCH = 200;
 const SECRETS = resolveTelemetrySecrets((k) => Deno.env.get(k));
 if (!SECRETS.ok) {
@@ -144,7 +145,7 @@ Deno.serve(withPosthog('ingest-telemetry', async (req: Request): Promise<Respons
   const sessionHash = body.sessionId ? await sha256Hex(`${SECRETS.hashSalt}:s:${body.sessionId}`) : null;
   const installHash = body.installId ? await sha256Hex(`${SECRETS.hashSalt}:i:${body.installId}`) : null;
 
-  // --- per-IP rate limit (per isolate, see _forward.ts) ---
+  // --- per-IP rate limit (per isolate, see _shared/rate-limiter.ts) ---
   if (!limiter.take(ipHash, events.length)) {
     return new Response(JSON.stringify({ error: 'rate_limited' }), {
       status: 429,
@@ -175,19 +176,14 @@ Deno.serve(withPosthog('ingest-telemetry', async (req: Request): Promise<Respons
   };
 
   // D2: a job-diagnostics transcript goes to R2 (30 days); the event keeps only the reference.
+  // The writer asks the R2 cost guard and never throws: without a stored log the event goes out all the same.
   const r2 = diagR2();
+  const storeLog = diagLogWriter(r2);
   const batch: BatchEvent[] = [];
   for (const raw of events as Record<string, unknown>[]) {
     const ev = raw && typeof raw === 'object' ? raw : {};
-    let log: StoredLogRef | null = null;
     const text = isJobDiagnostics(type, ev) ? logTextOf(ev) : null;
-    if (text && r2) {
-      try {
-        log = await uploadDiagLog(r2, text);
-      } catch (err) {
-        console.warn(`[ingest-telemetry] diag log upload failed: ${(err as Error).message}`);
-      }
-    }
+    const log: StoredLogRef | null = text ? await storeLog(text) : null;
     batch.push(mapEvent(ctx, ev, log));
   }
   await captureBatch(batch);
