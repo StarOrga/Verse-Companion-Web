@@ -1,11 +1,12 @@
 import { Injectable, Signal, computed, inject, linkedSignal, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
 import { toErrorKey } from '../../core/describe-error';
+import { ViewportModeService } from '../../core/viewport-mode';
 import type { ComposerPayload } from '../../admin/feedback/feedback-composer.component';
 import { FeedbackAreaService } from '../feedback-area.service';
 import { ComposerSeed, FeedbackComposerSeedService } from '../feedback-composer-seed.service';
@@ -18,9 +19,10 @@ import { UserFeedbackService } from '../user-feedback.service';
 import { logWarn } from '../../core/log';
 import { ClipboardImage, firstPicture, orNullAfter, readClipboardImage } from './clipboard-offer';
 import { feedbackErrorKey } from './dock-errors';
-import { DockPin, pinEventState, pinsOnPage } from './dock-pins';
-import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics } from './panel-topics';
+import { DockPin, pinEventState, pinsOnPage, routePath } from './dock-pins';
+import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics, topicLink } from './panel-topics';
 import { spotOf } from './pin-placement';
+import { SpotJump, jumpAfter } from './spot-jump';
 import { TurnGroup, nextTurnGroup, turnGroups } from './turn-groups';
 
 /** A clipboard read longer than this waits on the browser's permission prompt: sending stops waiting for it (#531). */
@@ -96,6 +98,7 @@ export class FeedbackDockService {
   private readonly analytics = inject(AnalyticsService);
   private readonly beta = inject(BetaService);
   private readonly undo = inject(UndoToastService);
+  private readonly viewport = inject(ViewportModeService);
 
   private readonly nav = toSignal(
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
@@ -122,8 +125,17 @@ export class FeedbackDockService {
   readonly pageStation = signal<PanelStation | null>(null);
   /** Steps switched off in the pins view's filter line. */
   readonly hiddenStations = signal<ReadonlySet<PanelStation>>(new Set());
-  /** The topic whose spot the pins view scrolls to and points out once its page shows it. */
-  readonly pendingSpot = signal<string | null>(null);
+  /** „Hingehen“ (#549): the topic on its way to its spot, until the spot was pointed out. */
+  private readonly jump = signal<SpotJump | null>(null);
+  /** The jump once the router shows its page: the pins layer looks for the spot and points it out. */
+  readonly arrivedJump = computed(() => {
+    const jump = this.jump();
+    return jump?.page != null ? jump : null;
+  });
+  /** The topic whose spot the last jump did not find on its page. */
+  readonly lostSpot = signal<string | null>(null);
+  /** The open card made way for the page, a line on the bar leads back to it. */
+  private readonly steppedAside = signal(false);
   /** The topic opened last (null after a fresh pick): the board link preselects it when no card shows (#474). */
   readonly lastTopicId = signal<string | null>(null);
   /** Taking the page screenshot for a fresh pick. */
@@ -206,6 +218,7 @@ export class FeedbackDockService {
     return this.station() === 'turn' ? this.front() : this.detail();
   });
   readonly large = computed(() => this.grown() && !!this.shownTopic());
+  readonly aside = computed(() => this.steppedAside() && !!this.shownTopic());
   /**
    * The pins to draw: all of the page in the pins view (minus the steps filtered out), in the topics
    * view the one on the card.
@@ -217,6 +230,13 @@ export class FeedbackDockService {
     const shown = this.shownTopic()?.id;
     return this.pagePins().filter((p) => (view === 'pins' ? !hidden.has(p.station) : !!shown && p.topicId === shown));
   });
+
+  constructor() {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      const jump = this.jump();
+      if (jump) this.jump.set(jumpAfter(jump, e));
+    });
+  }
 
   /** An admin dock feeds the panel from the board; null = the person's own topics. */
   setTopicSource(source: TopicSource | null): void {
@@ -292,7 +312,8 @@ export class FeedbackDockService {
 
   /** The bar's switch: the active view closes again. */
   toggleView(view: DockView): void {
-    if (this.shownView() === view) this.close();
+    if (view === 'topics' && this.aside()) this.stepBack();
+    else if (this.shownView() === view) this.close();
     else this.show(view);
   }
 
@@ -301,6 +322,8 @@ export class FeedbackDockService {
     // A crosshair still out gives its parked text back first, so closing offers it in the undo toast.
     this.cancelAim();
     this.collapse();
+    this.endJump();
+    this.stepBack();
     this.detailId.set(null);
     this.grown.set(false);
     this.turnGroupKey.set(null);
@@ -316,7 +339,9 @@ export class FeedbackDockService {
     this.turnGroupKey.set(null);
     this.detailId.set(null);
     this.grown.set(false);
-    this.pendingSpot.set(null);
+    this.endJump();
+    this.stepBack();
+    this.lostSpot.set(null);
   }
 
   /** A tab of the topics view. „Du bist dran“ while it is open: the next group of authors (#539). */
@@ -325,6 +350,8 @@ export class FeedbackDockService {
       this.stepTurnGroup();
       return;
     }
+    this.endJump();
+    this.stepBack();
     this.turnGroupKey.set(null);
     this.station.set(station);
     this.detailId.set(null);
@@ -350,6 +377,8 @@ export class FeedbackDockService {
     void this.expand();
     this.cancelAim();
     this.collapse();
+    this.endJump();
+    this.stepBack();
     this.lastTopicId.set(id);
     this.station.set(topic.station);
     this.grown.set(false);
@@ -370,22 +399,62 @@ export class FeedbackDockService {
     if (next) this.card.set({ id: next.id, index: this.turnStack().findIndex((t) => t.id === next.id) });
   }
 
-  /** Escape: one step back, from the large card to the small one, to the list, to the closed bar. */
+  /** Escape: one step back, from the line to the card, from the large card to the small one, to the list, to the closed bar. */
   back(): void {
-    if (this.large()) this.grown.set(false);
+    if (this.aside()) this.stepBack();
+    else if (this.large()) this.grown.set(false);
     else if (this.detailId()) this.detailId.set(null);
     else this.close();
   }
 
-  /** The reader goes to a topic's page: the pins view takes over there and points the spot out. */
-  goToSpot(topicId: string | null): void {
+  /** The reader opens a page tile: the pins view takes over there. */
+  goToPage(): void {
+    this.endJump();
+    this.stepBack();
     this.turnGroupKey.set(null);
     this.detailId.set(null);
     this.grown.set(false);
     this.hiddenStations.set(new Set());
-    this.pendingSpot.set(topicId);
     this.view.set('pins');
     this.trackView('pins');
+  }
+
+  /**
+   * „Hingehen“ on a topic's card (#549): the link navigates, the card stays open to decide on right
+   * after, and once the page is there the pins layer points the spot out. On a phone, and from the
+   * large card, the panel makes way at once; elsewhere only when it covers the spot.
+   */
+  goToSpot(topicId: string): void {
+    const topic = this.topics().find((t) => t.id === topicId);
+    const link = topicLink(topic?.route);
+    if (!topic?.route || !link) return;
+    const target = this.router.serializeUrl(this.router.createUrlTree([link.path], { queryParams: link.query }));
+    this.lostSpot.set(null);
+    if (this.viewport.phone() || this.viewport.compact() || this.large()) this.stepAside();
+    this.grown.set(false);
+    this.jump.set({
+      topicId,
+      route: topic.route,
+      spot: topic.spot,
+      // Already there: the router skips the navigation.
+      page: target === this.router.url ? routePath(this.router.url) : null,
+      redirecting: false,
+    });
+    this.analytics.track('feedback:spot_open', { has_spot: !!topic.spot });
+  }
+
+  /** The spot was pointed out, or the reader does something else. */
+  endJump(): void {
+    this.jump.set(null);
+  }
+
+  stepAside(): void {
+    this.steppedAside.set(true);
+  }
+
+  /** The card comes back from its line. */
+  stepBack(): void {
+    this.steppedAside.set(false);
   }
 
   toggleLarge(): void {

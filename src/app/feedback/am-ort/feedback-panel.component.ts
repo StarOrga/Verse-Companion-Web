@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -36,8 +36,16 @@ const MAX_DROPS_PHONE = 3;
     TopicCardComponent, TopicPictureComponent, TopicPageComponent, TopicSincePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.is-aside]': 'dock.aside()' },
   template: `
     @let view = dock.shownView();
+    @if (dock.aside() && dock.shownTopic(); as t) {
+      <!-- #549: the card made way for its spot; it stays mounted behind this line, so a text being written is still there. -->
+      <button #aside type="button" class="return" (click)="comeBack()">
+        <sc-panel-icon name="up" /><b>{{ 'feedbackDock.panel.backToTopic' | translate }}</b>
+        <span>{{ dock.lostSpot() === t.id ? ('feedbackDock.pin.gone' | translate) : t.title }}</span>
+      </button>
+    }
     <nav class="head" [class.is-filter]="view === 'pins'" [attr.aria-label]="(view === 'topics' ? 'feedbackDock.panel.steps' : view === 'pages' ? 'feedbackDock.panel.pageFilter' : 'feedbackDock.panel.filter') | translate">
       @if (view === 'pins') {
         @for (c of chips(); track c.station) {
@@ -240,6 +248,12 @@ const MAX_DROPS_PHONE = 3;
     .chip[aria-pressed='true'] .num.t-hot { background: var(--sc-accent-hot); color: var(--sc-fg-0); }
     .chip:hover { background: color-mix(in srgb, var(--sc-accent) 20%, transparent); }
 
+    /* ds-new: a docked panel folded to one line that leads back to its card; StarUI candidate "docked panel line". */
+    .return { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 16px; border: 0; background: none; color: var(--sc-fg-1); text-align: left; white-space: nowrap; cursor: pointer; }
+    .return:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
+    .return :is(sc-panel-icon, b) { flex: none; color: var(--sc-accent); font-weight: 600; }
+    .return span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    :host(.is-aside) :is(.head, .sheet) { display: none; }
     .sheet { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--tab), #0f2c3e); }
     .err { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px 0 16px; color: var(--sc-danger); }
     .empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; color: var(--sc-fg-1); text-align: center; --icon: 40px; --icon-stroke: 1.4; }
@@ -286,9 +300,9 @@ const MAX_DROPS_PHONE = 3;
     .cap strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .cap small { font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
 
-    :is(.go, .drops button, .board, .chip, .peek, .row, .tile):focus-visible { outline: none; }
+    :is(.go, .drops button, .board, .chip, .peek, .row, .tile, .return):focus-visible { outline: none; }
     .go:focus-visible::before { border-radius: 8px 8px 0 0; box-shadow: var(--sc-focus-ring-inset); }
-    :is(.drops button, .board, .chip, .peek, .tile):focus-visible { border-radius: 4px; box-shadow: var(--sc-focus-ring-inset); }
+    :is(.drops button, .board, .chip, .peek, .tile, .return):focus-visible { border-radius: 4px; box-shadow: var(--sc-focus-ring-inset); }
     .chip:focus-visible { border-radius: 999px; }
     .row:focus-visible { border-color: var(--sc-accent); box-shadow: var(--sc-focus-ring-inset); }
 
@@ -324,6 +338,18 @@ export class FeedbackPanelComponent {
   readonly admin = input(false);
 
   private readonly translate = inject(TranslateService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly asideBtn = viewChild<ElementRef<HTMLElement>>('aside');
+
+  constructor() {
+    // The link that was pressed is gone with the card: the way back takes the focus, unless it is elsewhere on the page.
+    effect(() => {
+      const btn = this.asideBtn()?.nativeElement;
+      const at = document.activeElement;
+      if (btn && (!at || at === document.body || this.host.contains(at))) btn.focus({ preventScroll: true });
+    });
+  }
 
   protected readonly step = LIST_STEP;
   protected readonly kind = topicKindKey;
@@ -407,9 +433,15 @@ export class FeedbackPanelComponent {
     return sameRoutePath(t.route, this.dock.route());
   }
 
+  /** The card comes back, with the focus on the link that led away from it. */
+  protected comeBack(): void {
+    this.dock.stepBack();
+    afterNextRender(() => (this.host.querySelector<HTMLElement>('sc-topic-card a.page') ?? this.host).focus({ preventScroll: true }), { injector: this.injector });
+  }
+
   /** A page tile: the plain click goes there and switches to its pins. */
   protected visit(ev: MouseEvent): void {
-    if (isPlainLeftClick(ev)) this.dock.goToSpot(null);
+    if (isPlainLeftClick(ev)) this.dock.goToPage();
   }
 
   /** The tile without a page: its one topic, or the step its newest topic is in. A stack opens on that very card. */
