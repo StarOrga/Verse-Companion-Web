@@ -16,6 +16,9 @@ layout(location=1) out vec4 detail;
 uniform vec3 low, mid, high;
 uniform float seed, clouds, glowAmount;
 uniform int kind;
+// Never set, so always 0: loops that start from it stay loops. Direct3D unrolled the fixed ones into one endless
+// program and took 30 s for it (RTX 2080, 2026-12-28), with an empty chart until then; like this it takes about 1 s.
+uniform int zero;
 const float PI = 3.14159265;
 float hash(vec3 q){ q = fract(q * .3183099 + .1); q *= 17.; return fract(q.x * q.y * q.z * (q.x + q.y + q.z)); }
 float noise(vec3 x){
@@ -24,12 +27,12 @@ float noise(vec3 x){
              mix(mix(hash(i+vec3(0,0,1)), hash(i+vec3(1,0,1)), f.x), mix(hash(i+vec3(0,1,1)), hash(i+vec3(1,1,1)), f.x), f.y), f.z);
 }
 const mat3 R = mat3(0., .8, .6, -.8, .36, -.48, -.6, -.48, .64);
-float fbm(vec3 q, int n){ float a = .5, s = 0., w = 0.; for (int i = 0; i < 9; i++) { if (i >= n) break; s += a * noise(q); w += a; a *= .52; q = R * q * 2.03; } return s / w; }
-float ridge(vec3 q, int n){ float a = .5, s = 0., w = 0.; for (int i = 0; i < 9; i++) { if (i >= n) break; float r = 1. - abs(noise(q) * 2. - 1.); s += a * r * r; w += a; a *= .5; q = R * q * 2.07; } return s / w; }
+float fbm(vec3 q, int n){ float a = .5, s = 0., w = 0.; for (int i = zero; i < n; i++) { s += a * noise(q); w += a; a *= .52; q = R * q * 2.03; } return s / w; }
+float ridge(vec3 q, int n){ float a = .5, s = 0., w = 0.; for (int i = zero; i < n; i++) { float r = 1. - abs(noise(q) * 2. - 1.); s += a * r * r; w += a; a *= .5; q = R * q * 2.07; } return s / w; }
 // Craters: cells with a bowl and a raised rim.
 float crater(vec3 q, float dens){
   vec3 c = floor(q); float h = 0.;
-  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+  for (int x = zero - 1; x <= 1; x++) for (int y = zero - 1; y <= 1; y++) for (int z = zero - 1; z <= 1; z++) {
     vec3 g = c + vec3(x, y, z); float r = hash(g + 7.7);
     if (r > dens) continue;
     vec3 o = g + .5 + (vec3(hash(g), hash(g + 3.1), hash(g + 5.9)) - .5) * .7;
@@ -42,7 +45,8 @@ void main(){
   float lon = (v.x * 2. - 1.) * PI, lat = (v.y - .5) * PI;
   vec3 d = vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));
   vec3 s = d * 2.1 + seed;
-  vec3 warp = vec3(fbm(s + 1.7, 5), fbm(s + 9.2, 5), fbm(s + 4.6, 5)) - .5;
+  vec3 warp, off = vec3(1.7, 9.2, 4.6);
+  for (int i = zero; i < 3; i++) warp[i] = fbm(s + off[i], 5) - .5;
   float h = fbm(s + warp * 1.9, 9);
   float m = ridge(s * 1.6 + warp * 1.2, 8);
   vec3 col; float lights = 0., gloss = 0.;
