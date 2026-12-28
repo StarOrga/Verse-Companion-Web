@@ -1,7 +1,41 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.326.1",
+  "current": "0.326.3",
   "releases": [
+    {
+      "version": "0.326.3",
+      "date": "2026-12-28",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "API tokens: rights sorted by category with ready-made templates, a lifetime from 7 days to one year (90 days by default), and GET /v1/whoami to see what a token may do. Tokens stop working once they expire or their owner is no longer an admin. The API docs now point to UEX, the Star Citizen Wiki, starcitizen.tools and FleetYards for their own data.",
+              "topic": "API tokens",
+              "link": "/admin/api-tokens"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.326.2",
+      "date": "2026-12-28",
+      "sections": [
+        {
+          "category": "Removed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The unused server function behind the old P4K web upload. Nothing visible changes."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.326.1",
       "date": "2026-12-26",
