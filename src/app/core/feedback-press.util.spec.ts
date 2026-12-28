@@ -1,15 +1,10 @@
-import { FEEDBACK_KEY, isFeedbackPress, isFeedbackUi, trackFeedbackKey } from './feedback-press.util';
+import { isFeedbackKey, isFeedbackPress, isFeedbackUi } from './feedback-press.util';
 import { closesBubble } from '../feedback/am-ort/feedback-bubble.component';
 
 describe('feedback presses (#479)', () => {
   const made: Element[] = [];
-  let stop: () => void;
 
-  beforeEach(() => {
-    stop = trackFeedbackKey();
-  });
   afterEach(() => {
-    stop();
     for (const el of made.splice(0)) el.remove();
   });
 
@@ -21,10 +16,9 @@ describe('feedback presses (#479)', () => {
     return wrap;
   }
 
-  /** A press while F2 is held: the capture gesture. */
+  /** A press with Ctrl+Alt: the capture gesture. */
   function pointAt(target: Element): PointerEvent {
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: FEEDBACK_KEY, bubbles: true }));
-    return pressOn(target);
+    return pressOn(target, { ctrlKey: true, altKey: true });
   }
 
   function pressOn(target: Element, init: PointerEventInit = {}): PointerEvent {
@@ -60,13 +54,28 @@ describe('feedback presses (#479)', () => {
     // Ctrl+click is the browser's (a new tab on a link), never the capture gesture (#482).
     expect(isFeedbackPress(pressOn(page, { ctrlKey: true }))).toBe(false);
     expect(isFeedbackPress(pressOn(w.querySelector('.link')!, { ctrlKey: true }))).toBe(false);
-    // Ctrl+Alt is AltGr on a German keyboard.
-    expect(isFeedbackPress(pressOn(page, { altKey: true, ctrlKey: true }))).toBe(false);
+    // Ctrl+Alt+Shift is another chord.
+    expect(isFeedbackPress(pressOn(page, { altKey: true, ctrlKey: true, shiftKey: true }))).toBe(false);
     expect(isFeedbackPress(pointAt(page))).toBe(true);
     expect(isFeedbackPress(pointAt(w.querySelector('.link')!))).toBe(true);
+    // ⌘+⌥ on a Mac, where Ctrl+click is the context menu.
+    expect(isFeedbackPress(pressOn(page, { altKey: true, metaKey: true }))).toBe(true);
   });
 
-  it('closesBubble: only a plain left press beside the bubble closes it, so F2+click re-aims it', () => {
+  it('isFeedbackKey: the key that completes Ctrl+Alt in either order, not AltGr and not a letter on top', () => {
+    const down = (key: string, init: KeyboardEventInit) => isFeedbackKey(new KeyboardEvent('keydown', { key, ...init }));
+    const both = { ctrlKey: true, altKey: true };
+    expect(down('Alt', both)).toBe(true);
+    expect(down('Control', both)).toBe(true);
+    expect(down('Alt', { metaKey: true, altKey: true })).toBe(true);
+    expect(down('Control', { ctrlKey: true })).toBe(false);
+    expect(down('Alt', { altKey: true })).toBe(false);
+    expect(down('AltGraph', both)).toBe(false);
+    expect(down('a', both)).toBe(false);
+    expect(down('Shift', { ...both, shiftKey: true })).toBe(false);
+  });
+
+  it('closesBubble: only a plain left press beside the bubble closes it, so Ctrl+Alt+click re-aims it', () => {
     const p = mount('<p>x</p>').querySelector('p')!;
     expect(closesBubble(pressOn(p))).toBe(true);
     expect(closesBubble(pressOn(p, { shiftKey: true }))).toBe(false);

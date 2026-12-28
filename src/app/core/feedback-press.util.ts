@@ -1,7 +1,7 @@
 /**
  * The feedback tool's presses versus the page's (admin feedback #479).
  *
- * An admin or collaborator points at an element with F2+click (the
+ * An admin or collaborator points at an element with Ctrl+Alt+click (the
  * capture gesture, `sc-feedback-capture`) and then writes about it in the
  * "Feedback am Ort" dock/bubble or the old feedback panel. Neither is a "click
  * outside" for whatever overlay is open on the page: the search panel, a menu or
@@ -23,68 +23,43 @@ export const FEEDBACK_UI = 'sc-feedback-dock, sc-feedback-fab, sc-user-feedback-
 export const FEEDBACK_TOOL_UI = 'sc-feedback-dock, sc-feedback-fab, sc-feedback-capture';
 
 /**
- * The key an admin holds while clicking to point at an element: F2 (admin feedback #540).
+ * Are exactly the capture gesture's modifiers held: Ctrl+Alt, on a Mac ⌘+⌥ (admin feedback #540)?
  *
- * Every modifier has a click action of its own in the browser: Ctrl opens a tab (#482), Alt
- * downloads a link (#496), Shift opens a window and extends the text selection (#540). A
- * letter has none, but every letter starts the type-to-search of the Codex pages and the
- * Verse hub (`isTypeToSearchKey`), and it types into the search field that holds the caret
- * after a page load or into the bubble's composer. F2 types nothing, has no action in the
- * browser and no page uses it, so the gesture works wherever the caret is.
+ * Each modifier alone has a click action of its own in the browser: Ctrl opens a tab (#482), Alt
+ * downloads a link (#496), Shift opens a window and extends the text selection (#540). A letter
+ * starts the type-to-search of the Codex pages and types into the field that holds the caret. F2
+ * did neither, but the hand resting on the keyboard had to leave it to get there. Ctrl and Alt
+ * sit under that hand, type nothing, and nobody clicks with both held; what the browser would
+ * still do with such a click, the capture listener cancels.
+ *
+ * - AltGr on Windows is Ctrl+Alt to a mouse event, so AltGr+click points too. Harmless: it has
+ *   no click action to lose.
+ * - ⌘ stands in for Ctrl because Ctrl+click is the context menu on a Mac and sends no click.
+ * - With Shift on top it is another chord and stays the browser's or the page's own.
  */
-export const FEEDBACK_KEY = 'F2';
-
-/** Is this key event the gesture's key, without a modifier? Its auto-repeat counts too. */
-export function isFeedbackKey(ev: KeyboardEvent): boolean {
-  return ev.key === FEEDBACK_KEY && !ev.ctrlKey && !ev.altKey && !ev.shiftKey && !ev.metaKey;
+export function isFeedbackChord(ev: MouseEvent | KeyboardEvent): boolean {
+  return (ev.ctrlKey || ev.metaKey) && ev.altKey && !ev.shiftKey;
 }
 
-let feedbackKeyHeld = false;
-
 /**
- * Follow `FEEDBACK_KEY` being held. The one place that knows; only `sc-feedback-capture`
- * starts it, for the people the gesture is for, so for everybody else no click is ever a
- * capture click. On the window in the capture phase, so no page handler can hide a key. A
- * release the page never sees (focus moved to another window, tab or iframe) counts as
- * released: a stuck key must not swallow the next click. Returns the stop function.
+ * Is this keydown the one that completes the chord? AltGr (`AltGraph`) is not: it is held to
+ * type @ or €, which must not look like the start of a gesture.
  */
-export function trackFeedbackKey(win: Window = window): () => void {
-  const doc = win.document;
-  const down = (ev: KeyboardEvent): void => {
-    // A repeat never arms: after a blur the key has to be pressed afresh.
-    if (isFeedbackKey(ev) && !ev.repeat) feedbackKeyHeld = true;
-  };
-  const up = (ev: KeyboardEvent): void => {
-    if (ev.key === FEEDBACK_KEY) feedbackKeyHeld = false;
-  };
-  const release = (): void => {
-    feedbackKeyHeld = false;
-  };
-  win.addEventListener('keydown', down, true);
-  win.addEventListener('keyup', up, true);
-  win.addEventListener('blur', release);
-  doc.addEventListener('visibilitychange', release);
-  return () => {
-    win.removeEventListener('keydown', down, true);
-    win.removeEventListener('keyup', up, true);
-    win.removeEventListener('blur', release);
-    doc.removeEventListener('visibilitychange', release);
-    release();
-  };
+export function isFeedbackKey(ev: KeyboardEvent): boolean {
+  return (ev.key === 'Control' || ev.key === 'Alt' || ev.key === 'Meta') && isFeedbackChord(ev);
 }
 
 /**
  * Is this click the admin's "point at this" gesture (feedback #243)?
  *
- * A left click while F2 is held (`trackFeedbackKey`), everywhere, links included. A click
- * with Ctrl, Alt, Shift or ⌘ is never the gesture: it stays the browser's or the page's own.
+ * A left click with Ctrl+Alt (`isFeedbackChord`), everywhere, links included. A click with only
+ * one of them, or with Shift, is never the gesture: it stays the browser's or the page's own.
  * The capture listener cancels the click (and the mousedown), so what was clicked does not act.
  *
  * Clicks inside the feedback UI itself never capture.
  */
 export function isCaptureClick(ev: MouseEvent, target: Element | null): boolean {
-  if (!feedbackKeyHeld || ev.button !== 0 || !target || ev.defaultPrevented) return false;
-  if (ev.shiftKey || ev.altKey || ev.ctrlKey || ev.metaKey) return false;
+  if (ev.button !== 0 || !isFeedbackChord(ev) || !target || ev.defaultPrevented) return false;
   return !target.closest(FEEDBACK_UI);
 }
 
@@ -96,8 +71,8 @@ export function isFeedbackUi(node: EventTarget | null | undefined): boolean {
 
 /**
  * True when a press belongs to the feedback tool, not to the page: it lands in
- * the feedback UI, or it is the capture gesture (F2+click) that marks an
- * element. An overlay's outside-press handler ignores it, so marking the open
+ * the feedback UI, or it is the capture gesture (Ctrl+Alt+click) that marks
+ * an element. An overlay's outside-press handler ignores it, so marking the open
  * search and then typing in the dock keeps the search open.
  */
 export function isFeedbackPress(ev: MouseEvent): boolean {
