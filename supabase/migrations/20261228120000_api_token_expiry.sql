@@ -1,4 +1,4 @@
--- 20261219160000 · API token lifetime (admin feedback #506)
+-- 20261228120000 · API token lifetime (admin feedback #506)
 --
 -- Additive only: one nullable column + a check. Nothing is dropped, no policy
 -- changes.
