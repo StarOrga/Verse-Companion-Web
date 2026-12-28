@@ -35,23 +35,25 @@ describe('holdTextFocus (#487)', () => {
     expect(field.selectionStart).toBe(field.value.length);
   });
 
-  it('brings focus back when the picked link takes it after the F2+click', async () => {
+  it('brings focus back when the picked link takes it after the Ctrl+Alt+click', async () => {
     stop = holdTextFocus(box, 200);
     link.focus();
     await tick();
     expect(document.activeElement).toBe(field);
   });
 
-  it('gives the caret back to the field when F2 is let go', () => {
+  it('gives the caret back to the field when Ctrl+Alt is let go', () => {
     stop = holdTextFocus(box, 200);
     link.focus();
-    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'F2', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt', ctrlKey: true, bubbles: true }));
     expect(document.activeElement).toBe(field);
   });
 
-  it('the held F2 repeating and a bare Shift do not end the hold (#540)', async () => {
+  it('the held Ctrl+Alt repeating, a bare Shift and AltGr do not end the hold (#540)', async () => {
     stop = holdTextFocus(box, 200);
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', repeat: true, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', ctrlKey: true, altKey: true, repeat: true, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control', ctrlKey: true, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'AltGraph', bubbles: true }));
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true, bubbles: true }));
     link.focus();
     await tick();

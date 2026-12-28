@@ -1,7 +1,8 @@
-import { FEEDBACK_KEY, isFeedbackKey } from '../../core/feedback-press.util';
-
 /** How long after a pick focus that wanders off on its own is brought back to the text box. */
 export const TEXT_FOCUS_HOLD_MS = 600;
+
+/** Keys that do nothing on their own: held for the capture gesture, a capital letter or AltGr. */
+const MODIFIER_KEYS = new Set(['Control', 'Alt', 'AltGraph', 'Meta', 'Shift']);
 
 /** A key that types a character into a text field (no shortcut chord, no navigation key). */
 export function isTypingKey(e: KeyboardEvent): boolean {
@@ -13,7 +14,7 @@ export function isTypingKey(e: KeyboardEvent): boolean {
  * moment (admin feedback #487, #490).
  *
  * WHY
- *   Alt+click (the capture gesture then, F2+click since #540) on a link opened
+ *   Alt+click (the capture gesture then, Ctrl+Alt+click since #540) on a link opened
  *   the bubble without a focused text box: the composer focuses its field once on
  *   first render, but a link (the element just picked) or the browser's own
  *   handling of the modifier release could take
@@ -63,13 +64,13 @@ export function holdTextFocus(box: HTMLElement, ms = TEXT_FOCUS_HOLD_MS, doc: Do
     setTimeout(() => { if (!done) settle(); }, 0);
   };
   const onKeyUp = (e: KeyboardEvent): void => {
-    // Letting go of F2 after the F2+click: the field keeps (or gets back) the caret.
-    if (e.key === FEEDBACK_KEY && !box.contains(doc.activeElement)) settle();
+    // Letting go of Ctrl+Alt after the click: the field keeps (or gets back) the caret.
+    if (MODIFIER_KEYS.has(e.key) && !box.contains(doc.activeElement)) settle();
   };
   const onKeyDown = (e: KeyboardEvent): void => {
-    // The capture gesture's key, still held (it repeats), is no deliberate move; nor is a bare
-    // Shift, which only starts a capital letter.
-    if (isFeedbackKey(e) || e.key === 'Shift') return;
+    // The capture gesture's keys, still held (they repeat), are no deliberate move; nor is a
+    // bare Shift or AltGr, which only starts a character.
+    if (MODIFIER_KEYS.has(e.key)) return;
     // Typing before the caret arrived: focus moved during keydown takes the character along.
     // Still not focusable: the hold goes on, so the next character lands in the field.
     if (isTypingKey(e) && !box.contains(doc.activeElement) && !toField()) return;
