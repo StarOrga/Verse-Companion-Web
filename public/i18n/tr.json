@@ -56,7 +56,9 @@
   },
   "common": {
     "select": {
-      "none": "Seçim yok"
+      "none": "Seçim yok",
+      "filter": "Filtrelemek için yaz",
+      "noMatch": "Eşleşme yok"
     },
     "dialog": {
       "confirm": "Onayla",
@@ -79,7 +81,8 @@
       "message": "3D görünüm yüklenemedi.",
       "deckPlan": "Güverte planı yüklenemedi.",
       "reload": "Yeniden yükle"
-    }
+    },
+    "infoAbout": "{{label}} hakkında daha fazlası"
   },
   "date": {
     "relative": {
@@ -233,7 +236,8 @@
     "translations": "Yapay zekâ çevirisi",
     "social": "Sosyal",
     "accountMenuRequests": "Hesap menüsü, {{count}} açık arkadaşlık isteği",
-    "socialRequests": "Sosyal, {{count}} açık arkadaşlık isteği"
+    "socialRequests": "Sosyal, {{count}} açık arkadaşlık isteği",
+    "collabMenu": "Ortak çalışan"
   },
   "impersonation": {
     "banner": {
@@ -251,6 +255,110 @@
     "enterFailedDismiss": "Kapat"
   },
   "codex": {
+    "row": {
+      "actions": "Satır işlemleri"
+    },
+    "commodities": {
+      "eyebrow": "Codex · Araç",
+      "title": "Emtia fiyatları",
+      "subtitle": "Her ticari emtia, en ucuz alış ve en iyi satış yeriyle; her fiyat yaşıyla birlikte.",
+      "filtersAria": "Tabloyu filtrele ve sırala",
+      "search": "Emtia",
+      "searchPlaceholder": "Ada göre ara",
+      "system": "Yıldız sistemi",
+      "allSystems": "Tüm sistemler",
+      "sortBy": "Sırala",
+      "dirToAsc": "Artan sırala",
+      "dirToDesc": "Azalan sırala",
+      "freshOnly": "Yalnızca güncel fiyatlar (son {{h}} sa)",
+      "sort": {
+        "name": "Ad",
+        "buy": "En ucuz alış",
+        "sell": "En iyi satış",
+        "age": "En yeni fiyat"
+      },
+      "col": {
+        "name": "Emtia",
+        "buy": "Alış yeri",
+        "sell": "Satış yeri"
+      },
+      "count": "{{n}} emtia",
+      "noBuy": "Hiçbir yerde satılmıyor",
+      "noSell": "Hiçbir yerde alınmıyor",
+      "noFreshBuy": "Güncel alış fiyatı yok",
+      "noFreshSell": "Güncel satış fiyatı yok",
+      "missingSome": "{{n}} emtia yüklenemedi; fiyatları tabloda eksik.",
+      "age": {
+        "min": "{{n}} dk önce",
+        "h": "{{n}} sa önce",
+        "d": "{{n}} gün önce",
+        "unknown": "tarih yok"
+      },
+      "loading": "Fiyatlar okunuyor …",
+      "loadingN": "Fiyatlar okunuyor … {{done}} / {{of}} emtia",
+      "error": "Fiyatlar okunamadı.",
+      "emptyTitle": "Eşleşen emtia yok",
+      "emptyBody": "Bu filtrelere uyan fiyat yok. Başka bir sistem seç ya da eski fiyatları da göster.",
+      "reset": "Filtreleri sıfırla",
+      "partial": "Bu fiyat kaynağı henüz yıldız sistemlerini belirtmiyor: sistem filtresi kapalı, yerler yalnızca terminal adlarını gösteriyor.",
+      "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden 10 dakikada bir okunur.",
+      "toRoutes": "Ticaret rotası bul",
+      "outlier": {
+        "tag": "Aykırı değer mi?",
+        "tip": "Bildirilen fiyatların medyanından çok uzak"
+      }
+    },
+    "materials": {
+      "eyebrow": "Malzeme",
+      "subtitle": "{{group}} · rafineri başvurusundaki değerler",
+      "valueTitle": "Değer",
+      "meaningRefined": "SCU başına satış fiyatı, rafine",
+      "meaningRaw": "SCU başına satış fiyatı, ham",
+      "meaningProduct": "Rafineriden sonra {{product}} olarak satılır: o ürünün SCU başına fiyatı",
+      "bestSell": "En iyi satış yeri: {{terminal}}",
+      "bestSellAt": "En iyi satış yeri:",
+      "priceError": "Canlı fiyatlar yüklenemedi; listedeki fiyat geçerlidir.",
+      "bestTitle": "En iyi rafineri",
+      "bonus": "Verim bonusu",
+      "bestRule": "Tüm {{n}} rafineri arasında bu malzeme için en yüksek verim bonusunu veren istasyon.",
+      "noBonus": "Hiçbir rafineri bu malzeme için bonus vermiyor.",
+      "noRefine": "Ham satılır, rafineri yok.",
+      "bpTitle": "Buna ihtiyaç duyan planlar",
+      "bpLoading": "Planlar yükleniyor …",
+      "bpError": "Planlar yüklenemedi.",
+      "bpNone": "Oyunun güncel sürümünde hiçbir plan bu malzemeye ihtiyaç duymuyor.",
+      "bpShowAll": "{{n}} tanesinin hepsini göster",
+      "noLocations": "Bulunma yerleri henüz mevcut değil.",
+      "notFoundTitle": "Malzeme bulunamadı",
+      "notFoundBody": "Bu malzeme rafineri başvurusunda yok.",
+      "toReference": "Rafineri başvurusuna"
+    },
+    "shops": {
+      "eyebrow": "Codex · Mağaza",
+      "unnamed": "Mağaza",
+      "loading": "Mağaza okunuyor …",
+      "error": "Mağaza okunamadı.",
+      "notFoundTitle": "Mağaza bulunamadı",
+      "notFoundBody": "UEX bu numarada bir mağaza veya terminal bilmiyor.",
+      "toTable": "Mal fiyatlarına",
+      "commoditiesError": "Mal fiyatları okunamadı.",
+      "offersError": "Bu mağazanın eşyaları okunamadı.",
+      "secCommodities": "Mallar",
+      "secItems": "Eşyalar",
+      "secVehicles": "Gemiler",
+      "colCommodity": "Mal",
+      "colItem": "Eşya",
+      "colVehicle": "Gemi",
+      "colBuy": "Satın alırsın",
+      "colSell": "Satarsın",
+      "stockBuy": "{{n}} SCU stokta",
+      "stockSell": "{{n}} SCU alır",
+      "notSold": "satılmıyor",
+      "notBought": "alınmıyor",
+      "emptyTitle": "Fiyat yok",
+      "emptyBody": "UEX bu mağazanın aldığı veya sattığı hiçbir şey belirtmiyor.",
+      "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden okunur. Stok yalnızca bir UEX raporunun belirttiği yerde."
+    },
     "detailShell": {
       "tabsAria": "Bölümler",
       "panelAria": "Değerler ve bilgiler",
@@ -1045,6 +1153,7 @@
         "previewOpen": "Detay sayfasını aç",
         "viewAkte": "Dosya",
         "view3dUnavailable": "Bu gemi için henüz 3D model yok.",
+        "viewNeedsModel": "Bu geminin henüz 3D modeli yok. Gelene kadar yalnızca dosya görünümü kullanılabilir.",
         "viewsAria": "Görünüm",
         "filtersAria": "Parçaları masada göster",
         "filterParts": "Parçalar",
@@ -1347,6 +1456,7 @@
         "deckEvery": "Tüm güverteler",
         "deckCount": "{{n}} güverte",
         "deckEveryOnly3d": "Tüm güvertelerin aynı anda gösterilmesi yalnızca 3D görünümde var — Basit görünümde her zaman tek güverte gösterilir.",
+        "deckNoPlan": "Bu odaların henüz kat planı yok.",
         "gap": "{{total}} SCU'dan {{located}} SCU'nun konumu belli",
         "gapHint": "Bu geminin her kargo ızgarasının konumu oyun verilerinde belli değil. Boşluk, toplam sessizce tamamlanmasın diye görünür bırakılıyor.",
         "groupsAria": "İç mekân öğelerini masada göster",
@@ -1488,6 +1598,164 @@
           "airlock": "Hava kilidi kapısı",
           "ramp": "Rampa kapısı",
           "cell": "Hücre kapısı"
+        }
+      },
+      "col": {
+        "focusSr": "Bu görev için ana sütun",
+        "quietSr": "Bu görev için ikincil",
+        "empty": "Bu sütunda değer yok",
+        "gapsOne": "{{n}} değer eksik",
+        "gapsMany": "{{n}} değer eksik",
+        "betterSr": "fabrika çıkışından daha iyi",
+        "worseSr": "fabrika çıkışından daha kötü",
+        "was": "{{was}} yerine",
+        "saved": "Kaydedildi: {{v}}",
+        "topic": {
+          "weapons": "Silahlar",
+          "tools": "Araçlar",
+          "missiles": "Füzeler",
+          "damage": "Hasar ve menzil",
+          "shield": "Kalkan",
+          "hull": "Gövde",
+          "flight": "Uçuş",
+          "rates": "Dönüş hızları",
+          "quantum": "Kuantum",
+          "cargo": "Kargo",
+          "mass": "Kütle",
+          "signature": "İmza",
+          "cooling": "Soğutma"
+        },
+        "metric": {
+          "coolingLoad": "Soğutma yükü",
+          "miningTool": "Madencilik lazeri",
+          "salvageTool": "Kurtarma aracı",
+          "beamPower": "Işın gücü",
+          "salvageRange": "Işın menzili",
+          "salvageScu": "Kurtarma ambarı",
+          "ore": "Cevher",
+          "projectileSpeed": "Mermi hızı",
+          "shieldGenerators": "Kalkan jeneratörleri",
+          "coolant": "Kullanılan soğutma"
+        },
+        "gap": {
+          "noCooling": "Oyun verileri bu soğutucular için soğutma çıkışı vermiyor."
+        }
+      },
+      "energy": {
+        "title": "Enerji",
+        "used": "{{used}} / {{total}} segment kullanılıyor",
+        "generator": "Jeneratör",
+        "generatorUnknown": "Jeneratör bilinmiyor",
+        "segmentsUsed": "Kullanılan segmentler",
+        "manual": "elle",
+        "columns": "Tüketici başına enerji",
+        "freed": "{{n}} boş",
+        "less": "{{group}}: bir segment eksilt",
+        "more": "{{group}}: bir segment ekle",
+        "changes": "Neler değişiyor",
+        "emFrom": "EM algılanma mesafesi",
+        "irFrom": "IR algılanma mesafesi",
+        "reset": "Sıfırla",
+        "coolingNote": "Soğutma: {{used}} / {{total}} · yedek {{reserve}} %"
+      },
+      "head": {
+        "rankAria": "Sınıfta 100 üzerinden {{n}}. sıra",
+        "rankNone": "Sınıf sıralaması yok",
+        "thin": "Bu sınıfta yalnızca {{n}} gemi var – sıralama için çok az",
+        "betterThan": "sınıfın {{n}} %'inden daha iyi",
+        "quieterThan": "sınıfın {{n}} %'inden daha sessiz",
+        "median": "Sınıf medyanı",
+        "firstReveals": "seni ilk ele veren",
+        "emKm": "EM algılanma mesafesi",
+        "irKm": "IR algılanma mesafesi",
+        "csKm": "Kesit",
+        "maxSpeed": "Maksimum hız"
+      },
+      "part": {
+        "grade": "Derece {{grade}}",
+        "share": "{{pct}} % / {{total}}",
+        "shareOnly": "%{{pct}}",
+        "of": {
+          "shieldHp": "{{n}} kalkan HP'si",
+          "driveSpeed": "{{n}} km/s kuantum hızı",
+          "plantEm": "{{n}} EM (güç santrali)",
+          "coolerRate": "{{n}} soğutma hızı",
+          "radarEm": "{{n}} EM (radar)"
+        }
+      },
+      "panel": {
+        "close": "Genel bakışı kapat",
+        "aria": "Genel bakış: {{area}}",
+        "cellAria": "{{area}}: genel bakışı aç",
+        "noData": "veri yok",
+        "limiter": {
+          "heat": "Isı",
+          "magazine": "Şarjör",
+          "energyPool": "Enerji"
+        },
+        "limiterAcc": {
+          "heat": "ısı",
+          "magazine": "şarjör",
+          "energyPool": "enerji"
+        },
+        "damage": {
+          "physical": "Mermiler ve çarpışma",
+          "energy": "Enerji silahları",
+          "distortion": "Distorsiyon"
+        },
+        "emSource": {
+          "generator": "Jeneratör",
+          "shields": "Kalkanlar",
+          "weapons": "Silahlar",
+          "coolers": "Soğutucular",
+          "rest": "Kalan"
+        },
+        "offensive": {
+          "title": "Tam güçle ne kadar ateş edebilirim – ve beni ne durdurur?",
+          "phaseUntil": "{{sec}} sn'ye kadar",
+          "phaseOpen": "sonra sürekli",
+          "classMedian": "Sınıf medyanı (sürekli)",
+          "takeaway": "{{sec}} sn tam ateş, sonra seni yavaşlatan: {{limiter}}; ardından sürekli {{sustained}}/sn (sınıf {{median}}/sn)",
+          "takeawayNoClass": "{{sec}} sn tam ateş, sonra seni yavaşlatan: {{limiter}}; ardından sürekli {{sustained}}/sn",
+          "takeawayPartial": "{{sec}} sn tam ateş, sonra seni yavaşlatan: {{limiter}}",
+          "takeawayOpen": "Seni hiçbir şey yavaşlatmıyor – baştan sona {{sustained}}/sn",
+          "incomplete": "Eksik: her silahın ateş döngüsü yok.",
+          "noTimeline": "Takılı silah yok – ateş zaman çizelgesi yok.",
+          "alpha": "Alpha",
+          "burst": "Seri atış",
+          "sustained": "Sürekli",
+          "missiles": "Füzeler",
+          "gunner": "Hasarın {{pct}} %'i nişancı gerektiren silahlardan geliyor."
+        },
+        "defensive": {
+          "title": "Hasar yolu",
+          "shieldDown": "Kalkanın düşme süresi (sınıf medyanı ateşiyle)",
+          "regenDelay": "İsabet sonrası / düşüş sonrası kalkan duraklaması",
+          "regenFull": "Kalkanın yeniden dolma süresi",
+          "armor": "Zırh (HP)"
+        },
+        "movement": {
+          "title": "Hız ve çeviklik",
+          "scm": "SCM",
+          "boost": "Boost",
+          "max": "Maksimum hız",
+          "pitch": "Yunuslama",
+          "yaw": "Sapma",
+          "roll": "Yuvarlanma",
+          "quantumSpeed": "Kuantum hızı",
+          "quantumRange": "Kuantum menzili",
+          "acceleration": "İvme"
+        },
+        "signature": {
+          "title": "Ne kadar uzaktan görülebilirsin?",
+          "ir": "Kızılötesi",
+          "em": "Elektromanyetik",
+          "crossSection": "Kesit",
+          "lowerBetter": "Daha kısa mesafe daha iyidir.",
+          "emSources": "EM sinyali nereden geliyor",
+          "cooling": "Soğutma yükü",
+          "decoys": "İmzanı bastıracak yemler: IR {{ir}}, EM {{em}}, kesit {{cs}}",
+          "decoysNone": "Yem verisi yok."
         }
       }
     },
@@ -1693,6 +1961,7 @@
       "profileLabel": "Profil",
       "scopeLabel": "Karşılaştırma alanı",
       "verdict": "%{{pct}} — {{n}} gemiye kıyasla {{band}}.",
+      "verdictPlace": "Sıra {{rank}} / {{n}} — {{band}} · ortalama {{pct}} %",
       "percentile": "Yüzdelik dilim",
       "percentileTooltip": "Tarif etmek, dayatmak değil: bu değer geminin karşılaştırma alanında nerede durduğunu söyler — iyi olup olmadığını değil. %50 tam ortadır.",
       "lensNote": "Sıralama, görev profilini takip etmez — kendi üç profilini korur.",
@@ -1908,10 +2177,29 @@
       "whereToBuyPrice": "Fiyat",
       "whereToBuyTerminal": "Terminal",
       "whereToBuyLocation": "Konum",
+      "whereToBuyStale": "30 günden eski - fiyat güncel olmayabilir",
+      "whereToBuyAgeHint": "UEX'te son güncelleme",
       "whereToBuyAttribution": "Fiyatlar UEX Corp'tan — topluluk tarafından tutulur, LIVE sunucularını yansıtmayabilir. Cloud Imperium Games ile bağlantılı değildir.",
+      "buySources": {
+        "title": "Diğer kaynaklar",
+        "rsi": "RSI pledge mağazası",
+        "rsiHint": "RSI gemiyi satışta tuttuğu sürece RSI sitesinde gerçek parayla.",
+        "wikelo": "Oyunda Wikelo üzerinden açılabilir",
+        "wikeloHint": "Wikelo Emporium'da “{{contract}}” takas sözleşmesi, ödül:",
+        "guideShow": "Rehberi göster",
+        "guideHide": "Rehberi gizle",
+        "guidePrereq": "Wikelo'nun takas sözleşmelerini sunması için önce “{{contract}}” sözleşmesini tamamla.",
+        "guideRank": "Wikelo'da “{{rank}}” rütbesine ulaş (küçük sözleşmelerinden gelen itibar).",
+        "guideAccept": "Wikelo Emporium'da “{{contract}}” sözleşmesini kabul et.",
+        "guideNeeds": "Şu {{count}} kalemi topla ve teslim et:",
+        "guideDeliver": "“{{reward}}” ödülünü yalnızca sözleşmeyi kabul eden oyuncu alır.",
+        "guideSource": "{{version}} yamasına göre. Wikelo sözleşmelerini yamalarla değiştirir, oyunda kontrol et.",
+        "sourceLink": "Kaynak: Star Citizen Wiki"
+      },
       "moduleOrderHint": "Önce yapılandırılabilir modüller gelir — silahlar ve bağlantıları, taretler, mühimmat, podlar, kalkanlar, güç santrali, kuantum sürücüsü, radar, soğutucular, yaşam desteği. Sabit olan her şey aşağıda yer alır. Tam özellik tablosu için herhangi bir modüle tıkla.",
       "loadoutEmptyWeaponMount": "Silah bağlantısı — bu çıktıda standart silah yok",
       "chipCrew": "{{n}} mürettebat",
+      "chipSize": "Boyut S{{size}}",
       "chipNoCargo": "Kargo bölmesi yok",
       "actionCompare": "Karşılaştır",
       "actionCopyLink": "Bağlantıyı kopyala",
@@ -1936,9 +2224,13 @@
       "stageMannedTurret": "Mürettebatlı taret",
       "stageTractorBeam": "Çekici ışın",
       "stageTractorBeams": "Çekici ışınlar",
+      "stageWeapon": "Silah",
+      "stageWeapons": "Silahlar",
+      "chipCargoGap": "Kargo ambarı · ?",
       "linkCopied": "Bağlantı kopyalandı",
       "columnLoadout": "Loadout",
       "columnAnalysis": "Analiz",
+      "fixedHardpoints": "Sabit hardpoint'ler",
       "draftLabel": "Taslak",
       "draftChanged": "{{n}} slot değişti",
       "draftChangedPlural": "{{n}} slot değişti",
@@ -2021,6 +2313,7 @@
         "readiness": "Savaşa hazırlık"
       },
       "coolingValue": "{{used}} / {{total}}",
+      "coolingOver": "> {{pct}} %",
       "coolingPercent": "%{{pct}}",
       "readiness": {
         "ok": "Savaşa geçilebilir — reaktör ve soğutucular tüm sistemleri minimumda taşıyor",
@@ -2043,6 +2336,7 @@
         "noReactorData": "Bu sürümde reaktör verisi yok — veri çıkarımı bunu içerene kadar güç bütçesi boş kalır.",
         "reExtractPending": "Bu katalog sürümü henüz güç değerleri içermiyor — ne modüller ne de bütçe için. Bir sonraki katalog yüklemesiyle gelecek (çıkarım şeması 3).",
         "noChannelInMode": "Bu grubun bu uçuş modunda kanalı yok.",
+        "coolersOff": "Tüm soğutucular kapalı: ısının gidecek yeri yok ve gemi aşırı ısınıyor.",
         "noCoolingData": "Bu sürümde soğutucu verisi yok — soğutma yükü boş kalır.",
         "noCoolantDraw": "Oyun verileri bileşenlerin ne kadar soğutucu çektiğini belirtmiyor — soğutma yükü boş kalır.",
         "noSignatureData": "Bu çıkarımda imza verisi yok — yeniden çıkarım bekleniyor."
@@ -2105,6 +2399,61 @@
       "handling": "Kullanım",
       "general": "Genel"
     },
+    "extraStats": {
+      "channel": "Hasar türü",
+      "armor": {
+        "title": "Koruma ve taşıma kapasitesi",
+        "hint": "Koruma: parçanın bir isabetten durdurduğu pay. Eşik: bu değere kadar olan hasar hiç geçmez.",
+        "protection": "Koruma",
+        "threshold": "Eşik",
+        "capacity": "Taşıma kapasitesi"
+      },
+      "shield": {
+        "title": "Kalkan dirençleri",
+        "hint": "Direnç: kalkanın yok saydığı hasar payı (negatif: daha fazla hasar alır). Emilim: kalkanın gövde yerine kendi HP'sine aldığı pay. İki değer: kalkanın durumuna göre aralık.",
+        "resistance": "Direnç",
+        "absorption": "Emilim"
+      },
+      "fireModes": {
+        "title": "Atış modları",
+        "charged": "şarjlı",
+        "shots": "Seri başına {{n}} mermi",
+        "pellets": "Atış başına {{n}} saçma",
+        "cooldown": "{{s}} sn bekleme süresi",
+        "spinUp": "{{s}} sn hızlanma",
+        "heat": "Atış başına {{n}} ısı"
+      },
+      "fireMode": {
+        "single": "Tekli atış",
+        "burst": "Seri atış",
+        "rapid": "Otomatik"
+      },
+      "mining": {
+        "laserTitle": "Madencilik lazeri",
+        "moduleTitle": "Madencilik modülü",
+        "hint": "İşaretli yüzdeler kayanın veya lazerin değerini o oranda değiştirir.",
+        "beamPower": "Lazer gücü",
+        "optimalRangeM": "Optimum menzil",
+        "maxRangeM": "Azami menzil",
+        "extractionPower": "Çıkarma gücü",
+        "extractionOptimalRangeM": "Optimum çıkarma mesafesi",
+        "extractionMaxRangeM": "Azami çıkarma mesafesi",
+        "throttleMinimum": "Asgari kısma",
+        "throttleLerpSpeed": "Kısma hızı",
+        "laserInstability": "Lazer kararsızlığı",
+        "optimalChargeWindowSize": "Optimum şarj penceresi boyutu",
+        "optimalChargeWindowRate": "Optimum şarj hızı",
+        "catastrophicChargeWindowRate": "Kritik şarj hızı",
+        "resistance": "Kaya direnci",
+        "shatterDamage": "Parçalama hasarı",
+        "clusterFactor": "Küme çarpanı",
+        "filter": "Filtre (etkisiz madde)"
+      },
+      "module": {
+        "charges": "Şarjlar",
+        "lifetime": "Süre"
+      }
+    },
     "damage": {
       "physical": "Fiziksel",
       "energy": "Enerji",
@@ -2123,6 +2472,10 @@
       "property": "Özellik",
       "close": "Kapat",
       "noCommon": "Bu kayıt karışımı için karşılaştırılabilir değer yok.",
+      "best": "En iyi değer",
+      "worst": "En zayıf değer",
+      "lowerBetterHint": "Düşük olan daha iyi",
+      "limit": "{{max}} sınırına ulaşıldı - yeni bir sabitleme en eskisinin yerini alır.",
       "diffOnly": "Yalnızca farklar",
       "mixedKind": "Yalnızca aynı türler: tepsi zaten {{kind}} kayıtları içeriyor. Başka bir şeyi karşılaştırmak için temizle."
     },
@@ -2242,6 +2595,7 @@
         "gatling": "Gatling",
         "gun": "Silah",
         "gunturret": "Silah Tareti",
+        "jumpdrive": "Sıçrama Modülü",
         "jumpmodule": "Sıçrama Modülü",
         "laser": "Lazer",
         "lasercannon": "Lazer Topu",
@@ -2283,8 +2637,7 @@
         "upper": "üst",
         "utility": "Yardımcı",
         "weapon": "Silah",
-        "wing": "Kanat",
-        "jumpdrive": "Sıçrama Modülü"
+        "wing": "Kanat"
       }
     },
     "hardpointMap": {
@@ -2385,6 +2738,7 @@
       "irSignature": "IR imzası",
       "derivedHint": "Türetilmiş değer, çıkarılan diğer değerlerden hesaplandı.",
       "noStats": "Bu silah için mevcut çıkarımda değer yok.",
+      "unarmedTurret": "Silah taşımıyor: bu taretin silah yuvaları oyunda boş gelir.",
       "armamentMissing": "Bu çıkarımda {{count}} silah yuvasında standart silah yok — oyun varsayılan silah donanımını ayrı bir kayıtta tutuyor ve P4K çıkarıcımız bunu henüz çözümlemiyor.",
       "missileCount": "Füzeler",
       "missileSize": "Füze boyutu",
@@ -2409,7 +2763,12 @@
       "jumpTuning": "Ayarlama hızı",
       "jumpTuningDecay": "Ayarlama kaybı",
       "jumpFuelFactor": "Yakıt kullanım çarpanı",
-      "jumpDriveNoStats": "Bu atlama modülünün kendi değerleri bu veri çıkarımında yok."
+      "jumpDriveNoStats": "Bu atlama modülünün kendi değerleri bu veri çıkarımında yok.",
+      "coolingFull": "tam pip'te",
+      "aimAssistFull": "Tam pip'te nişan yardımı",
+      "fireTime": "Duraklamaya kadar ateş",
+      "pauseTime": "Duraklama",
+      "fullCharge": "Dolma süresi"
     },
     "shipLink": {
       "add": "Pledge bağlantısı ekle",
@@ -2445,12 +2804,17 @@
       "coolers": "Soğutucular",
       "lifeSupport": "Yaşam desteği",
       "structure": "Gövde ve sabit sistemler",
+      "fixedSystems": "Sabit sistemler",
       "systems": "İtki ve sistemler",
       "fixedTag": "yapılandırılamaz",
       "countermeasures": "Karşı önlemler",
       "shieldsNote": "Bu bloktaki her yuva, fabrikadan boş gelenler dahil değiştirilebilir bir kalkan jeneratörüdür. Kalkan kontrol modülü sabit sistemlerin yanında durur: kendi başına bir kalkan değildir ve oyunda değiştirilemez.",
       "countermeasuresNote": "Fırlatıcılar oyunda değiştirilemez, bu yüzden bu blok yalnızca bilgi içindir. Yemler (decoy) ısı güdümlü füzeleri saptırır, parazit (noise/chaff) radar güdümlü olanları kör eder. Kaç tanesine ihtiyacın olduğunu fırlatıcının bilgi sayfasında (ⓘ) görürsün: atım başına imzayı geminin kendi imzasıyla karşılaştırır.",
       "infoLabel": "Bu blok hakkında",
+      "splitRows": "Tek tek",
+      "groupRows": "Grupla",
+      "splitRowsHint": "Tek tek değiştirebilmen için her hardpoint'i kendi satırında göster",
+      "groupRowsHint": "Aynı hardpoint'leri yeniden tek satırda topla",
       "unfold": "Göster",
       "foldAway": "Gizle"
     },
@@ -2468,6 +2832,7 @@
         "passive": "Pasif · şebekede değil",
         "pool": "Havuz"
       },
+      "shieldNote": "{{count}} öğenin hepsi kalkan jeneratörü ve her biri tek başına değiştirilebilir — aynı olanlar burada tek satırda toplanır.",
       "shieldPassiveNote": "Pasif olan güç harcamaz ve yine de havuza tam sayılır — ama aktif olanlara bağlıdır: onlar devre dışı kalırsa yedek de gider.",
       "peek": {
         "sustainedDpsTotal": "Toplam sürekli DPS",
@@ -2634,7 +2999,16 @@
         "salvoNote": "Tüm füzelerin tek seferde bir salvosu — tek seferlik hasar, silah DPS'ine dahil değil.",
         "salvoPartial": "Her füze için savaş başlığı değerleri yok; salvo yalnızca bilinenleri sayar.",
         "noWarheadData": "Mevcut veri bu füzeler için henüz savaş başlığı değeri içermiyor.",
-        "hintMissiles": "{{value}} füze salvosu"
+        "hintMissiles": "{{value}} füze salvosu",
+        "bySource": "Kaynağa göre hasar",
+        "colSource": "Kaynak",
+        "source": {
+          "pilot": "Pilot ({{count}} silah)",
+          "remoteTurrets": "Uzaktan kumandalı taretler ({{count}})",
+          "mannedTurrets": "Mürettebatlı taretler ({{count}})",
+          "missiles": "Füzeler ({{count}})",
+          "salvoOnce": "tek salvo, bir defalık hasar"
+        }
       },
       "defensive": {
         "title": "Savunma",
@@ -2762,6 +3136,11 @@
     "stat": {
       "health": "Can",
       "distortionCapacity": "Distorsiyon kapasitesi",
+      "powerOutput": "Güç çıkışı",
+      "powerDraw": "Güç tüketimi",
+      "coolingRate": "Soğutma hızı",
+      "alphaDamage": "Atış başına hasar",
+      "burstDps": "Burst DPS",
       "maxShieldHealth": "Maks. kalkan canı",
       "maxShieldRegen": "Maks. kalkan yenilenmesi",
       "scmSpeed": "SCM hızı",
@@ -3135,7 +3514,8 @@
     },
     "page": {
       "more": "Codex'te daha fazlası",
-      "moreAria": "Tüm kayıtlara genel bakış"
+      "moreAria": "Tüm kayıtlara genel bakış",
+      "waysAria": "Codex'e giriş yolları"
     },
     "head": {
       "stripAria": "Yama ve sahiplik",
@@ -3230,109 +3610,38 @@
       "shareCopied": "Bağlantı kopyalandı – açan kişi bu düzeni görür.",
       "shareFailed": "Bağlantı kopyalanamadı."
     },
-    "commodities": {
-      "eyebrow": "Codex · Araç",
-      "title": "Emtia fiyatları",
-      "subtitle": "Her ticari emtia, en ucuz alış ve en iyi satış yeriyle; her fiyat yaşıyla birlikte.",
-      "filtersAria": "Tabloyu filtrele ve sırala",
-      "search": "Emtia",
-      "searchPlaceholder": "Ada göre ara",
-      "system": "Yıldız sistemi",
-      "allSystems": "Tüm sistemler",
-      "sortBy": "Sırala",
-      "freshOnly": "Yalnızca güncel fiyatlar (son {{h}} sa)",
-      "sort": {
-        "name": "Ad",
-        "buy": "En ucuz alış",
-        "sell": "En iyi satış",
-        "age": "En yeni fiyat"
-      },
-      "col": {
-        "name": "Emtia",
-        "buy": "Alış yeri",
-        "sell": "Satış yeri"
-      },
-      "count": "{{n}} emtia",
-      "noBuy": "Hiçbir yerde satılmıyor",
-      "noSell": "Hiçbir yerde alınmıyor",
-      "age": {
-        "min": "{{n}} dk önce",
-        "h": "{{n}} sa önce",
-        "d": "{{n}} gün önce",
-        "unknown": "tarih yok"
-      },
-      "loading": "Fiyatlar okunuyor …",
-      "loadingN": "Fiyatlar okunuyor … {{done}} / {{of}} emtia",
-      "error": "Fiyatlar okunamadı.",
-      "emptyTitle": "Eşleşen emtia yok",
-      "emptyBody": "Bu filtrelere uyan fiyat yok. Başka bir sistem seç ya da eski fiyatları da göster.",
-      "reset": "Filtreleri sıfırla",
-      "partial": "Bu fiyat kaynağı henüz yıldız sistemlerini belirtmiyor: sistem filtresi kapalı, yerler yalnızca terminal adlarını gösteriyor.",
-      "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden 10 dakikada bir okunur.",
-      "missingSome": "{{n}} emtia yüklenemedi; fiyatları tabloda eksik.",
-      "noFreshBuy": "Güncel alış fiyatı yok",
-      "noFreshSell": "Güncel satış fiyatı yok",
-      "toRoutes": "Ticaret rotası bul"
-    },
-    "shops": {
-      "eyebrow": "Codex · Mağaza",
-      "unnamed": "Mağaza",
-      "loading": "Mağaza okunuyor …",
-      "error": "Mağaza okunamadı.",
-      "notFoundTitle": "Mağaza bulunamadı",
-      "notFoundBody": "UEX bu numarada bir mağaza veya terminal bilmiyor.",
-      "toTable": "Mal fiyatlarına",
-      "commoditiesError": "Mal fiyatları okunamadı.",
-      "offersError": "Bu mağazanın eşyaları okunamadı.",
-      "secCommodities": "Mallar",
-      "secItems": "Eşyalar",
-      "secVehicles": "Gemiler",
-      "colCommodity": "Mal",
-      "colItem": "Eşya",
-      "colVehicle": "Gemi",
-      "colBuy": "Satın alırsın",
-      "colSell": "Satarsın",
-      "stockBuy": "{{n}} SCU stokta",
-      "stockSell": "{{n}} SCU alır",
-      "notSold": "satılmıyor",
-      "notBought": "alınmıyor",
-      "emptyTitle": "Fiyat yok",
-      "emptyBody": "UEX bu mağazanın aldığı veya sattığı hiçbir şey belirtmiyor.",
-      "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden okunur. Stok yalnızca bir UEX raporunun belirttiği yerde."
-    },
     "craft": {
-      "chipLabel": "Q",
+      "eyebrow": "Üretim",
+      "quality": "Kalite",
+      "appliesTo": "{{n}} aynı parça için geçerli",
+      "presets": "Hızlı seçim",
       "min": "MİN",
       "max": "MAKS",
+      "loading": "Tarif yükleniyor …",
+      "effect": "Parçaya etkisi",
       "apply": "Uygula",
+      "stock": "Fabrika çıkışı",
+      "cancel": "İptal",
+      "open": "Üretim kalitesini ayarla",
       "chipStock": "Stok",
+      "chipLabel": "Q",
       "stat": {
-        "tractorRange": "Menzil"
+        "damage": "Hasar",
+        "fireRate": "Atış hızı",
+        "health": "Dayanıklılık",
+        "shieldHp": "Kalkan HP",
+        "coolant": "Soğutma",
+        "power": "Güç üretimi",
+        "radarMin": "Nişan yardımı başlangıcı",
+        "radarMax": "Nişan yardımı sonu",
+        "quantumSpeed": "Kuantum hızı",
+        "quantumFuel": "Kuantum yakıt tüketimi",
+        "tractorForce": "Çekme kuvveti",
+        "tractorRange": "Menzil",
+        "tractorFull": "Tam kuvvet sınırı",
+        "tractorVolume": "Maks. hacim",
+        "other": "Diğer özellik"
       }
-    },
-    "materials": {
-      "eyebrow": "Malzeme",
-      "subtitle": "{{group}} · rafineri başvurusundaki değerler",
-      "valueTitle": "Değer",
-      "meaningRefined": "SCU başına satış fiyatı, rafine",
-      "meaningRaw": "SCU başına satış fiyatı, ham",
-      "meaningProduct": "Rafineriden sonra {{product}} olarak satılır: o ürünün SCU başına fiyatı",
-      "bestSell": "En iyi satış yeri: {{terminal}}",
-      "priceError": "Canlı fiyatlar yüklenemedi; listedeki fiyat geçerlidir.",
-      "bestTitle": "En iyi rafineri",
-      "bonus": "Verim bonusu",
-      "bestRule": "Tüm {{n}} rafineri arasında bu malzeme için en yüksek verim bonusunu veren istasyon.",
-      "noBonus": "Hiçbir rafineri bu malzeme için bonus vermiyor.",
-      "noRefine": "Ham satılır, rafineri yok.",
-      "bpTitle": "Buna ihtiyaç duyan planlar",
-      "bpLoading": "Planlar yükleniyor …",
-      "bpError": "Planlar yüklenemedi.",
-      "bpNone": "Oyunun güncel sürümünde hiçbir plan bu malzemeye ihtiyaç duymuyor.",
-      "bpShowAll": "{{n}} tanesinin hepsini göster",
-      "noLocations": "Bulunma yerleri henüz mevcut değil.",
-      "notFoundTitle": "Malzeme bulunamadı",
-      "notFoundBody": "Bu malzeme rafineri başvurusunda yok.",
-      "toReference": "Rafineri başvurusuna"
     },
     "tradeRoutes": {
       "eyebrow": "Codex · Araç",
@@ -3407,53 +3716,10 @@
         "start": "Başlangıç fark etmez"
       },
       "partial": "Bu fiyatlar yer belirtmiyor: başlangıç yeri ve yakınlık kullanılamaz.",
-      "placeTip": "Fiyat verilerinden başlangıç yerleri, yıldız sistemine göre"
-    },
-    "extraStats": {
-      "channel": "Hasar türü",
-      "armor": {
-        "title": "Koruma ve taşıma kapasitesi",
-        "protection": "Koruma",
-        "threshold": "Eşik",
-        "capacity": "Taşıma kapasitesi"
-      },
-      "shield": {
-        "title": "Kalkan dirençleri",
-        "resistance": "Direnç",
-        "absorption": "Emilim"
-      },
-      "fireModes": {
-        "title": "Atış modları",
-        "charged": "şarjlı"
-      },
-      "fireMode": {
-        "single": "Tekli atış",
-        "burst": "Seri atış",
-        "rapid": "Otomatik"
-      },
-      "mining": {
-        "laserTitle": "Madencilik lazeri",
-        "moduleTitle": "Madencilik modülü",
-        "beamPower": "Lazer gücü",
-        "optimalRangeM": "Optimum menzil",
-        "maxRangeM": "Azami menzil",
-        "extractionPower": "Çıkarma gücü",
-        "extractionOptimalRangeM": "Optimum çıkarma mesafesi",
-        "extractionMaxRangeM": "Azami çıkarma mesafesi",
-        "throttleMinimum": "Asgari kısma",
-        "throttleLerpSpeed": "Kısma hızı",
-        "laserInstability": "Lazer kararsızlığı",
-        "optimalChargeWindowSize": "Optimum şarj penceresi boyutu",
-        "optimalChargeWindowRate": "Optimum şarj hızı",
-        "catastrophicChargeWindowRate": "Kritik şarj hızı",
-        "resistance": "Kaya direnci",
-        "shatterDamage": "Parçalama hasarı",
-        "clusterFactor": "Küme çarpanı",
-        "filter": "Filtre (etkisiz madde)"
-      },
-      "module": {
-        "charges": "Şarjlar",
-        "lifetime": "Süre"
+      "placeTip": "Fiyat verilerinden başlangıç yerleri, yıldız sistemine göre",
+      "shipGroup": {
+        "hangar": "Hangar",
+        "wish": "İstek listesi"
       }
     }
   },
@@ -3500,6 +3766,7 @@
       "tier": "Seviye",
       "craftTime": "Üretim süresi",
       "dismantleTime": "Demontaj süresi",
+      "dismantleYield": "Söküm verimi",
       "outputQty": "Çıktı miktarı",
       "ingredients": "Malzemeler",
       "noIngredients": "Kayıtlı malzeme yok.",
@@ -3640,6 +3907,7 @@
       "title": "Oyun içi etkinlikler",
       "upcomingTitle": "Yakında Verse'te",
       "aria": "Devam eden ve yaklaşan oyun içi etkinlikler",
+      "imageOpen": "{{name}} resmî görselini tam boyutta aç",
       "runningUntil": "Devam ediyor · {{date}} tarihine kadar",
       "endsToday": "Devam ediyor · bugün bitiyor",
       "endedOn": "Sona erdi · {{date}}",
@@ -3655,14 +3923,14 @@
         "free-fly": "Free Fly"
       },
       "soon": "Yakında",
-      "startsOn": "{{date}} itibarıyla",
-      "countdownDays": "gün",
-      "countdownDay": "gün",
-      "countdownAria": "{{n}} gün içinde başlıyor",
       "dismiss": "Yeni bir etkinlik gelene kadar oyun içi etkinlikleri gizle",
       "subRunning": "{{n}} devam ediyor",
       "subUpcoming": "{{n}} yakında",
-      "progressAria": "Etkinliğin % {{pct}} kadarı geçti"
+      "progressAria": "Etkinliğin % {{pct}} kadarı geçti",
+      "startsOn": "{{date}} itibarıyla",
+      "countdownDays": "gün",
+      "countdownDay": "gün",
+      "countdownAria": "{{n}} gün içinde başlıyor"
     },
     "favorite": {
       "save": "Koleksiyona ekle",
@@ -4073,9 +4341,9 @@
       "wishedUpdated": "İstek listendeki {{count}} geminin durumu değişti",
       "more": "+{{count}} daha",
       "open": "Yaklaşan gemileri aç",
-      "dismiss": "Bildirimi kapat",
       "tagPatch": "Alpha {{patch}} ile yeni",
-      "tagAdded": "Yeni duyuruldu"
+      "tagAdded": "Yeni duyuruldu",
+      "dismiss": "Bildirimi kapat"
     },
     "stage": {
       "read": "Oku",
@@ -4115,11 +4383,13 @@
     "tag": {
       "label": {
         "ingame": "Oyun içi",
-        "reward": "Ödül"
+        "reward": "Ödül",
+        "store": "Pledge mağazası"
       },
       "hint": {
         "ingame": "Oyunun içinde yapılacak bir şey var — sürerken giriş yap.",
-        "reward": "Burada ücretsiz eşyalar var — nasıl alınacağı gönderide yazıyor."
+        "reward": "Burada ücretsiz eşyalar var — nasıl alınacağı gönderide yazıyor.",
+        "store": "RSI pledge mağazasında bir teklif — ücretli öğeler, ücretsiz değil."
       }
     }
   },
@@ -4300,6 +4570,7 @@
   },
   "settings": {
     "title": "Ayarlar",
+    "subtitle": "Hesap, dil, görünüm ve gizlilik tek yerde.",
     "toc": {
       "label": "Bölümler"
     },
@@ -4426,6 +4697,13 @@
         "label": "Kullanılamayan öğeleri göster",
         "descOn": "Kapılar, koltuklar, ekranlar ve diğer oyun nesneleri “Kullanılamaz” altında yer alır ve aramada tüm kullanılabilir sonuçlardan sonra görünür.",
         "descOff": "Kapılar, koltuklar, ekranlar ve kullanamayacağın diğer oyun nesneleri gizlenir — alan ağacında, listelerde ve aramada."
+      },
+      "itemArt": {
+        "label": "Arama ve öğe sayfalarındaki görseller",
+        "renders": "Orijinal görseller",
+        "icons": "Simgeler",
+        "descRenders": "Öğeler, silahlar ve bileşenler varsa 3D modellerinin renkli görselini, yoksa simgelerini gösterir.",
+        "descIcons": "Öğeler, silahlar ve bileşenler her yerde simgelerini gösterir. Gemiler görsellerini korur."
       }
     },
     "feedbackFab": {
@@ -4478,6 +4756,17 @@
     }
   },
   "admin": {
+    "sections": {
+      "label": "Bu sayfadaki bölümler"
+    },
+    "role": {
+      "confirmTitle": "Rol değiştirilsin mi?",
+      "confirm": "{{email}} için rol {{role}} olsun mu? Erişimi hemen değişir.",
+      "confirmSelf": "Kendi hesabının rolü {{role}} olsun mu? Bu sayfaya erişimini kaybedebilirsin.",
+      "confirmAction": "Rolü değiştir",
+      "done": "{{email}} artık {{role}}."
+    },
+    "retry": "Tekrar dene",
     "title": "Kullanıcı yönetimi",
     "subtitle": "Rolleri yalnızca adminler değiştirebilir. Son admin'in yetkisi düşürülemez — önce başka bir admin ata.",
     "lastAdmin": "Son admin",
@@ -4546,6 +4835,9 @@
       "reports": "Bildirimler"
     },
     "actions": {
+      "lockedLastAdmin": "Son admin: önce başka birini ata",
+      "lockedProtected": "Korumalı kurucu hesabı",
+      "more": "{{name}} için diğer işlemler",
       "promoteCollab": "→ Collaborator",
       "promoteAdmin": "→ Admin",
       "demoteViewer": "→ Viewer",
@@ -4572,6 +4864,7 @@
       }
     },
     "tokens": {
+      "retry": "Tekrar dene",
       "navLink": "Entegrasyonlar",
       "docsLink": "API belgeleri ↗",
       "title": "Entegrasyonlar",
@@ -4680,6 +4973,7 @@
       "noMatches": "Hiçbir şey filtrelerle eşleşmiyor."
     },
     "requests": {
+      "loading": "İstekler yükleniyor …",
       "title": "Erişim istekleri",
       "subtitle": "Açılış sayfasından gelen başvurular. Kabul etmek, e-postayı + arkasındaki davet formuyla aynı şekilde kaydeder — ayrıca bağlantısı kişiyi doğrudan kendi parolasını seçeceği sayfaya götüren bir davet e-postası gönderir. Biz asla parola vermeyiz.",
       "empty": "Açık istek yok.",
@@ -4874,6 +5168,7 @@
       },
       "jobErrors": {
         "unknown": "Çeviri görevinde bilinmeyen hata.",
+        "manual": "Hattın dışında, elle sonlandırıldı.",
         "base_build_missing": "Karşılaştırma build'i eksik.",
         "conflict": "Görev aynı anda başka yerde değiştirildi. Lütfen sayfayı yenile.",
         "english_missing": "İngilizce kaynak metinler eksik.",
@@ -4887,6 +5182,7 @@
         "results_missing": "Sonuçlar eksik.",
         "r2_not_configured": "Depolama (R2) yapılandırılmamış.",
         "internal": "Çeviri hattında dahili hata.",
+        "transient": "Veritabanına kısa süre ulaşılamadı. Lütfen bir dakika sonra tekrar dene.",
         "worker_limit": "Görev, worker'ın CPU veya bellek sınırını art arda birkaç kez aştı ve durduruldu.",
         "no_live_build": "Güncel bir LIVE build yok.",
         "source_not_permitted": "Bu kaynağın lisansı netleşmedi.",
@@ -4984,6 +5280,8 @@
         "row": {
           "deck": "desten · {{count}} açık",
           "clear": "desten · hepsi çözüldü",
+          "legacyOne": "desten · öğrenme işleminden sonra 1 kart",
+          "legacy": "desten · öğrenme işleminden sonra {{count}} kart",
           "ki": "yapay zekâdan {{count}}",
           "unsure": "{{count}} belirsiz",
           "kiSummary": "Yapay zekâ {{count}} tanesine karar verdi",
@@ -5117,6 +5415,7 @@
           "source": "İngilizce “{{en}}”",
           "unsure": "belirsiz",
           "meaning": "Almancası",
+          "target": "dil: {{lang}}",
           "meaningPending": "Almanca anlamı geliyor",
           "wrong": "Yanlış görünüyor",
           "ok": "Uygun",
@@ -5132,6 +5431,9 @@
         },
         "finish": {
           "title": "{{lang}} için her şey çözüldü",
+          "titleWaiting": "{{lang}} için deste şimdilik boş",
+          "legacyOne": "1 eski kart sonraki öğrenme işlemini bekliyor: işlem kartı yeniden hazırlar, ardından kart destene gelir ya da kararı yapay zekâ verir.",
+          "legacy": "{{count}} eski kart sonraki öğrenme işlemini bekliyor: işlem kartları yeniden hazırlar, ardından kartlar destene gelir ya da kararı yapay zekâ verir.",
           "sum": "{{cards}} · {{texts}} birleştirildi",
           "points": "puan",
           "split": "{{cards}} için {{base}}, tam günlük hedef için {{bonus}} bonus",
@@ -5175,6 +5477,7 @@
         "importTitle": "{{name}} seed'i içe aktarılsın mı?",
         "importText": "{{lang}} paketi arka planda kontrol edilir ve çeviri tabanına alınır. CIG satırlarına dokunulmaz.",
         "importLocked": "Yalnızca lisans netleştiğinde mümkün (lisanslı veya izinli).",
+        "importRunning": "İçe aktarma arka planda çalışıyor (aşağıdaki \"Arka plan işlemleri\" bölümüne bak).",
         "importStarted": "{{name}}: İçe aktarma başlatıldı. Arka planda çalışır; ilerleme durumu \"Arka plan işlemleri\" altında.",
         "synced": "Eşitlendi: {{checked}} kontrol edildi, {{changed}} içe aktarma başlatıldı, {{errors}} hata.",
         "learn": "Öğren",
@@ -5428,14 +5731,25 @@
     }
   },
   "desktopConnect": {
+    "titleConnect": "Starscape'i bağla",
+    "titleConnecting": "Bağlanıyor…",
+    "titleConnected": "Bağlandı",
+    "titleFailed": "Bağlantı başarısız",
     "authorizing": "Oturumun kontrol ediliyor…",
     "loginRequired": "Önce giriş yap — seni otomatik olarak buraya geri yönlendireceğiz.",
     "redirecting": "Yetkilendirildi. Token uygulamaya gönderiliyor…",
     "handedOverHint": "Uygulama oturumunu devralıyor, bu pencereyi kapatabilirsin. Bağlanmadıysa bağlantıyı uygulamada yeniden başlat.",
+    "connected": "Starscape hesabına bağlandı. Bu pencereyi kapatabilirsin.",
+    "start": "Oturum açmayı Starscape tepsi menüsünden başlat – uygulama bu sayfayı kendisi açar.",
     "errorMissingParams": "Callback veya state parametresi eksik.",
     "errorBadCallback": "Callback URL'si, beklenen port aralığında bir 127.0.0.1 loopback adresi değil.",
     "errorNoToken": "Oturumda erişim token'ı yok.",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "done": {
+      "csrf": "Oturum açma bu Starscape oturumuna ait değildi. Tepsi menüsünden yeniden başlat.",
+      "noToken": "Starscape oturum bilgisi almadı. Tepsi menüsünden yeniden başlat.",
+      "failed": "Oturum Starscape'e aktarılamadı. Tepsi menüsünden yeniden başlat."
+    }
   },
   "desktopAuth": {
     "titleConnect": "Verse Data Uploader'ı bağla",
@@ -5846,6 +6160,13 @@
       "since": "{{date}} tarihli son ziyaretinden beri",
       "firstVisit": "İlk ziyaret, son 7 güne bakış"
     },
+    "seen": {
+      "m": "{{n}} dakikadır",
+      "h": "{{n}} saattir",
+      "d": "{{n}} gündür",
+      "tipFirst": "İlk görülme: {{first}}",
+      "tipBoth": "İlk görülme: {{first}}; son görülme: {{last}}"
+    },
     "level": {
       "ok": "Tamam",
       "warn": "Dikkat",
@@ -5864,9 +6185,15 @@
       "quotaPct": "en kısıtlı ücretsiz kotanın",
       "newErrors": "yeni hata grubu",
       "servicesDown": "kesintili",
+      "servicesOk": "servisler sorunsuz",
       "activeUsers": "bugün aktif kullanıcı",
       "aiCostUsd": "bu ay",
       "desktopInstalls": "aktif kurulum"
+    },
+    "budget": {
+      "left": "Bütçe {{limit}} · {{remaining}} kaldı",
+      "over": "Bütçe {{limit}} · {{remaining}} aşıldı",
+      "forecastOver": "tahmin bütçenin üstünde"
     },
     "forecast": "tahmin {{value}}",
     "barLabel": "%{{pct}} kullanıldı, ayın %{{month}}'i geçti",
@@ -5891,6 +6218,7 @@
       "desktopCalm": "Son 7 günde masaüstü verisi yok."
     },
     "link": {
+      "claudeBilling": "Claude kredi bakiyesi ↗",
       "billing": "Faturalandırma ↗",
       "errorTracking": "PostHog'da hatalar ↗",
       "serviceHealth": "PostHog'da hizmetler ↗",
@@ -5910,6 +6238,28 @@
     }
   },
   "adminFeedback": {
+    "amOrt": {
+      "retry": "Yeniden yükle",
+      "empty": "Şu anda seni bekleyen bir şey yok.",
+      "noAssessment": "Rutin bu konuyu henüz değerlendirmedi.",
+      "decline": "Reddet",
+      "release": "Onayla",
+      "options": "Yanıt seçenekleri",
+      "dismissQuestion": "Yok say",
+      "before": "Önce",
+      "after": "Şimdi yayında",
+      "compare": "Önce / şimdi yayında karşılaştırması",
+      "compareValue": "{{n}} % önce",
+      "imageLoading": "Görsel yükleniyor …",
+      "noImage": "Görsel yakalanmadı",
+      "imageFailed": "Görsel yüklenemedi",
+      "noImages": "Bu inceleme için önce/sonra görseli yakalanmadı.",
+      "noImagesNoSpot": "Önce/sonra görseli yok: konu bir nokta seçilmeden gönderildi.",
+      "reopenPlaceholder": "Ne farklı olmalı? Rutin bunu okur.",
+      "reopenSend": "Rutine geri gönder",
+      "reopen": "↩ Düzelt",
+      "heartbeatLabel": "Rutin: {{state}}"
+    },
     "title": "Geri bildirim panosu",
     "deployLag": "Deploy bekliyor",
     "deployLagHint": "Birleştirildi ama production değişikliği henüz içermiyor. Vercel deploy'u bitince görünecek.",
@@ -5950,6 +6300,7 @@
     "search": {
       "label": "Geri bildirimde ara",
       "placeholder": "Ara … konu, tüm iş parçacığı veya #numara",
+      "placeholderShort": "Ara veya no.",
       "clear": "Aramayı temizle",
       "results": "{{count}} sonuç · alaka düzeyine göre",
       "empty": "“{{query}}” için sonuç yok.",
@@ -6205,6 +6556,7 @@
       "declined": "Uygulanmadı",
       "rejected": "Reddedildi",
       "loop": "Düzeltme",
+      "confirming": "Yayımlanıyor · onay gelecek",
       "pathLabel": "Durum: {{station}}",
       "step": {
         "contract": "Gönderildi · serbest bırakma bekliyor",
@@ -6225,6 +6577,7 @@
       "viewer": "Kullanıcı"
     },
     "sheet": {
+      "pickTopic": "Geçmişini okumak ve burada yanıtlamak için soldan bir konu seç.",
       "close": "Listeye dön",
       "showOneMore": "1 tane daha göster (arada {{count}} var)",
       "hideBetween": "Aradaki mesajları gizle",
@@ -6259,8 +6612,7 @@
       "title": "PostHog koruyucusu (otomatik oluşturuldu)",
       "serviceName": "Servis koruyucusu",
       "serviceTitle": "Servis koruyucusu (otomatik oluşturuldu, saatlik servis kontrolü)"
-    },
-    "amOrt": {}
+    }
   },
   "feedbackFab": {
     "open": "Geri bildirimi aç",
@@ -6388,6 +6740,7 @@
     },
     "install": {
       "title": "Hangar içe aktarma — tarayıcı eklentisi",
+      "lead": "RSI hangar sayfanı okur ve gemi listesini aktarır.",
       "subtitle": "Verse Companion robertsspaceindustries.com'u kendi başına okuyamaz: tarayıcılar bir sitenin başka bir siteyi okumasını yasaklar. Küçük bir tarayıcı eklentisi zaten açık olan hangar sayfasını okuyabilir — ve gemi listesini buradaki hangarına aktarabilir.",
       "detected": {
         "title": "Eklenti algılandı",
@@ -6532,7 +6885,8 @@
       "totalNone": "Henüz oy yok",
       "totalOne": "Toplam 1 oy (tüm kullanıcılar)",
       "total": "Toplam {{count}} oy (tüm kullanıcılar)",
-      "mine": "senin verdiğin oy dahil"
+      "mine": "senin verdiğin oy dahil",
+      "short": "Beğen"
     },
     "top": {
       "label": "Yalnızca ilk {{count}} öğeyi göster",
@@ -6650,9 +7004,9 @@
     "reset": "İşaretleri sıfırla",
     "finish": "Bitti",
     "tool": {
+      "pen": "Serbest çizim",
       "rect": "Dikdörtgen",
       "arrow": "Ok",
-      "pen": "Serbest çizim",
       "eraser": "Silgi (yalnızca işaretler)"
     },
     "color": {
@@ -6910,6 +7264,422 @@
         "gone": "Bu kart zaten çözüldü. Deste yeniden yüklendi.",
         "applied": "Öğrenme işlemi bu cevabı zaten uyguladı; artık geri alınamaz."
       }
+    },
+    "workOrder": {
+      "invalid": "Bu iş emri eksik. Adı, mürettebatı ve miktarları kontrol et.",
+      "tooLarge": "Bu tutarlar tam hesaplanamayacak kadar büyük. Satışı ve masrafları kontrol et.",
+      "limit": "Sınıra ulaşıldı: 200 iş emri; iş emri başına 30 malzeme, 20 mürettebat ve 30 masraf.",
+      "stale": "Bu iş emri bu arada başka bir sekmede veya cihazda değiştirildi. Şimdi güncel sürümü görüyorsun; değişikliğin kaydedilmedi.",
+      "gone": "Bu iş emri bu arada silindi. Değişikliğin kaydedilmedi.",
+      "notAFriend": "Yalnızca hesabı olan arkadaşlarınla paylaşabilirsin.",
+      "notInCrew": "Yalnızca bu iş emrinin mürettebatındaki arkadaşlarınla paylaşabilirsin.",
+      "notSold": "Ödemeyi iş emri satıldığında onaylayabilirsin."
+    }
+  },
+  "mining": {
+    "kind": {
+      "ship": "Gemi",
+      "roc": "ROC",
+      "fps": "Yaya",
+      "salvage": "Kurtarma"
+    },
+    "status": {
+      "refining": "Rafine ediliyor",
+      "ready": "Hazır",
+      "collected": "Teslim alındı",
+      "sold": "Satıldı",
+      "paid": "Ödendi"
+    },
+    "advance": {
+      "ready": "Teslim al",
+      "sold": "Satışı kaydet",
+      "paid": "Herkese öde"
+    },
+    "role": {
+      "pilot": "Pilot",
+      "miner": "Madenci",
+      "turret": "Taret",
+      "scout": "Kâşif",
+      "hauler": "Taşıyıcı",
+      "refiner": "Rafinerici",
+      "salvager": "Kurtarmacı"
+    },
+    "split": {
+      "equal": "Eşit",
+      "role": "Role göre",
+      "custom": "Özel paylar",
+      "hint": {
+        "equal": "Her mürettebat üyesi kârdan aynı payı alır. Önce masraflar geri ödenir.",
+        "role": "Role göre paylar: pilot 1,25 · madenci, kurtarmacı, taret 1 · kâşif, taşıyıcı 0,75 · rafinerici 0,5. Önce masraflar geri ödenir.",
+        "custom": "Kişi başına payları sen belirlersin (ör. gemi sahibi için 2). Önce masraflar geri ödenir."
+      }
+    },
+    "tier": {
+      "1": "Yüksek",
+      "2": "Orta",
+      "3": "Düşük"
+    },
+    "tierCost": {
+      "1": "Ucuz",
+      "2": "Orta",
+      "3": "Pahalı"
+    },
+    "tierSpeed": {
+      "1": "Hızlı",
+      "2": "Orta",
+      "3": "Yavaş"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "dk"
+    },
+    "timer": {
+      "left": "{{h}} sa {{m}} dk kaldı",
+      "done": "Bitti – teslim almaya hazır"
+    },
+    "material": {
+      "note": {
+        "quantanium": "Çıkarıldıktan sonra bozunur – hızla bir rafineriye götür",
+        "inert": "Satış değeri yok ama kargo alanı kaplar",
+        "cmRaw": "Ham yapısal kurtarma: rafineri onu Construction Materials'a dönüştürür ve onların fiyatından satılır"
+      }
+    },
+    "crew": {
+      "you": "Sen",
+      "guest": "Misafir",
+      "roleOf": "{{name}} rolü",
+      "shares": "Paylar",
+      "sharesLess": "Bir pay eksilt",
+      "sharesMore": "Bir pay ekle",
+      "remove": "{{name}} adlı kişiyi mürettebattan çıkar",
+      "pickFriend": "Bir arkadaş seç …",
+      "addFriend": "Arkadaş ekle",
+      "guestPlaceholder": "Hesapsız misafir (ad)",
+      "addGuest": "Misafir ekle",
+      "noFriends": "Henüz arkadaş yok – misafir ekle",
+      "friend": "Arkadaş",
+      "guestHint": "Misafirin yalnızca bir ada ihtiyacı vardır; herkes gibi rol ve pay alır, iş emrini asla görmez."
+    },
+    "list": {
+      "title": "Mürettebat iş emirleri",
+      "subtitle": "Mürettebatla madencilik ve kurtarma: ganimet, rafineri zamanlayıcısı, masraflar ve kimin ne kadar aldığı.",
+      "reference": "Rafineri ve malzemeler",
+      "new": "Yeni iş emri",
+      "kpiAria": "Genel bakış",
+      "kpi": {
+        "open": "Açık",
+        "refining": "Rafine ediliyor",
+        "nextReady": "sıradaki {{h}} sa {{m}} dk sonra hazır",
+        "owed": "Ödenecek",
+        "owedHint": "mürettebata, satılan iş emirlerinden"
+      },
+      "filterAria": "İş emirlerini filtrele",
+      "filter": {
+        "open": "Açık",
+        "done": "Ödendi",
+        "all": "Tümü"
+      },
+      "empty": "Açık iş emri yok",
+      "emptyBody": "Uçuştan sonra bir iş emri oluştur: mürettebat, ganimet ve rafineri – paylaşım kendiliğinden hesaplanır.",
+      "crewCount": "Mürettebatta {{n}} kişi",
+      "net": "Kâr",
+      "netEstimate": "Kâr (tahmin)",
+      "emptyDone": "Henüz ödenen yok",
+      "loading": "İş emirleri yükleniyor …",
+      "loadError": "Mürettebat iş emirleri yüklenemedi."
+    },
+    "edit": {
+      "title": "Yeni mürettebat iş emri",
+      "subtitle": "Bir iş emri = bir rafineri işi veya bir satış. Her şey sonradan değiştirilebilir.",
+      "sec": {
+        "kind": "Tür",
+        "crew": "Mürettebat",
+        "lines": "Ganimet",
+        "refinery": "Rafineri",
+        "split": "Masraflar ve paylaşım"
+      },
+      "kindHint": {
+        "ship": "Gemiyle madencilik: cevher rafineriye gider; istasyonu, yöntemi ve süreyi sen girersin.",
+        "roc": "ROC ile madencilik: değerli taşlar doğrudan satılır, miktar cSCU cinsinden.",
+        "fps": "Elle madencilik: değerli taşlar doğrudan satılır, miktar cSCU cinsinden.",
+        "salvage": "Kurtarma: RMC ve Construction Materials doğrudan satılır. Ham yapısal kurtarma istersen rafineriden geçebilir."
+      },
+      "name": "Ad",
+      "namePlaceholder": "ör. Quantanium · Aberdeen",
+      "material": "Malzeme",
+      "qty": "Miktar",
+      "addLine": "Malzeme ekle",
+      "removeLine": "Satırı kaldır",
+      "refinery": "İstasyon",
+      "method": "Yöntem",
+      "compareMethods": "Yöntemleri karşılaştır",
+      "timer": "Süre",
+      "timerHint": "Ücreti ve süreyi rafineri terminalinden aktar. Dokunmazsan tahmin geçerlidir. Zamanlayıcı kaydedince başlar.",
+      "expenses": "Masraflar",
+      "expenseLabel": "Ne için (ör. yakıt)",
+      "expenseAmount": "Tutar",
+      "claimant": "Ödeyen",
+      "paidBy": "ödeyen: {{name}}",
+      "addExpense": "Masraf ekle",
+      "removeExpense": "Masrafı kaldır",
+      "splitMode": "Paylaşım",
+      "cancel": "İptal",
+      "save": "İş emri oluştur",
+      "titleEdit": "Mürettebat iş emrini düzenle",
+      "saveEdit": "Değişiklikleri kaydet",
+      "einsatz": "Einsatz",
+      "einsatzNone": "Einsatz yok",
+      "einsatzLoading": "Görevler yükleniyor …",
+      "einsatzLinked": "Bağlı görev (yüklenmedi)",
+      "saveShort": "Oluştur",
+      "saveEditShort": "Kaydet",
+      "pricesLoading": "Canlı fiyatlar hâlâ yükleniyor. O zamana kadar tahmin, şimdi kaydetsen bile listedeki fiyatları kullanır.",
+      "einsatzHint": "İsteğe bağlı: iş emrini Einsatz'larından birine bağlar.",
+      "fee": "Rafineri ücreti",
+      "useEstimate": "Tahmini kullan: {{value}} {{unit}}",
+      "followsEstimate": "Kaba bir tahminle dolduruldu (yalnızca fikir verir); terminalin değeri geçerlidir. Sen yazınca kendi değerin kalır.",
+      "followsOwn": "Bu yöntemle verdiğin son {{n}} iş emrinden dolduruldu (SCU başına orta değer); terminalin değeri geçerlidir. Sen yazınca kendi değerin kalır.",
+      "useOwnEstimate": "Bu yöntemle son {{n}} siparişindeki değeri kullan: {{value}} {{unit}}",
+      "rawNeedsRefinery": "Bu ham maddeyi işlenmeden kimse satın almaz: rafineri adımı olmadan 0 aUEC sayılır.",
+      "refineStep": {
+        "label": "Rafineri adımı",
+        "off": "Doğrudan sat",
+        "on": "Rafineri üzerinden",
+        "empty": "Bu siparişin hiçbir satırı rafineriye gitmiyor. Yapısal kurtarma ham maddesi ekle veya “Doğrudan sat” seçeneğine geç.",
+        "hint": {
+          "off": "Rafinerisiz: teslim alındı, satıldı, ödendi. Ham yapısal kurtarma önce işleniyorsa değiştir.",
+          "on": "Ham yapısal kurtarma rafineriye gider: istasyon, yöntem, ücret ve süre madencilikteki gibidir. RMC ve Construction Materials yine doğrudan satılır."
+        }
+      }
+    },
+    "payout": {
+      "gross": "Satış",
+      "grossEstimate": "Satış (tahmin)",
+      "fee": "Rafineri ücreti",
+      "expenses": "Masraflar",
+      "net": "Paylaşılacak kâr",
+      "caption": "Mürettebat üyesi başına ödeme",
+      "col": {
+        "member": "Mürettebat",
+        "role": "Rol",
+        "share": "Pay",
+        "amount": "Kâr payı",
+        "reimburse": "Geri ödenen",
+        "total": "Ödeme",
+        "paid": "Ödendi"
+      },
+      "self": "sen",
+      "paidIn": "yatırıldı",
+      "markPaidIn": "{{name}} için yatırıldı olarak işaretle",
+      "markPaid": "{{name}} için ödendi olarak işaretle",
+      "shortfall": "Açık",
+      "paysIn": "{{amount}} aUEC öder",
+      "carries": "{{amount}} aUEC üstlenir",
+      "lossPart": "zarar {{amount}}"
+    },
+    "detail": {
+      "subtitle": "Mürettebatta {{n}} kişi · oluşturulma {{date}}",
+      "delete": "İş emrini sil",
+      "deleteTitle": "\"{{name}}\" silinsin mi?",
+      "deleteBody": "İş emri, ödeme listesi ve arkadaşlarla yapılan tüm paylaşımlar silinir. Bu geri alınamaz.",
+      "copy": "Ödemeyi kopyala",
+      "copied": "Kopyalandı",
+      "stepsAria": "İş emri durumu",
+      "started": "Başladı",
+      "timerAria": "Rafineri zamanlayıcısı",
+      "ofTotal": "/ {{min}} dk",
+      "refineDone": "Rafine işlemi bitti – malzeme teslim alındı.",
+      "raw": "Ham",
+      "refined": "Rafine",
+      "value": "Değer (aUEC)",
+      "sum": "Toplam",
+      "prices": "Fiyatlar ve bonuslar rafineri referansında",
+      "payout": "Ödeme",
+      "owed": "Hâlâ açık: mürettebattan {{n}} kişi ödemesini bekliyor.",
+      "owedIn": "Açık: mürettebattan {{n}} kişinin yatırması gerekiyor.",
+      "soldTitle": "Satışı kaydet",
+      "soldBody": "Satış ne kadar getirdi? Tahmin önceden dolduruldu.",
+      "soldInvalid": "Tam sayı olarak aUEC gir (ör. 12.000.000).",
+      "editSale": "Satışı düzenle",
+      "soldInput": "aUEC cinsinden satış",
+      "missingTitle": "İş emri bulunamadı",
+      "missingBody": "Bu iş emri (artık) yok veya seninle paylaşılmadı.",
+      "backToList": "Mürettebat iş emirlerine",
+      "waitTimer": "Yalnızca rafineri zamanlayıcısı dolduktan sonra",
+      "edit": "Düzenle",
+      "einsatz": "Einsatz:"
+    },
+    "ref": {
+      "yield": "Verim",
+      "cost": "Maliyet",
+      "speed": "Hız",
+      "eyebrow": "Codex · Madencilik ve kurtarma",
+      "title": "Rafineri ve malzemeler",
+      "subtitle": "Bir cevher rafine edilince ne verir, hangi yöntem değer ve hangi istasyon bonus sağlar.",
+      "toOrders": "Mürettebat iş emirlerine",
+      "newOrder": "Yeni mürettebat iş emri",
+      "priceError": "Canlı fiyatlara şu anda ulaşılamıyor: listedeki fiyatlar geçerli.",
+      "calc": {
+        "title": "Verim hesaplayıcı",
+        "raw": "Ham cevher",
+        "bonus": "İstasyon bonusu",
+        "value": "Rafine satış değeri",
+        "formula": "Rafine = ham × {{base}} % × (1 + istasyon bonusu) × yöntem katsayısı, yuvarlanmış. Ücreti ve süreyi terminal gösterir."
+      },
+      "tabsAria": "Bölüm",
+      "tab": {
+        "materials": "Malzemeler",
+        "methods": "Yöntemler",
+        "refineries": "İstasyonlar",
+        "sources": "Veri kaynakları"
+      },
+      "groupAria": "Malzeme grubu",
+      "group": {
+        "all": "Tümü",
+        "ore": "Cevher",
+        "gem": "Değerli taş",
+        "salvage": "Kurtarma"
+      },
+      "from": "Çıkarma yolu",
+      "price": "Fiyat / SCU",
+      "best": "En iyi istasyon bonusu",
+      "noBonus": "istasyon bonusu yok",
+      "noRefine": "ham satılır",
+      "midpoint": "aralığın orta noktası",
+      "factor": "Katsayı",
+      "methodsHint": "Dokuz yöntem, üç ödünleşim: daha fazla verim zamana veya paraya mal olur. Katsayı = temel kazanım × yöntem kademesi.",
+      "contested": "kaynaklar çelişiyor",
+      "noFees": "Ücret ve süre yalnızca kademe olarak gösterilir: hiçbir kaynak gerçek rafineri raporlarıyla uyuşan sayılar vermiyor. Terminalin gösterdiği geçerlidir.",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro",
+        "nyx": "Nyx"
+      },
+      "sourcesHint": "Buradaki hiçbir şey oyun dosyalarından gelmiyor. Fiyatlar yaşlarıyla birlikte canlı gelir, geri kalan her şey tarihli ve bakımı yapılan bir listeden. Data Uploader sağladığında oyun verileri bunun yerini alır.",
+      "trust": {
+        "live": "canlı",
+        "names": "oyundaki adlar",
+        "sourced": "topluluk, tarihli",
+        "formula": "formül",
+        "unverified": "kaba bilgi",
+        "decision": "uygulama varsayılanı"
+      },
+      "topic": {
+        "livePrices": "Satış fiyatları",
+        "materialNames": "Malzeme adları",
+        "materialPrices": "Yedek fiyatlar",
+        "methodNames": "Yöntem adları",
+        "methodTiers": "Yöntem kademeleri",
+        "yieldFormula": "Verim formülü",
+        "methodFees": "Ücret ve süre",
+        "stationBonuses": "İstasyon bonusları",
+        "roleWeights": "Rol ağırlıkları"
+      },
+      "fetchedAt": "alındı: {{at}}",
+      "attr": {
+        "uex": "Veri: UEX Corp (topluluk bildirimleri, canlı sunucuları yansıtmayabilir)",
+        "wiki": "Star Citizen Wiki (CC BY-SA 4.0)"
+      }
+    },
+    "hq": {
+      "all": "Tüm mürettebat iş emirleri",
+      "loadError": "Mürettebat iş emirlerine şu anda ulaşılamıyor.",
+      "empty": "Henüz mürettebat iş emri yok.",
+      "emptyBody": "Bir madencilik veya kurtarma seferinden sonra: mürettebatı, ganimeti ve rafineriyi gir, paylaşım kendiliğinden hesaplanır.",
+      "aria": "Açık mürettebat iş emirleri",
+      "figure": {
+        "value": "Değer ≈ {{amount}} aUEC",
+        "owed": "Mürettebata hâlâ borç {{amount}} aUEC"
+      },
+      "more": "Listede {{n}} tane daha",
+      "einsatz": {
+        "aria": "Bu görevin mürettebat iş emirleri",
+        "sold": "{{amount}} aUEC’ye satıldı",
+        "estimate": "tahmini {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Rafineri çalışıyor",
+        "loadError": "Mürettebat iş emirlerinin rafineri sayaçlarına şu anda ulaşılamıyor."
+      },
+      "stats": {
+        "toList": "Mürettebat iş emirlerine",
+        "loadError": "Mürettebat iş emirlerine şu anda ulaşılamıyor.",
+        "none": "Bu dönemde hiçbir mürettebat iş emri ödenmedi.",
+        "toCrew": "Mürettebata ödenen",
+        "own": "Kâr payın",
+        "ownLoss": "Üstlenilen zarar {{amount}} aUEC",
+        "count": "Ödenen emirler"
+      }
+    },
+    "refNote": "{{date}} tarihli liste:",
+    "price": {
+      "reference": "Listedeki fiyat",
+      "loading": "Canlı fiyat yükleniyor …",
+      "live": "Canlı fiyat",
+      "liveMin": "Canlı fiyat, {{n}} dk önce",
+      "liveH": "Canlı fiyat, {{n}} sa önce",
+      "liveD": "Canlı fiyat, {{n}} gün önce"
+    },
+    "shortfall": {
+      "title": "Satış masrafları karşılamadığında",
+      "reimburse": "Orantılı geri öde, kâr payı yok",
+      "split": "Zararı aynı ağırlıklarla paylaş",
+      "explain": {
+        "reimburse": "Satış masrafları karşılamazsa herkes, para yettiği ölçüde masraflarını orantılı olarak geri alır. Bu durumda kâr payı olmaz ve kimse ek ödeme yapmaz.",
+        "split": "Satış masrafları karşılamazsa herkes masraflarını tam olarak geri alır ve zarar, kârla aynı ağırlıklarla paylaşılır. Sıfırın altına düşen kendi payını sana öder."
+      },
+      "applied": {
+        "reimburse": "Satış masrafları karşılamıyor: {{amount}} aUEC eksik. Masraflar orantılı olarak geri ödenir; kâr payı yok.",
+        "split": "Satış masrafları karşılamıyor: {{amount}} aUEC eksik. Masraflar tam olarak geri ödenir ve zarar ağırlıklara göre paylaşılır: “öder” yazan kişi bu tutarı sana verir."
+      },
+      "ruleIs": "Açık: {{rule}}."
+    },
+    "share": {
+      "title": "Paylaşılanlar",
+      "hint": "Mürettebattaki arkadaşlar iş emrini ve yalnızca kendi paylarını görür, düzenleyemez. İşaret paylaşır, ikinci tıklama geri alır.",
+      "noFriends": "Bu mürettebatta henüz hesabı olan bir arkadaş yok. İş emrini paylaşmak için “Düzenle” ile arkadaş ekle.",
+      "notShared": "iş emrini görmüyor",
+      "sees": "iş emrini görüyor",
+      "received": "alındığını {{date}} tarihinde onayladı",
+      "notReceived": "alındığı henüz onaylanmadı",
+      "guest": "Hesapsız misafir – iş emrini asla görmez"
+    },
+    "shared": {
+      "title": "Benimle paylaşılanlar",
+      "hint": "Bir arkadaşının seni mürettebatına eklediği ve seninle paylaştığı iş emirleri. Salt okunur; kendi payını görürsün.",
+      "loadError": "Seninle paylaşılan iş emirleri yüklenemedi.",
+      "from": "{{name}} tarafından",
+      "subtitle": "Paylaşan: {{name}} · mürettebatta {{n}} kişi",
+      "yourPayout": "Ödemen",
+      "youPayIn": "{{amount}} aUEC ödüyorsun",
+      "payInHint": "Satış masrafları karşılamadı; zarardaki payın şu kişiye gider: {{name}}.",
+      "myShare": "Payın",
+      "costs": "Maliyetler",
+      "units": "{{n}} pay",
+      "paidYes": "ödendi olarak işaretlendi",
+      "paidInYes": "yatırıldı olarak işaretlendi",
+      "paidInNo": "henüz yatırıldı olarak işaretlenmedi",
+      "paidNo": "henüz ödendi olarak işaretlenmedi",
+      "asOf": "{{name}} tarafından {{date}} tarihinde kaydedildiği hâliyle.",
+      "receivedConfirm": "Alındığını onayla",
+      "receivedUndo": "Onayı geri al",
+      "receivedAt": "Alındığını {{date}} tarihinde onayladın.",
+      "receivedLater": "İş emri satıldığında alındığını burada onaylarsın."
+    }
+  },
+  "miningData": {
+    "source": {
+      "materialNames": "Adlar oyunda göründüğü gibidir (Star Citizen Wiki, oyun verisi 4.10.3), fiyat listesiyle karşılaştırıldı.",
+      "materialPrices": "Yedek = UEX Corp'ta SCU başına ortalama satış fiyatı (topluluk bildirimleri, canlı sunucuları yansıtmayabilir). Canlı fiyat her zaman önce gelir.",
+      "methodNames": "Oyundaki adlarıyla dokuz rafine yöntemi.",
+      "methodTiers": "Kademeler Star Citizen Wiki (CC BY-SA 4.0) ve UEX Corp'a göredir; wiki'ye göre oyundaki ipuçları yanlış.",
+      "yieldFormula": "Topluluk formülü, yuvarlanmış; UEX Corp'taki üç gerçek rafineri raporuyla uyuşuyor. Oyun verisi değil.",
+      "methodFees": "Güvenilir kaynak yok: ücret yalnızca kaba bir bilgidir. Terminaldeki ücret geçerlidir.",
+      "methodTimes": "Güvenilir kaynak yok: süre yalnızca kaba bir bilgidir. Terminaldeki süre geçerlidir.",
+      "stationBonuses": "UEX Corp'un aylık değerleri (topluluk bildirimleri, 16 Eki – 19 Kas 2026). Stanton ikinci bir kaynakla kontrol edildi, Pyro ve Nyx için tek kaynak var.",
+      "roleWeights": "Bu uygulamanın sabit ağırlıkları, herkes için aynı. Oyun verisi değil.",
+      "livePrices": "Bir terminaldeki en iyi satış fiyatı, fiyat proxy'miz üzerinden UEX Corp'tan (topluluk bildirimleri), yaşıyla birlikte."
     }
   },
   "pageHeader": {
@@ -7041,6 +7811,7 @@
         "placeholder": "Bir eşya, gemi veya malzeme ara",
         "searching": "Aranıyor …",
         "none": "Hiçbir şey bulunamadı.",
+        "noneCraftable": "Sonuçların hiçbiri stoğunla üretebileceğin bir şema değil.",
         "results": "Arama sonuçları",
         "onList": "isteklerin arasında",
         "add": "İsteklere ekle",
@@ -7119,6 +7890,7 @@
       "catchUpAll": "Hepsini yeniden ekle",
       "catchUpOne": "\"{{name}}\" isteklerine ekle",
       "addItem": "Elle kayıt ekle",
+      "addItemShort": "Ekle",
       "addShip": "Gemi ekle",
       "addShipLabel": "Geminin adı",
       "addBlueprint": "Şema ekle",
@@ -7147,6 +7919,14 @@
         "owned": "zaten koleksiyonda",
         "add": "Ekle",
         "addAria": "“{{name}}” öğesini koleksiyona ekle"
+      },
+      "craftable": {
+        "switch": "Yalnızca depomdan üretilebilenler",
+        "loading": "Deponuz planların malzeme ihtiyacıyla karşılaştırılıyor …",
+        "emptyStock": "Deponuz boş, bu yüzden hiçbir planı karşılamıyor.",
+        "none": "Deponuz hiçbir planın malzemesini karşılamıyor. Malzeme ihtiyacı bilinmeyen planlar asla üretilebilir sayılmaz.",
+        "noneWish": "İstek listenizdeki hiçbir plan deponuzdan üretilemiyor.",
+        "results": "Deponuzdan üretilebilen planlar"
       },
       "deck": {
         "modeAria": "Görünüm",
@@ -7184,6 +7964,7 @@
           "other": "Diğer"
         },
         "placeAria": "Yer",
+        "spotsGroup": "Kayıtlı noktalar",
         "allPlaces": "Tüm yerler",
         "placeSearch": "Yer ara …",
         "otherPlaces": "Diğer yerler",
@@ -7270,6 +8051,12 @@
         "more": "Tüm {{n}} değişiklik",
         "less": "Daha az",
         "reorder": "Yeniden sipariş et ({{n}})",
+        "logKind": {
+          "in": "Depolandı",
+          "out": "Çıkarıldı",
+          "reserve": "Rezerve"
+        },
+        "logMove": "Taşındı: {{from}} → {{to}}",
         "logEmpty": "Henüz değişiklik yok.",
         "variants": "{{n}} varyant",
         "inSpace": "Uzayda",
@@ -7328,13 +8115,91 @@
         },
         "variantsOne": "1 varyant"
       },
-      "craftable": {
-        "switch": "Yalnızca depomdan üretilebilenler",
-        "loading": "Deponuz planların malzeme ihtiyacıyla karşılaştırılıyor …",
-        "emptyStock": "Deponuz boş, bu yüzden hiçbir planı karşılamıyor.",
-        "none": "Deponuz hiçbir planın malzemesini karşılamıyor. Malzeme ihtiyacı bilinmeyen planlar asla üretilebilir sayılmaz.",
-        "noneWish": "İstek listenizdeki hiçbir plan deponuzdan üretilemiyor.",
-        "results": "Deponuzdan üretilebilen planlar"
+      "here": {
+        "none": "Konum yok",
+        "title": "Konumum",
+        "field": "Yer bul",
+        "clear": "Konum yok",
+        "appWins": "Uygulama yerini bildirir. Elle ayarlanan yer, uygulama yeniden bir yer bildirene kadar geçerlidir.",
+        "tipNone": "Konum yok: burada ayarla, arama uçuş dakikasına göre sıralasın.",
+        "tipApp": "Uygulamadan canlı: {{place}}",
+        "tipManual": "Senin ayarın: {{place}}. Değiştirene kadar geçerli."
+      },
+      "move": {
+        "action": "Taşı",
+        "one": "Taşı: {{name}}",
+        "title": "Başka bir yere taşı",
+        "from": "{{qty}} · {{place}}",
+        "to": "Yeni yer",
+        "pick": "Konum seç",
+        "spotLabel": "{{name}} (kayıtlı nokta)",
+        "amount": "Miktar",
+        "of": "/ {{qty}} · boş = tümü",
+        "go": "Taşı",
+        "merge": "{{place}} konumunda zaten {{have}} var: miktarlar {{sum}} olarak birleştirilir.",
+        "withReservations": "{{n}} rezervasyon birlikte taşınır.",
+        "partKeepsReservations": "Rezervasyonlar kalanla birlikte durur; en fazla {{free}} taşınabilir.",
+        "partStays": "{{qty}} şurada kalır: {{place}}.",
+        "multi": "{{n}} kayıt şuraya taşınır: {{place}}. Her biri rezervasyonlarıyla bütün olarak.",
+        "alreadyThere": "{{n}} kayıt zaten şurada ve kalıyor: {{place}}.",
+        "multiMerge": "Bunlardan {{n}} tanesi orada zaten olan bir kayda eklenir.",
+        "block": {
+          "spotGone": "Bu kayıtlı nokta artık yok. Başka bir yer seç.",
+          "noTarget": "Önce bir yer seç.",
+          "samePlace": "Zaten bu yerde.",
+          "amount": "0 ile kayıttaki miktar arasında bir miktar gir.",
+          "reserved": "Yalnızca {{free}} serbest. Rezervasyonlarını da götürmek için kaydın tamamını taşı.",
+          "unit": "Bu yer öğeyi başka bir birimde tutuyor (adet ve SCU karışmaz).",
+          "tooManyReservations": "İki kayıt birlikte 50'den fazla rezervasyon içerirdi.",
+          "tooManyQualities": "İki kayıt birlikte 20'den fazla kalite yığını içerirdi."
+        }
+      },
+      "lager": {
+        "newEntry": "Yeni öğe …",
+        "aria": "Depoda ara",
+        "item": "Öğe veya konum",
+        "ort": "Yer",
+        "qty": "Miktar ({{unit}})",
+        "add": "Depola",
+        "out": "Çıkar",
+        "addTip": "{{qty}} {{name}} depola: {{place}}",
+        "outTip": "{{qty}} {{name}} çıkar: {{place}}",
+        "why": {
+          "noItem": "Önce bir öğe gir",
+          "unknown": "Bilinmeyen öğe: yalnızca depondaki adlar. Yenilerini “Öğe ekle” ile ekle.",
+          "noPlace": "Yer yok: Yer alanını doldur veya konumunu üstten ayarla",
+          "tooMuch": "Yalnızca {{have}} var: {{place}}",
+          "nothingThere": "{{place}} konumunda {{name}} yok"
+        },
+        "from": {
+          "ort": "Ölçüm noktası: {{place}} (aramadaki yer)",
+          "app": "Ölçüm noktası: {{place}} (uygulamadan canlı konum)",
+          "manual": "Ölçüm noktası: {{place}} (elle ayarlanan konum)",
+          "none": "Konum yok: yerler miktara göre sıralandı"
+        },
+        "filterAria": "Miktar araması filtresi",
+        "maxStops": "Maks. durak",
+        "balance": "Denge",
+        "bal": {
+          "oneStop": "Tek durağı tercih et",
+          "balanced": "Dengeli",
+          "shortest": "En kısa rota"
+        },
+        "results": "Depo sonuçları",
+        "total": "{{n}} yerde {{qty}} adet",
+        "min": "≈ {{n}} dk",
+        "minSplit": "Uçuş {{fly}} · yaklaşma {{appr}}",
+        "multi": "{{n}} durak · {{n}}× uçarsın",
+        "more": "{{n}} tane daha",
+        "short": "Depoda yalnızca {{total}} / {{want}}",
+        "places": "{{name}} yerleri",
+        "none": "Depoda eşleşen bir şey yok.",
+        "editAria": "{{name}} değiştir: {{place}}",
+        "editHave": "{{qty}} · {{place}}",
+        "editAmount": "Miktar",
+        "addHere": "Buraya depola",
+        "doneAdd": "Depolandı: {{qty}} {{name}} · {{place}}",
+        "doneOut": "Çıkarıldı: {{qty}} {{name}} · {{place}}"
       }
     },
     "nachschub": {
@@ -7510,8 +8375,8 @@
       "delete": "Sil",
       "created": "{{date}} tarihinde oluşturuldu",
       "deleteTitle": "Bu nokta silinsin mi?",
-      "deleteMessage": "\"{{name}}\" tüm cihazlarından kaldırılacak.",
-      "gonePlace": "Silinmiş nokta"
+      "gonePlace": "Silinmiş nokta",
+      "deleteMessage": "\"{{name}}\" tüm cihazlarından kaldırılacak."
     },
     "ops": {
       "title": "Einsatz'lar",
@@ -7561,7 +8426,8 @@
     },
     "rail": {
       "label": "HQ sayfaları",
-      "goto": "{{page}} sayfasına git"
+      "goto": "{{page}} sayfasına git",
+      "live": "Canlı: oyun veri gönderiyor"
     },
     "start": {
       "title": "Karargâh",
@@ -7578,12 +8444,118 @@
         "open": "Planı aç"
       },
       "next": {
+        "kicker": "Sonraki adım",
+        "why": {
+          "live": "Canlı · {{time}} itibarıyla",
+          "livePlain": "Canlı",
+          "off": "Uygulama kapalı · son görülme {{ago}}",
+          "offPlain": "Uygulama kapalı",
+          "missing": "Uygulama henüz bağlı değil",
+          "ready": "Uygulama hazır · Star Citizen bekleniyor"
+        },
         "now": {
+          "at": "Buradasın: {{place}} · {{system}}",
+          "atPlace": "Buradasın: {{place}}",
+          "running": "Star Citizen çalışıyor",
+          "ship": "Gemi: {{ship}}",
+          "contract": "Sözleşme: {{name}}",
+          "more": "+{{n}} daha",
+          "go": "Şimdi'yi aç",
           "missionEnds": "Kalan görev süresi"
+        },
+        "empty": {
+          "title": "Depon henüz boş",
+          "sub": "Önce gemilerini getir: depo, planlama ve istatistikler onların üzerine kurulu."
+        },
+        "stale": {
+          "title": "Envanter sayımının yaşı:",
+          "age": "{{n}} gün",
+          "launch": "Uygulamayı başlat ve yeniden say",
+          "manual": "Elle yeniden say",
+          "sub": {
+            "launch": "Uygulama çalışır çalışmaz deponu yeniden sayar.",
+            "download": "Uygulama, sen oynarken deponu senin için sayar.",
+            "manual": "PC'ndeki uygulama deponu yeniden sayar. Burada elle düzeltebilirsin.",
+            "ready": "Star Citizen çalışır çalışmaz uygulama yeniden sayar. O zamana kadar elle düzeltebilirsin."
+          }
+        },
+        "unplaced": {
+          "title": "{{n}} kaydın yeri yok",
+          "titleOne": "1 kaydın yeri yok",
+          "sub": "Diğerleriyle birlikte envanterindeler. Planlama nerede olduklarını bilsin diye orada her birine bir yer ver.",
+          "go": "Envanteri aç"
+        },
+        "plan": {
+          "title": "“{{name}}” için henüz Einsatz yok"
+        },
+        "clear": {
+          "title": "Her şey tamam",
+          "sub": "Depo sayıldı ve planlama güncel."
         }
       },
       "storage": {
-        "where": "Nerede duruyor"
+        "ship": "gemi",
+        "ships": "gemi",
+        "set": "set",
+        "sets": "set",
+        "item": "öğe",
+        "items": "öğe",
+        "where": "Nerede duruyor",
+        "topPlace": "Başlıca yer"
+      },
+      "plan": {
+        "einsaetze": "{{done}} / {{total}} Einsatz tamamlandı"
+      },
+      "insights": {
+        "period": "son {{days}} gün",
+        "empty": "Son {{days}} gün için henüz istatistik yok: sen oynarken uygulama verileri okumaya başlayınca dolarlar.",
+        "label": {
+          "trend": "Eğilim",
+          "record": "Rekor",
+          "gap": "Ara",
+          "rate": "Başarı oranı",
+          "ship": "Gemi",
+          "place": "Yer",
+          "cost": "Maliyetler",
+          "balance": "Bilanço"
+        },
+        "gap": "{{n}} gündür oturum yok",
+        "gapLast": "Sonuncusu: {{dur}}, {{date}}",
+        "missionsWeek": "Geçen hafta {{n}} görev",
+        "missionsWeekOne": "Geçen hafta 1 görev",
+        "missionsNone": "Geçen hafta görev yok",
+        "moreThanBefore": "Önceki haftadan {{d}} fazla ({{p}})",
+        "fewerThanBefore": "Önceki haftadan {{d}} az ({{p}})",
+        "sameAsBefore": "Önceki haftayla aynı sayıda",
+        "noneBefore": "Önceki hafta hiç yok",
+        "beforeCount": "Önceki hafta {{p}}",
+        "auecWeek": "Geçen hafta net {{net}} aUEC",
+        "auecBefore": "Önceki hafta: {{prev}} aUEC",
+        "playWeek": "Geçen hafta {{dur}} oynandı",
+        "playBefore": "Önceki hafta: {{dur}}",
+        "playNoneBefore": "Önceki hafta hiç",
+        "bestWeek": "En iyi hafta: {{n}} görev, {{date}} haftası",
+        "bestDay": "En iyi gün: {{n}} görev, {{date}}",
+        "bestShare": "{{days}} gündeki {{total}} görevinin {{pct}} %'i",
+        "longest": "En uzun oturum: {{dur}}, {{date}}",
+        "longestAvg": "{{n}} oturumunun ortalaması {{dur}}",
+        "rate": "Sözleşmelerinin {{pct}} %'i tamamlandı",
+        "rateOf": "{{done}} / {{all}} · {{failed}} başarısız, {{abandoned}} bırakılmış",
+        "shop": "En çok ticaret: {{shop}}",
+        "shopOf": "30 gündeki {{total}} ticaretinden {{n}} tanesi",
+        "jumpShip": "En çok kuantum sıçraması: {{ship}}",
+        "jumpShipOf": "30 gündeki {{total}} kuantum sıçramandan {{n}} tanesi",
+        "inventoryPlace": "Envanter açıkken en çok durulan yer: {{place}}",
+        "inventoryPlaceOf": "30 gündeki bu tür {{total}} duruşundan {{n}} tanesi",
+        "fines": "Cezalar sana {{amount}} aUEC'ye mal oldu",
+        "finesShare": "Kazandığın {{earned}} aUEC'nin {{pct}} %'i",
+        "finesCount": "30 günde {{n}} ceza",
+        "finesCountOne": "30 günde 1 ceza",
+        "balance": "30 günde net {{net}} aUEC",
+        "balanceOf": "Kazanılan {{earned}}, harcanan {{spent}}",
+        "missionsMonth": "{{days}} günde {{n}} görev",
+        "missionsMonthOne": "{{days}} günde 1 görev",
+        "perWeek": "Haftada yaklaşık {{n}}"
       }
     },
     "hotkey": "Kısayol: {{key}}",
@@ -8080,6 +9052,8 @@
         "title": "Envantere bir şey ekle",
         "item": "Öğe veya hammadde",
         "itemHint": "ör. Quantanium",
+        "spot": "Kayıtlı nokta",
+        "spotNone": "Nokta yok",
         "locationHint": "ör. Area 18",
         "qty": "Miktar",
         "unit": "Birim",
@@ -8289,6 +9263,23 @@
       "note": "VC uygulamasından son {{days}} günün oturumları. aUEC bilançosu satışlar eksi alışlardır.",
       "durH": "{{h}} sa {{m}} dk",
       "durM": "{{m}} dk"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "Sahip oldukların: öğeler, setler ve gemiler, yere göre."
+      },
+      "planen": {
+        "subtitle": "Hâlâ ihtiyacın olanlar: istekler, ikmal ve bunları getiren operasyonlar."
+      },
+      "jetzt": {
+        "subtitle": "Şu an sürenler: etkin operasyonun ve uygulamanın canlı verileri."
+      },
+      "statistik": {
+        "subtitle": "Başardıkların: sayılar ve oturumlarının seyir defteri."
+      },
+      "spots": {
+        "subtitle": "Masaüstü uygulamasından kaydettiğin yerler."
+      }
     },
     "chart": {
       "aria": "Yerlerinin yıldız haritası",
@@ -8720,6 +9711,7 @@
       "chipTip": "Yıldız haritası {{patch}} · {{total}} yıldızdan {{lit}}",
       "mine": "Yıldız haritalarım",
       "patchLive": "{{patch}} · Live",
+      "patchNext": "{{patch}} · Sonraki yama",
       "patchOld": "{{patch}}"
     },
     "tour": {
@@ -8817,6 +9809,7 @@
       "ruleAria": "Tanıma kuralları",
       "rule": "Yıldız haritasının şekli, yamanın en yeni gemisinden gelir. 7 gemiden biri doğrudur. Tek denemen var: bir gemiye tıklamak tahminini yerleştirir ve birkaç saniye boyunca geri alabilirsin. Doğru bilirsen bir yıldız yanar ve isim yıldız haritasında görünür.",
       "optionAria": "Tahmin et: {{name}}",
+      "mineAria": "Tahminin: {{name}}",
       "state": {
         "open": "açık",
         "correct": "tanındı",
@@ -8834,7 +9827,8 @@
         "wrong": "Bu sefer yıldız yok – cevap yıldız haritasında kalır.",
         "unavailable": "Bu yıldız haritası için şu an tanınacak bir gemi belirlenmedi. Codex yamanın oyun verilerini aldığında otomatik seçilir – sonra burada tahmin edebilirsin."
       },
-      "undoToast": "Tahmin yapıldı: {{name}}"
+      "undoToast": "Tahmin yapıldı: {{name}}",
+      "openNext": "{{patch}} takımyıldızını tanı"
     },
     "series": {
       "kind": "Seri",
@@ -8985,7 +9979,8 @@
     "area": {
       "verse": "Verse",
       "codex": "Codex ve HQ",
-      "shell": "Sayfa çerçevesi"
+      "shell": "Sayfa çerçevesi",
+      "feedback": "Yerinde geri bildirim"
     },
     "staffOnly": "Yalnızca ekip",
     "fab": {
@@ -9083,6 +10078,9 @@
     },
     "place": {
       "news": "Haberler",
+      "refinery": "Rafineri ve malzemeler",
+      "commodities": "Emtia fiyatları",
+      "crewOrders": "Mürettebat iş emirleri",
       "patches": "Yamalar",
       "gallery": "Galeri",
       "hangar": "Hangar",
@@ -9097,9 +10095,6 @@
       "extension": "Tarayıcı eklentisi",
       "download": "İndirmeler",
       "social": "Sosyal",
-      "refinery": "Rafineri ve malzemeler",
-      "commodities": "Emtia fiyatları",
-      "crewOrders": "Mürettebat iş emirleri",
       "tradeRoutes": "Ticaret rotaları"
     }
   },
@@ -10176,94 +11171,147 @@
       "done": "Anladım"
     }
   },
-  "mining": {
-    "hq": {
-      "all": "Tüm mürettebat iş emirleri",
-      "loadError": "Mürettebat iş emirlerine şu anda ulaşılamıyor.",
-      "empty": "Henüz mürettebat iş emri yok.",
-      "emptyBody": "Bir madencilik veya kurtarma seferinden sonra: mürettebatı, ganimeti ve rafineriyi gir, paylaşım kendiliğinden hesaplanır.",
-      "aria": "Açık mürettebat iş emirleri",
-      "figure": {
-        "value": "Değer ≈ {{amount}} aUEC",
-        "owed": "Mürettebata hâlâ borç {{amount}} aUEC"
-      },
-      "more": "Listede {{n}} tane daha",
-      "einsatz": {
-        "aria": "Bu görevin mürettebat iş emirleri",
-        "sold": "{{amount}} aUEC’ye satıldı",
-        "estimate": "tahmini {{amount}} aUEC"
-      },
-      "now": {
-        "title": "Rafineri çalışıyor",
-        "loadError": "Mürettebat iş emirlerinin rafineri sayaçlarına şu anda ulaşılamıyor."
-      },
-      "stats": {
-        "toList": "Mürettebat iş emirlerine",
-        "loadError": "Mürettebat iş emirlerine şu anda ulaşılamıyor.",
-        "none": "Bu dönemde hiçbir mürettebat iş emri ödenmedi.",
-        "toCrew": "Mürettebata ödenen",
-        "own": "Kâr payın",
-        "ownLoss": "Üstlenilen zarar {{amount}} aUEC",
-        "count": "Ödenen emirler"
-      }
-    },
-    "ref": {
-      "tab": {
-        "materials": "Malzemeler",
-        "methods": "Yöntemler",
-        "refineries": "İstasyonlar",
-        "sources": "Veri kaynakları"
-      },
-      "group": {
-        "all": "Tümü",
-        "ore": "Cevher",
-        "gem": "Değerli taş",
-        "salvage": "Kurtarma"
-      },
-      "calc": {
-        "title": "Verim hesaplayıcı",
-        "raw": "Ham cevher",
-        "bonus": "İstasyon bonusu",
-        "value": "Rafine satış değeri"
-      }
-    },
-    "price": {
-      "loading": "Canlı fiyat yükleniyor …"
-    },
-    "edit": {
-      "einsatzLoading": "Görevler yükleniyor …",
-      "einsatzLinked": "Bağlı görev (yüklenmedi)",
-      "saveShort": "Oluştur",
-      "saveEditShort": "Kaydet",
-      "refineStep": {
-        "label": "Rafineri adımı",
-        "off": "Doğrudan sat",
-        "on": "Rafineri üzerinden",
-        "empty": "Bu siparişin hiçbir satırı rafineriye gitmiyor. Yapısal kurtarma ham maddesi ekle veya “Doğrudan sat” seçeneğine geç."
-      },
-      "rawNeedsRefinery": "Bu ham maddeyi işlenmeden kimse satın almaz: rafineri adımı olmadan 0 aUEC sayılır.",
-      "useOwnEstimate": "Bu yöntemle son {{n}} siparişindeki değeri kullan: {{value}} {{unit}}"
-    },
-    "payout": {
-      "paidIn": "yatırıldı",
-      "markPaidIn": "{{name}} için yatırıldı olarak işaretle"
-    },
-    "shared": {
-      "paidInYes": "yatırıldı olarak işaretlendi",
-      "paidInNo": "henüz yatırıldı olarak işaretlenmedi"
-    },
-    "detail": {
-      "owedIn": "Açık: mürettebattan {{n}} kişinin yatırması gerekiyor.",
-      "editSale": "Satışı düzenle",
-      "soldInvalid": "Tam sayı olarak aUEC gir (ör. 12.000.000)."
+  "collab": {
+    "eyebrow": "Ortak çalışan",
+    "translations": {
+      "subtitle": "Yapay zekâ çevirisine yardım et: konuştuğun dillerde kartlar."
     }
   },
   "feedbackDock": {
+    "label": "Geri bildirim paneli",
+    "title": "Geri bildirim",
+    "report": "Bildir",
+    "reportNow": "Nokta seçmeden bir şey bildir · Alt+Shift+F",
     "aimSpot": "Bir yeri göster · ya da o yere Ctrl+Alt+tıkla",
+    "waiting": "{{count}} seni bekliyor",
+    "adminOnly": "(yalnızca admin)",
+    "minimize": "Geri bildirimi küçült",
+    "open": "Geri bildirimi aç",
+    "openWaiting": "Geri bildirimi aç – {{count}} seni bekliyor",
+    "aim": {
+      "hint": "İlgili noktaya tıkla",
+      "wholePage": "Tüm sayfa",
+      "cancel": "İptal",
+      "capturing": "Sayfa görüntüsü alınıyor …",
+      "captureFailed": "Bu kez sayfa görüntüsü yok:"
+    },
+    "bubble": {
+      "new": "Yeni konu",
+      "close": "Kapat",
+      "discarded": "Metin silindi",
+      "placeholder": "Burada ne oluyor? Görselleri buraya bırak veya Ctrl+V ile yapıştır",
+      "send": "Gönder",
+      "context": "Bağlı olduğu yer: {{spot}} · sayfa, cihaz ve sürüm de gönderilir",
+      "wholePage": "Tüm sayfa",
+      "ownAnswer": "Kendi yanıtını yaz …",
+      "answer": "Yanıtla"
+    },
+    "ctx": {
+      "page": "Sayfa",
+      "view": "Görünüm",
+      "device": "Cihaz",
+      "phone": "telefon",
+      "desktop": "telefon değil",
+      "version": "Sürüm",
+      "spot": "Nokta"
+    },
+    "path": {
+      "label": "Konun hangi aşamada",
+      "done": "(tamam)",
+      "waitDay": "Genellikle bir gün içinde ele alınır.",
+      "waitDayShort": "Genellikle bir gün içinde.",
+      "waitAnswer": "Yanıtladığında devam eder. Genellikle bir gün içinde ele alınır.",
+      "waitAnswerShort": "Yanıtladığında devam eder, genellikle bir gün içinde.",
+      "short": {
+        "received": "Giriş",
+        "in_progress": "İş",
+        "waiting": "Sen",
+        "live": "Yayında",
+        "declined": "Hayır"
+      }
+    },
+    "status": {
+      "received": "Alındı",
+      "in_progress": "Devam ediyor",
+      "waiting": "Seni bekliyor",
+      "review": "İnceleme",
+      "approval": "Onay",
+      "live": "Yayında",
+      "declined": "Yapılmadı"
+    },
+    "pin": {
+      "untitled": "Metin yok",
+      "topGroup": "Bu sayfada noktası olmayan konular",
+      "gone": "nokta artık yok",
+      "wholePage": "tüm sayfa"
+    },
+    "point": "İşaret et",
+    "view": {
+      "label": "Görünüm",
+      "pins": "İğneler",
+      "pinsHint": "Bu sayfadaki iğneleri göster",
+      "topics": "Konular",
+      "topicsHint": "Tüm konuları göster",
+      "pages": "Sayfalar",
+      "pagesHint": "Tüm sayfaları göster",
+      "close": "Kapat"
+    },
     "panel": {
+      "steps": "Konuların adımları",
+      "filter": "İğneleri filtrele",
+      "tab": {
+        "received": "Alındı",
+        "in_progress": "Devam ediyor",
+        "turn": "Sıra sende",
+        "live": "Yayında"
+      },
+      "short": {
+        "received": "Yeni",
+        "in_progress": "İş",
+        "turn": "Sıra sende",
+        "live": "Yayında"
+      },
+      "question": "Soru",
+      "accept": "İyi görünüyor",
+      "reopen": "Düzelt",
+      "reopenTopic": "Yeniden aç",
+      "later": "Sonra",
       "comment": "Yorum yap",
       "commentPlaceholder": "Rutin bu konuda neyi bilmeli?",
-      "commentSend": "Yorumu gönder"
+      "commentSend": "Yorumu gönder",
+      "toList": "Listeye dön",
+      "withdraw": "Geri çek",
+      "grow": "Kartı büyüt",
+      "shrink": "Kartı küçült",
+      "goTo": "Oraya git",
+      "toSpot": "Sayfayı aç ve noktayı yanıp söndür",
+      "backToTopic": "Konuya dön",
+      "here": "bu sayfa",
+      "noPage": "Nokta yok",
+      "oneTopic": "1 konu",
+      "topics": "{{count}} konu",
+      "more": "{{count}} tane daha göster",
+      "hintReceived": "Henüz başlanmadı.",
+      "loading": "Konular yükleniyor …",
+      "empty": "Şu anda burada bir şey yok.",
+      "noPages": "Hiçbir sayfada açık konu yok.",
+      "pageFilter": "Sayfaları filtrele",
+      "allPages": "Tüm sayfaları göster",
+      "noPagesIn": "“{{step}}” adımında konusu olan sayfa yok.",
+      "by": "Gönderen: {{name}}",
+      "group": {
+        "only": "yalnızca {{name}}",
+        "all": "tüm konular",
+        "next": "Sonraki tıklama: {{what}}"
+      },
+      "byYou": "Senden",
+      "byNoAccount": "Silinmiş bir hesaptan",
+      "filed": "gönderildi: {{when}}"
+    },
+    "clipboard": {
+      "question": "Panodaki görsel eklensin mi?",
+      "add": "Ekle",
+      "dismiss": "Eklemeden devam et"
     }
   }
 }

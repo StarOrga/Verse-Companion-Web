@@ -56,7 +56,9 @@
   },
   "common": {
     "select": {
-      "none": "Nenhuma seleção"
+      "none": "Nenhuma seleção",
+      "filter": "Digite para filtrar",
+      "noMatch": "Nenhum resultado"
     },
     "dialog": {
       "confirm": "Confirmar",
@@ -79,7 +81,8 @@
       "message": "Não foi possível carregar a visualização 3D.",
       "deckPlan": "Não foi possível carregar a planta do deck.",
       "reload": "Recarregar"
-    }
+    },
+    "infoAbout": "Mais sobre {{label}}"
   },
   "date": {
     "relative": {
@@ -233,7 +236,8 @@
     "translations": "Tradução por IA",
     "social": "Social",
     "accountMenuRequests": "Menu da conta, {{count}} pedidos de amizade abertos",
-    "socialRequests": "Social, {{count}} pedidos de amizade abertos"
+    "socialRequests": "Social, {{count}} pedidos de amizade abertos",
+    "collabMenu": "Colaborador"
   },
   "impersonation": {
     "banner": {
@@ -251,6 +255,110 @@
     "enterFailedDismiss": "Dispensar"
   },
   "codex": {
+    "row": {
+      "actions": "Ações da linha"
+    },
+    "commodities": {
+      "eyebrow": "Codex · Ferramenta",
+      "title": "Preços de mercadorias",
+      "subtitle": "Cada mercadoria negociável com o lugar mais barato para comprar e o melhor para vender, cada preço com a sua idade.",
+      "filtersAria": "Filtrar e ordenar a tabela",
+      "search": "Mercadoria",
+      "searchPlaceholder": "Pesquisar por nome",
+      "system": "Sistema estelar",
+      "allSystems": "Todos os sistemas",
+      "sortBy": "Ordenar por",
+      "dirToAsc": "Ordem crescente",
+      "dirToDesc": "Ordem decrescente",
+      "freshOnly": "Só preços recentes (últimas {{h}} h)",
+      "sort": {
+        "name": "Nome",
+        "buy": "Compra mais barata",
+        "sell": "Melhor venda",
+        "age": "Preço mais recente"
+      },
+      "col": {
+        "name": "Mercadoria",
+        "buy": "Comprar em",
+        "sell": "Vender em"
+      },
+      "count": "{{n}} mercadorias",
+      "noBuy": "Não há onde comprar",
+      "noSell": "Não há onde vender",
+      "noFreshBuy": "Sem preço de compra recente",
+      "noFreshSell": "Sem preço de venda recente",
+      "missingSome": "Não foi possível carregar {{n}} mercadorias; os preços delas faltam na tabela.",
+      "age": {
+        "min": "há {{n}} min",
+        "h": "há {{n}} h",
+        "d": "há {{n}} dias",
+        "unknown": "sem data"
+      },
+      "loading": "Lendo preços …",
+      "loadingN": "Lendo preços … {{done}} de {{of}} mercadorias",
+      "error": "Não foi possível ler os preços.",
+      "emptyTitle": "Nenhuma mercadoria corresponde",
+      "emptyBody": "Nenhum preço corresponde a estes filtros. Escolha outro sistema ou mostre também preços mais antigos.",
+      "reset": "Redefinir filtros",
+      "partial": "Esta fonte de preços ainda não indica sistemas estelares: o filtro de sistema está desligado e os locais mostram apenas nomes de terminais.",
+      "source": "Preços: dados da comunidade da UEX Corp, lidos a cada 10 minutos pelo nosso proxy.",
+      "toRoutes": "Encontrar rotas comerciais",
+      "outlier": {
+        "tag": "Fora da curva?",
+        "tip": "Muito longe da mediana dos preços informados"
+      }
+    },
+    "materials": {
+      "eyebrow": "Material",
+      "subtitle": "{{group}} · valores da referência de refino",
+      "valueTitle": "Valor",
+      "meaningRefined": "Preço de venda por SCU, refinado",
+      "meaningRaw": "Preço de venda por SCU, bruto",
+      "meaningProduct": "Após a refinaria é vendido como {{product}}: preço por SCU desse produto",
+      "bestSell": "Melhor local de venda: {{terminal}}",
+      "bestSellAt": "Melhor lugar para vender:",
+      "priceError": "Não foi possível carregar os preços ao vivo; vale o preço da lista.",
+      "bestTitle": "Melhor refinaria",
+      "bonus": "Bônus de rendimento",
+      "bestRule": "A estação com o maior bônus de rendimento para este material entre todas as {{n}} refinarias.",
+      "noBonus": "Nenhuma refinaria dá bônus para este material.",
+      "noRefine": "Vendido bruto, sem refinaria.",
+      "bpTitle": "Projetos que precisam dele",
+      "bpLoading": "Carregando projetos …",
+      "bpError": "Não foi possível carregar os projetos.",
+      "bpNone": "Nenhum projeto da versão atual do jogo precisa deste material.",
+      "bpShowAll": "Mostrar todos os {{n}}",
+      "noLocations": "Os locais onde encontrá-lo ainda não estão disponíveis.",
+      "notFoundTitle": "Material não encontrado",
+      "notFoundBody": "Este material não está na referência de refino.",
+      "toReference": "Para a referência de refino"
+    },
+    "shops": {
+      "eyebrow": "Codex · Loja",
+      "unnamed": "Loja",
+      "loading": "Lendo a loja …",
+      "error": "Não foi possível ler a loja.",
+      "notFoundTitle": "Loja não encontrada",
+      "notFoundBody": "A UEX não conhece nenhuma loja ou terminal com este número.",
+      "toTable": "Para os preços de mercadorias",
+      "commoditiesError": "Não foi possível ler os preços das mercadorias.",
+      "offersError": "Não foi possível ler os itens desta loja.",
+      "secCommodities": "Mercadorias",
+      "secItems": "Itens",
+      "secVehicles": "Naves",
+      "colCommodity": "Mercadoria",
+      "colItem": "Item",
+      "colVehicle": "Nave",
+      "colBuy": "Você compra",
+      "colSell": "Você vende",
+      "stockBuy": "{{n}} SCU em estoque",
+      "stockSell": "aceita {{n}} SCU",
+      "notSold": "não vendido",
+      "notBought": "não comprado",
+      "emptyTitle": "Sem preços",
+      "emptyBody": "A UEX não indica nada que esta loja compre ou venda.",
+      "source": "Preços: dados da comunidade da UEX Corp, lidos pelo nosso proxy. Estoque só onde um relatório da UEX o informa."
+    },
     "detailShell": {
       "tabsAria": "Seções",
       "panelAria": "Valores e informações",
@@ -1045,6 +1153,7 @@
         "previewOpen": "Abrir página de detalhes",
         "viewAkte": "Ficha",
         "view3dUnavailable": "Ainda não há modelo 3D para esta nave.",
+        "viewNeedsModel": "Ainda não há modelo 3D desta nave. Até ele chegar, só a visualização de ficha está disponível.",
         "viewsAria": "Visualização",
         "filtersAria": "Mostrar componentes na mesa",
         "filterParts": "Componentes",
@@ -1347,6 +1456,7 @@
         "deckEvery": "Todos os decks",
         "deckCount": "{{n}} decks",
         "deckEveryOnly3d": "Todos os decks ao mesmo tempo só existe na visão 3D — no Simples sempre há um deck na mesa.",
+        "deckNoPlan": "Ainda não há planta para estes cômodos.",
         "gap": "{{located}} de {{total}} SCU localizados",
         "gapHint": "Nem todo grid de carga desta nave está localizado nos dados do jogo. A lacuna permanece visível em vez de completar o total em silêncio.",
         "groupsAria": "Mostrar elementos internos na mesa",
@@ -1488,6 +1598,164 @@
           "airlock": "Porta de eclusa",
           "ramp": "Porta de rampa",
           "cell": "Porta de cela"
+        }
+      },
+      "col": {
+        "focusSr": "Coluna principal desta missão",
+        "quietSr": "Secundário para esta missão",
+        "empty": "Sem valores nesta coluna",
+        "gapsOne": "Falta {{n}} valor",
+        "gapsMany": "Faltam {{n}} valores",
+        "betterSr": "melhor que de fábrica",
+        "worseSr": "pior que de fábrica",
+        "was": "em vez de {{was}}",
+        "saved": "Salvo: {{v}}",
+        "topic": {
+          "weapons": "Armas",
+          "tools": "Ferramentas",
+          "missiles": "Mísseis",
+          "damage": "Dano e alcance",
+          "shield": "Escudo",
+          "hull": "Casco",
+          "flight": "Voo",
+          "rates": "Velocidades de giro",
+          "quantum": "Quantum",
+          "cargo": "Carga",
+          "mass": "Massa",
+          "signature": "Assinatura",
+          "cooling": "Resfriamento"
+        },
+        "metric": {
+          "coolingLoad": "Carga de resfriamento",
+          "miningTool": "Laser de mineração",
+          "salvageTool": "Ferramenta de salvamento",
+          "beamPower": "Potência do feixe",
+          "salvageRange": "Alcance do feixe",
+          "salvageScu": "Porão de salvamento",
+          "ore": "Minério",
+          "projectileSpeed": "Velocidade do projétil",
+          "shieldGenerators": "Geradores de escudo",
+          "coolant": "Resfriamento usado"
+        },
+        "gap": {
+          "noCooling": "Os dados do jogo não informam a capacidade de resfriamento destes resfriadores."
+        }
+      },
+      "energy": {
+        "title": "Energia",
+        "used": "{{used}} / {{total}} segmentos usados",
+        "generator": "Gerador",
+        "generatorUnknown": "Gerador desconhecido",
+        "segmentsUsed": "Segmentos usados",
+        "manual": "manual",
+        "columns": "Energia por consumidor",
+        "freed": "{{n}} livres",
+        "less": "{{group}}: um segmento a menos",
+        "more": "{{group}}: um segmento a mais",
+        "changes": "O que muda",
+        "emFrom": "EM detectável a partir de",
+        "irFrom": "IR detectável a partir de",
+        "reset": "Redefinir",
+        "coolingNote": "{{used}} de {{total}} de resfriamento · reserva {{reserve}} %"
+      },
+      "head": {
+        "rankAria": "Posição {{n}} de 100 na classe",
+        "rankNone": "Sem posição na classe",
+        "thin": "Só {{n}} naves nesta classe – poucas demais para uma classificação",
+        "betterThan": "melhor que {{n}} % da classe",
+        "quieterThan": "mais discreta que {{n}} % da classe",
+        "median": "Mediana da classe",
+        "firstReveals": "entrega você primeiro",
+        "emKm": "EM detectável a partir de",
+        "irKm": "IR detectável a partir de",
+        "csKm": "Seção transversal",
+        "maxSpeed": "Velocidade máxima"
+      },
+      "part": {
+        "grade": "Grade {{grade}}",
+        "share": "{{pct}} % de {{total}}",
+        "shareOnly": "{{pct}} %",
+        "of": {
+          "shieldHp": "{{n}} de HP de escudo",
+          "driveSpeed": "{{n}} km/s de velocidade quantum",
+          "plantEm": "{{n}} EM (gerador de energia)",
+          "coolerRate": "{{n}} de taxa de resfriamento",
+          "radarEm": "{{n}} EM (radar)"
+        }
+      },
+      "panel": {
+        "close": "Fechar visão geral",
+        "aria": "Visão geral: {{area}}",
+        "cellAria": "{{area}}: abrir visão geral",
+        "noData": "sem dados",
+        "limiter": {
+          "heat": "Calor",
+          "magazine": "Carregador",
+          "energyPool": "Energia"
+        },
+        "limiterAcc": {
+          "heat": "o calor",
+          "magazine": "o carregador",
+          "energyPool": "a energia"
+        },
+        "damage": {
+          "physical": "Balas e colisão",
+          "energy": "Armas de energia",
+          "distortion": "Distorção"
+        },
+        "emSource": {
+          "generator": "Gerador",
+          "shields": "Escudos",
+          "weapons": "Armas",
+          "coolers": "Resfriadores",
+          "rest": "Restante"
+        },
+        "offensive": {
+          "title": "Por quanto tempo posso atirar com força total – e o que me para?",
+          "phaseUntil": "até {{sec}} s",
+          "phaseOpen": "depois sustentado",
+          "classMedian": "Mediana da classe (sustentado)",
+          "takeaway": "Fogo total por {{sec}} s, depois {{limiter}} freia você; em seguida, {{sustained}}/s sustentados (classe {{median}}/s)",
+          "takeawayNoClass": "Fogo total por {{sec}} s, depois {{limiter}} freia você; em seguida, {{sustained}}/s sustentados",
+          "takeawayPartial": "Fogo total por {{sec}} s, depois {{limiter}} freia você",
+          "takeawayOpen": "Nada freia você – {{sustained}}/s o tempo todo",
+          "incomplete": "Incompleto: nem toda arma tem um ciclo de disparo.",
+          "noTimeline": "Nenhuma arma montada – sem linha do tempo de disparo.",
+          "alpha": "Alpha",
+          "burst": "Rajada",
+          "sustained": "Sustentado",
+          "missiles": "Mísseis",
+          "gunner": "{{pct}} % do dano vem de armas que precisam de um artilheiro."
+        },
+        "defensive": {
+          "title": "Caminho do dano",
+          "shieldDown": "Escudo derrubado em (fogo mediano da classe)",
+          "regenDelay": "Pausa do escudo após um acerto / após cair",
+          "regenFull": "Escudo cheio de novo após",
+          "armor": "Blindagem (HP)"
+        },
+        "movement": {
+          "title": "Velocidade e agilidade",
+          "scm": "SCM",
+          "boost": "Boost",
+          "max": "Velocidade máxima",
+          "pitch": "Arfagem",
+          "yaw": "Guinada",
+          "roll": "Rolagem",
+          "quantumSpeed": "Velocidade quantum",
+          "quantumRange": "Alcance quantum",
+          "acceleration": "Aceleração"
+        },
+        "signature": {
+          "title": "De que distância dá para ver você?",
+          "ir": "Infravermelho",
+          "em": "Eletromagnético",
+          "crossSection": "Seção transversal",
+          "lowerBetter": "Uma distância menor é melhor.",
+          "emSources": "De onde vem o sinal EM",
+          "cooling": "Carga de resfriamento",
+          "decoys": "Iscas para superar sua assinatura: IR {{ir}}, EM {{em}}, seção transversal {{cs}}",
+          "decoysNone": "Não há dados de iscas disponíveis."
         }
       }
     },
@@ -1693,6 +1961,7 @@
       "profileLabel": "Perfil",
       "scopeLabel": "Campo de comparação",
       "verdict": "{{pct}} % — {{band}} em relação a {{n}} naves.",
+      "verdictPlace": "Posição {{rank}} de {{n}} — {{band}} · média {{pct}} %",
       "percentile": "Percentil",
       "percentileTooltip": "Descrever, não prescrever: o valor mostra onde esta nave está no campo de comparação — não se ela é boa. 50 % é exatamente o meio.",
       "lensNote": "A classificação não segue o perfil de missão — ela mantém seus próprios três perfis.",
@@ -1908,10 +2177,29 @@
       "whereToBuyPrice": "Preço",
       "whereToBuyTerminal": "Terminal",
       "whereToBuyLocation": "Local",
+      "whereToBuyStale": "Mais de 30 dias - o preço pode estar desatualizado",
+      "whereToBuyAgeHint": "Última atualização na UEX",
       "whereToBuyAttribution": "Preços da UEX Corp — mantidos pela comunidade, podem não refletir os servidores live. Sem afiliação com a Cloud Imperium Games.",
+      "buySources": {
+        "title": "Outras fontes",
+        "rsi": "Loja de pledges da RSI",
+        "rsiHint": "Com dinheiro real no site da RSI, enquanto a RSI tiver a nave em oferta.",
+        "wikelo": "Desbloqueável no jogo com o Wikelo",
+        "wikeloHint": "Contrato de troca “{{contract}}” no Wikelo Emporium, recompensa:",
+        "guideShow": "Mostrar guia",
+        "guideHide": "Ocultar guia",
+        "guidePrereq": "Primeiro conclua o contrato “{{contract}}” para que o Wikelo ofereça os contratos de troca dele.",
+        "guideRank": "Alcance o nível “{{rank}}” com o Wikelo (reputação dos contratos menores dele).",
+        "guideAccept": "Aceite o contrato “{{contract}}” no Wikelo Emporium.",
+        "guideNeeds": "Reúna e entregue estes {{count}} itens:",
+        "guideDeliver": "Só o jogador que aceitou o contrato recebe a recompensa “{{reward}}”.",
+        "guideSource": "Referente ao patch {{version}}. O Wikelo muda os contratos com os patches; confira no jogo.",
+        "sourceLink": "Fonte: Star Citizen Wiki"
+      },
       "moduleOrderHint": "Os módulos configuráveis vêm primeiro — armas e seus suportes, torretas, munição, pods, escudos, gerador de energia, motor quântico, radar, resfriadores, suporte de vida. Tudo o que é fixo fica abaixo. Clique em qualquer módulo para ver a tabela completa de valores.",
       "loadoutEmptyWeaponMount": "Suporte de arma — sem arma padrão nesta extração",
       "chipCrew": "{{n}} tripulantes",
+      "chipSize": "Tamanho S{{size}}",
       "chipNoCargo": "Sem compartimento de carga",
       "actionCompare": "Comparar",
       "actionCopyLink": "Copiar link",
@@ -1936,9 +2224,13 @@
       "stageMannedTurret": "Torreta tripulada",
       "stageTractorBeam": "Raio trator",
       "stageTractorBeams": "Raios tratores",
+      "stageWeapon": "Arma",
+      "stageWeapons": "Armas",
+      "chipCargoGap": "Porão de carga · ?",
       "linkCopied": "Link copiado",
       "columnLoadout": "Loadout",
       "columnAnalysis": "Análise",
+      "fixedHardpoints": "Hardpoints fixos",
       "draftLabel": "Rascunho",
       "draftChanged": "{{n}} slot alterado",
       "draftChangedPlural": "{{n}} slots alterados",
@@ -2021,6 +2313,7 @@
         "readiness": "Prontidão de combate"
       },
       "coolingValue": "{{used}} / {{total}}",
+      "coolingOver": "> {{pct}} %",
       "coolingPercent": "{{pct}} %",
       "readiness": {
         "ok": "Pode mudar para combate — reator e resfriadores sustentam todos os sistemas no mínimo",
@@ -2043,6 +2336,7 @@
         "noReactorData": "Sem dados de reator nesta build — o orçamento de energia fica vazio até a extração trazê-los.",
         "reExtractPending": "Esta build do catálogo ainda não traz valores de energia — nem por módulo nem para o orçamento. Eles chegam com o próximo upload do catálogo (esquema de extração 3).",
         "noChannelInMode": "Este grupo não tem canal neste modo de voo.",
+        "coolersOff": "Todos os resfriadores estão desligados: o calor não tem para onde ir e a nave superaquece.",
         "noCoolingData": "Sem dados de resfriadores nesta build — a carga de resfriamento fica vazia.",
         "noCoolantDraw": "Os dados do jogo não informam quanto refrigerante os componentes consomem — a carga de resfriamento fica vazia.",
         "noSignatureData": "Sem dados de assinatura nesta extração — nova extração pendente."
@@ -2105,6 +2399,61 @@
       "handling": "Manuseio",
       "general": "Geral"
     },
+    "extraStats": {
+      "channel": "Tipo de dano",
+      "armor": {
+        "title": "Proteção e capacidade de carga",
+        "hint": "Proteção: a parte de um acerto que a peça detém. Limiar: dano até este valor não passa de jeito nenhum.",
+        "protection": "Proteção",
+        "threshold": "Limiar",
+        "capacity": "Capacidade de carga"
+      },
+      "shield": {
+        "title": "Resistências do escudo",
+        "hint": "Resistência: a parte do dano que o escudo ignora (negativa: ele recebe mais). Absorção: a parte que o escudo assume nos próprios HP em vez do casco. Dois valores: a faixa conforme o estado do escudo.",
+        "resistance": "Resistência",
+        "absorption": "Absorção"
+      },
+      "fireModes": {
+        "title": "Modos de disparo",
+        "charged": "carregado",
+        "shots": "{{n}} tiros por rajada",
+        "pellets": "{{n}} projéteis por tiro",
+        "cooldown": "{{s}} s de recarga",
+        "spinUp": "{{s}} s de aceleração",
+        "heat": "{{n}} de calor por tiro"
+      },
+      "fireMode": {
+        "single": "Tiro único",
+        "burst": "Rajada",
+        "rapid": "Automático"
+      },
+      "mining": {
+        "laserTitle": "Laser de mineração",
+        "moduleTitle": "Módulo de mineração",
+        "hint": "Porcentagens com sinal alteram o valor da rocha ou do laser nessa proporção.",
+        "beamPower": "Potência do laser",
+        "optimalRangeM": "Alcance ideal",
+        "maxRangeM": "Alcance máximo",
+        "extractionPower": "Potência de extração",
+        "extractionOptimalRangeM": "Extração ideal até",
+        "extractionMaxRangeM": "Extração máxima até",
+        "throttleMinimum": "Aceleração mínima",
+        "throttleLerpSpeed": "Velocidade de aceleração",
+        "laserInstability": "Instabilidade do laser",
+        "optimalChargeWindowSize": "Tamanho da janela de carga ideal",
+        "optimalChargeWindowRate": "Taxa de carga ideal",
+        "catastrophicChargeWindowRate": "Taxa de carga catastrófica",
+        "resistance": "Resistência da rocha",
+        "shatterDamage": "Dano de fragmentação",
+        "clusterFactor": "Fator de aglomerado",
+        "filter": "Filtro (material inerte)"
+      },
+      "module": {
+        "charges": "Cargas",
+        "lifetime": "Duração"
+      }
+    },
     "damage": {
       "physical": "Físico",
       "energy": "Energia",
@@ -2123,6 +2472,10 @@
       "property": "Propriedade",
       "close": "Fechar",
       "noCommon": "Não há valores comparáveis para esta combinação de entradas.",
+      "best": "Melhor valor",
+      "worst": "Valor mais fraco",
+      "lowerBetterHint": "Quanto menor, melhor",
+      "limit": "Limite de {{max}} atingido - fixar outro substitui o mais antigo.",
       "diffOnly": "Só diferenças",
       "mixedKind": "Só itens do mesmo tipo: a bandeja já contém entradas de {{kind}}. Limpe-a para comparar outra coisa."
     },
@@ -2242,6 +2595,7 @@
         "gatling": "Gatling",
         "gun": "Arma",
         "gunturret": "Torreta de armas",
+        "jumpdrive": "Módulo de salto",
         "jumpmodule": "Módulo de salto",
         "laser": "Laser",
         "lasercannon": "Canhão laser",
@@ -2283,8 +2637,7 @@
         "upper": "Superior",
         "utility": "Utilitário",
         "weapon": "Arma",
-        "wing": "Asa",
-        "jumpdrive": "Módulo de salto"
+        "wing": "Asa"
       }
     },
     "hardpointMap": {
@@ -2385,6 +2738,7 @@
       "irSignature": "Assinatura IR",
       "derivedHint": "Valor derivado, calculado a partir de outros dados extraídos.",
       "noStats": "Não há dados para esta arma na extração atual.",
+      "unarmedTurret": "Não leva arma: os encaixes desta torreta vêm vazios no jogo.",
       "armamentMissing": "{{count}} suportes de arma não têm arma de fábrica nesta extração — o jogo guarda as armas padrão em um registro separado que nosso extrator de P4K ainda não resolve.",
       "missileCount": "Mísseis",
       "missileSize": "Tamanho do míssil",
@@ -2409,7 +2763,12 @@
       "jumpTuning": "Taxa de sintonização",
       "jumpTuningDecay": "Perda de sintonização",
       "jumpFuelFactor": "Fator de consumo de combustível",
-      "jumpDriveNoStats": "Os valores próprios deste módulo de salto não estão nesta extração."
+      "jumpDriveNoStats": "Os valores próprios deste módulo de salto não estão nesta extração.",
+      "coolingFull": "com todos os pips",
+      "aimAssistFull": "Assistência de mira com todos os pips",
+      "fireTime": "Disparo até a pausa",
+      "pauseTime": "Pausa",
+      "fullCharge": "Cheio em"
     },
     "shipLink": {
       "add": "Adicionar link de pledge",
@@ -2445,12 +2804,17 @@
       "coolers": "Resfriadores",
       "lifeSupport": "Suporte de vida",
       "structure": "Fuselagem e sistemas fixos",
+      "fixedSystems": "Sistemas fixos",
       "systems": "Propulsão e sistemas",
       "fixedTag": "não configurável",
       "countermeasures": "Contramedidas",
       "shieldsNote": "Todo compartimento deste bloco é um gerador de escudo substituível, inclusive os que vêm vazios. O módulo de controle de escudo fica com os sistemas fixos: ele não é um escudo por si só e não pode ser trocado no jogo.",
       "countermeasuresNote": "Os lançadores não podem ser trocados no jogo, então este bloco serve só para consulta. Iscas (decoys) desviam mísseis termoguiados, e o ruído (chaff) cega os guiados por radar. Quantos você precisa aparece na ficha de informações (ⓘ) do lançador: ela compara a assinatura por lançamento com a da própria nave.",
       "infoLabel": "Sobre este bloco",
+      "splitRows": "Individualmente",
+      "groupRows": "Agrupar",
+      "splitRowsHint": "Mostrar cada hardpoint na própria linha para trocar um a um",
+      "groupRowsHint": "Reunir hardpoints idênticos em uma única linha",
       "unfold": "Mostrar",
       "foldAway": "Ocultar"
     },
@@ -2468,6 +2832,7 @@
         "passive": "Passivo · fora da rede",
         "pool": "Pool"
       },
+      "shieldNote": "Todos os {{count}} são geradores de escudo e cada um pode ser trocado separadamente — os idênticos ficam agrupados aqui em uma linha.",
       "shieldPassiveNote": "O passivo não consome energia e conta integralmente para o pool — mas depende dos ativos: se eles falharem, o backup vai junto.",
       "peek": {
         "sustainedDpsTotal": "DPS sustentado total",
@@ -2634,7 +2999,16 @@
         "salvoNote": "Uma salva de todos os mísseis de uma vez — dano único, não incluído no DPS das armas.",
         "salvoPartial": "Nem todo míssil tem valores de ogiva; a salva conta apenas os conhecidos.",
         "noWarheadData": "Os dados atuais ainda não trazem valores de ogiva para estes mísseis.",
-        "hintMissiles": "Salva de mísseis de {{value}}"
+        "hintMissiles": "Salva de mísseis de {{value}}",
+        "bySource": "Dano por origem",
+        "colSource": "Origem",
+        "source": {
+          "pilot": "Piloto ({{count}} armas)",
+          "remoteTurrets": "Torretas remotas ({{count}})",
+          "mannedTurrets": "Torretas tripuladas ({{count}})",
+          "missiles": "Mísseis ({{count}})",
+          "salvoOnce": "uma salva, dano único"
+        }
       },
       "defensive": {
         "title": "Defesa",
@@ -2762,6 +3136,11 @@
     "stat": {
       "health": "Vida",
       "distortionCapacity": "Capacidade de distorção",
+      "powerOutput": "Geração de energia",
+      "powerDraw": "Consumo de energia",
+      "coolingRate": "Taxa de resfriamento",
+      "alphaDamage": "Dano por tiro",
+      "burstDps": "DPS de rajada",
       "maxShieldHealth": "Vida máx. do escudo",
       "maxShieldRegen": "Regen. máx. do escudo",
       "scmSpeed": "Velocidade SCM",
@@ -3135,7 +3514,8 @@
     },
     "page": {
       "more": "Mais no Codex",
-      "moreAria": "Visão geral de todas as entradas"
+      "moreAria": "Visão geral de todas as entradas",
+      "waysAria": "Acessos ao Codex"
     },
     "head": {
       "stripAria": "Patch e posse",
@@ -3230,109 +3610,38 @@
       "shareCopied": "Link copiado – quem abrir verá este layout.",
       "shareFailed": "Não foi possível copiar o link."
     },
-    "commodities": {
-      "eyebrow": "Codex · Ferramenta",
-      "title": "Preços de mercadorias",
-      "subtitle": "Cada mercadoria negociável com o lugar mais barato para comprar e o melhor para vender, cada preço com a sua idade.",
-      "filtersAria": "Filtrar e ordenar a tabela",
-      "search": "Mercadoria",
-      "searchPlaceholder": "Pesquisar por nome",
-      "system": "Sistema estelar",
-      "allSystems": "Todos os sistemas",
-      "sortBy": "Ordenar por",
-      "freshOnly": "Só preços recentes (últimas {{h}} h)",
-      "sort": {
-        "name": "Nome",
-        "buy": "Compra mais barata",
-        "sell": "Melhor venda",
-        "age": "Preço mais recente"
-      },
-      "col": {
-        "name": "Mercadoria",
-        "buy": "Comprar em",
-        "sell": "Vender em"
-      },
-      "count": "{{n}} mercadorias",
-      "noBuy": "Não há onde comprar",
-      "noSell": "Não há onde vender",
-      "age": {
-        "min": "há {{n}} min",
-        "h": "há {{n}} h",
-        "d": "há {{n}} dias",
-        "unknown": "sem data"
-      },
-      "loading": "Lendo preços …",
-      "loadingN": "Lendo preços … {{done}} de {{of}} mercadorias",
-      "error": "Não foi possível ler os preços.",
-      "emptyTitle": "Nenhuma mercadoria corresponde",
-      "emptyBody": "Nenhum preço corresponde a estes filtros. Escolha outro sistema ou mostre também preços mais antigos.",
-      "reset": "Redefinir filtros",
-      "partial": "Esta fonte de preços ainda não indica sistemas estelares: o filtro de sistema está desligado e os locais mostram apenas nomes de terminais.",
-      "source": "Preços: dados da comunidade da UEX Corp, lidos a cada 10 minutos pelo nosso proxy.",
-      "missingSome": "Não foi possível carregar {{n}} mercadorias; os preços delas faltam na tabela.",
-      "noFreshBuy": "Sem preço de compra recente",
-      "noFreshSell": "Sem preço de venda recente",
-      "toRoutes": "Encontrar rotas comerciais"
-    },
-    "shops": {
-      "eyebrow": "Codex · Loja",
-      "unnamed": "Loja",
-      "loading": "Lendo a loja …",
-      "error": "Não foi possível ler a loja.",
-      "notFoundTitle": "Loja não encontrada",
-      "notFoundBody": "A UEX não conhece nenhuma loja ou terminal com este número.",
-      "toTable": "Para os preços de mercadorias",
-      "commoditiesError": "Não foi possível ler os preços das mercadorias.",
-      "offersError": "Não foi possível ler os itens desta loja.",
-      "secCommodities": "Mercadorias",
-      "secItems": "Itens",
-      "secVehicles": "Naves",
-      "colCommodity": "Mercadoria",
-      "colItem": "Item",
-      "colVehicle": "Nave",
-      "colBuy": "Você compra",
-      "colSell": "Você vende",
-      "stockBuy": "{{n}} SCU em estoque",
-      "stockSell": "aceita {{n}} SCU",
-      "notSold": "não vendido",
-      "notBought": "não comprado",
-      "emptyTitle": "Sem preços",
-      "emptyBody": "A UEX não indica nada que esta loja compre ou venda.",
-      "source": "Preços: dados da comunidade da UEX Corp, lidos pelo nosso proxy. Estoque só onde um relatório da UEX o informa."
-    },
     "craft": {
-      "chipLabel": "Q",
+      "eyebrow": "Fabricação",
+      "quality": "Qualidade",
+      "appliesTo": "vale para {{n}} peças idênticas",
+      "presets": "Escolha rápida",
       "min": "MÍN",
       "max": "MÁX",
+      "loading": "Carregando receita …",
+      "effect": "Efeito na peça",
       "apply": "Aplicar",
+      "stock": "Padrão de fábrica",
+      "cancel": "Cancelar",
+      "open": "Definir qualidade de fabricação",
       "chipStock": "Estoque",
+      "chipLabel": "Q",
       "stat": {
-        "tractorRange": "Alcance"
+        "damage": "Dano",
+        "fireRate": "Cadência de tiro",
+        "health": "Durabilidade",
+        "shieldHp": "HP do escudo",
+        "coolant": "Resfriamento",
+        "power": "Geração de energia",
+        "radarMin": "Assistência de mira a partir de",
+        "radarMax": "Assistência de mira até",
+        "quantumSpeed": "Velocidade quantum",
+        "quantumFuel": "Consumo de combustível quantum",
+        "tractorForce": "Força de tração",
+        "tractorRange": "Alcance",
+        "tractorFull": "Força total até",
+        "tractorVolume": "Volume máx.",
+        "other": "Outra propriedade"
       }
-    },
-    "materials": {
-      "eyebrow": "Material",
-      "subtitle": "{{group}} · valores da referência de refino",
-      "valueTitle": "Valor",
-      "meaningRefined": "Preço de venda por SCU, refinado",
-      "meaningRaw": "Preço de venda por SCU, bruto",
-      "meaningProduct": "Após a refinaria é vendido como {{product}}: preço por SCU desse produto",
-      "bestSell": "Melhor local de venda: {{terminal}}",
-      "priceError": "Não foi possível carregar os preços ao vivo; vale o preço da lista.",
-      "bestTitle": "Melhor refinaria",
-      "bonus": "Bônus de rendimento",
-      "bestRule": "A estação com o maior bônus de rendimento para este material entre todas as {{n}} refinarias.",
-      "noBonus": "Nenhuma refinaria dá bônus para este material.",
-      "noRefine": "Vendido bruto, sem refinaria.",
-      "bpTitle": "Projetos que precisam dele",
-      "bpLoading": "Carregando projetos …",
-      "bpError": "Não foi possível carregar os projetos.",
-      "bpNone": "Nenhum projeto da versão atual do jogo precisa deste material.",
-      "bpShowAll": "Mostrar todos os {{n}}",
-      "noLocations": "Os locais onde encontrá-lo ainda não estão disponíveis.",
-      "notFoundTitle": "Material não encontrado",
-      "notFoundBody": "Este material não está na referência de refino.",
-      "toReference": "Para a referência de refino"
     },
     "tradeRoutes": {
       "eyebrow": "Codex · Ferramenta",
@@ -3407,53 +3716,10 @@
         "start": "Qualquer local de partida"
       },
       "partial": "Estes preços não indicam locais: partida e proximidade indisponíveis.",
-      "placeTip": "Locais de partida dos dados de preços, por sistema estelar"
-    },
-    "extraStats": {
-      "channel": "Tipo de dano",
-      "armor": {
-        "title": "Proteção e capacidade de carga",
-        "protection": "Proteção",
-        "threshold": "Limiar",
-        "capacity": "Capacidade de carga"
-      },
-      "shield": {
-        "title": "Resistências do escudo",
-        "resistance": "Resistência",
-        "absorption": "Absorção"
-      },
-      "fireModes": {
-        "title": "Modos de disparo",
-        "charged": "carregado"
-      },
-      "fireMode": {
-        "single": "Tiro único",
-        "burst": "Rajada",
-        "rapid": "Automático"
-      },
-      "mining": {
-        "laserTitle": "Laser de mineração",
-        "moduleTitle": "Módulo de mineração",
-        "beamPower": "Potência do laser",
-        "optimalRangeM": "Alcance ideal",
-        "maxRangeM": "Alcance máximo",
-        "extractionPower": "Potência de extração",
-        "extractionOptimalRangeM": "Extração ideal até",
-        "extractionMaxRangeM": "Extração máxima até",
-        "throttleMinimum": "Aceleração mínima",
-        "throttleLerpSpeed": "Velocidade de aceleração",
-        "laserInstability": "Instabilidade do laser",
-        "optimalChargeWindowSize": "Tamanho da janela de carga ideal",
-        "optimalChargeWindowRate": "Taxa de carga ideal",
-        "catastrophicChargeWindowRate": "Taxa de carga catastrófica",
-        "resistance": "Resistência da rocha",
-        "shatterDamage": "Dano de fragmentação",
-        "clusterFactor": "Fator de aglomerado",
-        "filter": "Filtro (material inerte)"
-      },
-      "module": {
-        "charges": "Cargas",
-        "lifetime": "Duração"
+      "placeTip": "Locais de partida dos dados de preços, por sistema estelar",
+      "shipGroup": {
+        "hangar": "Hangar",
+        "wish": "Lista de desejos"
       }
     }
   },
@@ -3500,6 +3766,7 @@
       "tier": "Tier",
       "craftTime": "Tempo de fabricação",
       "dismantleTime": "Tempo de desmontagem",
+      "dismantleYield": "Rendimento do desmonte",
       "outputQty": "Qtd. de saída",
       "ingredients": "Ingredientes",
       "noIngredients": "Nenhum ingrediente registrado.",
@@ -3640,6 +3907,7 @@
       "title": "Eventos no jogo",
       "upcomingTitle": "Em breve no 'verse",
       "aria": "Eventos no jogo em andamento e futuros",
+      "imageOpen": "Abrir a imagem oficial de {{name}} em tamanho real",
       "runningUntil": "Em andamento · até {{date}}",
       "endsToday": "Em andamento · termina hoje",
       "endedOn": "Encerrado · {{date}}",
@@ -3655,14 +3923,14 @@
         "free-fly": "Free Fly"
       },
       "soon": "Em breve",
-      "startsOn": "A partir de {{date}}",
-      "countdownDays": "dias",
-      "countdownDay": "dia",
-      "countdownAria": "Começa em {{n}} dias",
       "dismiss": "Ocultar eventos do jogo até chegar um novo",
       "subRunning": "{{n}} em andamento",
       "subUpcoming": "{{n}} em breve",
-      "progressAria": "{{pct}} % do evento já passou"
+      "progressAria": "{{pct}} % do evento já passou",
+      "startsOn": "A partir de {{date}}",
+      "countdownDays": "dias",
+      "countdownDay": "dia",
+      "countdownAria": "Começa em {{n}} dias"
     },
     "favorite": {
       "save": "Coletar",
@@ -4073,9 +4341,9 @@
       "wishedUpdated": "{{count}} naves da sua lista de desejos mudaram de status",
       "more": "+{{count}} outras",
       "open": "Abrir naves em breve",
-      "dismiss": "Dispensar aviso",
       "tagPatch": "Novo na Alpha {{patch}}",
-      "tagAdded": "Recém-anunciada"
+      "tagAdded": "Recém-anunciada",
+      "dismiss": "Dispensar aviso"
     },
     "stage": {
       "read": "Ler",
@@ -4115,11 +4383,13 @@
     "tag": {
       "label": {
         "ingame": "No jogo",
-        "reward": "Recompensa"
+        "reward": "Recompensa",
+        "store": "Loja de pledges"
       },
       "hint": {
         "ingame": "Há algo para fazer no próprio jogo — entre enquanto durar.",
-        "reward": "Itens grátis aqui — a publicação explica como consegui-los."
+        "reward": "Itens grátis aqui — a publicação explica como consegui-los.",
+        "store": "Uma oferta da loja de pledges da RSI — itens pagos, não gratuitos."
       }
     }
   },
@@ -4300,6 +4570,7 @@
   },
   "settings": {
     "title": "Configurações",
+    "subtitle": "Conta, idioma, aparência e privacidade em um só lugar.",
     "toc": {
       "label": "Seções"
     },
@@ -4426,6 +4697,13 @@
         "label": "Mostrar itens que você não pode usar",
         "descOn": "Portas, assentos, telas e outros objetos do jogo ficam em “Não utilizáveis” e aparecem na busca depois de todos os resultados utilizáveis.",
         "descOff": "Portas, assentos, telas e outros objetos do jogo que você não pode usar ficam ocultos — na árvore de áreas, nas listas e na busca."
+      },
+      "itemArt": {
+        "label": "Imagens na busca e nas páginas de itens",
+        "renders": "Imagens originais",
+        "icons": "Ícones",
+        "descRenders": "Itens, armas e componentes mostram uma imagem colorida do modelo 3D quando ela existe — caso contrário, o ícone.",
+        "descIcons": "Itens, armas e componentes mostram o ícone em todo lugar. As naves mantêm suas imagens."
       }
     },
     "feedbackFab": {
@@ -4478,6 +4756,17 @@
     }
   },
   "admin": {
+    "sections": {
+      "label": "Seções desta página"
+    },
+    "role": {
+      "confirmTitle": "Mudar a função?",
+      "confirm": "Definir {{email}} como {{role}}? O acesso muda imediatamente.",
+      "confirmSelf": "Definir sua própria conta como {{role}}? Você pode perder o acesso a esta página.",
+      "confirmAction": "Mudar função",
+      "done": "{{email}} agora é {{role}}."
+    },
+    "retry": "Tentar de novo",
     "title": "Gerenciamento de usuários",
     "subtitle": "Só admins podem alterar funções. O último admin não pode ser rebaixado — promova outro admin antes.",
     "lastAdmin": "Último admin",
@@ -4546,6 +4835,9 @@
       "reports": "Denúncias"
     },
     "actions": {
+      "lockedLastAdmin": "Último admin: promova outro primeiro",
+      "lockedProtected": "Conta de fundador protegida",
+      "more": "Mais ações para {{name}}",
       "promoteCollab": "→ Collaborator",
       "promoteAdmin": "→ Admin",
       "demoteViewer": "→ Viewer",
@@ -4572,6 +4864,7 @@
       }
     },
     "tokens": {
+      "retry": "Tentar de novo",
       "navLink": "Integrações",
       "docsLink": "Documentação da API ↗",
       "title": "Integrações",
@@ -4680,6 +4973,7 @@
       "noMatches": "Nada corresponde aos filtros."
     },
     "requests": {
+      "loading": "Carregando solicitações …",
       "title": "Solicitações de convite",
       "subtitle": "Candidaturas da página inicial. Aceitar registra o e-mail como no formulário de convite atrás do + — além de um e-mail de convite cujo link leva direto à página onde a pessoa define a própria senha. Nunca definimos uma senha.",
       "empty": "Nenhuma solicitação aberta.",
@@ -4874,6 +5168,7 @@
       },
       "jobErrors": {
         "unknown": "Erro desconhecido no job de tradução.",
+        "manual": "Encerrado manualmente, fora do pipeline.",
         "base_build_missing": "O build de comparação não foi encontrado.",
         "conflict": "O job foi alterado em paralelo. Recarregue a página.",
         "english_missing": "Os textos de origem em inglês não foram encontrados.",
@@ -4887,6 +5182,7 @@
         "results_missing": "Os resultados não foram encontrados.",
         "r2_not_configured": "O armazenamento (R2) não está configurado.",
         "internal": "Erro interno no pipeline de tradução.",
+        "transient": "O banco de dados ficou inacessível por um momento. Tente de novo em um minuto.",
         "worker_limit": "O job excedeu o limite de CPU ou memória do worker várias vezes seguidas e foi interrompido.",
         "no_live_build": "Não há um build LIVE atual.",
         "source_not_permitted": "A licença desta fonte não está esclarecida.",
@@ -4984,6 +5280,8 @@
         "row": {
           "deck": "sua pilha · {{count}} em aberto",
           "clear": "sua pilha · tudo resolvido",
+          "legacyOne": "seu baralho · 1 cartão após a execução de aprendizado",
+          "legacy": "seu baralho · {{count}} cartões após a execução de aprendizado",
           "ki": "{{count}} pela IA",
           "unsure": "{{count}} incertos",
           "kiSummary": "A IA decidiu {{count}}",
@@ -5117,6 +5415,7 @@
           "source": "Inglês “{{en}}”",
           "unsure": "incerto",
           "meaning": "em alemão",
+          "target": "em {{lang}}",
           "meaningPending": "Significado em alemão em breve",
           "wrong": "Parece errado",
           "ok": "Está certo",
@@ -5132,6 +5431,9 @@
         },
         "finish": {
           "title": "Tudo resolvido para {{lang}}",
+          "titleWaiting": "Baralho vazio por enquanto para {{lang}}",
+          "legacyOne": "1 cartão mais antigo aguarda a próxima execução de aprendizado: ela o prepara de novo e depois ele vai para o seu baralho ou a IA decide.",
+          "legacy": "{{count}} cartões mais antigos aguardam a próxima execução de aprendizado: ela os prepara de novo e depois eles vão para o seu baralho ou a IA decide.",
           "sum": "{{cards}} · {{texts}} unificados",
           "points": "pontos",
           "split": "{{base}} por {{cards}}, {{bonus}} de bônus pela meta diária completa",
@@ -5175,6 +5477,7 @@
         "importTitle": "Importar o seed de {{name}}?",
         "importText": "O pacote de {{lang}} é verificado em segundo plano e incorporado à base de tradução. As linhas da CIG permanecem intactas.",
         "importLocked": "Só é possível quando a licença estiver esclarecida (licenciada ou permitida).",
+        "importRunning": "A importação está rodando em segundo plano (veja \"Execuções em segundo plano\" abaixo).",
         "importStarted": "{{name}}: importação iniciada. Ela roda em segundo plano; veja o andamento em \"Execuções em segundo plano\".",
         "synced": "Sincronizado: {{checked}} verificadas, {{changed}} importações iniciadas, {{errors}} erros.",
         "learn": "Aprender",
@@ -5428,14 +5731,25 @@
     }
   },
   "desktopConnect": {
+    "titleConnect": "Conectar o Starscape",
+    "titleConnecting": "Conectando…",
+    "titleConnected": "Conectado",
+    "titleFailed": "Falha na conexão",
     "authorizing": "Verificando a sua sessão…",
     "loginRequired": "Entre primeiro — vamos trazer você de volta aqui automaticamente.",
     "redirecting": "Autorizado. Enviando o token para o app…",
     "handedOverHint": "O app está assumindo a sua sessão, você pode fechar esta janela. Se ele não conectou, inicie a conexão novamente no app.",
+    "connected": "O Starscape está conectado à sua conta. Você pode fechar esta janela.",
+    "start": "Inicie o login pelo menu da bandeja do Starscape – o app abre esta página sozinho.",
     "errorMissingParams": "Parâmetro de callback ou state ausente.",
     "errorBadCallback": "A URL de callback não é um loopback 127.0.0.1 na faixa de portas esperada.",
     "errorNoToken": "Nenhum token de acesso na sessão.",
-    "retry": "Tentar novamente"
+    "retry": "Tentar novamente",
+    "done": {
+      "csrf": "O login não pertencia a esta sessão do Starscape. Inicie de novo pelo menu da bandeja.",
+      "noToken": "O Starscape não recebeu nenhum login. Inicie de novo pelo menu da bandeja.",
+      "failed": "Não foi possível passar o login ao Starscape. Inicie de novo pelo menu da bandeja."
+    }
   },
   "desktopAuth": {
     "titleConnect": "Conectar Verse Data Uploader",
@@ -5846,6 +6160,13 @@
       "since": "Desde sua última visita em {{date}}",
       "firstVisit": "Primeira visita, olhando os últimos 7 dias"
     },
+    "seen": {
+      "m": "há {{n}} min",
+      "h": "há {{n}} h",
+      "d": "há {{n}} d",
+      "tipFirst": "Visto pela primeira vez: {{first}}",
+      "tipBoth": "Visto pela primeira vez: {{first}}; pela última vez: {{last}}"
+    },
     "level": {
       "ok": "OK",
       "warn": "Atenção",
@@ -5864,9 +6185,15 @@
       "quotaPct": "da cota gratuita mais apertada",
       "newErrors": "novos grupos de erros",
       "servicesDown": "com falhas",
+      "servicesOk": "serviços ok",
       "activeUsers": "usuários ativos hoje",
       "aiCostUsd": "este mês",
       "desktopInstalls": "instalações ativas"
+    },
+    "budget": {
+      "left": "Orçamento {{limit}} · restam {{remaining}}",
+      "over": "Orçamento {{limit}} · {{remaining}} acima",
+      "forecastOver": "previsão acima do orçamento"
     },
     "forecast": "previsão {{value}}",
     "barLabel": "{{pct}} % usado, {{month}} % do mês decorrido",
@@ -5891,6 +6218,7 @@
       "desktopCalm": "Sem dados de desktop nos últimos 7 dias."
     },
     "link": {
+      "claudeBilling": "Saldo de crédito do Claude ↗",
       "billing": "Cobrança ↗",
       "errorTracking": "Erros no PostHog ↗",
       "serviceHealth": "Serviços no PostHog ↗",
@@ -5910,6 +6238,28 @@
     }
   },
   "adminFeedback": {
+    "amOrt": {
+      "retry": "Recarregar",
+      "empty": "Nada espera por você no momento.",
+      "noAssessment": "A rotina ainda não avaliou este tópico.",
+      "decline": "Recusar",
+      "release": "Aprovar",
+      "options": "Opções de resposta",
+      "dismissQuestion": "Descartar",
+      "before": "Antes",
+      "after": "Agora no ar",
+      "compare": "Comparação antes / agora no ar",
+      "compareValue": "{{n}} % antes",
+      "imageLoading": "Carregando imagem …",
+      "noImage": "Nenhuma imagem capturada",
+      "imageFailed": "Não foi possível carregar a imagem",
+      "noImages": "Nenhuma imagem de antes/depois foi capturada para esta revisão.",
+      "noImagesNoSpot": "Sem imagens de antes/depois: o tópico foi enviado sem um ponto marcado.",
+      "reopenPlaceholder": "O que deveria ser diferente? A rotina lê isto.",
+      "reopenSend": "Devolver à rotina",
+      "reopen": "↩ Refazer",
+      "heartbeatLabel": "Rotina: {{state}}"
+    },
     "title": "Board de feedback",
     "deployLag": "Deploy pendente",
     "deployLagHint": "Mesclado, mas a produção ainda não tem a mudança. Ela aparece assim que o deploy da Vercel terminar.",
@@ -5950,6 +6300,7 @@
     "search": {
       "label": "Buscar feedback",
       "placeholder": "Buscar … tópico, thread inteira ou #número",
+      "placeholderShort": "Buscar ou nº",
       "clear": "Limpar busca",
       "results": "{{count}} resultados · por relevância",
       "empty": "Nenhum resultado para “{{query}}”.",
@@ -6205,6 +6556,7 @@
       "declined": "Não implementado",
       "rejected": "Rejeitado",
       "loop": "Ajuste",
+      "confirming": "Publicando · a confirmação vem a seguir",
       "pathLabel": "Situação: {{station}}",
       "step": {
         "contract": "Enviado · liberação pendente",
@@ -6225,6 +6577,7 @@
       "viewer": "Usuário"
     },
     "sheet": {
+      "pickTopic": "Escolha um tópico à esquerda para ler o histórico e responder aqui.",
       "close": "Voltar à lista",
       "showOneMore": "Mostrar mais 1 ({{count}} no meio)",
       "hideBetween": "Ocultar as mensagens do meio",
@@ -6259,8 +6612,7 @@
       "title": "Guardião do PostHog (criado automaticamente)",
       "serviceName": "Guardião de serviços",
       "serviceTitle": "Guardião de serviços (criado automaticamente, verificação horária dos serviços)"
-    },
-    "amOrt": {}
+    }
   },
   "feedbackFab": {
     "open": "Abrir feedback",
@@ -6388,6 +6740,7 @@
     },
     "install": {
       "title": "Importação de hangar — extensão de navegador",
+      "lead": "Lê sua página de hangar da RSI e repassa a lista de naves.",
       "subtitle": "O Verse Companion não consegue ler o robertsspaceindustries.com por conta própria: os navegadores não permitem que um site leia outro. Uma pequena extensão de navegador pode ler a página de hangar que você já está vendo — e repassar a lista de naves para o seu hangar aqui.",
       "detected": {
         "title": "Extensão detectada",
@@ -6532,7 +6885,8 @@
       "totalNone": "Ainda sem votos",
       "totalOne": "1 voto no total (todos os usuários)",
       "total": "{{count}} votos no total (todos os usuários)",
-      "mine": "seu voto está incluído"
+      "mine": "seu voto está incluído",
+      "short": "Joinha"
     },
     "top": {
       "label": "Mostrar apenas o top {{count}}",
@@ -6650,9 +7004,9 @@
     "reset": "Redefinir as marcações",
     "finish": "Concluir",
     "tool": {
+      "pen": "Mão livre",
       "rect": "Retângulo",
       "arrow": "Seta",
-      "pen": "Mão livre",
       "eraser": "Borracha (somente marcações)"
     },
     "color": {
@@ -6910,6 +7264,422 @@
         "gone": "Este card já foi resolvido. A pilha foi recarregada.",
         "applied": "A execução de aprendizado já aplicou esta resposta; ela não pode mais ser desfeita."
       }
+    },
+    "workOrder": {
+      "invalid": "Esta ordem está incompleta. Confira o nome, a tripulação e as quantidades.",
+      "tooLarge": "Estes valores são grandes demais para um cálculo exato. Confira a venda e os custos.",
+      "limit": "O limite foi atingido: 200 ordens, e 30 materiais, 20 tripulantes e 30 custos por ordem.",
+      "stale": "Esta ordem foi alterada enquanto isso em outra aba ou em outro dispositivo. Agora você vê a versão atual; sua alteração não foi salva.",
+      "gone": "Esta ordem foi excluída enquanto isso. Sua alteração não foi salva.",
+      "notAFriend": "Você só pode compartilhar com amigos que têm uma conta.",
+      "notInCrew": "Você só pode compartilhar com amigos que estão na tripulação desta ordem.",
+      "notSold": "Você poderá confirmar o pagamento quando a ordem for vendida."
+    }
+  },
+  "mining": {
+    "kind": {
+      "ship": "Nave",
+      "roc": "ROC",
+      "fps": "A pé",
+      "salvage": "Salvamento"
+    },
+    "status": {
+      "refining": "Em refino",
+      "ready": "Pronta",
+      "collected": "Coletada",
+      "sold": "Vendida",
+      "paid": "Paga"
+    },
+    "advance": {
+      "ready": "Coletar",
+      "sold": "Registrar venda",
+      "paid": "Pagar todos"
+    },
+    "role": {
+      "pilot": "Piloto",
+      "miner": "Minerador",
+      "turret": "Torreta",
+      "scout": "Batedor",
+      "hauler": "Transportador",
+      "refiner": "Refinador",
+      "salvager": "Salvador"
+    },
+    "split": {
+      "equal": "Igual",
+      "role": "Por função",
+      "custom": "Cotas personalizadas",
+      "hint": {
+        "equal": "Cada tripulante recebe a mesma parte do lucro. As despesas são reembolsadas primeiro.",
+        "role": "Cotas por função: piloto 1,25 · minerador, salvador, torreta 1 · batedor, transportador 0,75 · refinador 0,5. As despesas são reembolsadas primeiro.",
+        "custom": "Você define as cotas por pessoa (p. ex., 2 para o dono da nave). As despesas são reembolsadas primeiro."
+      }
+    },
+    "tier": {
+      "1": "Alto",
+      "2": "Médio",
+      "3": "Baixo"
+    },
+    "tierCost": {
+      "1": "Barato",
+      "2": "Médio",
+      "3": "Caro"
+    },
+    "tierSpeed": {
+      "1": "Rápido",
+      "2": "Médio",
+      "3": "Lento"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "min"
+    },
+    "timer": {
+      "left": "faltam {{h}} h {{m}} min",
+      "done": "Concluído – pronto para coletar"
+    },
+    "material": {
+      "note": {
+        "quantanium": "Degrada após a mineração – leve rápido a uma refinaria",
+        "inert": "Sem valor de venda, mas ocupa espaço de carga",
+        "cmRaw": "Salvamento estrutural bruto: uma refinaria o transforma em Construction Materials, e ele é vendido pelo preço deles"
+      }
+    },
+    "crew": {
+      "you": "Você",
+      "guest": "Convidado",
+      "roleOf": "Função de {{name}}",
+      "shares": "Cotas",
+      "sharesLess": "Uma cota a menos",
+      "sharesMore": "Uma cota a mais",
+      "remove": "Remover {{name}} da tripulação",
+      "pickFriend": "Escolha um amigo …",
+      "addFriend": "Adicionar amigo",
+      "guestPlaceholder": "Convidado sem conta (nome)",
+      "addGuest": "Adicionar convidado",
+      "noFriends": "Ainda sem amigos – adicione convidados",
+      "friend": "Amigo",
+      "guestHint": "Um convidado só precisa de um nome, recebe função e cota como todos e nunca vê a ordem."
+    },
+    "list": {
+      "title": "Ordens de tripulação",
+      "subtitle": "Mineração e salvamento com tripulação: carga obtida, timer da refinaria, despesas e quem recebe quanto.",
+      "reference": "Refinaria e materiais",
+      "new": "Nova ordem",
+      "kpiAria": "Visão geral",
+      "kpi": {
+        "open": "Abertas",
+        "refining": "Em refino",
+        "nextReady": "a próxima fica pronta em {{h}} h {{m}} min",
+        "owed": "Ainda a pagar",
+        "owedHint": "à tripulação, de ordens vendidas"
+      },
+      "filterAria": "Filtrar ordens",
+      "filter": {
+        "open": "Abertas",
+        "done": "Pagas",
+        "all": "Todos"
+      },
+      "empty": "Nenhuma ordem aberta",
+      "emptyBody": "Crie uma ordem depois da saída: tripulação, carga obtida e refinaria – a divisão se calcula sozinha.",
+      "crewCount": "{{n}} na tripulação",
+      "net": "Lucro",
+      "netEstimate": "Lucro (estimativa)",
+      "emptyDone": "Nada pago ainda",
+      "loading": "Carregando ordens …",
+      "loadError": "Não foi possível carregar as ordens de tripulação."
+    },
+    "edit": {
+      "title": "Nova ordem de tripulação",
+      "subtitle": "Uma ordem = um trabalho de refinaria ou uma venda. Tudo pode ser alterado depois.",
+      "sec": {
+        "kind": "Tipo",
+        "crew": "Tripulação",
+        "lines": "Carga obtida",
+        "refinery": "Refinaria",
+        "split": "Custos e divisão"
+      },
+      "kindHint": {
+        "ship": "Mineração com nave: o minério vai para uma refinaria; você informa estação, método e duração.",
+        "roc": "Mineração com ROC: as gemas são vendidas diretamente, quantidade em cSCU.",
+        "fps": "Mineração manual: as gemas são vendidas diretamente, quantidade em cSCU.",
+        "salvage": "Salvamento: RMC e Construction Materials são vendidos diretamente. O salvamento estrutural bruto pode passar por uma refinaria, se você quiser."
+      },
+      "name": "Nome",
+      "namePlaceholder": "p. ex., Quantanium · Aberdeen",
+      "material": "Material",
+      "qty": "Quantidade",
+      "addLine": "Adicionar material",
+      "removeLine": "Remover linha",
+      "refinery": "Estação",
+      "method": "Método",
+      "compareMethods": "Comparar métodos",
+      "timer": "Duração",
+      "timerHint": "Copie a taxa e a duração do terminal da refinaria. Se você não mexer nelas, vale a estimativa. O timer começa ao salvar.",
+      "expenses": "Despesas",
+      "expenseLabel": "Com o quê (p. ex., combustível)",
+      "expenseAmount": "Valor",
+      "claimant": "Pago por",
+      "paidBy": "pago por {{name}}",
+      "addExpense": "Adicionar despesa",
+      "removeExpense": "Remover despesa",
+      "splitMode": "Divisão",
+      "cancel": "Cancelar",
+      "save": "Criar ordem",
+      "titleEdit": "Editar ordem de tripulação",
+      "saveEdit": "Salvar alterações",
+      "einsatz": "Einsatz",
+      "einsatzNone": "Nenhum Einsatz",
+      "einsatzLoading": "Carregando missões …",
+      "einsatzLinked": "Missão vinculada (não carregada)",
+      "saveShort": "Criar",
+      "saveEditShort": "Salvar",
+      "pricesLoading": "Os preços ao vivo ainda estão carregando. Até lá, a estimativa usa os preços da lista, mesmo se você salvar agora.",
+      "einsatzHint": "Opcional: vincula a ordem a um dos seus Einsätze.",
+      "fee": "Taxa da refinaria",
+      "useEstimate": "Usar a estimativa: {{value}} {{unit}}",
+      "followsEstimate": "Preenchido com uma estimativa aproximada (só uma referência); vale o valor do terminal. Assim que você digitar, seu valor permanece.",
+      "followsOwn": "Preenchido com base nas suas últimas {{n}} ordens com este método (valor do meio por SCU); vale o valor do terminal. Assim que você digitar, seu valor permanece.",
+      "useOwnEstimate": "Usar o valor dos seus últimos {{n}} pedidos com este método: {{value}} {{unit}}",
+      "rawNeedsRefinery": "Ninguém compra este material bruto sem processamento: sem a etapa de refino ele conta como 0 aUEC.",
+      "refineStep": {
+        "label": "Etapa de refino",
+        "off": "Vender diretamente",
+        "on": "Por uma refinaria",
+        "empty": "Nenhuma linha deste pedido passa por uma refinaria. Adicione material bruto de salvamento estrutural ou mude para “Vender diretamente”.",
+        "hint": {
+          "off": "Sem refinaria: coletado, vendido, pago. Mude se o salvamento estrutural bruto for processado antes.",
+          "on": "O salvamento estrutural bruto vai para a refinaria: estação, método, taxa e duração como na mineração. RMC e Construction Materials continuam sendo vendidos diretamente."
+        }
+      }
+    },
+    "payout": {
+      "gross": "Venda",
+      "grossEstimate": "Venda (estimativa)",
+      "fee": "Taxa da refinaria",
+      "expenses": "Despesas",
+      "net": "Lucro a dividir",
+      "caption": "Pagamento por tripulante",
+      "col": {
+        "member": "Tripulação",
+        "role": "Função",
+        "share": "Cota",
+        "amount": "Parte do lucro",
+        "reimburse": "Reembolsado",
+        "total": "Pagamento",
+        "paid": "Pago"
+      },
+      "self": "você mesmo",
+      "paidIn": "depositado",
+      "markPaidIn": "Marcar {{name}} como depositado",
+      "markPaid": "Marcar {{name}} como pago",
+      "shortfall": "Déficit",
+      "paysIn": "paga {{amount}} aUEC",
+      "carries": "arca com {{amount}} aUEC",
+      "lossPart": "perda {{amount}}"
+    },
+    "detail": {
+      "subtitle": "{{n}} na tripulação · criada em {{date}}",
+      "delete": "Excluir ordem",
+      "deleteTitle": "Excluir “{{name}}”?",
+      "deleteBody": "A ordem, a lista de pagamentos e todos os compartilhamentos com amigos serão excluídos. Isso não pode ser desfeito.",
+      "copy": "Copiar pagamento",
+      "copied": "Copiado",
+      "stepsAria": "Status da ordem",
+      "started": "Iniciada",
+      "timerAria": "Timer da refinaria",
+      "ofTotal": "de {{min}} min",
+      "refineDone": "Refino concluído – o material foi coletado.",
+      "raw": "Bruto",
+      "refined": "Refinado",
+      "value": "Valor (aUEC)",
+      "sum": "Total",
+      "prices": "Preços e bônus na referência de refinaria",
+      "payout": "Pagamento",
+      "owed": "Ainda em aberto: {{n}} da tripulação aguardam o pagamento.",
+      "owedIn": "Em aberto: depósito de {{n}} da tripulação.",
+      "soldTitle": "Registrar a venda",
+      "soldBody": "Quanto a venda rendeu? A estimativa já está preenchida.",
+      "soldInvalid": "Informe um número inteiro de aUEC (ex.: 12.000.000).",
+      "editSale": "Editar venda",
+      "soldInput": "Venda em aUEC",
+      "missingTitle": "Ordem não encontrada",
+      "missingBody": "Esta ordem não existe (mais) ou não foi compartilhada com você.",
+      "backToList": "Para as ordens de tripulação",
+      "waitTimer": "Só depois que o timer da refinaria acabar",
+      "edit": "Editar",
+      "einsatz": "Einsatz:"
+    },
+    "ref": {
+      "yield": "Rendimento",
+      "cost": "Custo",
+      "speed": "Velocidade",
+      "eyebrow": "Codex · Mineração e salvamento",
+      "title": "Refinaria e materiais",
+      "subtitle": "Quanto um minério rende refinado, qual método compensa e qual estação dá bônus.",
+      "toOrders": "Para as ordens de tripulação",
+      "newOrder": "Nova ordem de tripulação",
+      "priceError": "Os preços ao vivo não estão disponíveis agora: valem os preços da lista.",
+      "calc": {
+        "title": "Calculadora de rendimento",
+        "raw": "Minério bruto",
+        "bonus": "Bônus da estação",
+        "value": "Valor de venda refinado",
+        "formula": "Refinado = bruto × {{base}} % × (1 + bônus da estação) × fator do método, arredondado. O terminal informa taxa e duração."
+      },
+      "tabsAria": "Seção",
+      "tab": {
+        "materials": "Materiais",
+        "methods": "Métodos",
+        "refineries": "Estações",
+        "sources": "Fontes de dados"
+      },
+      "groupAria": "Grupo de materiais",
+      "group": {
+        "all": "Todos",
+        "ore": "Minério",
+        "gem": "Gema",
+        "salvage": "Salvamento"
+      },
+      "from": "Minerado com",
+      "price": "Preço / SCU",
+      "best": "Melhor bônus de estação",
+      "noBonus": "sem bônus de estação",
+      "noRefine": "vendido bruto",
+      "midpoint": "ponto médio da faixa",
+      "factor": "Fator",
+      "methodsHint": "Nove métodos, três concessões: mais rendimento custa tempo ou dinheiro. Fator = recuperação base × nível do método.",
+      "contested": "as fontes divergem",
+      "noFees": "Taxa e duração aparecem só como nível: nenhuma fonte dá números que batam com relatórios reais de refinaria. Vale o que o terminal informa.",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro",
+        "nyx": "Nyx"
+      },
+      "sourcesHint": "Nada aqui vem dos arquivos do jogo. Os preços chegam ao vivo com a idade deles; o resto, de uma lista mantida e datada. Os dados do jogo a substituem assim que o Data Uploader os entregar.",
+      "trust": {
+        "live": "ao vivo",
+        "names": "nomes do jogo",
+        "sourced": "comunidade, com data",
+        "formula": "fórmula",
+        "unverified": "referência aproximada",
+        "decision": "padrão do app"
+      },
+      "topic": {
+        "livePrices": "Preços de venda",
+        "materialNames": "Nomes dos materiais",
+        "materialPrices": "Preços de reserva",
+        "methodNames": "Nomes dos métodos",
+        "methodTiers": "Níveis dos métodos",
+        "yieldFormula": "Fórmula de rendimento",
+        "methodFees": "Taxa e duração",
+        "stationBonuses": "Bônus de estação",
+        "roleWeights": "Pesos das funções"
+      },
+      "fetchedAt": "obtido {{at}}",
+      "attr": {
+        "uex": "Dados: UEX Corp (relatos da comunidade, podem não refletir os servidores ao vivo)",
+        "wiki": "Star Citizen Wiki (CC BY-SA 4.0)"
+      }
+    },
+    "hq": {
+      "all": "Todas as ordens de tripulação",
+      "loadError": "As ordens de tripulação estão indisponíveis agora.",
+      "empty": "Ainda não há ordem de tripulação.",
+      "emptyBody": "Depois de uma saída de mineração ou salvamento: informe tripulação, carga e refinaria, a divisão se calcula sozinha.",
+      "aria": "Ordens de tripulação abertas",
+      "figure": {
+        "value": "Valor ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC ainda devidos à tripulação"
+      },
+      "more": "+{{n}} a mais na lista",
+      "einsatz": {
+        "aria": "Ordens de tripulação desta missão",
+        "sold": "Vendido por {{amount}} aUEC",
+        "estimate": "est. {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Refino em andamento",
+        "loadError": "Os timers de refinaria estão indisponíveis agora."
+      },
+      "stats": {
+        "toList": "Para as ordens de tripulação",
+        "loadError": "As ordens de tripulação estão indisponíveis agora.",
+        "none": "Nenhuma ordem de tripulação foi paga neste período.",
+        "toCrew": "Pago à tripulação",
+        "own": "Sua parte do lucro",
+        "ownLoss": "{{amount}} aUEC de prejuízo assumido",
+        "count": "Ordens pagas"
+      }
+    },
+    "refNote": "Lista de {{date}}:",
+    "price": {
+      "reference": "Preço da lista",
+      "loading": "Carregando preço ao vivo …",
+      "live": "Preço ao vivo",
+      "liveMin": "Preço ao vivo, há {{n}} min",
+      "liveH": "Preço ao vivo, há {{n}} h",
+      "liveD": "Preço ao vivo, há {{n}} dias"
+    },
+    "shortfall": {
+      "title": "Quando a venda não cobre os custos",
+      "reimburse": "Reembolsar proporcionalmente, sem parte do lucro",
+      "split": "Dividir a perda pelos mesmos pesos",
+      "explain": {
+        "reimburse": "Se a venda não cobrir os custos, todos recebem as despesas de volta proporcionalmente, até onde o dinheiro der. Aí não há parte do lucro e ninguém paga nada.",
+        "split": "Se a venda não cobrir os custos, todos recebem as despesas de volta por inteiro e a perda é dividida pelos mesmos pesos do lucro. Quem ficar abaixo de zero paga a parte dele a você."
+      },
+      "applied": {
+        "reimburse": "A venda não cobre os custos: faltam {{amount}} aUEC. As despesas são reembolsadas proporcionalmente; não há parte do lucro.",
+        "split": "A venda não cobre os custos: faltam {{amount}} aUEC. As despesas são reembolsadas por inteiro e a perda é dividida pelos pesos: quem mostrar “paga” entrega esse valor a você."
+      },
+      "ruleIs": "Déficit: {{rule}}."
+    },
+    "share": {
+      "title": "Compartilhada com",
+      "hint": "Os amigos na tripulação veem a ordem e só a própria parte, sem poder editar. Uma marcação compartilha, um segundo clique desfaz.",
+      "noFriends": "Ainda não há nenhum amigo com conta nesta tripulação. Adicione amigos em “Editar” para compartilhar a ordem.",
+      "notShared": "não vê a ordem",
+      "sees": "vê a ordem",
+      "received": "confirmou o recebimento em {{date}}",
+      "notReceived": "recebimento ainda não confirmado",
+      "guest": "Convidado sem conta – nunca vê a ordem"
+    },
+    "shared": {
+      "title": "Compartilhadas comigo",
+      "hint": "Ordens em cuja tripulação um amigo colocou você e que ele compartilhou com você. Somente leitura; você vê a sua parte.",
+      "loadError": "Não foi possível carregar as ordens compartilhadas com você.",
+      "from": "de {{name}}",
+      "subtitle": "Compartilhada por {{name}} · {{n}} na tripulação",
+      "yourPayout": "Seu pagamento",
+      "youPayIn": "Você paga {{amount}} aUEC",
+      "payInHint": "A venda não cobriu os custos; sua parte da perda vai para {{name}}.",
+      "myShare": "Sua parte",
+      "costs": "Custos",
+      "units": "{{n}} cotas",
+      "paidYes": "marcado como pago",
+      "paidInYes": "marcado como depositado",
+      "paidInNo": "ainda não marcado como depositado",
+      "paidNo": "ainda não marcado como pago",
+      "asOf": "Conforme salvo por {{name}} em {{date}}.",
+      "receivedConfirm": "Confirmar recebimento",
+      "receivedUndo": "Desfazer a confirmação",
+      "receivedAt": "Você confirmou o recebimento em {{date}}.",
+      "receivedLater": "Você confirma o recebimento aqui quando a ordem for vendida."
+    }
+  },
+  "miningData": {
+    "source": {
+      "materialNames": "Nomes como o jogo os mostra (Star Citizen Wiki, dados do jogo 4.10.3), comparados com a lista de preços.",
+      "materialPrices": "Reserva = preço médio de venda por SCU na UEX Corp (relatos da comunidade, podem não refletir os servidores ao vivo). Um preço ao vivo sempre vem primeiro.",
+      "methodNames": "Os nove métodos de refino com os nomes usados no jogo.",
+      "methodTiers": "Níveis segundo a Star Citizen Wiki (CC BY-SA 4.0) e a UEX Corp; segundo a wiki, as dicas do jogo estão erradas.",
+      "yieldFormula": "Fórmula da comunidade, arredondada; bate com três relatórios reais de refinaria na UEX Corp. Não são dados do jogo.",
+      "methodFees": "Sem fonte confiável: a taxa é só uma referência aproximada. Vale a taxa do terminal.",
+      "methodTimes": "Sem fonte confiável: a duração é só uma referência aproximada. Vale a duração do terminal.",
+      "stationBonuses": "Valores mensais da UEX Corp (relatos da comunidade, 16 out. a 19 nov. 2026). Stanton conferido com uma segunda fonte; Pyro e Nyx, só uma fonte.",
+      "roleWeights": "Pesos fixos deste app, iguais para todos. Não são dados do jogo.",
+      "livePrices": "Melhor preço de venda em um terminal, pelo nosso proxy de preços da UEX Corp (relatos da comunidade), com a idade dele."
     }
   },
   "pageHeader": {
@@ -7041,6 +7811,7 @@
         "placeholder": "Buscar item, nave ou material",
         "searching": "Buscando …",
         "none": "Nada encontrado.",
+        "noneCraftable": "Nenhum resultado é um blueprint que seu estoque permita fabricar.",
         "results": "Resultados da busca",
         "onList": "entre seus desejos",
         "add": "Adicionar aos desejos",
@@ -7119,6 +7890,7 @@
       "catchUpAll": "Recuperar tudo",
       "catchUpOne": "“{{name}}” para os desejos",
       "addItem": "Adicionar entrada manualmente",
+      "addItemShort": "Registrar",
       "addShip": "Adicionar nave",
       "addShipLabel": "Nome da nave",
       "addBlueprint": "Adicionar blueprint",
@@ -7147,6 +7919,14 @@
         "owned": "já está na coleção",
         "add": "Adicionar",
         "addAria": "Adicionar “{{name}}” à coleção"
+      },
+      "craftable": {
+        "switch": "Só o que dá para fabricar com meu estoque",
+        "loading": "Comparando seu estoque com o material que as plantas precisam …",
+        "emptyStock": "Seu estoque está vazio, então não cobre nenhuma planta.",
+        "none": "Seu estoque não cobre o material de nenhuma planta. Plantas sem necessidade de material conhecida nunca contam como fabricáveis.",
+        "noneWish": "Nenhuma planta da sua lista de desejos pode ser fabricada com seu estoque.",
+        "results": "Plantas fabricáveis com seu estoque"
       },
       "deck": {
         "modeAria": "Visualização",
@@ -7184,6 +7964,7 @@
           "other": "Outros"
         },
         "placeAria": "Local",
+        "spotsGroup": "Spots salvos",
         "allPlaces": "Todos os locais",
         "placeSearch": "Procurar um local …",
         "otherPlaces": "Outros locais",
@@ -7270,6 +8051,12 @@
         "more": "Todas as {{n}} alterações",
         "less": "Menos",
         "reorder": "Reabastecer ({{n}})",
+        "logKind": {
+          "in": "Armazenado",
+          "out": "Retirado",
+          "reserve": "Reservado"
+        },
+        "logMove": "Movido de {{from}} para {{to}}",
         "logEmpty": "Nenhuma alteração ainda.",
         "variants": "{{n}} variantes",
         "inSpace": "No espaço",
@@ -7328,13 +8115,91 @@
         },
         "variantsOne": "1 variante"
       },
-      "craftable": {
-        "switch": "Só o que dá para fabricar com meu estoque",
-        "loading": "Comparando seu estoque com o material que as plantas precisam …",
-        "emptyStock": "Seu estoque está vazio, então não cobre nenhuma planta.",
-        "none": "Seu estoque não cobre o material de nenhuma planta. Plantas sem necessidade de material conhecida nunca contam como fabricáveis.",
-        "noneWish": "Nenhuma planta da sua lista de desejos pode ser fabricada com seu estoque.",
-        "results": "Plantas fabricáveis com seu estoque"
+      "here": {
+        "none": "Sem localização",
+        "title": "Minha localização",
+        "field": "Encontrar um lugar",
+        "clear": "Sem localização",
+        "appWins": "O app informa seu lugar. Um lugar definido manualmente vale até o app informar um de novo.",
+        "tipNone": "Sem localização: defina aqui e a busca ordena por minutos de voo.",
+        "tipApp": "Ao vivo do app: {{place}}",
+        "tipManual": "Definido por você: {{place}}. Vale até você mudar."
+      },
+      "move": {
+        "action": "Mover",
+        "one": "Mover {{name}}",
+        "title": "Mover para outro lugar",
+        "from": "{{qty}} em {{place}}",
+        "to": "Novo lugar",
+        "pick": "Escolher local",
+        "spotLabel": "{{name}} (spot salvo)",
+        "amount": "Quantidade",
+        "of": "de {{qty}} · vazio = tudo",
+        "go": "Mover",
+        "merge": "{{place}} já tem {{have}}: as quantidades são somadas para {{sum}}.",
+        "withReservations": "{{n}} reservas vão junto.",
+        "partKeepsReservations": "As reservas ficam com o restante; até {{free}} estão livres para mover.",
+        "partStays": "{{qty}} ficam em {{place}}.",
+        "multi": "{{n}} entradas vão para {{place}}, cada uma inteira com suas reservas.",
+        "alreadyThere": "{{n}} já estão em {{place}} e ficam.",
+        "multiMerge": "{{n}} delas são somadas a uma entrada que já está lá.",
+        "block": {
+          "spotGone": "Este spot salvo não existe mais. Escolha outro lugar.",
+          "noTarget": "Escolha primeiro um lugar.",
+          "samePlace": "Já está neste lugar.",
+          "amount": "Digite uma quantidade entre 0 e o que a entrada contém.",
+          "reserved": "Só {{free}} estão livres. Mova a entrada inteira para levar as reservas junto.",
+          "unit": "O lugar guarda este item em outra unidade (peças e SCU não se misturam).",
+          "tooManyReservations": "Juntas, as duas entradas teriam mais de 50 reservas.",
+          "tooManyQualities": "Juntas, as duas entradas teriam mais de 20 pilhas de qualidade."
+        }
+      },
+      "lager": {
+        "newEntry": "Novo item …",
+        "aria": "Buscar no estoque",
+        "item": "Item ou local",
+        "ort": "Local",
+        "qty": "Quantidade ({{unit}})",
+        "add": "Guardar",
+        "out": "Retirar",
+        "addTip": "Armazenar {{qty}} {{name}} em {{place}}",
+        "outTip": "Retirar {{qty}} {{name}} de {{place}}",
+        "why": {
+          "noItem": "Digite primeiro um item",
+          "unknown": "Item desconhecido: só nomes do seu estoque. Adicione novos em “Adicionar item”.",
+          "noPlace": "Sem lugar: preencha o campo Lugar ou defina sua localização no topo",
+          "tooMuch": "Só {{have}} em {{place}}",
+          "nothingThere": "Nenhum {{name}} em {{place}}"
+        },
+        "from": {
+          "ort": "Medido a partir de {{place}} (lugar da busca)",
+          "app": "Medido a partir de {{place}} (localização ao vivo do app)",
+          "manual": "Medido a partir de {{place}} (localização definida manualmente)",
+          "none": "Sem localização: lugares ordenados por quantidade"
+        },
+        "filterAria": "Filtro da busca por quantidade",
+        "maxStops": "Máx. de paradas",
+        "balance": "Equilíbrio",
+        "bal": {
+          "oneStop": "Preferir uma parada",
+          "balanced": "Equilibrado",
+          "shortest": "Rota mais curta"
+        },
+        "results": "Resultados do estoque",
+        "total": "{{qty}} em {{n}} locais",
+        "min": "≈ {{n}} min",
+        "minSplit": "Voo {{fly}} · aproximação {{appr}}",
+        "multi": "{{n}} paradas · você voa {{n}}×",
+        "more": "mais {{n}}",
+        "short": "Só {{total}} de {{want}} no estoque",
+        "places": "Lugares de {{name}}",
+        "none": "Nada no estoque corresponde.",
+        "editAria": "Alterar {{name}} em {{place}}",
+        "editHave": "{{qty}} em {{place}}",
+        "editAmount": "Quantidade",
+        "addHere": "Armazenar aqui",
+        "doneAdd": "Armazenado: {{qty}} {{name}} em {{place}}",
+        "doneOut": "Retirado: {{qty}} {{name}} de {{place}}"
       }
     },
     "nachschub": {
@@ -7510,8 +8375,8 @@
       "delete": "Excluir",
       "created": "Criado em {{date}}",
       "deleteTitle": "Excluir este spot?",
-      "deleteMessage": "\"{{name}}\" será removido de todos os seus dispositivos.",
-      "gonePlace": "Local excluído"
+      "gonePlace": "Local excluído",
+      "deleteMessage": "\"{{name}}\" será removido de todos os seus dispositivos."
     },
     "ops": {
       "title": "Ops",
@@ -7561,7 +8426,8 @@
     },
     "rail": {
       "label": "Páginas do HQ",
-      "goto": "Ir para {{page}}"
+      "goto": "Ir para {{page}}",
+      "live": "Ao vivo: o jogo está enviando dados"
     },
     "start": {
       "title": "Quartel-general",
@@ -7578,12 +8444,118 @@
         "open": "Abrir planejamento"
       },
       "next": {
+        "kicker": "Próximo passo",
+        "why": {
+          "live": "Ao vivo · às {{time}}",
+          "livePlain": "Ao vivo",
+          "off": "App desligado · visto por último {{ago}}",
+          "offPlain": "App desligado",
+          "missing": "App ainda não conectado",
+          "ready": "App pronto · aguardando o Star Citizen"
+        },
         "now": {
+          "at": "Você está aqui: {{place}} · {{system}}",
+          "atPlace": "Você está aqui: {{place}}",
+          "running": "O Star Citizen está em execução",
+          "ship": "Nave: {{ship}}",
+          "contract": "Contrato: {{name}}",
+          "more": "+{{n}} mais",
+          "go": "Abrir Agora",
           "missionEnds": "Tempo restante da missão"
+        },
+        "empty": {
+          "title": "Seu estoque ainda está vazio",
+          "sub": "Traga primeiro suas naves: estoque, planejamento e estatísticas se baseiam nelas."
+        },
+        "stale": {
+          "title": "A contagem do inventário tem",
+          "age": "{{n}} dias",
+          "launch": "Iniciar o app e recontar",
+          "manual": "Recontar manualmente",
+          "sub": {
+            "launch": "O app reconta seu estoque assim que estiver em execução.",
+            "download": "O app conta seu estoque para você enquanto você joga.",
+            "manual": "O app no seu PC reconta o estoque. Aqui você pode corrigir manualmente.",
+            "ready": "O app reconta assim que o Star Citizen estiver em execução. Até lá, você pode corrigir manualmente."
+          }
+        },
+        "unplaced": {
+          "title": "{{n}} entradas não têm lugar",
+          "titleOne": "1 entrada não tem lugar",
+          "sub": "Elas estão no seu inventário com todas as outras. Dê um lugar a cada uma lá, para o planejamento saber onde estão.",
+          "go": "Abrir inventário"
+        },
+        "plan": {
+          "title": "“{{name}}” ainda não tem Einsätze"
+        },
+        "clear": {
+          "title": "Tudo certo",
+          "sub": "O estoque está contado e o planejamento está em dia."
         }
       },
       "storage": {
-        "where": "Onde está"
+        "ship": "nave",
+        "ships": "naves",
+        "set": "conjunto",
+        "sets": "conjuntos",
+        "item": "item",
+        "items": "itens",
+        "where": "Onde está",
+        "topPlace": "Lugar principal"
+      },
+      "plan": {
+        "einsaetze": "{{done}} de {{total}} Einsätze concluídos"
+      },
+      "insights": {
+        "period": "últimos {{days}} dias",
+        "empty": "Ainda não há estatísticas dos últimos {{days}} dias: elas se preenchem assim que o app lê os dados enquanto você joga.",
+        "label": {
+          "trend": "Tendência",
+          "record": "Recorde",
+          "gap": "Pausa",
+          "rate": "Taxa de sucesso",
+          "ship": "Nave",
+          "place": "Local",
+          "cost": "Custos",
+          "balance": "Balanço"
+        },
+        "gap": "Nenhuma sessão há {{n}} dias",
+        "gapLast": "A última: {{dur}} em {{date}}",
+        "missionsWeek": "{{n}} missões na semana passada",
+        "missionsWeekOne": "1 missão na semana passada",
+        "missionsNone": "Nenhuma missão na semana passada",
+        "moreThanBefore": "{{d}} a mais que na semana anterior ({{p}})",
+        "fewerThanBefore": "{{d}} a menos que na semana anterior ({{p}})",
+        "sameAsBefore": "Tantas quanto na semana anterior",
+        "noneBefore": "Nenhuma na semana anterior",
+        "beforeCount": "{{p}} na semana anterior",
+        "auecWeek": "{{net}} aUEC líquidos na semana passada",
+        "auecBefore": "Na semana anterior: {{prev}} aUEC",
+        "playWeek": "{{dur}} jogados na semana passada",
+        "playBefore": "Na semana anterior: {{dur}}",
+        "playNoneBefore": "Nada na semana anterior",
+        "bestWeek": "Melhor semana: {{n}} missões na semana de {{date}}",
+        "bestDay": "Melhor dia: {{n}} missões em {{date}}",
+        "bestShare": "{{pct}} % das suas {{total}} missões em {{days}} dias",
+        "longest": "Sessão mais longa: {{dur}} em {{date}}",
+        "longestAvg": "Suas {{n}} sessões duram em média {{dur}}",
+        "rate": "{{pct}} % dos seus contratos concluídos",
+        "rateOf": "{{done}} de {{all}} · {{failed}} falharam, {{abandoned}} abandonados",
+        "shop": "Onde você mais negocia: {{shop}}",
+        "shopOf": "{{n}} das suas {{total}} negociações em 30 dias",
+        "jumpShip": "Mais saltos quantum com: {{ship}}",
+        "jumpShipOf": "{{n}} dos seus {{total}} saltos quantum em 30 dias",
+        "inventoryPlace": "Mais paradas com o inventário aberto: {{place}}",
+        "inventoryPlaceOf": "{{n}} das suas {{total}} paradas desse tipo em 30 dias",
+        "fines": "Multas custam a você {{amount}} aUEC",
+        "finesShare": "{{pct}} % dos {{earned}} aUEC que você ganhou",
+        "finesCount": "{{n}} multas em 30 dias",
+        "finesCountOne": "1 multa em 30 dias",
+        "balance": "{{net}} aUEC líquidos em 30 dias",
+        "balanceOf": "Ganhos {{earned}}, gastos {{spent}}",
+        "missionsMonth": "{{n}} missões em {{days}} dias",
+        "missionsMonthOne": "1 missão em {{days}} dias",
+        "perWeek": "Cerca de {{n}} por semana"
       }
     },
     "hotkey": "Atalho: {{key}}",
@@ -8080,6 +9052,8 @@
         "title": "Colocar algo no inventário",
         "item": "Item ou matéria-prima",
         "itemHint": "ex.: Quantanium",
+        "spot": "Spot salvo",
+        "spotNone": "Nenhum spot",
         "locationHint": "ex.: Area 18",
         "qty": "Quantidade",
         "unit": "Unidade",
@@ -8289,6 +9263,23 @@
       "note": "Sessões dos últimos {{days}} dias do app VC. O saldo de aUEC é vendas menos compras.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "O que você tem: itens, conjuntos e naves, por lugar."
+      },
+      "planen": {
+        "subtitle": "O que você ainda precisa: desejos, suprimentos e as operações que os trazem."
+      },
+      "jetzt": {
+        "subtitle": "O que está em andamento: sua operação ativa e os dados ao vivo do app."
+      },
+      "statistik": {
+        "subtitle": "O que você realizou: números e o diário das suas sessões."
+      },
+      "spots": {
+        "subtitle": "Seus lugares salvos no app para desktop."
+      }
     },
     "chart": {
       "aria": "Mapa estelar dos seus locais",
@@ -8720,6 +9711,7 @@
       "chipTip": "Mapa estelar {{patch}} · {{lit}} de {{total}} estrelas",
       "mine": "Meus mapas estelares",
       "patchLive": "{{patch}} · Live",
+      "patchNext": "{{patch}} · Próximo patch",
       "patchOld": "{{patch}}"
     },
     "tour": {
@@ -8817,6 +9809,7 @@
       "ruleAria": "Regras de reconhecimento",
       "rule": "O formato do mapa estelar vem da nave mais nova do patch. Uma das 7 naves está certa. Você tem uma tentativa: um clique em uma nave registra seu palpite, e por alguns segundos você ainda pode desfazê-lo. Acertando, uma estrela se acende e o nome aparece no mapa estelar.",
       "optionAria": "Palpitar: {{name}}",
+      "mineAria": "Seu palpite: {{name}}",
       "state": {
         "open": "aberto",
         "correct": "reconhecido",
@@ -8834,7 +9827,8 @@
         "wrong": "Sem estrela desta vez – a resposta permanece no mapa estelar.",
         "unavailable": "No momento não há nenhuma nave definida para reconhecer neste mapa estelar. Ela é escolhida automaticamente assim que o Codex tiver os dados de jogo do patch – aí você poderá palpitar aqui."
       },
-      "undoToast": "Palpite registrado: {{name}}"
+      "undoToast": "Palpite registrado: {{name}}",
+      "openNext": "Reconheça a constelação {{patch}}"
     },
     "series": {
       "kind": "Sequência",
@@ -8985,7 +9979,8 @@
     "area": {
       "verse": "Verse",
       "codex": "Codex e HQ",
-      "shell": "Estrutura da página"
+      "shell": "Estrutura da página",
+      "feedback": "Feedback no local"
     },
     "staffOnly": "Somente equipe",
     "fab": {
@@ -9083,6 +10078,9 @@
     },
     "place": {
       "news": "Notícias",
+      "refinery": "Refinaria e materiais",
+      "commodities": "Preços de mercadorias",
+      "crewOrders": "Ordens de tripulação",
       "patches": "Patches",
       "gallery": "Galeria",
       "hangar": "Hangar",
@@ -9097,9 +10095,6 @@
       "extension": "Extensão de navegador",
       "download": "Downloads",
       "social": "Social",
-      "refinery": "Refinaria e materiais",
-      "commodities": "Preços de mercadorias",
-      "crewOrders": "Ordens de tripulação",
       "tradeRoutes": "Rotas comerciais"
     }
   },
@@ -10176,94 +11171,147 @@
       "done": "Entendi"
     }
   },
-  "mining": {
-    "hq": {
-      "all": "Todas as ordens de tripulação",
-      "loadError": "As ordens de tripulação estão indisponíveis agora.",
-      "empty": "Ainda não há ordem de tripulação.",
-      "emptyBody": "Depois de uma saída de mineração ou salvamento: informe tripulação, carga e refinaria, a divisão se calcula sozinha.",
-      "aria": "Ordens de tripulação abertas",
-      "figure": {
-        "value": "Valor ≈ {{amount}} aUEC",
-        "owed": "{{amount}} aUEC ainda devidos à tripulação"
-      },
-      "more": "+{{n}} a mais na lista",
-      "einsatz": {
-        "aria": "Ordens de tripulação desta missão",
-        "sold": "Vendido por {{amount}} aUEC",
-        "estimate": "est. {{amount}} aUEC"
-      },
-      "now": {
-        "title": "Refino em andamento",
-        "loadError": "Os timers de refinaria estão indisponíveis agora."
-      },
-      "stats": {
-        "toList": "Para as ordens de tripulação",
-        "loadError": "As ordens de tripulação estão indisponíveis agora.",
-        "none": "Nenhuma ordem de tripulação foi paga neste período.",
-        "toCrew": "Pago à tripulação",
-        "own": "Sua parte do lucro",
-        "ownLoss": "{{amount}} aUEC de prejuízo assumido",
-        "count": "Ordens pagas"
-      }
-    },
-    "ref": {
-      "tab": {
-        "materials": "Materiais",
-        "methods": "Métodos",
-        "refineries": "Estações",
-        "sources": "Fontes de dados"
-      },
-      "group": {
-        "all": "Todos",
-        "ore": "Minério",
-        "gem": "Gema",
-        "salvage": "Salvamento"
-      },
-      "calc": {
-        "title": "Calculadora de rendimento",
-        "raw": "Minério bruto",
-        "bonus": "Bônus da estação",
-        "value": "Valor de venda refinado"
-      }
-    },
-    "price": {
-      "loading": "Carregando preço ao vivo …"
-    },
-    "edit": {
-      "einsatzLoading": "Carregando missões …",
-      "einsatzLinked": "Missão vinculada (não carregada)",
-      "saveShort": "Criar",
-      "saveEditShort": "Salvar",
-      "refineStep": {
-        "label": "Etapa de refino",
-        "off": "Vender diretamente",
-        "on": "Por uma refinaria",
-        "empty": "Nenhuma linha deste pedido passa por uma refinaria. Adicione material bruto de salvamento estrutural ou mude para “Vender diretamente”."
-      },
-      "rawNeedsRefinery": "Ninguém compra este material bruto sem processamento: sem a etapa de refino ele conta como 0 aUEC.",
-      "useOwnEstimate": "Usar o valor dos seus últimos {{n}} pedidos com este método: {{value}} {{unit}}"
-    },
-    "payout": {
-      "paidIn": "depositado",
-      "markPaidIn": "Marcar {{name}} como depositado"
-    },
-    "shared": {
-      "paidInYes": "marcado como depositado",
-      "paidInNo": "ainda não marcado como depositado"
-    },
-    "detail": {
-      "owedIn": "Em aberto: depósito de {{n}} da tripulação.",
-      "editSale": "Editar venda",
-      "soldInvalid": "Informe um número inteiro de aUEC (ex.: 12.000.000)."
+  "collab": {
+    "eyebrow": "Colaborador",
+    "translations": {
+      "subtitle": "Ajude a tradução por IA: cartões nos idiomas que você fala."
     }
   },
   "feedbackDock": {
+    "label": "Painel de feedback",
+    "title": "Feedback",
+    "report": "Relatar",
+    "reportNow": "Relatar algo, sem ponto marcado · Alt+Shift+F",
     "aimSpot": "Apontar um lugar · ou Ctrl+Alt+clique nele",
+    "waiting": "{{count}} esperando por você",
+    "adminOnly": "(somente admin)",
+    "minimize": "Minimizar feedback",
+    "open": "Abrir feedback",
+    "openWaiting": "Abrir feedback – {{count}} esperando por você",
+    "aim": {
+      "hint": "Clique no ponto de que se trata",
+      "wholePage": "Página inteira",
+      "cancel": "Cancelar",
+      "capturing": "Capturando a página …",
+      "captureFailed": "Desta vez sem imagem da página:"
+    },
+    "bubble": {
+      "new": "Novo tópico",
+      "close": "Fechar",
+      "discarded": "Texto descartado",
+      "placeholder": "O que está acontecendo aqui? Solte imagens aqui ou cole com Ctrl+V",
+      "send": "Enviar",
+      "context": "Anexado a: {{spot}} · página, dispositivo e versão vão junto",
+      "wholePage": "Página inteira",
+      "ownAnswer": "Escreva sua própria resposta …",
+      "answer": "Responder"
+    },
+    "ctx": {
+      "page": "Página",
+      "view": "Visualização",
+      "device": "Dispositivo",
+      "phone": "celular",
+      "desktop": "não é um celular",
+      "version": "Versão",
+      "spot": "Ponto"
+    },
+    "path": {
+      "label": "Em que pé está seu tópico",
+      "done": "(concluído)",
+      "waitDay": "Geralmente tratado em um dia.",
+      "waitDayShort": "Geralmente em um dia.",
+      "waitAnswer": "Continua assim que você responder. Geralmente tratado em um dia.",
+      "waitAnswerShort": "Continua assim que você responder, geralmente em um dia.",
+      "short": {
+        "received": "Entrada",
+        "in_progress": "Trabalho",
+        "waiting": "Você",
+        "live": "No ar",
+        "declined": "Não"
+      }
+    },
+    "status": {
+      "received": "Recebido",
+      "in_progress": "Em andamento",
+      "waiting": "Esperando por você",
+      "review": "Revisão",
+      "approval": "Aprovação",
+      "live": "No ar",
+      "declined": "Não realizado"
+    },
+    "pin": {
+      "untitled": "Sem texto",
+      "topGroup": "Tópicos sem ponto marcado nesta página",
+      "gone": "o ponto não existe mais",
+      "wholePage": "página inteira"
+    },
+    "point": "Apontar",
+    "view": {
+      "label": "Visualização",
+      "pins": "Marcadores",
+      "pinsHint": "Mostrar os marcadores desta página",
+      "topics": "Tópicos",
+      "topicsHint": "Mostrar todos os tópicos",
+      "pages": "Páginas",
+      "pagesHint": "Mostrar todas as páginas",
+      "close": "Fechar"
+    },
     "panel": {
+      "steps": "Etapas dos tópicos",
+      "filter": "Filtrar marcadores",
+      "tab": {
+        "received": "Recebido",
+        "in_progress": "Em andamento",
+        "turn": "Sua vez",
+        "live": "No ar"
+      },
+      "short": {
+        "received": "Novo",
+        "in_progress": "Trabalho",
+        "turn": "Sua vez",
+        "live": "No ar"
+      },
+      "question": "Pergunta",
+      "accept": "Está bom",
+      "reopen": "Refazer",
+      "reopenTopic": "Reabrir",
+      "later": "Depois",
       "comment": "Comentar",
       "commentPlaceholder": "O que a rotina deve saber sobre isso?",
-      "commentSend": "Enviar comentário"
+      "commentSend": "Enviar comentário",
+      "toList": "Voltar à lista",
+      "withdraw": "Retirar",
+      "grow": "Ampliar cartão",
+      "shrink": "Reduzir cartão",
+      "goTo": "Ir até lá",
+      "toSpot": "Abrir a página e piscar o ponto",
+      "backToTopic": "Voltar ao tópico",
+      "here": "esta página",
+      "noPage": "Sem ponto",
+      "oneTopic": "1 tópico",
+      "topics": "{{count}} tópicos",
+      "more": "Mostrar mais {{count}}",
+      "hintReceived": "Ainda não iniciado.",
+      "loading": "Carregando tópicos …",
+      "empty": "Nada aqui no momento.",
+      "noPages": "Nenhuma página tem um tópico aberto.",
+      "pageFilter": "Filtrar páginas",
+      "allPages": "Mostrar todas as páginas",
+      "noPagesIn": "Nenhuma página tem um tópico em “{{step}}”.",
+      "by": "De {{name}}",
+      "group": {
+        "only": "só {{name}}",
+        "all": "todos os tópicos",
+        "next": "Próximo clique: {{what}}"
+      },
+      "byYou": "De você",
+      "byNoAccount": "De uma conta excluída",
+      "filed": "enviado {{when}}"
+    },
+    "clipboard": {
+      "question": "Anexar a imagem da área de transferência?",
+      "add": "Anexar",
+      "dismiss": "Não anexar"
     }
   }
 }

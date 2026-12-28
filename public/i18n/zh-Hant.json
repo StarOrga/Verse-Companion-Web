@@ -56,7 +56,9 @@
   },
   "common": {
     "select": {
-      "none": "未選擇"
+      "none": "未選擇",
+      "filter": "輸入以篩選",
+      "noMatch": "沒有相符項目"
     },
     "dialog": {
       "confirm": "確認",
@@ -79,7 +81,8 @@
       "message": "無法載入 3D 檢視。",
       "deckPlan": "無法載入甲板平面圖。",
       "reload": "重新載入"
-    }
+    },
+    "infoAbout": "更多關於{{label}}的資訊"
   },
   "date": {
     "relative": {
@@ -233,7 +236,8 @@
     "translations": "AI 翻譯",
     "social": "社群",
     "accountMenuRequests": "帳號選單，{{count}} 個待處理的好友邀請",
-    "socialRequests": "社群，{{count}} 個待處理的好友邀請"
+    "socialRequests": "社群，{{count}} 個待處理的好友邀請",
+    "collabMenu": "協作者"
   },
   "impersonation": {
     "banner": {
@@ -251,6 +255,110 @@
     "enterFailedDismiss": "關閉"
   },
   "codex": {
+    "row": {
+      "actions": "列操作"
+    },
+    "commodities": {
+      "eyebrow": "Codex · 工具",
+      "title": "商品價格",
+      "subtitle": "每種可交易商品的最便宜購買地點和最佳出售地點，每個價格都標示其時效。",
+      "filtersAria": "篩選和排序表格",
+      "search": "商品",
+      "searchPlaceholder": "依名稱搜尋",
+      "system": "星系",
+      "allSystems": "所有星系",
+      "sortBy": "排序方式",
+      "dirToAsc": "遞增排序",
+      "dirToDesc": "遞減排序",
+      "freshOnly": "僅新近價格（最近 {{h}} 小時）",
+      "sort": {
+        "name": "名稱",
+        "buy": "最便宜買入",
+        "sell": "最佳賣出",
+        "age": "最新價格"
+      },
+      "col": {
+        "name": "商品",
+        "buy": "買入地點",
+        "sell": "賣出地點"
+      },
+      "count": "{{n}} 種商品",
+      "noBuy": "無處可買",
+      "noSell": "無處可賣",
+      "noFreshBuy": "無最新買入價",
+      "noFreshSell": "無最新賣出價",
+      "missingSome": "有 {{n}} 種商品無法載入，表中缺少它們的價格。",
+      "age": {
+        "min": "{{n}} 分鐘前",
+        "h": "{{n}} 小時前",
+        "d": "{{n}} 天前",
+        "unknown": "無日期"
+      },
+      "loading": "正在讀取價格 …",
+      "loadingN": "正在讀取價格 … {{done}} / {{of}} 種商品",
+      "error": "無法讀取價格。",
+      "emptyTitle": "沒有符合的商品",
+      "emptyBody": "沒有符合這些篩選條件的價格。請選擇其他星系，或同時顯示較舊的價格。",
+      "reset": "重設篩選",
+      "partial": "此價格來源尚未提供星系：星系篩選已關閉，地點只顯示終端名稱。",
+      "source": "價格：UEX Corp 社群資料，每 10 分鐘透過我們的代理讀取。",
+      "toRoutes": "查找貿易路線",
+      "outlier": {
+        "tag": "離群值？",
+        "tip": "與回報價格的中位數相差很大"
+      }
+    },
+    "materials": {
+      "eyebrow": "材料",
+      "subtitle": "{{group}} · 來自精煉參考的數值",
+      "valueTitle": "價值",
+      "meaningRefined": "每 SCU 售價（精煉後）",
+      "meaningRaw": "每 SCU 售價（原料）",
+      "meaningProduct": "精煉後作為{{product}}出售：該產品每 SCU 的價格",
+      "bestSell": "最佳出售地點：{{terminal}}",
+      "bestSellAt": "最佳出售地點：",
+      "priceError": "無法載入即時價格；以清單價格計算。",
+      "bestTitle": "最佳精煉廠",
+      "bonus": "產出加成",
+      "bestRule": "在全部 {{n}} 座精煉廠中，對該材料產出加成最高的太空站。",
+      "noBonus": "沒有精煉廠為該材料提供加成。",
+      "noRefine": "以原料出售，無需精煉。",
+      "bpTitle": "需要它的藍圖",
+      "bpLoading": "正在載入藍圖 …",
+      "bpError": "無法載入藍圖。",
+      "bpNone": "目前遊戲版本中沒有藍圖需要該材料。",
+      "bpShowAll": "顯示全部 {{n}} 個",
+      "noLocations": "發現地點暫不可用。",
+      "notFoundTitle": "找不到材料",
+      "notFoundBody": "該材料不在精煉參考中。",
+      "toReference": "前往精煉參考"
+    },
+    "shops": {
+      "eyebrow": "法典 · 商店",
+      "unnamed": "商店",
+      "loading": "正在讀取商店 …",
+      "error": "無法讀取該商店。",
+      "notFoundTitle": "找不到商店",
+      "notFoundBody": "UEX 中沒有此編號的商店或終端。",
+      "toTable": "前往商品價格",
+      "commoditiesError": "無法讀取商品價格。",
+      "offersError": "無法讀取該商店的物品。",
+      "secCommodities": "商品",
+      "secItems": "物品",
+      "secVehicles": "飛船",
+      "colCommodity": "商品",
+      "colItem": "物品",
+      "colVehicle": "飛船",
+      "colBuy": "你買入",
+      "colSell": "你賣出",
+      "stockBuy": "庫存 {{n}} SCU",
+      "stockSell": "收購 {{n}} SCU",
+      "notSold": "不出售",
+      "notBought": "不收購",
+      "emptyTitle": "沒有價格",
+      "emptyBody": "UEX 未列出該商店買賣的任何東西。",
+      "source": "價格：UEX Corp 社群資料，經由我們的代理讀取。僅在 UEX 報告註明時顯示庫存。"
+    },
     "detailShell": {
       "tabsAria": "章節",
       "panelAria": "數值與資訊",
@@ -1045,6 +1153,7 @@
         "previewOpen": "開啟詳情頁",
         "viewAkte": "檔案",
         "view3dUnavailable": "這艘艦船目前沒有 3D 模型。",
+        "viewNeedsModel": "這艘艦船尚無 3D 模型。模型推出前只能使用檔案檢視。",
         "viewsAria": "檢視",
         "filtersAria": "在全息桌上顯示零件",
         "filterParts": "零件",
@@ -1347,6 +1456,7 @@
         "deckEvery": "所有甲板",
         "deckCount": "{{n}} 層甲板",
         "deckEveryOnly3d": "同時顯示所有甲板僅限 3D 檢視——簡易模式一次只顯示一層甲板。",
+        "deckNoPlan": "這些房間尚無平面圖。",
         "gap": "已定位 {{located}} / {{total}} SCU",
         "gapHint": "並非這艘艦船的每個貨艙格都在遊戲資料中有定位。缺口會保持可見，而不是悄悄補進總數。",
         "groupsAria": "在全息桌上顯示內部元素",
@@ -1488,6 +1598,164 @@
           "airlock": "氣閘門",
           "ramp": "坡道門",
           "cell": "牢房門"
+        }
+      },
+      "col": {
+        "focusSr": "此任務的主要欄位",
+        "quietSr": "對此任務較次要",
+        "empty": "此欄位沒有數值",
+        "gapsOne": "缺少 {{n}} 個數值",
+        "gapsMany": "缺少 {{n}} 個數值",
+        "betterSr": "優於原廠",
+        "worseSr": "不如原廠",
+        "was": "原為 {{was}}",
+        "saved": "已儲存：{{v}}",
+        "topic": {
+          "weapons": "武器",
+          "tools": "工具",
+          "missiles": "飛彈",
+          "damage": "傷害與射程",
+          "shield": "護盾",
+          "hull": "機身",
+          "flight": "飛行",
+          "rates": "轉向速率",
+          "quantum": "量子",
+          "cargo": "貨艙",
+          "mass": "質量",
+          "signature": "訊號",
+          "cooling": "冷卻"
+        },
+        "metric": {
+          "coolingLoad": "冷卻負載",
+          "miningTool": "採礦雷射",
+          "salvageTool": "打撈工具",
+          "beamPower": "光束功率",
+          "salvageRange": "光束射程",
+          "salvageScu": "打撈貨艙",
+          "ore": "礦石",
+          "projectileSpeed": "彈速",
+          "shieldGenerators": "護盾產生器",
+          "coolant": "冷卻用量"
+        },
+        "gap": {
+          "noCooling": "遊戲資料未提供這些冷卻器的冷卻輸出。"
+        }
+      },
+      "energy": {
+        "title": "能量",
+        "used": "已用 {{used}} / {{total}} 格",
+        "generator": "產生器",
+        "generatorUnknown": "發電機不明",
+        "segmentsUsed": "已用格數",
+        "manual": "手動",
+        "columns": "各耗能項目的能量",
+        "freed": "{{n}} 件可用",
+        "less": "{{group}}：減少一格",
+        "more": "{{group}}：增加一格",
+        "changes": "變更內容",
+        "emFrom": "EM 被偵測距離",
+        "irFrom": "IR 被偵測距離",
+        "reset": "重設",
+        "coolingNote": "冷卻 {{used}} / {{total}} · 餘裕 {{reserve}} %"
+      },
+      "head": {
+        "rankAria": "同級 100 名中的第 {{n}} 名",
+        "rankNone": "無同級排名",
+        "thin": "此級別只有 {{n}} 艘艦船，數量太少，無法排名",
+        "betterThan": "優於同級的 {{n}} %",
+        "quieterThan": "比同級的 {{n}} % 更隱蔽",
+        "median": "同級中位數",
+        "firstReveals": "最先暴露你",
+        "emKm": "EM 被偵測距離",
+        "irKm": "IR 被偵測距離",
+        "csKm": "截面積",
+        "maxSpeed": "最高速度"
+      },
+      "part": {
+        "grade": "等級 {{grade}}",
+        "share": "{{total}} 的 {{pct}} %",
+        "shareOnly": "{{pct}} %",
+        "of": {
+          "shieldHp": "{{n}} 護盾 HP",
+          "driveSpeed": "量子速度 {{n}} km/s",
+          "plantEm": "{{n}} EM（發電機）",
+          "coolerRate": "冷卻速率 {{n}}",
+          "radarEm": "{{n}} EM（雷達）"
+        }
+      },
+      "panel": {
+        "close": "關閉總覽",
+        "aria": "總覽：{{area}}",
+        "cellAria": "{{area}}：開啟總覽",
+        "noData": "無資料",
+        "limiter": {
+          "heat": "熱量",
+          "magazine": "彈匣",
+          "energyPool": "能量"
+        },
+        "limiterAcc": {
+          "heat": "熱量",
+          "magazine": "彈匣",
+          "energyPool": "能量"
+        },
+        "damage": {
+          "physical": "子彈與碰撞",
+          "energy": "能量武器",
+          "distortion": "干擾"
+        },
+        "emSource": {
+          "generator": "產生器",
+          "shields": "護盾",
+          "weapons": "武器",
+          "coolers": "冷卻器",
+          "rest": "其餘"
+        },
+        "offensive": {
+          "title": "全火力能打多久？又是什麼限制了我？",
+          "phaseUntil": "至 {{sec}} 秒",
+          "phaseOpen": "之後為持續",
+          "classMedian": "同級中位數（持續）",
+          "takeaway": "全火力 {{sec}} 秒，之後受{{limiter}}限制；隨後持續 {{sustained}}/秒（同級 {{median}}/秒）",
+          "takeawayNoClass": "全火力 {{sec}} 秒，之後受{{limiter}}限制；隨後持續 {{sustained}}/秒",
+          "takeawayPartial": "全火力 {{sec}} 秒，之後受{{limiter}}限制",
+          "takeawayOpen": "沒有任何限制，全程 {{sustained}}/秒",
+          "incomplete": "不完整：並非每件武器都有射擊循環。",
+          "noTimeline": "未安裝武器，沒有射擊時間軸。",
+          "alpha": "Alpha",
+          "burst": "爆發",
+          "sustained": "持續",
+          "missiles": "飛彈",
+          "gunner": "{{pct}} % 的傷害來自需要砲手的武器。"
+        },
+        "defensive": {
+          "title": "傷害路徑",
+          "shieldDown": "護盾被擊破所需時間（同級中位火力）",
+          "regenDelay": "護盾受擊後 / 被擊破後的停頓",
+          "regenFull": "護盾重新充滿所需時間",
+          "armor": "裝甲（HP）"
+        },
+        "movement": {
+          "title": "速度與機動性",
+          "scm": "SCM",
+          "boost": "加速",
+          "max": "最高速度",
+          "pitch": "俯仰",
+          "yaw": "偏航",
+          "roll": "滾轉",
+          "quantumSpeed": "量子速度",
+          "quantumRange": "量子航程",
+          "acceleration": "加速度"
+        },
+        "signature": {
+          "title": "多遠就能發現你？",
+          "ir": "紅外線",
+          "em": "電磁",
+          "crossSection": "截面積",
+          "lowerBetter": "距離越短越好。",
+          "emSources": "EM 訊號的來源",
+          "cooling": "冷卻負載",
+          "decoys": "蓋過你訊號所需的誘餌：IR {{ir}}、EM {{em}}、截面積 {{cs}}",
+          "decoysNone": "沒有誘餌資料。"
         }
       }
     },
@@ -1693,6 +1961,7 @@
       "profileLabel": "評比設定",
       "scopeLabel": "比較範圍",
       "verdict": "{{pct}}% — 相較於 {{n}} 艘艦船{{band}}。",
+      "verdictPlace": "第 {{rank}} / {{n}} 名 — {{band}} · 平均 {{pct}} %",
       "percentile": "百分位",
       "percentileTooltip": "僅作描述，不作建議：此數值顯示這艘艦船在比較範圍中的位置，而非好壞。50% 即正中間。",
       "lensNote": "排名不隨任務檢視切換，仍維持自己的三種評比設定。",
@@ -1908,10 +2177,29 @@
       "whereToBuyPrice": "價格",
       "whereToBuyTerminal": "終端機",
       "whereToBuyLocation": "位置",
+      "whereToBuyStale": "已超過 30 天，價格可能已過時",
+      "whereToBuyAgeHint": "UEX 上次更新",
       "whereToBuyAttribution": "價格來自 UEX Corp — 由社群維護，可能無法反映正式伺服器的即時狀況。與 Cloud Imperium Games 無關。",
+      "buySources": {
+        "title": "其他來源",
+        "rsi": "RSI 募資商店",
+        "rsiHint": "在 RSI 網站以現實貨幣購買，僅限 RSI 販售期間。",
+        "wikelo": "可在遊戲內透過 Wikelo 解鎖",
+        "wikeloHint": "Wikelo Emporium 的交換合約「{{contract}}」，獎勵：",
+        "guideShow": "顯示指南",
+        "guideHide": "隱藏指南",
+        "guidePrereq": "請先完成合約「{{contract}}」，Wikelo 才會提供交換合約。",
+        "guideRank": "在 Wikelo 處達到等級「{{rank}}」（透過他的小型合約取得聲望）。",
+        "guideAccept": "在 Wikelo Emporium 接受合約「{{contract}}」。",
+        "guideNeeds": "收集並繳交以下 {{count}} 項：",
+        "guideDeliver": "只有接受合約的玩家才能獲得獎勵「{{reward}}」。",
+        "guideSource": "以版本 {{version}} 為準。Wikelo 的合約會隨版本變動，請在遊戲內確認。",
+        "sourceLink": "來源：Star Citizen Wiki"
+      },
       "moduleOrderHint": "可設定的模組排在最前面——武器及其掛架、砲塔、彈藥、莢艙、護盾、發電機、量子驅動器、雷達、冷卻器、維生系統。所有固定部分則列在下方。點擊任一模組即可查看其完整數值表。",
       "loadoutEmptyWeaponMount": "武器掛架 — 此擷取資料中沒有原廠武器",
       "chipCrew": "{{n}} 名船員",
+      "chipSize": "尺寸 S{{size}}",
       "chipNoCargo": "無貨艙",
       "actionCompare": "比較",
       "actionCopyLink": "複製連結",
@@ -1936,9 +2224,13 @@
       "stageMannedTurret": "載人砲塔",
       "stageTractorBeam": "牽引光束",
       "stageTractorBeams": "牽引光束",
+      "stageWeapon": "武器",
+      "stageWeapons": "武器",
+      "chipCargoGap": "貨艙 · ？",
       "linkCopied": "連結已複製",
       "columnLoadout": "配裝",
       "columnAnalysis": "分析",
+      "fixedHardpoints": "固定掛點",
       "draftLabel": "草稿",
       "draftChanged": "{{n}} 個欄位已變更",
       "draftChangedPlural": "{{n}} 個欄位已變更",
@@ -2021,6 +2313,7 @@
         "readiness": "戰鬥就緒度"
       },
       "coolingValue": "{{used}} / {{total}}",
+      "coolingOver": "> {{pct}} %",
       "coolingPercent": "{{pct}} %",
       "readiness": {
         "ok": "可切換至戰鬥 — 反應爐與冷卻器足以支撐所有系統的最低需求",
@@ -2043,6 +2336,7 @@
         "noReactorData": "此版本沒有反應爐資料 — 在擷取資料包含之前，電力預算會保持空白。",
         "reExtractPending": "此目錄版本尚無電力數值 — 無論是各模組或預算皆無。它們將隨下次目錄上傳（擷取結構 3）提供。",
         "noChannelInMode": "此群組在此飛行模式下沒有頻道。",
+        "coolersOff": "所有冷卻器都已關閉：熱量無處散逸，艦船會過熱。",
         "noCoolingData": "此版本沒有冷卻器資料 — 冷卻負載會保持空白。",
         "noCoolantDraw": "遊戲資料未說明元件消耗多少冷卻劑 — 冷卻負載會保持空白。",
         "noSignatureData": "此擷取資料中沒有訊號資料 — 等待重新擷取。"
@@ -2105,6 +2399,61 @@
       "handling": "操控",
       "general": "一般"
     },
+    "extraStats": {
+      "channel": "傷害類型",
+      "armor": {
+        "title": "防護與攜帶容量",
+        "hint": "防護：該部件能擋下的傷害比例。門檻：不超過此值的傷害完全無法穿透。",
+        "protection": "防護",
+        "threshold": "閾值",
+        "capacity": "攜帶容量"
+      },
+      "shield": {
+        "title": "護盾抗性",
+        "hint": "抗性：護盾忽略的傷害比例（負值表示承受更多）。吸收：由護盾 HP 代替機身承受的比例。兩個數值表示隨護盾狀態變化的範圍。",
+        "resistance": "抗性",
+        "absorption": "吸收"
+      },
+      "fireModes": {
+        "title": "射擊模式",
+        "charged": "蓄力",
+        "shots": "每次連發 {{n}} 發",
+        "pellets": "每發 {{n}} 顆彈丸",
+        "cooldown": "冷卻 {{s}} 秒",
+        "spinUp": "預轉 {{s}} 秒",
+        "heat": "每發產生 {{n}} 熱量"
+      },
+      "fireMode": {
+        "single": "單發",
+        "burst": "點射",
+        "rapid": "連射"
+      },
+      "mining": {
+        "laserTitle": "採礦雷射",
+        "moduleTitle": "採礦模組",
+        "hint": "帶正負號的百分比表示岩石或雷射的數值依該比例變動。",
+        "beamPower": "雷射功率",
+        "optimalRangeM": "最佳射程",
+        "maxRangeM": "最大射程",
+        "extractionPower": "提取功率",
+        "extractionOptimalRangeM": "最佳提取距離",
+        "extractionMaxRangeM": "最大提取距離",
+        "throttleMinimum": "最低節流",
+        "throttleLerpSpeed": "節流速度",
+        "laserInstability": "雷射不穩定性",
+        "optimalChargeWindowSize": "最佳充能窗口大小",
+        "optimalChargeWindowRate": "最佳充能速率",
+        "catastrophicChargeWindowRate": "臨界充能速率",
+        "resistance": "岩石抗性",
+        "shatterDamage": "碎裂傷害",
+        "clusterFactor": "簇集係數",
+        "filter": "過濾（惰性物質）"
+      },
+      "module": {
+        "charges": "次數",
+        "lifetime": "持續時間"
+      }
+    },
     "damage": {
       "physical": "物理",
       "energy": "能量",
@@ -2123,6 +2472,10 @@
       "property": "屬性",
       "close": "關閉",
       "noCommon": "此組合的項目沒有可比較的數值。",
+      "best": "最佳數值",
+      "worst": "最弱數值",
+      "lowerBetterHint": "越低越好",
+      "limit": "已達 {{max}} 個上限，再釘選一個會取代最早的那個。",
       "diffOnly": "僅顯示差異",
       "mixedKind": "僅限同類比較：比較列中已有{{kind}}項目。請先清空才能比較其他項目。"
     },
@@ -2242,6 +2595,7 @@
         "gatling": "加特林",
         "gun": "機砲",
         "gunturret": "砲塔",
+        "jumpdrive": "躍遷模組",
         "jumpmodule": "躍遷模組",
         "laser": "雷射",
         "lasercannon": "雷射加農砲",
@@ -2283,8 +2637,7 @@
         "upper": "上方",
         "utility": "工具",
         "weapon": "武器",
-        "wing": "機翼",
-        "jumpdrive": "躍遷模組"
+        "wing": "機翼"
       }
     },
     "hardpointMap": {
@@ -2385,6 +2738,7 @@
       "irSignature": "IR 訊號",
       "derivedHint": "衍生值，由其他已擷取的數值計算而得。",
       "noStats": "目前的擷取資料中沒有這把武器的數值。",
+      "unarmedTurret": "未裝武器：此砲塔的武器槽在遊戲中原廠即為空。",
       "armamentMissing": "在此次擷取中，有 {{count}} 個武器掛架沒有原廠武器——遊戲將預設武器配置存放在另一筆紀錄中，我們的 P4K 擷取器尚無法解析。",
       "missileCount": "飛彈",
       "missileSize": "飛彈尺寸",
@@ -2409,7 +2763,12 @@
       "jumpTuning": "調諧速率",
       "jumpTuningDecay": "調諧衰減",
       "jumpFuelFactor": "燃料消耗係數",
-      "jumpDriveNoStats": "此躍遷模組自身的數值不在本次擷取的資料中。"
+      "jumpDriveNoStats": "此躍遷模組自身的數值不在本次擷取的資料中。",
+      "coolingFull": "能量格全滿時",
+      "aimAssistFull": "能量格全滿時的瞄準輔助",
+      "fireTime": "停頓前射擊時間",
+      "pauseTime": "停頓",
+      "fullCharge": "充滿需時"
     },
     "shipLink": {
       "add": "新增 Pledge 連結",
@@ -2445,12 +2804,17 @@
       "coolers": "冷卻器",
       "lifeSupport": "維生系統",
       "structure": "機身與固定系統",
+      "fixedSystems": "固定系統",
       "systems": "推進與系統",
       "fixedTag": "無法配置",
       "countermeasures": "反制裝置",
       "shieldsNote": "這個區塊中的每個位置都是可更換的護盾產生器，包括出廠時為空的位置。護盾控制模組屬於固定系統：它不是獨立的護盾，在遊戲中無法更換。",
       "countermeasuresNote": "發射器在遊戲中無法更換，因此這個區塊僅供參考。誘餌（Decoy）會引開熱追蹤飛彈，雜訊（Chaff）則會干擾雷達導引飛彈。需要多少數量，可參考發射器的資訊頁（ⓘ）：它會將每次發射的訊號與艦船本身的訊號做比較。",
       "infoLabel": "此區塊說明",
+      "splitRows": "個別顯示",
+      "groupRows": "分組",
+      "splitRowsHint": "將每個掛點各列一行，方便逐一更換",
+      "groupRowsHint": "將相同的掛點重新合併為一行",
       "unfold": "顯示",
       "foldAway": "隱藏"
     },
@@ -2468,6 +2832,7 @@
         "passive": "被動 · 未接電網",
         "pool": "池"
       },
+      "shieldNote": "全部 {{count}} 個都是護盾產生器，每個都可單獨更換；相同的在此合併為一行。",
       "shieldPassiveNote": "被動的那個不消耗電力，仍完整計入護盾池——但它依附於啟用中的產生器：若它們失效，備援也會一併失效。",
       "peek": {
         "sustainedDpsTotal": "總持續 DPS",
@@ -2634,7 +2999,16 @@
         "salvoNote": "所有飛彈一次齊射——一次性傷害，不計入武器 DPS。",
         "salvoPartial": "並非每枚飛彈都有彈頭數值；齊射只計入已知的部分。",
         "noWarheadData": "目前的資料尚無這些飛彈的彈頭數值。",
-        "hintMissiles": "{{value}} 飛彈齊射"
+        "hintMissiles": "{{value}} 飛彈齊射",
+        "bySource": "依來源區分的傷害",
+        "colSource": "來源",
+        "source": {
+          "pilot": "駕駛員（{{count}} 件武器）",
+          "remoteTurrets": "遙控砲塔（{{count}}）",
+          "mannedTurrets": "載人砲塔（{{count}}）",
+          "missiles": "飛彈（{{count}}）",
+          "salvoOnce": "一次齊射，一次性傷害"
+        }
       },
       "defensive": {
         "title": "防禦",
@@ -2762,6 +3136,11 @@
     "stat": {
       "health": "生命值",
       "distortionCapacity": "干擾容量",
+      "powerOutput": "功率輸出",
+      "powerDraw": "耗電量",
+      "coolingRate": "冷卻速率",
+      "alphaDamage": "單發傷害",
+      "burstDps": "爆發 DPS",
       "maxShieldHealth": "最大護盾值",
       "maxShieldRegen": "最大護盾回復",
       "scmSpeed": "SCM 速度",
@@ -3135,7 +3514,8 @@
     },
     "page": {
       "more": "Codex 中的更多內容",
-      "moreAria": "所有條目總覽"
+      "moreAria": "所有條目總覽",
+      "waysAria": "進入 Codex 的途徑"
     },
     "head": {
       "stripAria": "版本與持有",
@@ -3230,109 +3610,38 @@
       "shareCopied": "連結已複製 – 開啟者即可看到此配置。",
       "shareFailed": "無法複製連結。"
     },
-    "commodities": {
-      "eyebrow": "Codex · 工具",
-      "title": "商品價格",
-      "subtitle": "每種可交易商品的最便宜購買地點和最佳出售地點，每個價格都標示其時效。",
-      "filtersAria": "篩選和排序表格",
-      "search": "商品",
-      "searchPlaceholder": "依名稱搜尋",
-      "system": "星系",
-      "allSystems": "所有星系",
-      "sortBy": "排序方式",
-      "freshOnly": "僅新近價格（最近 {{h}} 小時）",
-      "sort": {
-        "name": "名稱",
-        "buy": "最便宜買入",
-        "sell": "最佳賣出",
-        "age": "最新價格"
-      },
-      "col": {
-        "name": "商品",
-        "buy": "買入地點",
-        "sell": "賣出地點"
-      },
-      "count": "{{n}} 種商品",
-      "noBuy": "無處可買",
-      "noSell": "無處可賣",
-      "age": {
-        "min": "{{n}} 分鐘前",
-        "h": "{{n}} 小時前",
-        "d": "{{n}} 天前",
-        "unknown": "無日期"
-      },
-      "loading": "正在讀取價格 …",
-      "loadingN": "正在讀取價格 … {{done}} / {{of}} 種商品",
-      "error": "無法讀取價格。",
-      "emptyTitle": "沒有符合的商品",
-      "emptyBody": "沒有符合這些篩選條件的價格。請選擇其他星系，或同時顯示較舊的價格。",
-      "reset": "重設篩選",
-      "partial": "此價格來源尚未提供星系：星系篩選已關閉，地點只顯示終端名稱。",
-      "source": "價格：UEX Corp 社群資料，每 10 分鐘透過我們的代理讀取。",
-      "missingSome": "有 {{n}} 種商品無法載入，表中缺少它們的價格。",
-      "noFreshBuy": "無最新買入價",
-      "noFreshSell": "無最新賣出價",
-      "toRoutes": "查找貿易路線"
-    },
-    "shops": {
-      "eyebrow": "法典 · 商店",
-      "unnamed": "商店",
-      "loading": "正在讀取商店 …",
-      "error": "無法讀取該商店。",
-      "notFoundTitle": "找不到商店",
-      "notFoundBody": "UEX 中沒有此編號的商店或終端。",
-      "toTable": "前往商品價格",
-      "commoditiesError": "無法讀取商品價格。",
-      "offersError": "無法讀取該商店的物品。",
-      "secCommodities": "商品",
-      "secItems": "物品",
-      "secVehicles": "飛船",
-      "colCommodity": "商品",
-      "colItem": "物品",
-      "colVehicle": "飛船",
-      "colBuy": "你買入",
-      "colSell": "你賣出",
-      "stockBuy": "庫存 {{n}} SCU",
-      "stockSell": "收購 {{n}} SCU",
-      "notSold": "不出售",
-      "notBought": "不收購",
-      "emptyTitle": "沒有價格",
-      "emptyBody": "UEX 未列出該商店買賣的任何東西。",
-      "source": "價格：UEX Corp 社群資料，經由我們的代理讀取。僅在 UEX 報告註明時顯示庫存。"
-    },
     "craft": {
-      "chipLabel": "Q",
+      "eyebrow": "製作",
+      "quality": "品質",
+      "appliesTo": "適用於 {{n}} 個相同部件",
+      "presets": "快速選擇",
       "min": "最小",
       "max": "最大",
+      "loading": "正在載入配方…",
+      "effect": "對部件的影響",
       "apply": "套用",
+      "stock": "原廠狀態",
+      "cancel": "取消",
+      "open": "設定製作品質",
       "chipStock": "庫存",
+      "chipLabel": "Q",
       "stat": {
-        "tractorRange": "範圍"
+        "damage": "傷害",
+        "fireRate": "射速",
+        "health": "耐久度",
+        "shieldHp": "護盾 HP",
+        "coolant": "冷卻",
+        "power": "發電量",
+        "radarMin": "瞄準輔助起始",
+        "radarMax": "瞄準輔助截止",
+        "quantumSpeed": "量子速度",
+        "quantumFuel": "量子燃料消耗",
+        "tractorForce": "牽引力",
+        "tractorRange": "範圍",
+        "tractorFull": "滿牽引力上限",
+        "tractorVolume": "最大體積",
+        "other": "其他屬性"
       }
-    },
-    "materials": {
-      "eyebrow": "材料",
-      "subtitle": "{{group}} · 來自精煉參考的數值",
-      "valueTitle": "價值",
-      "meaningRefined": "每 SCU 售價（精煉後）",
-      "meaningRaw": "每 SCU 售價（原料）",
-      "meaningProduct": "精煉後作為{{product}}出售：該產品每 SCU 的價格",
-      "bestSell": "最佳出售地點：{{terminal}}",
-      "priceError": "無法載入即時價格；以清單價格計算。",
-      "bestTitle": "最佳精煉廠",
-      "bonus": "產出加成",
-      "bestRule": "在全部 {{n}} 座精煉廠中，對該材料產出加成最高的太空站。",
-      "noBonus": "沒有精煉廠為該材料提供加成。",
-      "noRefine": "以原料出售，無需精煉。",
-      "bpTitle": "需要它的藍圖",
-      "bpLoading": "正在載入藍圖 …",
-      "bpError": "無法載入藍圖。",
-      "bpNone": "目前遊戲版本中沒有藍圖需要該材料。",
-      "bpShowAll": "顯示全部 {{n}} 個",
-      "noLocations": "發現地點暫不可用。",
-      "notFoundTitle": "找不到材料",
-      "notFoundBody": "該材料不在精煉參考中。",
-      "toReference": "前往精煉參考"
     },
     "tradeRoutes": {
       "eyebrow": "法典 · 工具",
@@ -3407,53 +3716,10 @@
         "start": "任意出發地"
       },
       "partial": "這些價格未標明地點：出發地和距離不可用。",
-      "placeTip": "來自價格資料的出發地，按星系分組"
-    },
-    "extraStats": {
-      "channel": "傷害類型",
-      "armor": {
-        "title": "防護與攜帶容量",
-        "protection": "防護",
-        "threshold": "閾值",
-        "capacity": "攜帶容量"
-      },
-      "shield": {
-        "title": "護盾抗性",
-        "resistance": "抗性",
-        "absorption": "吸收"
-      },
-      "fireModes": {
-        "title": "射擊模式",
-        "charged": "蓄力"
-      },
-      "fireMode": {
-        "single": "單發",
-        "burst": "點射",
-        "rapid": "連射"
-      },
-      "mining": {
-        "laserTitle": "採礦雷射",
-        "moduleTitle": "採礦模組",
-        "beamPower": "雷射功率",
-        "optimalRangeM": "最佳射程",
-        "maxRangeM": "最大射程",
-        "extractionPower": "提取功率",
-        "extractionOptimalRangeM": "最佳提取距離",
-        "extractionMaxRangeM": "最大提取距離",
-        "throttleMinimum": "最低節流",
-        "throttleLerpSpeed": "節流速度",
-        "laserInstability": "雷射不穩定性",
-        "optimalChargeWindowSize": "最佳充能窗口大小",
-        "optimalChargeWindowRate": "最佳充能速率",
-        "catastrophicChargeWindowRate": "臨界充能速率",
-        "resistance": "岩石抗性",
-        "shatterDamage": "碎裂傷害",
-        "clusterFactor": "簇集係數",
-        "filter": "過濾（惰性物質）"
-      },
-      "module": {
-        "charges": "次數",
-        "lifetime": "持續時間"
+      "placeTip": "來自價格資料的出發地，按星系分組",
+      "shipGroup": {
+        "hangar": "機庫",
+        "wish": "願望清單"
       }
     }
   },
@@ -3500,6 +3766,7 @@
       "tier": "階級",
       "craftTime": "製作時間",
       "dismantleTime": "拆解時間",
+      "dismantleYield": "拆解產出",
       "outputQty": "輸出數量",
       "ingredients": "材料",
       "noIngredients": "未記錄任何材料。",
@@ -3640,6 +3907,7 @@
       "title": "遊戲內活動",
       "upcomingTitle": "即將在 'verse 登場",
       "aria": "進行中與即將舉行的遊戲內活動",
+      "imageOpen": "以原始尺寸開啟{{name}}的官方圖片",
       "runningUntil": "進行中 · 至 {{date}}",
       "endsToday": "進行中 · 今天結束",
       "endedOn": "已結束 · {{date}}",
@@ -3655,14 +3923,14 @@
         "free-fly": "Free Fly"
       },
       "soon": "即將開始",
-      "startsOn": "{{date}}起",
-      "countdownDays": "天",
-      "countdownDay": "天",
-      "countdownAria": "{{n}}天後開始",
       "dismiss": "在新活動出現前隱藏遊戲內活動",
       "subRunning": "{{n}} 個進行中",
       "subUpcoming": "{{n}} 個即將開始",
-      "progressAria": "活動已過去 {{pct}} %"
+      "progressAria": "活動已過去 {{pct}} %",
+      "startsOn": "{{date}}起",
+      "countdownDays": "天",
+      "countdownDay": "天",
+      "countdownAria": "{{n}}天後開始"
     },
     "favorite": {
       "save": "收藏",
@@ -4073,9 +4341,9 @@
       "wishedUpdated": "你願望清單中有 {{count}} 艘艦船狀態改變",
       "more": "另外 {{count}} 項",
       "open": "開啟即將推出的艦船",
-      "dismiss": "關閉通知",
       "tagPatch": "Alpha {{patch}} 新增",
-      "tagAdded": "新近公布"
+      "tagAdded": "新近公布",
+      "dismiss": "關閉通知"
     },
     "stage": {
       "read": "閱讀",
@@ -4115,11 +4383,13 @@
     "tag": {
       "label": {
         "ingame": "遊戲內",
-        "reward": "獎勵"
+        "reward": "獎勵",
+        "store": "募資商店"
       },
       "hint": {
         "ingame": "需要在遊戲中完成一些內容——請在活動期間登入。",
-        "reward": "這裡有免費物品——取得方式見文章。"
+        "reward": "這裡有免費物品——取得方式見文章。",
+        "store": "RSI 募資商店中的商品，需付費購買，並非免費。"
       }
     }
   },
@@ -4300,6 +4570,7 @@
   },
   "settings": {
     "title": "設定",
+    "subtitle": "帳號、語言、外觀與隱私，集中在一處。",
     "toc": {
       "label": "區段"
     },
@@ -4426,6 +4697,13 @@
         "label": "顯示無法使用的物品",
         "descOn": "門、座椅、顯示器等遊戲物件會歸在「無法使用」下，並在搜尋中排在所有可用結果之後。",
         "descOff": "你無法使用的門、座椅、顯示器等遊戲物件會被隱藏，包括區域樹、清單與搜尋。"
+      },
+      "itemArt": {
+        "label": "搜尋與物品頁面中的圖片",
+        "renders": "原始圖片",
+        "icons": "圖示",
+        "descRenders": "物品、武器與元件若有 3D 模型彩圖便顯示彩圖，否則顯示圖示。",
+        "descIcons": "物品、武器與元件一律顯示圖示。艦船仍顯示圖片。"
       }
     },
     "feedbackFab": {
@@ -4478,6 +4756,17 @@
     }
   },
   "admin": {
+    "sections": {
+      "label": "本頁的區段"
+    },
+    "role": {
+      "confirmTitle": "要變更角色嗎？",
+      "confirm": "要將 {{email}} 設為{{role}}嗎？其存取權限會立即變更。",
+      "confirmSelf": "要將你自己的帳號設為{{role}}嗎？你可能會失去此頁面的存取權限。",
+      "confirmAction": "變更角色",
+      "done": "{{email}} 現在是{{role}}。"
+    },
+    "retry": "再試一次",
     "title": "使用者管理",
     "subtitle": "只有管理員可以變更角色。最後一位管理員無法被降級，請先提升另一位管理員。",
     "lastAdmin": "最後一位管理員",
@@ -4546,6 +4835,9 @@
       "reports": "檢舉"
     },
     "actions": {
+      "lockedLastAdmin": "最後一位管理員：請先指派另一位",
+      "lockedProtected": "受保護的創辦人帳號",
+      "more": "{{name}}的更多操作",
       "promoteCollab": "→ Collaborator",
       "promoteAdmin": "→ Admin",
       "demoteViewer": "→ Viewer",
@@ -4572,6 +4864,7 @@
       }
     },
     "tokens": {
+      "retry": "再試一次",
       "navLink": "整合",
       "docsLink": "API 文件 ↗",
       "title": "整合",
@@ -4680,6 +4973,7 @@
       "noMatches": "沒有符合篩選條件的項目。"
     },
     "requests": {
+      "loading": "正在載入申請…",
       "title": "邀請申請",
       "subtitle": "來自首頁的申請。接受後會像 + 後面的邀請表單一樣登錄該電子郵件，並寄出邀請信，信中連結會直接導向讓對方自行設定密碼的頁面。我們絕不會代為指定密碼。",
       "empty": "沒有待處理的申請。",
@@ -4874,6 +5168,7 @@
       },
       "jobErrors": {
         "unknown": "翻譯工作發生未知錯誤。",
+        "manual": "已在管線之外手動結束。",
         "base_build_missing": "缺少比較用的 Build。",
         "conflict": "此工作已被同時修改，請重新載入。",
         "english_missing": "缺少英文原文。",
@@ -4887,6 +5182,7 @@
         "results_missing": "缺少結果。",
         "r2_not_configured": "儲存空間 (R2) 尚未設定。",
         "internal": "翻譯管線發生內部錯誤。",
+        "transient": "資料庫暫時無法連線。請一分鐘後再試。",
         "worker_limit": "此工作連續多次超出 Worker 的 CPU 或記憶體限制，已被停止。",
         "no_live_build": "目前沒有 LIVE Build。",
         "source_not_permitted": "此來源的授權尚未釐清。",
@@ -4984,6 +5280,8 @@
         "row": {
           "deck": "你的牌組 · {{count}} 張待處理",
           "clear": "你的牌組 · 已全部處理",
+          "legacyOne": "你的牌組 · 學習執行後有 1 張卡片",
+          "legacy": "你的牌組 · 學習執行後有 {{count}} 張卡片",
           "ki": "AI 處理 {{count}} 則",
           "unsure": "{{count}} 則不確定",
           "kiSummary": "AI 已決定 {{count}} 則",
@@ -5117,6 +5415,7 @@
           "source": "英文「{{en}}」",
           "unsure": "不確定",
           "meaning": "德文含義",
+          "target": "{{lang}}",
           "meaningPending": "德文含義即將提供",
           "wrong": "看起來不對",
           "ok": "沒問題",
@@ -5132,6 +5431,9 @@
         },
         "finish": {
           "title": "{{lang}} 已全部處理",
+          "titleWaiting": "{{lang}} 的牌組暫時是空的",
+          "legacyOne": "1 張較舊的卡片正在等待下次學習執行：卡片會重新準備，之後進入你的牌組或由 AI 決定。",
+          "legacy": "{{count}} 張較舊的卡片正在等待下次學習執行：卡片會重新準備，之後進入你的牌組或由 AI 決定。",
           "sum": "{{cards}} · 已統一 {{texts}}",
           "points": "積分",
           "split": "{{cards}} 得 {{base}}，達成每日目標獎勵 {{bonus}}",
@@ -5175,6 +5477,7 @@
         "importTitle": "要匯入 {{name}} 的 Seed 嗎？",
         "importText": "{{lang}} 的語言包將在背景檢查並納入翻譯基底。CIG 的行不會被更動。",
         "importLocked": "授權釐清後才能進行（已授權或已許可）。",
+        "importRunning": "匯入正在背景執行（請見下方「背景執行」）。",
         "importStarted": "{{name}}：已開始匯入。匯入在背景執行，進度請見「背景執行」。",
         "synced": "已同步：檢查 {{checked}} 個，啟動 {{changed}} 個匯入，{{errors}} 個錯誤。",
         "learn": "學習",
@@ -5428,14 +5731,25 @@
     }
   },
   "desktopConnect": {
+    "titleConnect": "連接 Starscape",
+    "titleConnecting": "正在連線…",
+    "titleConnected": "已連線",
+    "titleFailed": "連線失敗",
     "authorizing": "正在檢查你的工作階段…",
     "loginRequired": "請先登入 — 我們會自動帶你回到這裡。",
     "redirecting": "已授權。正在將權杖傳送給應用程式…",
     "handedOverHint": "應用程式正在接手你的工作階段，你可以關閉此視窗。若未連線成功，請在應用程式中重新開始連線。",
+    "connected": "Starscape 已連接到你的帳號。可以關閉此視窗。",
+    "start": "請從 Starscape 的系統匣選單開始登入，應用程式會自動開啟此頁面。",
     "errorMissingParams": "缺少 callback 或 state 參數。",
     "errorBadCallback": "Callback URL 不是預期連接埠範圍內的 127.0.0.1 loopback。",
     "errorNoToken": "工作階段中沒有 存取權杖。",
-    "retry": "再試一次"
+    "retry": "再試一次",
+    "done": {
+      "csrf": "此次登入不屬於目前的 Starscape 工作階段。請從系統匣選單重新開始。",
+      "noToken": "Starscape 沒有收到登入資訊。請從系統匣選單重新開始。",
+      "failed": "無法將登入資訊交給 Starscape。請從系統匣選單重新開始。"
+    }
   },
   "desktopAuth": {
     "titleConnect": "連結 Verse Data Uploader",
@@ -5846,6 +6160,13 @@
       "since": "自你上次造訪({{date}})以來",
       "firstVisit": "首次造訪，回顧過去 7 天"
     },
+    "seen": {
+      "m": "已 {{n}} 分鐘",
+      "h": "已 {{n}} 小時",
+      "d": "已 {{n}} 天",
+      "tipFirst": "首次出現：{{first}}",
+      "tipBoth": "首次出現：{{first}}；最近出現：{{last}}"
+    },
     "level": {
       "ok": "正常",
       "warn": "注意",
@@ -5864,9 +6185,15 @@
       "quotaPct": "最吃緊的免費配額",
       "newErrors": "個新的錯誤群組",
       "servicesDown": "個服務異常",
+      "servicesOk": "服務正常",
       "activeUsers": "今日活躍使用者",
       "aiCostUsd": "本月",
       "desktopInstalls": "個活躍安裝"
+    },
+    "budget": {
+      "left": "預算 {{limit}} · 剩餘 {{remaining}}",
+      "over": "預算 {{limit}} · 超出 {{remaining}}",
+      "forecastOver": "預測超出預算"
     },
     "forecast": "預測 {{value}}",
     "barLabel": "已使用 {{pct}}%，本月已過 {{month}}%",
@@ -5891,6 +6218,7 @@
       "desktopCalm": "最近 7 天沒有桌面端資料。"
     },
     "link": {
+      "claudeBilling": "Claude 點數餘額 ↗",
       "billing": "帳單 ↗",
       "errorTracking": "在 PostHog 中查看錯誤 ↗",
       "serviceHealth": "在 PostHog 中查看服務 ↗",
@@ -5910,6 +6238,28 @@
     }
   },
   "adminFeedback": {
+    "amOrt": {
+      "retry": "重新載入",
+      "empty": "目前沒有等待你處理的項目。",
+      "noAssessment": "例行程序尚未評估此主題。",
+      "decline": "拒絕",
+      "release": "核准",
+      "options": "回答選項",
+      "dismissQuestion": "捨棄",
+      "before": "之前",
+      "after": "現已上線",
+      "compare": "先前 / 現已上線比較",
+      "compareValue": "先前 {{n}} %",
+      "imageLoading": "正在載入圖片…",
+      "noImage": "未擷取圖片",
+      "imageFailed": "無法載入圖片",
+      "noImages": "此次審查未擷取前後對照圖片。",
+      "noImagesNoSpot": "沒有前後對照圖片：提交該主題時未指定位置。",
+      "reopenPlaceholder": "應該有什麼不同？例行程序會讀取此內容。",
+      "reopenSend": "退回例行程序",
+      "reopen": "↩ 重做",
+      "heartbeatLabel": "例行程序：{{state}}"
+    },
     "title": "意見回饋看板",
     "deployLag": "部署待處理",
     "deployLagHint": "已合併，但正式環境尚未包含此變更。Vercel 部署完成後就會出現。",
@@ -5950,6 +6300,7 @@
     "search": {
       "label": "搜尋意見回饋",
       "placeholder": "搜尋… 主題、整個討論串或 #編號",
+      "placeholderShort": "搜尋或編號",
       "clear": "清除搜尋",
       "results": "{{count}} 筆結果 · 依相關性排序",
       "empty": "找不到「{{query}}」的結果。",
@@ -6205,6 +6556,7 @@
       "declined": "未實作",
       "rejected": "已駁回",
       "loop": "後續修正",
+      "confirming": "正在發布 · 稍後確認",
       "pathLabel": "狀態：{{station}}",
       "step": {
         "contract": "已提交 · 等待發布",
@@ -6225,6 +6577,7 @@
       "viewer": "使用者"
     },
     "sheet": {
+      "pickTopic": "在左側選擇一個主題，即可在此閱讀歷程並回答。",
       "close": "返回列表",
       "showOneMore": "再顯示 1 則（中間還有 {{count}} 則）",
       "hideBetween": "隱藏中間的訊息",
@@ -6259,8 +6612,7 @@
       "title": "PostHog 守護（自動建立）",
       "serviceName": "服務守護",
       "serviceTitle": "服務守護（自動建立，每小時檢查服務）"
-    },
-    "amOrt": {}
+    }
   },
   "feedbackFab": {
     "open": "開啟回饋",
@@ -6388,6 +6740,7 @@
     },
     "install": {
       "title": "機庫匯入 — 瀏覽器擴充功能",
+      "lead": "讀取你的 RSI 機庫頁面並傳送艦船清單。",
       "subtitle": "Verse Companion 無法自行讀取 robertsspaceindustries.com：瀏覽器禁止一個網站讀取另一個網站。小型瀏覽器擴充功能可以讀取你目前已開啟的機庫頁面 — 並將艦船清單傳遞到這裡的機庫。",
       "detected": {
         "title": "已偵測到擴充功能",
@@ -6532,7 +6885,8 @@
       "totalNone": "尚無票數",
       "totalOne": "共 1 票（所有使用者）",
       "total": "共 {{count}} 票（所有使用者）",
-      "mine": "包含你的投票"
+      "mine": "包含你的投票",
+      "short": "按讚"
     },
     "top": {
       "label": "僅顯示前 {{count}} 名",
@@ -6650,9 +7004,9 @@
     "reset": "重設標註",
     "finish": "完成",
     "tool": {
+      "pen": "手繪",
       "rect": "矩形",
       "arrow": "箭頭",
-      "pen": "手繪",
       "eraser": "橡皮擦（僅標註）"
     },
     "color": {
@@ -6910,6 +7264,422 @@
         "gone": "此字卡已處理。牌組已重新載入。",
         "applied": "學習執行已套用此答案，無法再復原。"
       }
+    },
+    "workOrder": {
+      "invalid": "此工單不完整。請檢查名稱、船員與數量。",
+      "tooLarge": "這些金額過大，無法精確計算。請檢查銷售額與成本。",
+      "limit": "已達上限：最多 200 張工單，每張工單最多 30 種材料、20 名船員與 30 項成本。",
+      "stale": "此工單已在另一個分頁或裝置上變更。你現在看到的是目前版本；你的變更未儲存。",
+      "gone": "此工單已被刪除。你的變更未儲存。",
+      "notAFriend": "只能與擁有帳號的好友分享。",
+      "notInCrew": "只能與此工單船員中的好友分享。",
+      "notSold": "工單售出後才能確認付款。"
+    }
+  },
+  "mining": {
+    "kind": {
+      "ship": "飛船",
+      "roc": "ROC",
+      "fps": "徒步",
+      "salvage": "打撈"
+    },
+    "status": {
+      "refining": "精煉中",
+      "ready": "就緒",
+      "collected": "已領取",
+      "sold": "已售出",
+      "paid": "已付款"
+    },
+    "advance": {
+      "ready": "領取",
+      "sold": "記錄銷售",
+      "paid": "付款給所有人"
+    },
+    "role": {
+      "pilot": "駕駛員",
+      "miner": "採礦員",
+      "turret": "砲塔",
+      "scout": "偵察員",
+      "hauler": "運輸員",
+      "refiner": "精煉員",
+      "salvager": "打撈員"
+    },
+    "split": {
+      "equal": "平均",
+      "role": "依角色",
+      "custom": "自訂份額",
+      "hint": {
+        "equal": "每名船員分得相同的利潤份額。先核銷支出。",
+        "role": "依角色分配份額：駕駛員 1.25 · 採礦員、打撈員、砲塔 1 · 偵察員、運輸員 0.75 · 精煉員 0.5。先核銷支出。",
+        "custom": "由你設定每個人的份額（例如船主為 2）。先核銷支出。"
+      }
+    },
+    "tier": {
+      "1": "高",
+      "2": "中",
+      "3": "低"
+    },
+    "tierCost": {
+      "1": "便宜",
+      "2": "中等",
+      "3": "昂貴"
+    },
+    "tierSpeed": {
+      "1": "快",
+      "2": "中等",
+      "3": "慢"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "分鐘"
+    },
+    "timer": {
+      "left": "剩餘 {{h}} 小時 {{m}} 分鐘",
+      "done": "已完成，可以領取"
+    },
+    "material": {
+      "note": {
+        "quantanium": "開採後會衰變，請盡快送往精煉廠",
+        "inert": "沒有銷售價值，但會占用貨艙空間",
+        "cmRaw": "未加工的結構打撈料：精煉廠會將其變為 Construction Materials，並依其價格出售"
+      }
+    },
+    "crew": {
+      "you": "你",
+      "guest": "訪客",
+      "roleOf": "{{name}}的角色",
+      "shares": "份額",
+      "sharesLess": "減少一份",
+      "sharesMore": "增加一份",
+      "remove": "將{{name}}移出船員",
+      "pickFriend": "選擇好友…",
+      "addFriend": "新增好友",
+      "guestPlaceholder": "沒有帳號的訪客（名稱）",
+      "addGuest": "新增訪客",
+      "noFriends": "還沒有好友，請新增訪客",
+      "friend": "好友",
+      "guestHint": "訪客只需要一個名稱，和其他人一樣有角色與份額，但永遠看不到工單。"
+    },
+    "list": {
+      "title": "船員工單",
+      "subtitle": "與船員一起採礦和打撈：收穫、精煉計時、支出，以及每個人分得多少。",
+      "reference": "精煉廠與材料",
+      "new": "新增工單",
+      "kpiAria": "總覽",
+      "kpi": {
+        "open": "未完成",
+        "refining": "精煉中",
+        "nextReady": "下一張將在 {{h}} 小時 {{m}} 分鐘後就緒",
+        "owed": "待付款",
+        "owedHint": "付給船員，來自已售出的工單"
+      },
+      "filterAria": "篩選工單",
+      "filter": {
+        "open": "未完成",
+        "done": "已付款",
+        "all": "全部"
+      },
+      "empty": "沒有未完成的工單",
+      "emptyBody": "出航後建立工單：填寫船員、收穫與精煉廠，分配會自動算好。",
+      "crewCount": "{{n}} 名船員",
+      "net": "利潤",
+      "netEstimate": "利潤（估算）",
+      "emptyDone": "還沒有付款紀錄",
+      "loading": "正在載入工單…",
+      "loadError": "無法載入船員工單。"
+    },
+    "edit": {
+      "title": "新增船員工單",
+      "subtitle": "一張工單 = 一次精煉或一次銷售。之後都可以變更。",
+      "sec": {
+        "kind": "類型",
+        "crew": "船員",
+        "lines": "收穫",
+        "refinery": "精煉廠",
+        "split": "成本與分配"
+      },
+      "kindHint": {
+        "ship": "艦船採礦：礦石送往精煉廠；由你填寫太空站、方法與時長。",
+        "roc": "ROC 採礦：寶石直接出售，數量以 cSCU 計。",
+        "fps": "手持採礦：寶石直接出售，數量以 cSCU 計。",
+        "salvage": "打撈：RMC 與 Construction Materials 直接出售。未加工的結構打撈料也可以送去精煉。"
+      },
+      "name": "名稱",
+      "namePlaceholder": "例如 Quantanium · Aberdeen",
+      "material": "材料",
+      "qty": "數量",
+      "addLine": "新增材料",
+      "removeLine": "移除此行",
+      "refinery": "太空站",
+      "method": "方法",
+      "compareMethods": "比較方法",
+      "timer": "時長",
+      "timerHint": "請從精煉廠終端機抄錄費用與時長。不更動則採用估算值。儲存後開始計時。",
+      "expenses": "支出",
+      "expenseLabel": "用途（例如燃料）",
+      "expenseAmount": "金額",
+      "claimant": "付款人",
+      "paidBy": "由{{name}}支付",
+      "addExpense": "新增支出",
+      "removeExpense": "移除支出",
+      "splitMode": "分配",
+      "cancel": "取消",
+      "save": "建立工單",
+      "titleEdit": "編輯船員工單",
+      "saveEdit": "儲存變更",
+      "einsatz": "任務",
+      "einsatzNone": "無任務",
+      "einsatzLoading": "正在載入任務 …",
+      "einsatzLinked": "已連結任務（未載入）",
+      "saveShort": "建立",
+      "saveEditShort": "儲存",
+      "pricesLoading": "即時價格仍在載入。在此之前，即使現在儲存，估算也會使用清單價格。",
+      "einsatzHint": "選填：將工單連結到你的其中一個任務。",
+      "fee": "精煉費用",
+      "useEstimate": "使用估算值：{{value}} {{unit}}",
+      "followsEstimate": "已預填粗略估算值（僅供參考）；以終端機數值為準。一旦輸入，就會保留你的數值。",
+      "followsOwn": "已依你最近 {{n}} 張使用此方法的工單預填（每 SCU 的中間值）；以終端機數值為準。一旦輸入，就會保留你的數值。",
+      "useOwnEstimate": "使用你最近 {{n}} 筆採用此方法的訂單的數值：{{value}} {{unit}}",
+      "rawNeedsRefinery": "這種原料未經加工沒有人收購：沒有精煉步驟時按 0 aUEC 計算。",
+      "refineStep": {
+        "label": "精煉步驟",
+        "off": "直接出售",
+        "on": "經由精煉廠",
+        "empty": "此訂單中沒有任何項目進入精煉廠。請新增結構打撈的原料，或切換為「直接出售」。",
+        "hint": {
+          "off": "不經精煉：領取、出售、付款。若先加工未加工的結構打撈料，請切換。",
+          "on": "未加工的結構打撈料送往精煉廠：太空站、方法、費用與時長和採礦相同。RMC 與 Construction Materials 仍直接出售。"
+        }
+      }
+    },
+    "payout": {
+      "gross": "銷售",
+      "grossEstimate": "銷售（估算）",
+      "fee": "精煉費用",
+      "expenses": "支出",
+      "net": "可分配利潤",
+      "caption": "每名船員的付款",
+      "col": {
+        "member": "船員",
+        "role": "定位",
+        "share": "份額",
+        "amount": "利潤份額",
+        "reimburse": "已核銷",
+        "total": "付款",
+        "paid": "已付款"
+      },
+      "self": "你自己",
+      "paidIn": "已繳入",
+      "markPaidIn": "將 {{name}} 標記為已繳入",
+      "markPaid": "將{{name}}標記為已付款",
+      "shortfall": "缺口",
+      "paysIn": "補繳 {{amount}} aUEC",
+      "carries": "承擔 {{amount}} aUEC",
+      "lossPart": "虧損 {{amount}}"
+    },
+    "detail": {
+      "subtitle": "{{n}} 名船員 · 建立於 {{date}}",
+      "delete": "刪除工單",
+      "deleteTitle": "要刪除「{{name}}」嗎？",
+      "deleteBody": "工單、付款清單以及與好友的所有分享都會刪除。此操作無法復原。",
+      "copy": "複製付款資訊",
+      "copied": "已複製",
+      "stepsAria": "工單狀態",
+      "started": "已開始",
+      "timerAria": "精煉計時",
+      "ofTotal": "共 {{min}} 分鐘",
+      "refineDone": "精煉完成，材料已領取。",
+      "raw": "未加工",
+      "refined": "精煉",
+      "value": "價值（aUEC）",
+      "sum": "總計",
+      "prices": "價格與加成請見精煉參考",
+      "payout": "付款",
+      "owed": "仍未完成：{{n}} 名船員正在等待付款。",
+      "owedIn": "未結：船員中 {{n}} 人待繳入。",
+      "soldTitle": "記錄銷售",
+      "soldBody": "這次銷售收入多少？已預填估算值。",
+      "soldInvalid": "請輸入 aUEC 整數（例如 12,000,000）。",
+      "editSale": "編輯售價",
+      "soldInput": "銷售額（aUEC）",
+      "missingTitle": "找不到工單",
+      "missingBody": "此工單不存在（或已不存在），或者沒有與你分享。",
+      "backToList": "前往船員工單",
+      "waitTimer": "精煉計時結束後才可操作",
+      "edit": "編輯",
+      "einsatz": "任務："
+    },
+    "ref": {
+      "yield": "產量",
+      "cost": "成本",
+      "speed": "速度",
+      "eyebrow": "Codex · 採礦與打撈",
+      "title": "精煉廠與材料",
+      "subtitle": "礦石精煉後產出多少、哪種方法划算、哪個太空站有加成。",
+      "toOrders": "前往船員工單",
+      "newOrder": "新增船員工單",
+      "priceError": "目前無法取得即時價格：採用清單價格。",
+      "calc": {
+        "title": "產量計算器",
+        "raw": "原礦",
+        "bonus": "太空站加成",
+        "value": "精煉後售價",
+        "formula": "精煉後 = 未加工 × {{base}} % ×（1 + 太空站加成）× 方法係數，四捨五入。費用與時長以終端機顯示為準。"
+      },
+      "tabsAria": "區段",
+      "tab": {
+        "materials": "材料",
+        "methods": "方法",
+        "refineries": "太空站",
+        "sources": "資料來源"
+      },
+      "groupAria": "材料群組",
+      "group": {
+        "all": "全部",
+        "ore": "礦石",
+        "gem": "寶石",
+        "salvage": "打撈"
+      },
+      "from": "開採方式",
+      "price": "價格 / SCU",
+      "best": "最佳太空站加成",
+      "noBonus": "無太空站加成",
+      "noRefine": "未加工出售",
+      "midpoint": "範圍中點",
+      "factor": "係數",
+      "methodsHint": "九種方法，三種取捨：產量越高，花費的時間或金錢越多。係數 = 基礎回收率 × 方法等級。",
+      "contested": "來源不一致",
+      "noFees": "費用與時長只以等級顯示：沒有任何來源提供與真實精煉報告相符的數字。以終端機報價為準。",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro",
+        "nyx": "Nyx"
+      },
+      "sourcesHint": "這裡沒有任何內容來自遊戲檔案。價格即時取得並標明時效，其餘皆來自附日期的人工維護清單。Data Uploader 提供遊戲資料後將取代該清單。",
+      "trust": {
+        "live": "即時",
+        "names": "遊戲內名稱",
+        "sourced": "社群，附日期",
+        "formula": "公式",
+        "unverified": "粗略參考",
+        "decision": "應用程式預設值"
+      },
+      "topic": {
+        "livePrices": "銷售價格",
+        "materialNames": "材料名稱",
+        "materialPrices": "備用價格",
+        "methodNames": "方法名稱",
+        "methodTiers": "方法等級",
+        "yieldFormula": "產量公式",
+        "methodFees": "費用與時長",
+        "stationBonuses": "太空站加成",
+        "roleWeights": "角色權重"
+      },
+      "fetchedAt": "取得於 {{at}}",
+      "attr": {
+        "uex": "資料：UEX Corp（社群回報，可能與正式伺服器不符）",
+        "wiki": "Star Citizen Wiki (CC BY-SA 4.0)"
+      }
+    },
+    "hq": {
+      "all": "全部船員工單",
+      "loadError": "船員工單暫時無法存取。",
+      "empty": "還沒有船員工單。",
+      "emptyBody": "採礦或打撈之後：填寫船員、收穫與精煉廠，分成會自動算好。",
+      "aria": "進行中的船員工單",
+      "figure": {
+        "value": "價值 ≈ {{amount}} aUEC",
+        "owed": "仍欠船員 {{amount}} aUEC"
+      },
+      "more": "清單中還有 {{n}} 個",
+      "einsatz": {
+        "aria": "此任務的船員工單",
+        "sold": "售出 {{amount}} aUEC",
+        "estimate": "預估 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "精煉進行中",
+        "loadError": "船員工單的精煉計時器暫時無法存取。"
+      },
+      "stats": {
+        "toList": "前往船員工單",
+        "loadError": "船員工單暫時無法存取。",
+        "none": "此期間沒有已支付的船員工單。",
+        "toCrew": "已支付給船員",
+        "own": "你的利潤份額",
+        "ownLoss": "承擔虧損 {{amount}} aUEC",
+        "count": "已支付工單"
+      }
+    },
+    "refNote": "{{date}} 的清單：",
+    "price": {
+      "reference": "清單價格",
+      "loading": "正在載入即時價格 …",
+      "live": "即時價格",
+      "liveMin": "即時價格，{{n}} 分鐘前",
+      "liveH": "即時價格，{{n}} 小時前",
+      "liveD": "即時價格，{{n}} 天前"
+    },
+    "shortfall": {
+      "title": "銷售額不足以支付成本時",
+      "reimburse": "按比例核銷，無利潤份額",
+      "split": "依相同權重分擔虧損",
+      "explain": {
+        "reimburse": "若銷售額不足以支付成本，則在資金範圍內按比例為每個人核銷支出。此時沒有利潤份額，也無人需要補繳。",
+        "split": "若銷售額不足以支付成本，則全額核銷每個人的支出，虧損依與利潤相同的權重分擔。結果低於零的人將自己的部分付給你。"
+      },
+      "applied": {
+        "reimburse": "銷售額不足以支付成本：缺少 {{amount}} aUEC。支出按比例核銷；沒有利潤份額。",
+        "split": "銷售額不足以支付成本：缺少 {{amount}} aUEC。支出全額核銷，虧損依權重分擔：顯示「補繳」的人將該金額付給你。"
+      },
+      "ruleIs": "缺口：{{rule}}。"
+    },
+    "share": {
+      "title": "分享對象",
+      "hint": "船員中的好友可以看到工單與自己的份額，但不能編輯。勾選即分享，再次點擊則取消。",
+      "noFriends": "船員中還沒有擁有帳號的好友。請透過「編輯」新增好友來分享工單。",
+      "notShared": "看不到工單",
+      "sees": "可以看到工單",
+      "received": "已於 {{date}} 確認收款",
+      "notReceived": "尚未確認收款",
+      "guest": "沒有帳號的訪客，永遠看不到工單"
+    },
+    "shared": {
+      "title": "與我分享",
+      "hint": "好友將你加入船員並與你分享的工單。唯讀；你可以看到自己的份額。",
+      "loadError": "無法載入與你分享的工單。",
+      "from": "來自 {{name}}",
+      "subtitle": "由{{name}}分享 · {{n}} 名船員",
+      "yourPayout": "你的付款",
+      "youPayIn": "你需補繳 {{amount}} aUEC",
+      "payInHint": "銷售額未能支付成本；你分擔的虧損部分付給{{name}}。",
+      "myShare": "你的份額",
+      "costs": "花費",
+      "units": "{{n}} 份",
+      "paidYes": "已標記為已付款",
+      "paidInYes": "已標記為已繳入",
+      "paidInNo": "尚未標記為已繳入",
+      "paidNo": "尚未標記為已付款",
+      "asOf": "以{{name}}於 {{date}} 儲存的內容為準。",
+      "receivedConfirm": "確認收款",
+      "receivedUndo": "撤回確認",
+      "receivedAt": "你已於 {{date}} 確認收款。",
+      "receivedLater": "工單售出後，你可以在此確認收款。"
+    }
+  },
+  "miningData": {
+    "source": {
+      "materialNames": "名稱與遊戲內顯示一致（Star Citizen Wiki，遊戲資料 4.10.3），並與價格清單核對。",
+      "materialPrices": "備用價格 = UEX Corp 每 SCU 的平均銷售價格（社群回報，可能與正式伺服器不符）。一律優先採用即時價格。",
+      "methodNames": "九種精煉方法，使用遊戲內名稱。",
+      "methodTiers": "等級依據 Star Citizen Wiki（CC BY-SA 4.0）與 UEX Corp；根據 Wiki，遊戲內的提示有誤。",
+      "yieldFormula": "社群公式，經四捨五入；與 UEX Corp 的三份真實精煉報告相符。並非遊戲資料。",
+      "methodFees": "沒有可靠來源：費用僅為粗略參考。以終端機費用為準。",
+      "methodTimes": "沒有可靠來源：時長僅為粗略參考。以終端機時長為準。",
+      "stationBonuses": "UEX Corp 的每月數值（社群回報，2026 年 10 月 16 日至 11 月 19 日）。Stanton 已用第二來源核對，Pyro 與 Nyx 只有一個來源。",
+      "roleWeights": "本應用程式的固定權重，對所有人相同。並非遊戲資料。",
+      "livePrices": "某個終端機的最高銷售價格，透過我們的價格代理取自 UEX Corp（社群回報），並標明時效。"
     }
   },
   "pageHeader": {
@@ -7041,6 +7811,7 @@
         "placeholder": "搜尋物品、艦船或材料",
         "searching": "搜尋中…",
         "none": "找不到任何結果。",
+        "noneCraftable": "搜尋結果中沒有你的庫存能夠製作的藍圖。",
         "results": "搜尋結果",
         "onList": "在你的願望中",
         "add": "加入願望",
@@ -7119,6 +7890,7 @@
       "catchUpAll": "全部補上",
       "catchUpOne": "將「{{name}}」加入願望",
       "addItem": "手動新增項目",
+      "addItemShort": "登記",
       "addShip": "新增艦船",
       "addShipLabel": "艦船名稱",
       "addBlueprint": "新增藍圖",
@@ -7147,6 +7919,14 @@
         "owned": "已在收藏中",
         "add": "新增",
         "addAria": "將「{{name}}」加入收藏"
+      },
+      "craftable": {
+        "switch": "僅顯示可用我的庫存製作的",
+        "loading": "正在將你的庫存與藍圖的材料需求進行比對 …",
+        "emptyStock": "你的庫存為空，因此無法滿足任何藍圖。",
+        "none": "你的庫存無法滿足任何藍圖的材料。材料需求未知的藍圖永遠不算作可製作。",
+        "noneWish": "你願望清單上的藍圖都無法用你的庫存製作。",
+        "results": "可用你的庫存製作的藍圖"
       },
       "deck": {
         "modeAria": "檢視",
@@ -7184,6 +7964,7 @@
           "other": "其他"
         },
         "placeAria": "地點",
+        "spotsGroup": "已儲存的據點",
         "allPlaces": "所有地點",
         "placeSearch": "尋找地點…",
         "otherPlaces": "其他地點",
@@ -7270,6 +8051,12 @@
         "more": "全部 {{n}} 項變更",
         "less": "收合",
         "reorder": "補訂購（{{n}}）",
+        "logKind": {
+          "in": "已存入",
+          "out": "已取出",
+          "reserve": "已預留"
+        },
+        "logMove": "已從{{from}}移至{{to}}",
         "logEmpty": "尚無變更。",
         "variants": "{{n}} 個變體",
         "inSpace": "太空中",
@@ -7328,13 +8115,91 @@
         },
         "variantsOne": "1 個變體"
       },
-      "craftable": {
-        "switch": "僅顯示可用我的庫存製作的",
-        "loading": "正在將你的庫存與藍圖的材料需求進行比對 …",
-        "emptyStock": "你的庫存為空，因此無法滿足任何藍圖。",
-        "none": "你的庫存無法滿足任何藍圖的材料。材料需求未知的藍圖永遠不算作可製作。",
-        "noneWish": "你願望清單上的藍圖都無法用你的庫存製作。",
-        "results": "可用你的庫存製作的藍圖"
+      "here": {
+        "none": "無位置",
+        "title": "我的位置",
+        "field": "尋找地點",
+        "clear": "無位置",
+        "appWins": "應用程式會回報你所在的地點。手動設定的地點在應用程式再次回報之前一直有效。",
+        "tipNone": "無位置：在此設定後，搜尋會依飛行分鐘數排序。",
+        "tipApp": "來自應用程式的即時資訊：{{place}}",
+        "tipManual": "由你設定：{{place}}。在你變更之前一直有效。"
+      },
+      "move": {
+        "action": "移動",
+        "one": "移動{{name}}",
+        "title": "移至其他地點",
+        "from": "{{place}}有 {{qty}}",
+        "to": "新地點",
+        "pick": "選擇地點",
+        "spotLabel": "{{name}}（已儲存的據點）",
+        "amount": "數量",
+        "of": "共 {{qty}} · 留空 = 全部",
+        "go": "移動",
+        "merge": "{{place}}已有 {{have}}：數量將合併為 {{sum}}。",
+        "withReservations": "{{n}} 筆預留會一併移動。",
+        "partKeepsReservations": "預留留在剩餘部分；最多可移動 {{free}}。",
+        "partStays": "{{qty}} 留在{{place}}。",
+        "multi": "{{n}} 個項目移至{{place}}，每個都連同預留整體移動。",
+        "alreadyThere": "{{n}} 個已在{{place}}，保持不動。",
+        "multiMerge": "其中 {{n}} 個會併入那裡已有的項目。",
+        "block": {
+          "spotGone": "這個已儲存的據點已不存在。請選擇其他地點。",
+          "noTarget": "請先選擇地點。",
+          "samePlace": "它已經在這個地點。",
+          "amount": "請輸入 0 到該項目現有數量之間的數值。",
+          "reserved": "只有 {{free}} 可用。若要連同預留一起移動，請移動整個項目。",
+          "unit": "該地點以另一種單位存放此物品（件數與 SCU 不能混用）。",
+          "tooManyReservations": "兩個項目合併後預留會超過 50 筆。",
+          "tooManyQualities": "兩個項目合併後品質堆疊會超過 20 個。"
+        }
+      },
+      "lager": {
+        "newEntry": "新物品…",
+        "aria": "搜尋倉庫",
+        "item": "物品或地點",
+        "ort": "地點",
+        "qty": "數量（{{unit}}）",
+        "add": "存入",
+        "out": "取出",
+        "addTip": "將 {{qty}} {{name}}存入{{place}}",
+        "outTip": "從{{place}}取出 {{qty}} {{name}}",
+        "why": {
+          "noItem": "請先輸入物品",
+          "unknown": "未知物品：僅限你倉庫中的名稱。新物品請透過「新增物品」加入。",
+          "noPlace": "無地點：請填寫地點欄位，或在頂部設定你的位置",
+          "tooMuch": "{{place}}只有 {{have}}",
+          "nothingThere": "{{place}}沒有{{name}}"
+        },
+        "from": {
+          "ort": "從{{place}}起算（搜尋中的地點）",
+          "app": "從{{place}}起算（來自應用程式的即時位置）",
+          "manual": "從{{place}}起算（手動設定的位置）",
+          "none": "無位置：地點依數量排序"
+        },
+        "filterAria": "數量搜尋篩選",
+        "maxStops": "最多停靠次數",
+        "balance": "權衡",
+        "bal": {
+          "oneStop": "優先一站",
+          "balanced": "均衡",
+          "shortest": "最短路線"
+        },
+        "results": "倉庫搜尋結果",
+        "total": "{{n}} 個地點共 {{qty}} 件",
+        "min": "≈ {{n}} 分鐘",
+        "minSplit": "飛行 {{fly}} · 進場 {{appr}}",
+        "multi": "{{n}} 站 · 飛行 {{n}} 次",
+        "more": "還有 {{n}} 個",
+        "short": "倉庫中只有 {{total}} / {{want}}",
+        "places": "{{name}}的地點",
+        "none": "倉庫中沒有相符項目。",
+        "editAria": "變更{{place}}的{{name}}",
+        "editHave": "{{place}}有 {{qty}}",
+        "editAmount": "數量",
+        "addHere": "存入此處",
+        "doneAdd": "已將 {{qty}} {{name}}存入{{place}}",
+        "doneOut": "已從{{place}}取出 {{qty}} {{name}}"
       }
     },
     "nachschub": {
@@ -7510,8 +8375,8 @@
       "delete": "刪除",
       "created": "建立於 {{date}}",
       "deleteTitle": "刪除此據點？",
-      "deleteMessage": "「{{name}}」將從你的所有裝置中移除。",
-      "gonePlace": "已刪除的地點"
+      "gonePlace": "已刪除的地點",
+      "deleteMessage": "「{{name}}」將從你的所有裝置中移除。"
     },
     "ops": {
       "title": "任務",
@@ -7561,7 +8426,8 @@
     },
     "rail": {
       "label": "HQ 頁面",
-      "goto": "前往{{page}}"
+      "goto": "前往{{page}}",
+      "live": "即時：遊戲正在傳送資料"
     },
     "start": {
       "title": "總部",
@@ -7578,12 +8444,118 @@
         "open": "開啟規劃"
       },
       "next": {
+        "kicker": "下一步",
+        "why": {
+          "live": "即時 · 截至 {{time}}",
+          "livePlain": "即時",
+          "off": "應用程式已關閉 · 上次在線 {{ago}}",
+          "offPlain": "應用程式已關閉",
+          "missing": "應用程式尚未連接",
+          "ready": "應用程式就緒 · 正在等待 Star Citizen"
+        },
         "now": {
+          "at": "你在這裡：{{place}} · {{system}}",
+          "atPlace": "你在這裡：{{place}}",
+          "running": "Star Citizen 正在執行",
+          "ship": "艦船：{{ship}}",
+          "contract": "合約：{{name}}",
+          "more": "還有 {{n}} 個",
+          "go": "開啟「現在」",
           "missionEnds": "任務剩餘時間"
+        },
+        "empty": {
+          "title": "你的倉庫還是空的",
+          "sub": "先匯入你的艦船：倉庫、規劃與統計都以此為基礎。"
+        },
+        "stale": {
+          "title": "距上次庫存清點已有",
+          "age": "{{n}} 天",
+          "launch": "啟動應用程式並重新清點",
+          "manual": "手動重新清點",
+          "sub": {
+            "launch": "應用程式一執行就會重新清點你的倉庫。",
+            "download": "你玩遊戲時，應用程式會替你清點倉庫。",
+            "manual": "你電腦上的應用程式會重新清點倉庫。你可以在此手動更正。",
+            "ready": "Star Citizen 一執行，應用程式就會重新清點。在此之前可以手動更正。"
+          }
+        },
+        "unplaced": {
+          "title": "{{n}} 個項目沒有地點",
+          "titleOne": "1 個項目沒有地點",
+          "sub": "它們和其他項目一起在你的庫存中。請在那裡為每個項目指定地點，讓規劃知道它在哪裡。",
+          "go": "開啟庫存"
+        },
+        "plan": {
+          "title": "「{{name}}」還沒有任務"
+        },
+        "clear": {
+          "title": "一切就緒",
+          "sub": "倉庫已清點，規劃已是最新。"
         }
       },
       "storage": {
-        "where": "存放地點"
+        "ship": "艘艦船",
+        "ships": "艘艦船",
+        "set": "個套裝",
+        "sets": "個套裝",
+        "item": "件物品",
+        "items": "件物品",
+        "where": "存放地點",
+        "topPlace": "首要地點"
+      },
+      "plan": {
+        "einsaetze": "已完成 {{done}} / {{total}} 個任務"
+      },
+      "insights": {
+        "period": "最近 {{days}} 天",
+        "empty": "最近 {{days}} 天還沒有統計資料：你玩遊戲時應用程式讀取資料後，這裡就會顯示。",
+        "label": {
+          "trend": "趨勢",
+          "record": "紀錄",
+          "gap": "間歇",
+          "rate": "成功率",
+          "ship": "飛船",
+          "place": "地點",
+          "cost": "花費",
+          "balance": "收支"
+        },
+        "gap": "已有 {{n}} 天沒有遊戲時段",
+        "gapLast": "上一次：{{date}}，{{dur}}",
+        "missionsWeek": "上週 {{n}} 個任務",
+        "missionsWeekOne": "上週 1 個任務",
+        "missionsNone": "上週沒有任務",
+        "moreThanBefore": "比前一週多 {{d}} 個（{{p}}）",
+        "fewerThanBefore": "比前一週少 {{d}} 個（{{p}}）",
+        "sameAsBefore": "與前一週相同",
+        "noneBefore": "前一週沒有",
+        "beforeCount": "前一週 {{p}} 個",
+        "auecWeek": "上週淨收入 {{net}} aUEC",
+        "auecBefore": "前一週：{{prev}} aUEC",
+        "playWeek": "上週遊玩 {{dur}}",
+        "playBefore": "前一週：{{dur}}",
+        "playNoneBefore": "前一週沒有",
+        "bestWeek": "最佳一週：{{date}} 當週 {{n}} 個任務",
+        "bestDay": "最佳一天：{{date}} {{n}} 個任務",
+        "bestShare": "占你 {{days}} 天內 {{total}} 個任務的 {{pct}} %",
+        "longest": "最長時段：{{date}}，{{dur}}",
+        "longestAvg": "你的 {{n}} 個時段平均 {{dur}}",
+        "rate": "已完成 {{pct}} % 的合約",
+        "rateOf": "{{done}} / {{all}} · 失敗 {{failed}}，放棄 {{abandoned}}",
+        "shop": "交易最多的地點：{{shop}}",
+        "shopOf": "30 天內 {{total}} 筆交易中的 {{n}} 筆",
+        "jumpShip": "量子跳躍最多的艦船：{{ship}}",
+        "jumpShipOf": "30 天內 {{total}} 次量子跳躍中的 {{n}} 次",
+        "inventoryPlace": "開啟庫存停留最多的地點：{{place}}",
+        "inventoryPlaceOf": "30 天內 {{total}} 次此類停留中的 {{n}} 次",
+        "fines": "罰款花了你 {{amount}} aUEC",
+        "finesShare": "占你所賺 {{earned}} aUEC 的 {{pct}} %",
+        "finesCount": "30 天內 {{n}} 次罰款",
+        "finesCountOne": "30 天內 1 次罰款",
+        "balance": "30 天淨收入 {{net}} aUEC",
+        "balanceOf": "收入 {{earned}}，支出 {{spent}}",
+        "missionsMonth": "{{days}} 天內 {{n}} 個任務",
+        "missionsMonthOne": "{{days}} 天內 1 個任務",
+        "perWeek": "每週約 {{n}} 個"
       }
     },
     "hotkey": "快捷鍵：{{key}}",
@@ -8080,6 +9052,8 @@
         "title": "將物品放入庫存",
         "item": "物品或原料",
         "itemHint": "例如：Quantanium",
+        "spot": "已儲存的據點",
+        "spotNone": "無據點",
         "locationHint": "例如：Area 18",
         "qty": "數量",
         "unit": "單位",
@@ -8289,6 +9263,23 @@
       "note": "來自 VC App 的過去 {{days}} 天的場次。aUEC 收支為賣出減去買入。",
       "durH": "{{h}} 小時 {{m}} 分鐘",
       "durM": "{{m}} 分鐘"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "你擁有的：物品、套裝與艦船，依地點排列。"
+      },
+      "planen": {
+        "subtitle": "你還需要的：願望、補給，以及取得它們的行動。"
+      },
+      "jetzt": {
+        "subtitle": "正在進行的：你目前的行動與應用程式的即時資料。"
+      },
+      "statistik": {
+        "subtitle": "你完成的：數據與遊戲時段日誌。"
+      },
+      "spots": {
+        "subtitle": "你在桌面應用程式中儲存的地點。"
+      }
     },
     "chart": {
       "aria": "你的地點星圖",
@@ -8720,6 +9711,7 @@
       "chipTip": "星圖 {{patch}} · {{lit}} / {{total}} 顆星",
       "mine": "我的星圖",
       "patchLive": "{{patch}} · Live",
+      "patchNext": "{{patch}} · 下一個版本",
       "patchOld": "{{patch}}"
     },
     "tour": {
@@ -8817,6 +9809,7 @@
       "ruleAria": "辨識規則",
       "rule": "星圖的形狀來自該版本最新的艦船。7 艘艦船中有一艘是正確答案。你只有一次機會：點擊艦船即可送出猜測，數秒內仍可撤銷。猜對後會點亮一顆星，名稱也會顯示在星圖中。",
       "optionAria": "猜測：{{name}}",
+      "mineAria": "你的猜測：{{name}}",
       "state": {
         "open": "開放中",
         "correct": "已辨識",
@@ -8834,7 +9827,8 @@
         "wrong": "這次沒有星星，答案會留在星圖中。",
         "unavailable": "這張星圖目前尚未設定要辨識的艦船。待 Codex 取得該版本的遊戲資料後會自動選出，屆時就能在這裡猜測。"
       },
-      "undoToast": "已送出猜測：{{name}}"
+      "undoToast": "已送出猜測：{{name}}",
+      "openNext": "認出 {{patch}} 星座"
     },
     "series": {
       "kind": "連勝",
@@ -8985,7 +9979,8 @@
     "area": {
       "verse": "Verse",
       "codex": "Codex 與 HQ",
-      "shell": "頁面框架"
+      "shell": "頁面框架",
+      "feedback": "現場回饋"
     },
     "staffOnly": "僅限團隊",
     "fab": {
@@ -9083,6 +10078,9 @@
     },
     "place": {
       "news": "新聞",
+      "refinery": "精煉廠與材料",
+      "commodities": "商品價格",
+      "crewOrders": "船員工單",
       "patches": "版本",
       "gallery": "圖庫",
       "hangar": "機庫",
@@ -9097,9 +10095,6 @@
       "extension": "瀏覽器擴充功能",
       "download": "下載",
       "social": "社群",
-      "refinery": "精煉廠與材料",
-      "commodities": "商品價格",
-      "crewOrders": "船員工單",
       "tradeRoutes": "貿易路線"
     }
   },
@@ -10176,94 +11171,147 @@
       "done": "知道了"
     }
   },
-  "mining": {
-    "hq": {
-      "all": "全部船員工單",
-      "loadError": "船員工單暫時無法存取。",
-      "empty": "還沒有船員工單。",
-      "emptyBody": "採礦或打撈之後：填寫船員、收穫與精煉廠，分成會自動算好。",
-      "aria": "進行中的船員工單",
-      "figure": {
-        "value": "價值 ≈ {{amount}} aUEC",
-        "owed": "仍欠船員 {{amount}} aUEC"
-      },
-      "more": "清單中還有 {{n}} 個",
-      "einsatz": {
-        "aria": "此任務的船員工單",
-        "sold": "售出 {{amount}} aUEC",
-        "estimate": "預估 {{amount}} aUEC"
-      },
-      "now": {
-        "title": "精煉進行中",
-        "loadError": "船員工單的精煉計時器暫時無法存取。"
-      },
-      "stats": {
-        "toList": "前往船員工單",
-        "loadError": "船員工單暫時無法存取。",
-        "none": "此期間沒有已支付的船員工單。",
-        "toCrew": "已支付給船員",
-        "own": "你的利潤份額",
-        "ownLoss": "承擔虧損 {{amount}} aUEC",
-        "count": "已支付工單"
-      }
-    },
-    "ref": {
-      "tab": {
-        "materials": "材料",
-        "methods": "方法",
-        "refineries": "太空站",
-        "sources": "資料來源"
-      },
-      "group": {
-        "all": "全部",
-        "ore": "礦石",
-        "gem": "寶石",
-        "salvage": "打撈"
-      },
-      "calc": {
-        "title": "產量計算器",
-        "raw": "原礦",
-        "bonus": "太空站加成",
-        "value": "精煉後售價"
-      }
-    },
-    "price": {
-      "loading": "正在載入即時價格 …"
-    },
-    "edit": {
-      "einsatzLoading": "正在載入任務 …",
-      "einsatzLinked": "已連結任務（未載入）",
-      "saveShort": "建立",
-      "saveEditShort": "儲存",
-      "refineStep": {
-        "label": "精煉步驟",
-        "off": "直接出售",
-        "on": "經由精煉廠",
-        "empty": "此訂單中沒有任何項目進入精煉廠。請新增結構打撈的原料，或切換為「直接出售」。"
-      },
-      "rawNeedsRefinery": "這種原料未經加工沒有人收購：沒有精煉步驟時按 0 aUEC 計算。",
-      "useOwnEstimate": "使用你最近 {{n}} 筆採用此方法的訂單的數值：{{value}} {{unit}}"
-    },
-    "payout": {
-      "paidIn": "已繳入",
-      "markPaidIn": "將 {{name}} 標記為已繳入"
-    },
-    "shared": {
-      "paidInYes": "已標記為已繳入",
-      "paidInNo": "尚未標記為已繳入"
-    },
-    "detail": {
-      "owedIn": "未結：船員中 {{n}} 人待繳入。",
-      "editSale": "編輯售價",
-      "soldInvalid": "請輸入 aUEC 整數（例如 12,000,000）。"
+  "collab": {
+    "eyebrow": "協作者",
+    "translations": {
+      "subtitle": "協助 AI 翻譯：你所會語言的字卡。"
     }
   },
   "feedbackDock": {
+    "label": "回饋面板",
+    "title": "回饋",
+    "report": "回報",
+    "reportNow": "不指定位置直接回報 · Alt+Shift+F",
     "aimSpot": "指向某個位置 · 或按住 Ctrl+Alt 並點擊該位置",
+    "waiting": "{{count}} 個在等你",
+    "adminOnly": "（僅限管理員）",
+    "minimize": "最小化回饋",
+    "open": "開啟回饋",
+    "openWaiting": "開啟回饋 – {{count}} 個在等你",
+    "aim": {
+      "hint": "點擊相關的位置",
+      "wholePage": "整個頁面",
+      "cancel": "取消",
+      "capturing": "正在擷取頁面…",
+      "captureFailed": "這次沒有頁面圖片："
+    },
+    "bubble": {
+      "new": "新主題",
+      "close": "關閉",
+      "discarded": "文字已捨棄",
+      "placeholder": "這裡怎麼了？將圖片拖到此處，或按 Ctrl+V 貼上",
+      "send": "送出",
+      "context": "連結到：{{spot}} · 頁面、裝置與版本會一併傳送",
+      "wholePage": "整個頁面",
+      "ownAnswer": "寫下你自己的回答…",
+      "answer": "回答"
+    },
+    "ctx": {
+      "page": "頁面",
+      "view": "檢視",
+      "device": "裝置",
+      "phone": "手機",
+      "desktop": "非手機",
+      "version": "版本",
+      "spot": "位置"
+    },
+    "path": {
+      "label": "你的主題進度如何",
+      "done": "（已完成）",
+      "waitDay": "通常一天內處理。",
+      "waitDayShort": "通常一天內。",
+      "waitAnswer": "你回答後就會繼續。通常一天內處理。",
+      "waitAnswerShort": "你回答後就會繼續，通常一天內。",
+      "short": {
+        "received": "收到",
+        "in_progress": "處理",
+        "waiting": "你",
+        "live": "已上線",
+        "declined": "否"
+      }
+    },
+    "status": {
+      "received": "已收到",
+      "in_progress": "進行中",
+      "waiting": "等待你處理",
+      "review": "審查",
+      "approval": "核准",
+      "live": "已上線",
+      "declined": "未採用"
+    },
+    "pin": {
+      "untitled": "無文字",
+      "topGroup": "本頁未指定位置的主題",
+      "gone": "位置已不存在",
+      "wholePage": "整個頁面"
+    },
+    "point": "指向",
+    "view": {
+      "label": "檢視",
+      "pins": "標記",
+      "pinsHint": "顯示本頁標記",
+      "topics": "主題",
+      "topicsHint": "顯示所有主題",
+      "pages": "頁數",
+      "pagesHint": "顯示所有頁面",
+      "close": "關閉"
+    },
     "panel": {
+      "steps": "主題的步驟",
+      "filter": "篩選標記",
+      "tab": {
+        "received": "已收到",
+        "in_progress": "進行中",
+        "turn": "輪到你了",
+        "live": "已上線"
+      },
+      "short": {
+        "received": "新",
+        "in_progress": "處理",
+        "turn": "輪到你了",
+        "live": "已上線"
+      },
+      "question": "詢問",
+      "accept": "沒問題",
+      "reopen": "重做",
+      "reopenTopic": "重新開啟",
+      "later": "稍後",
       "comment": "評論",
       "commentPlaceholder": "例程需要了解哪些情況？",
-      "commentSend": "傳送評論"
+      "commentSend": "傳送評論",
+      "toList": "返回清單",
+      "withdraw": "撤回",
+      "grow": "放大卡片",
+      "shrink": "縮小卡片",
+      "goTo": "前往該處",
+      "toSpot": "開啟頁面並閃爍顯示該位置",
+      "backToTopic": "返回主題",
+      "here": "此頁面",
+      "noPage": "無位置",
+      "oneTopic": "1 個主題",
+      "topics": "{{count}} 個主題",
+      "more": "再顯示 {{count}} 個",
+      "hintReceived": "尚未開始。",
+      "loading": "正在載入主題…",
+      "empty": "這裡目前沒有內容。",
+      "noPages": "沒有頁面有未完成的主題。",
+      "pageFilter": "篩選頁面",
+      "allPages": "顯示所有頁面",
+      "noPagesIn": "沒有頁面有處於「{{step}}」的主題。",
+      "by": "來自{{name}}",
+      "group": {
+        "only": "僅{{name}}",
+        "all": "所有主題",
+        "next": "下次點擊：{{what}}"
+      },
+      "byYou": "來自你",
+      "byNoAccount": "來自已刪除的帳號",
+      "filed": "提交於{{when}}"
+    },
+    "clipboard": {
+      "question": "要附上剪貼簿中的圖片嗎？",
+      "add": "附上",
+      "dismiss": "不附上"
     }
   }
 }

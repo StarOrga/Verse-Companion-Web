@@ -56,7 +56,9 @@
   },
   "common": {
     "select": {
-      "none": "選択なし"
+      "none": "選択なし",
+      "filter": "入力して絞り込み",
+      "noMatch": "一致なし"
     },
     "dialog": {
       "confirm": "確認",
@@ -79,7 +81,8 @@
       "message": "3Dビューを読み込めませんでした。",
       "deckPlan": "デッキプランを読み込めませんでした。",
       "reload": "再読み込み"
-    }
+    },
+    "infoAbout": "{{label}}の詳細"
   },
   "date": {
     "relative": {
@@ -233,7 +236,8 @@
     "translations": "AI翻訳",
     "social": "ソーシャル",
     "accountMenuRequests": "アカウントメニュー、未対応のフレンド申請{{count}}件",
-    "socialRequests": "ソーシャル、未対応のフレンド申請{{count}}件"
+    "socialRequests": "ソーシャル、未対応のフレンド申請{{count}}件",
+    "collabMenu": "コラボレーター"
   },
   "impersonation": {
     "banner": {
@@ -251,6 +255,110 @@
     "enterFailedDismiss": "閉じる"
   },
   "codex": {
+    "row": {
+      "actions": "行の操作"
+    },
+    "commodities": {
+      "eyebrow": "Codex · ツール",
+      "title": "商品価格",
+      "subtitle": "取引可能なすべての商品について、最安の購入場所と最高の売却場所を、各価格の経過時間とともに表示します。",
+      "filtersAria": "表の絞り込みと並べ替え",
+      "search": "商品",
+      "searchPlaceholder": "名前で検索",
+      "system": "星系",
+      "allSystems": "すべての星系",
+      "sortBy": "並べ替え",
+      "dirToAsc": "昇順で並べ替え",
+      "dirToDesc": "降順で並べ替え",
+      "freshOnly": "新しい価格のみ（直近 {{h}} 時間）",
+      "sort": {
+        "name": "名前",
+        "buy": "最安の購入",
+        "sell": "最高の売却",
+        "age": "最新の価格"
+      },
+      "col": {
+        "name": "商品",
+        "buy": "購入場所",
+        "sell": "売却場所"
+      },
+      "count": "{{n}} 件の商品",
+      "noBuy": "購入できる場所なし",
+      "noSell": "売却できる場所なし",
+      "noFreshBuy": "最新の購入価格なし",
+      "noFreshSell": "最新の売却価格なし",
+      "missingSome": "{{n}} 件の商品を読み込めませんでした。その価格は表にありません。",
+      "age": {
+        "min": "{{n}} 分前",
+        "h": "{{n}} 時間前",
+        "d": "{{n}} 日前",
+        "unknown": "日付なし"
+      },
+      "loading": "価格を読み込み中 …",
+      "loadingN": "価格を読み込み中 … {{of}} 件中 {{done}} 件",
+      "error": "価格を読み込めませんでした。",
+      "emptyTitle": "該当する商品がありません",
+      "emptyBody": "この条件に合う価格がありません。別の星系を選ぶか、古い価格も表示してください。",
+      "reset": "フィルターをリセット",
+      "partial": "この価格ソースはまだ星系を示していません。星系フィルターはオフで、場所はターミナル名のみです。",
+      "source": "価格: UEX Corp のコミュニティデータ。当サイトのプロキシ経由で 10 分ごとに取得。",
+      "toRoutes": "交易ルートを探す",
+      "outlier": {
+        "tag": "外れ値？",
+        "tip": "報告された価格の中央値から大きく離れています"
+      }
+    },
+    "materials": {
+      "eyebrow": "素材",
+      "subtitle": "{{group}} · 精製リファレンスの値",
+      "valueTitle": "価値",
+      "meaningRefined": "SCUあたりの売却価格（精製後）",
+      "meaningRaw": "SCUあたりの売却価格（未加工）",
+      "meaningProduct": "精製後に{{product}}として売却：その製品のSCUあたり価格",
+      "bestSell": "最良の売却先：{{terminal}}",
+      "bestSellAt": "最適な売却場所：",
+      "priceError": "ライブ価格を読み込めませんでした。リストの価格が適用されます。",
+      "bestTitle": "最適な精製所",
+      "bonus": "収率ボーナス",
+      "bestRule": "全{{n}}か所の精製所のうち、この素材の収率ボーナスが最も高いステーション。",
+      "noBonus": "この素材にボーナスを与える精製所はありません。",
+      "noRefine": "未加工で売却、精製所なし。",
+      "bpTitle": "これを必要とする設計図",
+      "bpLoading": "設計図を読み込み中 …",
+      "bpError": "設計図を読み込めませんでした。",
+      "bpNone": "現在のゲームバージョンでこの素材を必要とする設計図はありません。",
+      "bpShowAll": "{{n}}件すべて表示",
+      "noLocations": "産出場所はまだ利用できません。",
+      "notFoundTitle": "素材が見つかりません",
+      "notFoundBody": "この素材は精製リファレンスにありません。",
+      "toReference": "精製リファレンスへ"
+    },
+    "shops": {
+      "eyebrow": "コーデックス · ショップ",
+      "unnamed": "ショップ",
+      "loading": "ショップを読み込み中 …",
+      "error": "ショップを読み込めませんでした。",
+      "notFoundTitle": "ショップが見つかりません",
+      "notFoundBody": "この番号のショップや端末は UEX に登録されていません。",
+      "toTable": "商品価格へ",
+      "commoditiesError": "商品価格を読み込めませんでした。",
+      "offersError": "このショップのアイテムを読み込めませんでした。",
+      "secCommodities": "商品",
+      "secItems": "アイテム",
+      "secVehicles": "艦船",
+      "colCommodity": "商品",
+      "colItem": "アイテム",
+      "colVehicle": "艦船",
+      "colBuy": "購入",
+      "colSell": "売却",
+      "stockBuy": "在庫 {{n}} SCU",
+      "stockSell": "{{n}} SCU 買取",
+      "notSold": "販売なし",
+      "notBought": "買取なし",
+      "emptyTitle": "価格なし",
+      "emptyBody": "このショップが売買するものは UEX に登録されていません。",
+      "source": "価格: UEX Corp のコミュニティデータ（当サイトのプロキシ経由）。在庫は UEX の報告にある場合のみ表示。"
+    },
     "detailShell": {
       "tabsAria": "セクション",
       "panelAria": "数値と情報",
@@ -1045,6 +1153,7 @@
         "previewOpen": "詳細ページを開く",
         "viewAkte": "ファイル",
         "view3dUnavailable": "この船の3Dモデルはまだありません。",
+        "viewNeedsModel": "この艦船の3Dモデルはまだありません。追加されるまでは、ファイル表示のみ利用できます。",
         "viewsAria": "表示",
         "filtersAria": "テーブルにパーツを表示",
         "filterParts": "パーツ",
@@ -1347,6 +1456,7 @@
         "deckEvery": "全デッキ",
         "deckCount": "{{n}}デッキ",
         "deckEveryOnly3d": "全デッキ同時表示は3D表示のみです。シンプルでは常に1つのデッキを表示します。",
+        "deckNoPlan": "これらの部屋の間取り図はまだありません。",
         "gap": "{{total}} SCU中{{located}} SCUの位置を特定",
         "gapHint": "この船のすべてのカーゴグリッドがゲームデータ上で位置特定されているわけではありません。差分は合計に黙って足さず、そのまま表示します。",
         "groupsAria": "内部要素を表に表示",
@@ -1488,6 +1598,164 @@
           "airlock": "エアロックのドア",
           "ramp": "ランプドア",
           "cell": "独房のドア"
+        }
+      },
+      "col": {
+        "focusSr": "このミッションの主要列",
+        "quietSr": "このミッションでは二次的",
+        "empty": "この列には値がありません",
+        "gapsOne": "{{n}}件の値がありません",
+        "gapsMany": "{{n}}件の値がありません",
+        "betterSr": "工場出荷時より良い",
+        "worseSr": "工場出荷時より悪い",
+        "was": "{{was}}から変更",
+        "saved": "保存済み：{{v}}",
+        "topic": {
+          "weapons": "武器",
+          "tools": "ツール",
+          "missiles": "ミサイル",
+          "damage": "ダメージと射程",
+          "shield": "シールド",
+          "hull": "船体",
+          "flight": "飛行",
+          "rates": "旋回速度",
+          "quantum": "量子",
+          "cargo": "貨物",
+          "mass": "質量",
+          "signature": "シグネチャ",
+          "cooling": "冷却"
+        },
+        "metric": {
+          "coolingLoad": "冷却負荷",
+          "miningTool": "採掘レーザー",
+          "salvageTool": "サルベージツール",
+          "beamPower": "ビーム出力",
+          "salvageRange": "ビーム射程",
+          "salvageScu": "サルベージ用貨物室",
+          "ore": "鉱石",
+          "projectileSpeed": "弾速",
+          "shieldGenerators": "シールドジェネレーター",
+          "coolant": "冷却使用量"
+        },
+        "gap": {
+          "noCooling": "ゲームデータには、これらのクーラーの冷却出力が含まれていません。"
+        }
+      },
+      "energy": {
+        "title": "エネルギー",
+        "used": "{{used}} / {{total}} セグメント使用中",
+        "generator": "ジェネレーター",
+        "generatorUnknown": "ジェネレーター不明",
+        "segmentsUsed": "使用セグメント",
+        "manual": "手動",
+        "columns": "消費先ごとのエネルギー",
+        "freed": "{{n}}件空き",
+        "less": "{{group}}：セグメントを1つ減らす",
+        "more": "{{group}}：セグメントを1つ増やす",
+        "changes": "変化する項目",
+        "emFrom": "EM探知距離",
+        "irFrom": "IR探知距離",
+        "reset": "リセット",
+        "coolingNote": "冷却 {{used}} / {{total}} · 予備 {{reserve}} %"
+      },
+      "head": {
+        "rankAria": "クラス内で100段階中{{n}}位",
+        "rankNone": "クラス内順位なし",
+        "thin": "このクラスは{{n}}隻のみのため、順位を出せません",
+        "betterThan": "クラスの{{n}} %より優秀",
+        "quieterThan": "クラスの{{n}} %より静か",
+        "median": "クラス中央値",
+        "firstReveals": "最初に見つかる原因",
+        "emKm": "EM探知距離",
+        "irKm": "IR探知距離",
+        "csKm": "断面積",
+        "maxSpeed": "最高速度"
+      },
+      "part": {
+        "grade": "グレード{{grade}}",
+        "share": "{{total}}の{{pct}} %",
+        "shareOnly": "{{pct}} %",
+        "of": {
+          "shieldHp": "シールドHP {{n}}",
+          "driveSpeed": "量子速度 {{n}} km/s",
+          "plantEm": "{{n}} EM（パワープラント）",
+          "coolerRate": "冷却率 {{n}}",
+          "radarEm": "{{n}} EM（レーダー）"
+        }
+      },
+      "panel": {
+        "close": "概要を閉じる",
+        "aria": "概要：{{area}}",
+        "cellAria": "{{area}}：概要を開く",
+        "noData": "データなし",
+        "limiter": {
+          "heat": "熱",
+          "magazine": "マガジン",
+          "energyPool": "エネルギー"
+        },
+        "limiterAcc": {
+          "heat": "熱",
+          "magazine": "マガジン",
+          "energyPool": "エネルギー"
+        },
+        "damage": {
+          "physical": "弾丸と衝突",
+          "energy": "エネルギー兵器",
+          "distortion": "ディストーション"
+        },
+        "emSource": {
+          "generator": "ジェネレーター",
+          "shields": "シールド",
+          "weapons": "武器",
+          "coolers": "クーラー",
+          "rest": "その他"
+        },
+        "offensive": {
+          "title": "最大火力でどれだけ撃ち続けられる？何が限界になる？",
+          "phaseUntil": "{{sec}}秒まで",
+          "phaseOpen": "以降は継続",
+          "classMedian": "クラス中央値（継続）",
+          "takeaway": "{{sec}}秒間は最大火力、その後は{{limiter}}が制限になります。以降は継続{{sustained}}/秒（クラス {{median}}/秒）",
+          "takeawayNoClass": "{{sec}}秒間は最大火力、その後は{{limiter}}が制限になります。以降は継続{{sustained}}/秒",
+          "takeawayPartial": "{{sec}}秒間は最大火力、その後は{{limiter}}が制限になります",
+          "takeawayOpen": "制限なし。常に{{sustained}}/秒を維持します",
+          "incomplete": "不完全：射撃サイクルのない武器があります。",
+          "noTimeline": "武器が未装備のため、射撃タイムラインはありません。",
+          "alpha": "アルファ",
+          "burst": "バースト",
+          "sustained": "継続",
+          "missiles": "ミサイル",
+          "gunner": "ダメージの{{pct}} %は、ガンナーが必要な武器によるものです。"
+        },
+        "defensive": {
+          "title": "ダメージの経路",
+          "shieldDown": "シールド消失までの時間（クラス中央値の火力）",
+          "regenDelay": "被弾後 / 消失後のシールド停止時間",
+          "regenFull": "シールド全回復までの時間",
+          "armor": "アーマー（HP）"
+        },
+        "movement": {
+          "title": "速度と機動性",
+          "scm": "SCM",
+          "boost": "ブースト",
+          "max": "最高速度",
+          "pitch": "ピッチ",
+          "yaw": "ヨー",
+          "roll": "ロール",
+          "quantumSpeed": "量子速度",
+          "quantumRange": "量子航行距離",
+          "acceleration": "加速度"
+        },
+        "signature": {
+          "title": "どのくらいの距離から見つかる？",
+          "ir": "赤外線",
+          "em": "電磁",
+          "crossSection": "断面積",
+          "lowerBetter": "距離が短いほど優秀です。",
+          "emSources": "EM信号の発生源",
+          "cooling": "冷却負荷",
+          "decoys": "自艦を上回るのに必要なデコイ：IR {{ir}}、EM {{em}}、断面積 {{cs}}",
+          "decoysNone": "デコイのデータがありません。"
         }
       }
     },
@@ -1693,6 +1961,7 @@
       "profileLabel": "プロファイル",
       "scopeLabel": "比較対象",
       "verdict": "{{pct}} % — 船 {{n}} 隻に対して{{band}}。",
+      "verdictPlace": "{{n}}中{{rank}}位 — {{band}} · 平均 {{pct}} %",
       "percentile": "パーセンタイル",
       "percentileTooltip": "評価ではなく説明です。この数値は、この船が比較対象の中でどこに位置するかを示すもので、良し悪しを示すものではありません。50 % はちょうど中央です。",
       "lensNote": "順位はミッションのレンズに連動せず、独自の3つのプロファイルを保持します。",
@@ -1908,10 +2177,29 @@
       "whereToBuyPrice": "価格",
       "whereToBuyTerminal": "ターミナル",
       "whereToBuyLocation": "場所",
+      "whereToBuyStale": "30日以上前の情報です。価格が変わっている可能性があります",
+      "whereToBuyAgeHint": "UEXでの最終更新",
       "whereToBuyAttribution": "価格は UEX Corp より — コミュニティ運営のため、ライブサーバーと一致しない場合があります。Cloud Imperium Games とは無関係です。",
+      "buySources": {
+        "title": "その他の入手先",
+        "rsi": "RSI プレッジストア",
+        "rsiHint": "RSIがこの艦船を販売している間、RSIのウェブサイトで現金購入できます。",
+        "wikelo": "ゲーム内でWikeloから入手可能",
+        "wikeloHint": "Wikelo Emporiumの交換契約「{{contract}}」の報酬：",
+        "guideShow": "ガイドを表示",
+        "guideHide": "ガイドを隠す",
+        "guidePrereq": "Wikeloの交換契約を受けるには、まず契約「{{contract}}」を完了してください。",
+        "guideRank": "Wikeloでランク「{{rank}}」に到達してください（小規模な契約で評判を獲得）。",
+        "guideAccept": "Wikelo Emporiumで契約「{{contract}}」を受注してください。",
+        "guideNeeds": "次の{{count}}項目を集めて納品してください：",
+        "guideDeliver": "報酬「{{reward}}」を受け取れるのは、契約を受注したプレイヤーだけです。",
+        "guideSource": "パッチ{{version}}時点の情報です。Wikeloの契約はパッチで変わるため、ゲーム内で確認してください。",
+        "sourceLink": "出典：Star Citizen Wiki"
+      },
       "moduleOrderHint": "設定可能なモジュールが最初に表示されます — 武器とそのマウント、タレット、兵器、ポッド、シールド、パワープラント、量子ドライブ、レーダー、クーラー、生命維持装置。固定のものはその下に並びます。モジュールをクリックすると、完全なステータス表が開きます。",
       "loadoutEmptyWeaponMount": "武器マウント — この抽出データには標準武器なし",
       "chipCrew": "クルー {{n}} 名",
+      "chipSize": "サイズ S{{size}}",
       "chipNoCargo": "貨物室なし",
       "actionCompare": "比較",
       "actionCopyLink": "リンクをコピー",
@@ -1936,9 +2224,13 @@
       "stageMannedTurret": "有人タレット",
       "stageTractorBeam": "トラクタービーム",
       "stageTractorBeams": "トラクタービーム",
+      "stageWeapon": "武器",
+      "stageWeapons": "武器",
+      "chipCargoGap": "貨物室 · ？",
       "linkCopied": "リンクをコピーしました",
       "columnLoadout": "ロードアウト",
       "columnAnalysis": "分析",
+      "fixedHardpoints": "固定ハードポイント",
       "draftLabel": "下書き",
       "draftChanged": "{{n}} スロットを変更",
       "draftChangedPlural": "{{n}} スロットを変更",
@@ -2021,6 +2313,7 @@
         "readiness": "戦闘準備"
       },
       "coolingValue": "{{used}} / {{total}}",
+      "coolingOver": "> {{pct}} %",
       "coolingPercent": "{{pct}} %",
       "readiness": {
         "ok": "戦闘に切り替え可能 — リアクターとクーラーで全システムを最低限まかなえます",
@@ -2043,6 +2336,7 @@
         "noReactorData": "このビルドにはリアクターデータがありません — 抽出データに含まれるまで電力予算は空のままです。",
         "reExtractPending": "このカタログビルドにはまだ電力値がありません（モジュール単位も予算も）。次回のカタログアップロード（抽出スキーマ3）で追加されます。",
         "noChannelInMode": "このグループには、この飛行モードでのチャンネルがありません。",
+        "coolersOff": "すべてのクーラーがオフです。熱の逃げ場がなく、艦船がオーバーヒートします。",
         "noCoolingData": "このビルドにはクーラーデータがありません — 冷却負荷は空のままです。",
         "noCoolantDraw": "コンポーネントの冷却剤消費量がゲームデータに記載されていないため、冷却負荷は空のままです。",
         "noSignatureData": "この抽出データにはシグネチャデータがありません — 再抽出待ちです。"
@@ -2105,6 +2399,61 @@
       "handling": "操作性",
       "general": "一般"
     },
+    "extraStats": {
+      "channel": "ダメージ種別",
+      "armor": {
+        "title": "防護と積載量",
+        "hint": "防護：命中のうち、この部位が止める割合。しきい値：この値以下のダメージはまったく通りません。",
+        "protection": "防護",
+        "threshold": "しきい値",
+        "capacity": "積載量"
+      },
+      "shield": {
+        "title": "シールド耐性",
+        "hint": "耐性：シールドが無視するダメージの割合（マイナスの場合は多く受けます）。吸収：船体の代わりにシールドHPで受ける割合。値が2つある場合は、シールドの状態による範囲です。",
+        "resistance": "耐性",
+        "absorption": "吸収"
+      },
+      "fireModes": {
+        "title": "射撃モード",
+        "charged": "チャージ",
+        "shots": "1バーストあたり{{n}}発",
+        "pellets": "1発あたり{{n}}ペレット",
+        "cooldown": "クールダウン {{s}}秒",
+        "spinUp": "スピンアップ {{s}}秒",
+        "heat": "1発あたりの熱 {{n}}"
+      },
+      "fireMode": {
+        "single": "単発",
+        "burst": "バースト",
+        "rapid": "連射"
+      },
+      "mining": {
+        "laserTitle": "採掘レーザー",
+        "moduleTitle": "採掘モジュール",
+        "hint": "符号付きのパーセンテージは、岩石またはレーザーの値をその割合だけ変化させます。",
+        "beamPower": "レーザー出力",
+        "optimalRangeM": "最適射程",
+        "maxRangeM": "最大射程",
+        "extractionPower": "抽出出力",
+        "extractionOptimalRangeM": "最適抽出距離",
+        "extractionMaxRangeM": "最大抽出距離",
+        "throttleMinimum": "最小スロットル",
+        "throttleLerpSpeed": "スロットル速度",
+        "laserInstability": "レーザー不安定性",
+        "optimalChargeWindowSize": "最適チャージ範囲の幅",
+        "optimalChargeWindowRate": "最適チャージ速度",
+        "catastrophicChargeWindowRate": "臨界チャージ速度",
+        "resistance": "岩石耐性",
+        "shatterDamage": "粉砕ダメージ",
+        "clusterFactor": "クラスター係数",
+        "filter": "フィルター（不活性物質）"
+      },
+      "module": {
+        "charges": "チャージ数",
+        "lifetime": "効果時間"
+      }
+    },
     "damage": {
       "physical": "物理",
       "energy": "エネルギー",
@@ -2123,6 +2472,10 @@
       "property": "プロパティ",
       "close": "閉じる",
       "noCommon": "この組み合わせには比較できる値がありません。",
+      "best": "最良値",
+      "worst": "最低値",
+      "lowerBetterHint": "低いほど優秀",
+      "limit": "上限の{{max}}件に達しました。新しくピン留めすると、最も古いものと入れ替わります。",
       "diffOnly": "差異のみ",
       "mixedKind": "同種のみ比較可能：トレイにはすでに {{kind}} のエントリがあります。別のものを比較するにはクリアしてください。"
     },
@@ -2242,6 +2595,7 @@
         "gatling": "ガトリング",
         "gun": "砲",
         "gunturret": "ガンタレット",
+        "jumpdrive": "ジャンプモジュール",
         "jumpmodule": "ジャンプモジュール",
         "laser": "レーザー",
         "lasercannon": "レーザーキャノン",
@@ -2283,8 +2637,7 @@
         "upper": "上部",
         "utility": "ユーティリティ",
         "weapon": "武器",
-        "wing": "翼",
-        "jumpdrive": "ジャンプモジュール"
+        "wing": "翼"
       }
     },
     "hardpointMap": {
@@ -2385,6 +2738,7 @@
       "irSignature": "IRシグネチャ",
       "derivedHint": "抽出済みの他の数値から算出した導出値です。",
       "noStats": "この武器の数値は現在の抽出データにありません。",
+      "unarmedTurret": "武器なし：このタレットの武器スロットは、ゲーム内では初期状態で空です。",
       "armamentMissing": "この抽出データでは、武器マウント{{count}}個に標準武器が設定されていません。ゲームは標準装備を別のレコードに保持しており、本アプリのP4K抽出ツールではまだ解決できません。",
       "missileCount": "ミサイル",
       "missileSize": "ミサイルサイズ",
@@ -2409,7 +2763,12 @@
       "jumpTuning": "チューニング速度",
       "jumpTuningDecay": "チューニング減衰",
       "jumpFuelFactor": "燃料消費係数",
-      "jumpDriveNoStats": "このジャンプモジュール固有の値は、この抽出データに含まれていません。"
+      "jumpDriveNoStats": "このジャンプモジュール固有の値は、この抽出データに含まれていません。",
+      "coolingFull": "ピップ最大時",
+      "aimAssistFull": "ピップ最大時のエイムアシスト",
+      "fireTime": "休止までの射撃時間",
+      "pauseTime": "休止",
+      "fullCharge": "満タンまで"
     },
     "shipLink": {
       "add": "プレッジリンクを追加",
@@ -2445,12 +2804,17 @@
       "coolers": "クーラー",
       "lifeSupport": "生命維持装置",
       "structure": "機体と固定システム",
+      "fixedSystems": "固定システム",
       "systems": "推進系とシステム",
       "fixedTag": "変更不可",
       "countermeasures": "カウンターメジャー",
       "shieldsNote": "このブロックの各ベイは、最初から空のものも含め、すべて交換可能なシールドジェネレーターです。シールド制御モジュールは固定システムにあり、単独のシールドではなく、ゲーム内で交換できません。",
       "countermeasuresNote": "ランチャーはゲーム内で変更できないため、このブロックは参照専用です。デコイは熱追尾ミサイルをそらし、ノイズ（チャフ）はレーダー誘導ミサイルを惑わせます。必要な数はランチャーの情報シート(ⓘ)で確認できます。1回の発射ごとのシグネチャを船自身のものと比較しています。",
       "infoLabel": "このブロックについて",
+      "splitRows": "個別に表示",
+      "groupRows": "まとめる",
+      "splitRowsHint": "ハードポイントを1行ずつ表示し、個別に変更できるようにします",
+      "groupRowsHint": "同一のハードポイントを1行にまとめます",
       "unfold": "表示",
       "foldAway": "非表示"
     },
@@ -2468,6 +2832,7 @@
         "passive": "パッシブ · 電力網に非接続",
         "pool": "プール"
       },
+      "shieldNote": "{{count}}基すべてがシールドジェネレーターで、それぞれ個別に交換できます。同一のものはここで1行にまとめています。",
       "shieldPassiveNote": "パッシブのものは電力を消費しませんが、プールには全量が加算されます。ただしアクティブのものに依存しており、それらが停止すると予備も失われます。",
       "peek": {
         "sustainedDpsTotal": "総合継続DPS",
@@ -2634,7 +2999,16 @@
         "salvoNote": "全ミサイルを一斉に1回発射したサルボ。単発のダメージで、武器DPSには含まれません。",
         "salvoPartial": "すべてのミサイルに弾頭の数値があるわけではなく、サルボは判明しているものだけを集計します。",
         "noWarheadData": "現在のデータには、これらのミサイルの弾頭の数値がまだありません。",
-        "hintMissiles": "{{value}} ミサイルサルボ"
+        "hintMissiles": "{{value}} ミサイルサルボ",
+        "bySource": "発生源別ダメージ",
+        "colSource": "発生源",
+        "source": {
+          "pilot": "パイロット（武器{{count}}基）",
+          "remoteTurrets": "リモートタレット（{{count}}）",
+          "mannedTurrets": "有人タレット（{{count}}）",
+          "missiles": "ミサイル（{{count}}）",
+          "salvoOnce": "1斉射、1回限りのダメージ"
+        }
       },
       "defensive": {
         "title": "防御",
@@ -2762,6 +3136,11 @@
     "stat": {
       "health": "耐久値",
       "distortionCapacity": "ディストーション容量",
+      "powerOutput": "出力",
+      "powerDraw": "消費電力",
+      "coolingRate": "冷却率",
+      "alphaDamage": "1発あたりのダメージ",
+      "burstDps": "バーストDPS",
       "maxShieldHealth": "最大シールド耐久値",
       "maxShieldRegen": "最大シールド回復量",
       "scmSpeed": "SCM速度",
@@ -3135,7 +3514,8 @@
     },
     "page": {
       "more": "Codexをもっと見る",
-      "moreAria": "すべてのエントリの一覧"
+      "moreAria": "すべてのエントリの一覧",
+      "waysAria": "Codexへの入口"
     },
     "head": {
       "stripAria": "パッチと所持状況",
@@ -3230,109 +3610,38 @@
       "shareCopied": "リンクをコピーしました。開いた人にこのレイアウトが表示されます。",
       "shareFailed": "リンクをコピーできませんでした。"
     },
-    "commodities": {
-      "eyebrow": "Codex · ツール",
-      "title": "商品価格",
-      "subtitle": "取引可能なすべての商品について、最安の購入場所と最高の売却場所を、各価格の経過時間とともに表示します。",
-      "filtersAria": "表の絞り込みと並べ替え",
-      "search": "商品",
-      "searchPlaceholder": "名前で検索",
-      "system": "星系",
-      "allSystems": "すべての星系",
-      "sortBy": "並べ替え",
-      "freshOnly": "新しい価格のみ（直近 {{h}} 時間）",
-      "sort": {
-        "name": "名前",
-        "buy": "最安の購入",
-        "sell": "最高の売却",
-        "age": "最新の価格"
-      },
-      "col": {
-        "name": "商品",
-        "buy": "購入場所",
-        "sell": "売却場所"
-      },
-      "count": "{{n}} 件の商品",
-      "noBuy": "購入できる場所なし",
-      "noSell": "売却できる場所なし",
-      "age": {
-        "min": "{{n}} 分前",
-        "h": "{{n}} 時間前",
-        "d": "{{n}} 日前",
-        "unknown": "日付なし"
-      },
-      "loading": "価格を読み込み中 …",
-      "loadingN": "価格を読み込み中 … {{of}} 件中 {{done}} 件",
-      "error": "価格を読み込めませんでした。",
-      "emptyTitle": "該当する商品がありません",
-      "emptyBody": "この条件に合う価格がありません。別の星系を選ぶか、古い価格も表示してください。",
-      "reset": "フィルターをリセット",
-      "partial": "この価格ソースはまだ星系を示していません。星系フィルターはオフで、場所はターミナル名のみです。",
-      "source": "価格: UEX Corp のコミュニティデータ。当サイトのプロキシ経由で 10 分ごとに取得。",
-      "missingSome": "{{n}} 件の商品を読み込めませんでした。その価格は表にありません。",
-      "noFreshBuy": "最新の購入価格なし",
-      "noFreshSell": "最新の売却価格なし",
-      "toRoutes": "交易ルートを探す"
-    },
-    "shops": {
-      "eyebrow": "コーデックス · ショップ",
-      "unnamed": "ショップ",
-      "loading": "ショップを読み込み中 …",
-      "error": "ショップを読み込めませんでした。",
-      "notFoundTitle": "ショップが見つかりません",
-      "notFoundBody": "この番号のショップや端末は UEX に登録されていません。",
-      "toTable": "商品価格へ",
-      "commoditiesError": "商品価格を読み込めませんでした。",
-      "offersError": "このショップのアイテムを読み込めませんでした。",
-      "secCommodities": "商品",
-      "secItems": "アイテム",
-      "secVehicles": "艦船",
-      "colCommodity": "商品",
-      "colItem": "アイテム",
-      "colVehicle": "艦船",
-      "colBuy": "購入",
-      "colSell": "売却",
-      "stockBuy": "在庫 {{n}} SCU",
-      "stockSell": "{{n}} SCU 買取",
-      "notSold": "販売なし",
-      "notBought": "買取なし",
-      "emptyTitle": "価格なし",
-      "emptyBody": "このショップが売買するものは UEX に登録されていません。",
-      "source": "価格: UEX Corp のコミュニティデータ（当サイトのプロキシ経由）。在庫は UEX の報告にある場合のみ表示。"
-    },
     "craft": {
-      "chipLabel": "Q",
+      "eyebrow": "クラフト",
+      "quality": "品質",
+      "appliesTo": "同一パーツ{{n}}個に適用",
+      "presets": "クイック選択",
       "min": "最小",
       "max": "最大",
+      "loading": "レシピを読み込み中…",
+      "effect": "パーツへの効果",
       "apply": "適用",
+      "stock": "工場出荷時",
+      "cancel": "キャンセル",
+      "open": "クラフト品質を設定",
       "chipStock": "在庫",
+      "chipLabel": "Q",
       "stat": {
-        "tractorRange": "射程"
+        "damage": "ダメージ",
+        "fireRate": "連射速度",
+        "health": "耐久性",
+        "shieldHp": "シールドHP",
+        "coolant": "冷却",
+        "power": "発電量",
+        "radarMin": "エイムアシスト開始距離",
+        "radarMax": "エイムアシスト終了距離",
+        "quantumSpeed": "量子速度",
+        "quantumFuel": "量子燃料消費量",
+        "tractorForce": "牽引力",
+        "tractorRange": "射程",
+        "tractorFull": "最大牽引力の限界",
+        "tractorVolume": "最大体積",
+        "other": "その他の特性"
       }
-    },
-    "materials": {
-      "eyebrow": "素材",
-      "subtitle": "{{group}} · 精製リファレンスの値",
-      "valueTitle": "価値",
-      "meaningRefined": "SCUあたりの売却価格（精製後）",
-      "meaningRaw": "SCUあたりの売却価格（未加工）",
-      "meaningProduct": "精製後に{{product}}として売却：その製品のSCUあたり価格",
-      "bestSell": "最良の売却先：{{terminal}}",
-      "priceError": "ライブ価格を読み込めませんでした。リストの価格が適用されます。",
-      "bestTitle": "最適な精製所",
-      "bonus": "収率ボーナス",
-      "bestRule": "全{{n}}か所の精製所のうち、この素材の収率ボーナスが最も高いステーション。",
-      "noBonus": "この素材にボーナスを与える精製所はありません。",
-      "noRefine": "未加工で売却、精製所なし。",
-      "bpTitle": "これを必要とする設計図",
-      "bpLoading": "設計図を読み込み中 …",
-      "bpError": "設計図を読み込めませんでした。",
-      "bpNone": "現在のゲームバージョンでこの素材を必要とする設計図はありません。",
-      "bpShowAll": "{{n}}件すべて表示",
-      "noLocations": "産出場所はまだ利用できません。",
-      "notFoundTitle": "素材が見つかりません",
-      "notFoundBody": "この素材は精製リファレンスにありません。",
-      "toReference": "精製リファレンスへ"
     },
     "tradeRoutes": {
       "eyebrow": "コーデックス · ツール",
@@ -3407,53 +3716,10 @@
         "start": "出発地はどこでも"
       },
       "partial": "これらの価格には場所がありません。出発地と距離は使えません。",
-      "placeTip": "価格データの出発地 (星系別)"
-    },
-    "extraStats": {
-      "channel": "ダメージ種別",
-      "armor": {
-        "title": "防護と積載量",
-        "protection": "防護",
-        "threshold": "しきい値",
-        "capacity": "積載量"
-      },
-      "shield": {
-        "title": "シールド耐性",
-        "resistance": "耐性",
-        "absorption": "吸収"
-      },
-      "fireModes": {
-        "title": "射撃モード",
-        "charged": "チャージ"
-      },
-      "fireMode": {
-        "single": "単発",
-        "burst": "バースト",
-        "rapid": "連射"
-      },
-      "mining": {
-        "laserTitle": "採掘レーザー",
-        "moduleTitle": "採掘モジュール",
-        "beamPower": "レーザー出力",
-        "optimalRangeM": "最適射程",
-        "maxRangeM": "最大射程",
-        "extractionPower": "抽出出力",
-        "extractionOptimalRangeM": "最適抽出距離",
-        "extractionMaxRangeM": "最大抽出距離",
-        "throttleMinimum": "最小スロットル",
-        "throttleLerpSpeed": "スロットル速度",
-        "laserInstability": "レーザー不安定性",
-        "optimalChargeWindowSize": "最適チャージ範囲の幅",
-        "optimalChargeWindowRate": "最適チャージ速度",
-        "catastrophicChargeWindowRate": "臨界チャージ速度",
-        "resistance": "岩石耐性",
-        "shatterDamage": "粉砕ダメージ",
-        "clusterFactor": "クラスター係数",
-        "filter": "フィルター（不活性物質）"
-      },
-      "module": {
-        "charges": "チャージ数",
-        "lifetime": "効果時間"
+      "placeTip": "価格データの出発地 (星系別)",
+      "shipGroup": {
+        "hangar": "ハンガー",
+        "wish": "ウィッシュリスト"
       }
     }
   },
@@ -3500,6 +3766,7 @@
       "tier": "ティア",
       "craftTime": "クラフト時間",
       "dismantleTime": "解体時間",
+      "dismantleYield": "解体で得られる素材",
       "outputQty": "生産数量",
       "ingredients": "素材",
       "noIngredients": "素材の記録はありません。",
@@ -3640,6 +3907,7 @@
       "title": "ゲーム内イベント",
       "upcomingTitle": "まもなく'verseで",
       "aria": "開催中および開催予定のゲーム内イベント",
+      "imageOpen": "{{name}}の公式画像を原寸で開く",
       "runningUntil": "開催中 · {{date}}まで",
       "endsToday": "開催中 · 本日終了",
       "endedOn": "終了 · {{date}}",
@@ -3655,14 +3923,14 @@
         "free-fly": "Free Fly"
       },
       "soon": "近日開催",
-      "startsOn": "{{date}}から",
-      "countdownDays": "日",
-      "countdownDay": "日",
-      "countdownAria": "あと{{n}}日で開始",
       "dismiss": "新しいイベントが来るまでゲーム内イベントを非表示",
       "subRunning": "開催中 {{n}}",
       "subUpcoming": "近日 {{n}}",
-      "progressAria": "イベントの {{pct}} % が経過"
+      "progressAria": "イベントの {{pct}} % が経過",
+      "startsOn": "{{date}}から",
+      "countdownDays": "日",
+      "countdownDay": "日",
+      "countdownAria": "あと{{n}}日で開始"
     },
     "favorite": {
       "save": "収集",
@@ -4073,9 +4341,9 @@
       "wishedUpdated": "ウィッシュリストの船{{count}}隻のステータスが変わりました",
       "more": "他{{count}}件",
       "open": "Upcoming Shipsを開く",
-      "dismiss": "通知を閉じる",
       "tagPatch": "Alpha {{patch}} の新登場",
-      "tagAdded": "新たに発表"
+      "tagAdded": "新たに発表",
+      "dismiss": "通知を閉じる"
     },
     "stage": {
       "read": "読む",
@@ -4115,11 +4383,13 @@
     "tag": {
       "label": {
         "ingame": "ゲーム内",
-        "reward": "報酬"
+        "reward": "報酬",
+        "store": "プレッジストア"
       },
       "hint": {
         "ingame": "ゲーム内で行うことがあります。開催中にログインしましょう。",
-        "reward": "無料アイテムがもらえます。受け取り方は記事に記載されています。"
+        "reward": "無料アイテムがもらえます。受け取り方は記事に記載されています。",
+        "store": "RSIプレッジストアの商品です。有料アイテムで、無料ではありません。"
       }
     }
   },
@@ -4300,6 +4570,7 @@
   },
   "settings": {
     "title": "設定",
+    "subtitle": "アカウント、言語、外観、プライバシーを1か所で設定できます。",
     "toc": {
       "label": "セクション"
     },
@@ -4426,6 +4697,13 @@
         "label": "使用できないアイテムを表示",
         "descOn": "ドア、シート、ディスプレイなどのゲームオブジェクトは「使用不可」に分類され、検索では使用可能な結果の後に表示されます。",
         "descOff": "ドア、シート、ディスプレイなど、使用できないゲームオブジェクトは、エリアツリー、一覧、検索で非表示になります。"
+      },
+      "itemArt": {
+        "label": "検索とアイテムページの画像",
+        "renders": "オリジナル画像",
+        "icons": "アイコン",
+        "descRenders": "アイテム、武器、コンポーネントは、3Dモデルのカラー画像があればそれを、なければアイコンを表示します。",
+        "descIcons": "アイテム、武器、コンポーネントは常にアイコンで表示します。艦船の画像はそのままです。"
       }
     },
     "feedbackFab": {
@@ -4478,6 +4756,17 @@
     }
   },
   "admin": {
+    "sections": {
+      "label": "このページのセクション"
+    },
+    "role": {
+      "confirmTitle": "役割を変更しますか？",
+      "confirm": "{{email}}を{{role}}に設定しますか？アクセス権はすぐに変わります。",
+      "confirmSelf": "自分のアカウントを{{role}}に設定しますか？このページにアクセスできなくなる可能性があります。",
+      "confirmAction": "役割を変更",
+      "done": "{{email}}は{{role}}になりました。"
+    },
+    "retry": "もう一度試す",
     "title": "ユーザー管理",
     "subtitle": "ロールを変更できるのは Admin のみです。最後の Admin は降格できません。先に別の Admin を昇格させてください。",
     "lastAdmin": "最後の Admin",
@@ -4546,6 +4835,9 @@
       "reports": "報告"
     },
     "actions": {
+      "lockedLastAdmin": "最後の管理者です。先に別の管理者を任命してください",
+      "lockedProtected": "保護された創設者アカウント",
+      "more": "{{name}}のその他の操作",
       "promoteCollab": "→ Collaborator",
       "promoteAdmin": "→ Admin",
       "demoteViewer": "→ Viewer",
@@ -4572,6 +4864,7 @@
       }
     },
     "tokens": {
+      "retry": "もう一度試す",
       "navLink": "連携",
       "docsLink": "APIドキュメント ↗",
       "title": "連携",
@@ -4680,6 +4973,7 @@
       "noMatches": "フィルターに一致する項目はありません。"
     },
     "requests": {
+      "loading": "リクエストを読み込み中…",
       "title": "アクセスリクエスト",
       "subtitle": "ランディングページからの申請です。承認すると、+ の先にある招待フォームと同様にメールアドレスが登録され、招待メールも送信されます。メール内のリンクから、本人が自分でパスワードを設定するページに直接移動します。パスワードをこちらで発行することはありません。",
       "empty": "未処理のリクエストはありません。",
@@ -4874,6 +5168,7 @@
       },
       "jobErrors": {
         "unknown": "翻訳ジョブで不明なエラーが発生しました。",
+        "manual": "パイプライン外で手動終了しました。",
         "base_build_missing": "比較用のビルドがありません。",
         "conflict": "ジョブが並行して変更されました。再読み込みしてください。",
         "english_missing": "英語の原文がありません。",
@@ -4887,6 +5182,7 @@
         "results_missing": "結果がありません。",
         "r2_not_configured": "ストレージ(R2)が設定されていません。",
         "internal": "翻訳パイプラインで内部エラーが発生しました。",
+        "transient": "データベースに一時的に接続できませんでした。1分後にもう一度お試しください。",
         "worker_limit": "ジョブがWorkerのCPUまたはメモリの上限を連続して超えたため、停止されました。",
         "no_live_build": "現在のLIVEビルドがありません。",
         "source_not_permitted": "このソースのライセンスが確定していません。",
@@ -4984,6 +5280,8 @@
         "row": {
           "deck": "あなたのデッキ · 未解決 {{count}} 枚",
           "clear": "あなたのデッキ · すべて解決済み",
+          "legacyOne": "あなたのデッキ · 学習実行後に1枚",
+          "legacy": "あなたのデッキ · 学習実行後に{{count}}枚",
           "ki": "AI による {{count}} 件",
           "unsure": "不確か {{count}} 件",
           "kiSummary": "AI が {{count}} 件を判断",
@@ -5117,6 +5415,7 @@
           "source": "英語「{{en}}」",
           "unsure": "不確か",
           "meaning": "ドイツ語で",
+          "target": "{{lang}}",
           "meaningPending": "ドイツ語の意味は準備中",
           "wrong": "誤りに見える",
           "ok": "問題なし",
@@ -5132,6 +5431,9 @@
         },
         "finish": {
           "title": "{{lang}} はすべて解決しました",
+          "titleWaiting": "{{lang}}のデッキは今のところ空です",
+          "legacyOne": "古いカード1枚が次回の学習実行を待っています。カードは作り直され、その後デッキに入るか、AIが判断します。",
+          "legacy": "古いカード{{count}}枚が次回の学習実行を待っています。カードは作り直され、その後デッキに入るか、AIが判断します。",
           "sum": "{{cards}} · {{texts}} を統一",
           "points": "ポイント",
           "split": "{{cards}} で {{base}}、1日の目標達成で {{bonus}} ボーナス",
@@ -5175,6 +5477,7 @@
         "importTitle": "{{name}} のシードをインポートしますか？",
         "importText": "{{lang}} のパッケージをバックグラウンドで検証し、翻訳ベースに取り込みます。CIGの行は変更されません。",
         "importLocked": "ライセンスが確定（許諾済みまたは許可済み）してからのみ可能です。",
+        "importRunning": "インポートはバックグラウンドで実行中です（下の「バックグラウンド実行」を参照）。",
         "importStarted": "{{name}}：インポートを開始しました。バックグラウンドで実行され、進捗は「バックグラウンド実行」で確認できます。",
         "synced": "同期完了：{{checked}} 件確認、{{changed}} 件のインポートを開始、エラー {{errors}} 件。",
         "learn": "学習",
@@ -5428,14 +5731,25 @@
     }
   },
   "desktopConnect": {
+    "titleConnect": "Starscapeを接続",
+    "titleConnecting": "接続中…",
+    "titleConnected": "接続済み",
+    "titleFailed": "接続に失敗しました",
     "authorizing": "セッションを確認中…",
     "loginRequired": "先にサインインしてください。サインイン後、自動でここに戻ります。",
     "redirecting": "認証されました。アプリにトークンを送信しています…",
     "handedOverHint": "アプリがセッションを引き継いでいます。このウィンドウは閉じて大丈夫です。接続されない場合は、アプリで接続をやり直してください。",
+    "connected": "Starscapeがアカウントに接続されました。このウィンドウは閉じてかまいません。",
+    "start": "Starscapeのトレイメニューからサインインを開始してください。このページはアプリが自動で開きます。",
     "errorMissingParams": "コールバックまたはstateパラメータがありません。",
     "errorBadCallback": "コールバックURLが、想定されるポート範囲の127.0.0.1ループバックではありません。",
     "errorNoToken": "セッションにアクセストークンがありません。",
-    "retry": "もう一度試す"
+    "retry": "もう一度試す",
+    "done": {
+      "csrf": "このサインインは現在のStarscapeセッションのものではありません。トレイメニューからやり直してください。",
+      "noToken": "Starscapeがサインイン情報を受け取れませんでした。トレイメニューからやり直してください。",
+      "failed": "Starscapeへのサインインの引き渡しに失敗しました。トレイメニューからやり直してください。"
+    }
   },
   "desktopAuth": {
     "titleConnect": "Verse Data Uploaderを接続",
@@ -5846,6 +6160,13 @@
       "since": "前回の訪問({{date}})以降",
       "firstVisit": "初回の訪問です。過去7日間を振り返ります"
     },
+    "seen": {
+      "m": "{{n}}分間",
+      "h": "{{n}}時間",
+      "d": "{{n}}日間",
+      "tipFirst": "初回検出：{{first}}",
+      "tipBoth": "初回検出：{{first}}、最終検出：{{last}}"
+    },
     "level": {
       "ok": "正常",
       "warn": "注意",
@@ -5864,9 +6185,15 @@
       "quotaPct": "最も逼迫している無料枠の",
       "newErrors": "新しいエラーグループ",
       "servicesDown": "障害発生中",
+      "servicesOk": "サービス正常",
       "activeUsers": "本日のアクティブユーザー",
       "aiCostUsd": "今月",
       "desktopInstalls": "アクティブなインストール"
+    },
+    "budget": {
+      "left": "予算 {{limit}} · 残り {{remaining}}",
+      "over": "予算 {{limit}} · {{remaining}} 超過",
+      "forecastOver": "予測が予算を超過"
     },
     "forecast": "予測 {{value}}",
     "barLabel": "{{pct}} % 使用済み、月の {{month}} % が経過",
@@ -5891,6 +6218,7 @@
       "desktopCalm": "過去7日間のデスクトップデータはありません。"
     },
     "link": {
+      "claudeBilling": "Claude クレジット残高 ↗",
       "billing": "請求 ↗",
       "errorTracking": "PostHogでエラーを見る ↗",
       "serviceHealth": "PostHogでサービスを見る ↗",
@@ -5910,6 +6238,28 @@
     }
   },
   "adminFeedback": {
+    "amOrt": {
+      "retry": "再読み込み",
+      "empty": "現在、あなたの対応を待っているものはありません。",
+      "noAssessment": "ルーチンはまだこのトピックを評価していません。",
+      "decline": "却下",
+      "release": "承認",
+      "options": "回答の選択肢",
+      "dismissQuestion": "破棄",
+      "before": "変更前",
+      "after": "現在公開中",
+      "compare": "変更前 / 現在公開中の比較",
+      "compareValue": "変更前 {{n}} %",
+      "imageLoading": "画像を読み込み中…",
+      "noImage": "画像が撮影されていません",
+      "imageFailed": "画像を読み込めませんでした",
+      "noImages": "このレビューでは変更前後の画像が撮影されていません。",
+      "noImagesNoSpot": "変更前後の画像なし：トピックは箇所を指定せずに送信されました。",
+      "reopenPlaceholder": "どう変えるべきですか？ルーチンがこれを読みます。",
+      "reopenSend": "ルーチンに戻す",
+      "reopen": "↩ 修正を依頼",
+      "heartbeatLabel": "ルーチン：{{state}}"
+    },
     "title": "フィードバックボード",
     "deployLag": "デプロイ待ち",
     "deployLagHint": "マージ済みですが、本番にはまだ反映されていません。Vercelのデプロイが完了すると表示されます。",
@@ -5950,6 +6300,7 @@
     "search": {
       "label": "フィードバックを検索",
       "placeholder": "検索… トピック、スレッド全体、または #番号",
+      "placeholderShort": "検索または番号",
       "clear": "検索をクリア",
       "results": "{{count}} 件・関連度順",
       "empty": "「{{query}}」に一致する結果はありません。",
@@ -6205,6 +6556,7 @@
       "declined": "未実装",
       "rejected": "却下",
       "loop": "フォローアップ",
+      "confirming": "公開処理中 · 確認はこの後",
       "pathLabel": "状況：{{station}}",
       "step": {
         "contract": "送信済み · 公開待ち",
@@ -6225,6 +6577,7 @@
       "viewer": "ユーザー"
     },
     "sheet": {
+      "pickTopic": "左のトピックを選ぶと、ここで履歴を読んで回答できます。",
       "close": "一覧に戻る",
       "showOneMore": "さらに1件を表示（間に{{count}}件）",
       "hideBetween": "間のメッセージを非表示",
@@ -6259,8 +6612,7 @@
       "title": "PostHogガード（自動作成）",
       "serviceName": "サービスガード",
       "serviceTitle": "サービスガード（自動作成、1時間ごとのサービスチェック）"
-    },
-    "amOrt": {}
+    }
   },
   "feedbackFab": {
     "open": "フィードバックを開く",
@@ -6388,6 +6740,7 @@
     },
     "install": {
       "title": "ハンガーインポート — ブラウザ拡張機能",
+      "lead": "RSIのハンガーページを読み取り、艦船リストを引き渡します。",
       "subtitle": "Verse Companion単体ではrobertsspaceindustries.comを読み取れません。ブラウザは、あるサイトが別のサイトを読み取ることを禁止しているためです。小さなブラウザ拡張機能なら、すでに開いているハンガーページを読み取り、船のリストをこちらのハンガーに渡せます。",
       "detected": {
         "title": "拡張機能を検出しました",
@@ -6532,7 +6885,8 @@
       "totalNone": "まだ投票がありません",
       "totalOne": "合計1票（全ユーザー）",
       "total": "合計{{count}}票（全ユーザー）",
-      "mine": "あなたの票を含みます"
+      "mine": "あなたの票を含みます",
+      "short": "高評価"
     },
     "top": {
       "label": "トップ{{count}}のみ表示",
@@ -6650,9 +7004,9 @@
     "reset": "書き込みをリセット",
     "finish": "完了",
     "tool": {
+      "pen": "フリーハンド",
       "rect": "四角形",
       "arrow": "矢印",
-      "pen": "フリーハンド",
       "eraser": "消しゴム（書き込みのみ）"
     },
     "color": {
@@ -6910,6 +7264,422 @@
         "gone": "このカードはすでに解決済みです。デッキを再読み込みしました。",
         "applied": "学習実行がこの回答をすでに適用したため、元に戻せません。"
       }
+    },
+    "workOrder": {
+      "invalid": "この作業オーダーは不完全です。名前、クルー、数量を確認してください。",
+      "tooLarge": "金額が大きすぎて正確に計算できません。売却額とコストを確認してください。",
+      "limit": "上限に達しました：オーダー200件、1件あたり素材30、クルー20人、コスト30件まで。",
+      "stale": "このオーダーは別のタブまたは別のデバイスで変更されました。現在のバージョンを表示しています。あなたの変更は保存されませんでした。",
+      "gone": "このオーダーは削除されました。あなたの変更は保存されませんでした。",
+      "notAFriend": "共有できるのは、アカウントを持つフレンドだけです。",
+      "notInCrew": "共有できるのは、このオーダーのクルーにいるフレンドだけです。",
+      "notSold": "支払いの確認は、オーダーの売却後に行えます。"
+    }
+  },
+  "mining": {
+    "kind": {
+      "ship": "艦船",
+      "roc": "ROC",
+      "fps": "徒歩",
+      "salvage": "サルベージ"
+    },
+    "status": {
+      "refining": "精製中",
+      "ready": "準備完了",
+      "collected": "回収済み",
+      "sold": "売却済み",
+      "paid": "支払い済み"
+    },
+    "advance": {
+      "ready": "回収",
+      "sold": "売却を記録",
+      "paid": "全員に支払う"
+    },
+    "role": {
+      "pilot": "パイロット",
+      "miner": "採掘者",
+      "turret": "タレット",
+      "scout": "偵察",
+      "hauler": "運搬担当",
+      "refiner": "精製担当",
+      "salvager": "サルベージ担当"
+    },
+    "split": {
+      "equal": "均等",
+      "role": "役割別",
+      "custom": "カスタム配分",
+      "hint": {
+        "equal": "クルー全員が利益を均等に受け取ります。経費は先に払い戻されます。",
+        "role": "役割別の配分：パイロット 1.25 · 採掘者、サルベージ担当、タレット 1 · 偵察、運搬担当 0.75 · 精製担当 0.5。経費は先に払い戻されます。",
+        "custom": "1人ずつ配分を設定します（例：艦船の所有者は2）。経費は先に払い戻されます。"
+      }
+    },
+    "tier": {
+      "1": "高",
+      "2": "中",
+      "3": "低"
+    },
+    "tierCost": {
+      "1": "安い",
+      "2": "普通",
+      "3": "高い"
+    },
+    "tierSpeed": {
+      "1": "速い",
+      "2": "普通",
+      "3": "遅い"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "分"
+    },
+    "timer": {
+      "left": "残り{{h}}時間{{m}}分",
+      "done": "完了。回収できます"
+    },
+    "material": {
+      "note": {
+        "quantanium": "採掘後に劣化します。早めに精製所へ運んでください",
+        "inert": "売却価値はありませんが、貨物スペースを占有します",
+        "cmRaw": "未加工の構造サルベージ：精製所でConstruction Materialsになり、その価格で売れます"
+      }
+    },
+    "crew": {
+      "you": "あなた",
+      "guest": "ゲスト",
+      "roleOf": "{{name}}の役割",
+      "shares": "配分",
+      "sharesLess": "配分を1減らす",
+      "sharesMore": "配分を1増やす",
+      "remove": "{{name}}をクルーから外す",
+      "pickFriend": "フレンドを選択…",
+      "addFriend": "フレンドを追加",
+      "guestPlaceholder": "アカウントのないゲスト（名前）",
+      "addGuest": "ゲストを追加",
+      "noFriends": "フレンドがまだいません。ゲストを追加してください",
+      "friend": "フレンド",
+      "guestHint": "ゲストは名前だけで追加でき、ほかのメンバーと同じく役割と配分を持ちますが、オーダーは見られません。"
+    },
+    "list": {
+      "title": "クルー作業オーダー",
+      "subtitle": "クルーでの採掘とサルベージ：成果、精製タイマー、経費、各自の取り分。",
+      "reference": "精製所と素材",
+      "new": "新規オーダー",
+      "kpiAria": "概要",
+      "kpi": {
+        "open": "未完了",
+        "refining": "精製中",
+        "nextReady": "次は{{h}}時間{{m}}分後に完了",
+        "owed": "未払い",
+        "owedHint": "売却済みオーダーからクルーへ"
+      },
+      "filterAria": "オーダーを絞り込む",
+      "filter": {
+        "open": "未完了",
+        "done": "支払い済み",
+        "all": "すべて"
+      },
+      "empty": "未完了のオーダーはありません",
+      "emptyBody": "出撃後にオーダーを作成してください。クルー、成果、精製所を入力すれば、分配は自動で計算されます。",
+      "crewCount": "クルー{{n}}人",
+      "net": "利益",
+      "netEstimate": "利益（見積もり）",
+      "emptyDone": "支払い済みのものはまだありません",
+      "loading": "オーダーを読み込み中…",
+      "loadError": "クルー作業オーダーを読み込めませんでした。"
+    },
+    "edit": {
+      "title": "新規クルー作業オーダー",
+      "subtitle": "1オーダー = 精製1回または売却1回。すべて後から変更できます。",
+      "sec": {
+        "kind": "種類",
+        "crew": "クルー",
+        "lines": "成果",
+        "refinery": "精製所",
+        "split": "コストと分配"
+      },
+      "kindHint": {
+        "ship": "艦船での採掘：鉱石は精製所へ運びます。ステーション、方式、所要時間を入力してください。",
+        "roc": "ROCでの採掘：宝石は直接売却します。数量はcSCUです。",
+        "fps": "手掘り：宝石は直接売却します。数量はcSCUです。",
+        "salvage": "サルベージ：RMCとConstruction Materialsは直接売却します。未加工の構造サルベージは、希望すれば精製所に出せます。"
+      },
+      "name": "名前",
+      "namePlaceholder": "例：Quantanium · Aberdeen",
+      "material": "素材",
+      "qty": "数量",
+      "addLine": "素材を追加",
+      "removeLine": "行を削除",
+      "refinery": "ステーション",
+      "method": "方式",
+      "compareMethods": "方式を比較",
+      "timer": "所要時間",
+      "timerHint": "手数料と所要時間は精製所のターミナルから書き写してください。変更しなければ見積もりが使われます。タイマーは保存時に始まります。",
+      "expenses": "経費",
+      "expenseLabel": "用途（例：燃料）",
+      "expenseAmount": "金額",
+      "claimant": "支払者",
+      "paidBy": "{{name}}が支払い",
+      "addExpense": "経費を追加",
+      "removeExpense": "経費を削除",
+      "splitMode": "分配",
+      "cancel": "キャンセル",
+      "save": "オーダーを作成",
+      "titleEdit": "クルー作業オーダーを編集",
+      "saveEdit": "変更を保存",
+      "einsatz": "任務",
+      "einsatzNone": "任務なし",
+      "einsatzLoading": "出動を読み込み中 …",
+      "einsatzLinked": "リンク済みの出動（未読み込み）",
+      "saveShort": "作成",
+      "saveEditShort": "保存",
+      "pricesLoading": "ライブ価格はまだ読み込み中です。それまでは、今保存する場合も含めて、リストの価格で見積もります。",
+      "einsatzHint": "任意：オーダーを任務の1つに関連付けます。",
+      "fee": "精製手数料",
+      "useEstimate": "見積もりを使う：{{value}} {{unit}}",
+      "followsEstimate": "大まかな見積もりを入力済みです（目安のみ）。ターミナルの値が優先されます。入力すると、その値が保持されます。",
+      "followsOwn": "この方式の直近{{n}}件のオーダーから入力済みです（SCUあたりの中央値）。ターミナルの値が優先されます。入力すると、その値が保持されます。",
+      "useOwnEstimate": "この方式での直近 {{n}} 件の注文の値を使う: {{value}} {{unit}}",
+      "rawNeedsRefinery": "この原材料は未加工のままでは誰も買いません。精製ステップなしでは 0 aUEC として計算されます。",
+      "refineStep": {
+        "label": "精製ステップ",
+        "off": "直接売却",
+        "on": "精製所を経由",
+        "empty": "この注文には精製所に送る行がありません。構造サルベージの原材料を追加するか、「直接売却」に切り替えてください。",
+        "hint": {
+          "off": "精製なし：回収、売却、支払いの順です。未加工の構造サルベージを先に加工する場合は切り替えてください。",
+          "on": "未加工の構造サルベージは精製所へ運びます。ステーション、方式、手数料、所要時間は採掘と同じです。RMCとConstruction Materialsは引き続き直接売却します。"
+        }
+      }
+    },
+    "payout": {
+      "gross": "売却",
+      "grossEstimate": "売却（見積もり）",
+      "fee": "精製手数料",
+      "expenses": "経費",
+      "net": "分配する利益",
+      "caption": "クルー1人あたりの支払い",
+      "col": {
+        "member": "クルー",
+        "role": "役割",
+        "share": "配分",
+        "amount": "利益の取り分",
+        "reimburse": "払い戻し",
+        "total": "支払額",
+        "paid": "支払い済み"
+      },
+      "self": "自分",
+      "paidIn": "入金済み",
+      "markPaidIn": "{{name}} を入金済みにする",
+      "markPaid": "{{name}}を支払い済みにする",
+      "shortfall": "不足",
+      "paysIn": "{{amount}} aUECを支払う",
+      "carries": "{{amount}} aUECを負担",
+      "lossPart": "損失 {{amount}}"
+    },
+    "detail": {
+      "subtitle": "クルー{{n}}人 · 作成日 {{date}}",
+      "delete": "オーダーを削除",
+      "deleteTitle": "「{{name}}」を削除しますか？",
+      "deleteBody": "オーダー、支払いリスト、フレンドとの共有がすべて削除されます。この操作は元に戻せません。",
+      "copy": "支払い内容をコピー",
+      "copied": "コピーしました",
+      "stepsAria": "オーダーの状況",
+      "started": "開始済み",
+      "timerAria": "精製タイマー",
+      "ofTotal": "/ {{min}}分",
+      "refineDone": "精製完了。素材は回収済みです。",
+      "raw": "未加工",
+      "refined": "精製済み",
+      "value": "価値（aUEC）",
+      "sum": "合計",
+      "prices": "価格とボーナスは精製リファレンスを参照",
+      "payout": "支払い",
+      "owed": "未完了：クルー{{n}}人が支払いを待っています。",
+      "owedIn": "未完了：クルー {{n}} 名からの入金。",
+      "soldTitle": "売却を記録",
+      "soldBody": "売却額はいくらでしたか？見積もりが入力済みです。",
+      "soldInvalid": "aUEC を整数で入力してください（例: 12,000,000）。",
+      "editSale": "売却額を編集",
+      "soldInput": "売却額（aUEC）",
+      "missingTitle": "オーダーが見つかりません",
+      "missingBody": "このオーダーは存在しないか、あなたと共有されていません。",
+      "backToList": "クルー作業オーダーへ",
+      "waitTimer": "精製タイマーの終了後に行えます",
+      "edit": "編集",
+      "einsatz": "任務："
+    },
+    "ref": {
+      "yield": "収量",
+      "cost": "コスト",
+      "speed": "速度",
+      "eyebrow": "Codex · 採掘とサルベージ",
+      "title": "精製所と素材",
+      "subtitle": "鉱石の精製後の収量、割に合う方式、ボーナスのあるステーションがわかります。",
+      "toOrders": "クルー作業オーダーへ",
+      "newOrder": "新規クルー作業オーダー",
+      "priceError": "現在ライブ価格を取得できません。リストの価格を使用します。",
+      "calc": {
+        "title": "収率計算機",
+        "raw": "原鉱",
+        "bonus": "ステーションボーナス",
+        "value": "精製後の売却価値",
+        "formula": "精製後 = 未加工 × {{base}} % ×（1 + ステーションボーナス）× 方式係数（端数処理あり）。手数料と所要時間はターミナルに表示されます。"
+      },
+      "tabsAria": "セクション",
+      "tab": {
+        "materials": "素材",
+        "methods": "方式",
+        "refineries": "ステーション",
+        "sources": "データソース"
+      },
+      "groupAria": "素材グループ",
+      "group": {
+        "all": "すべて",
+        "ore": "鉱石",
+        "gem": "宝石",
+        "salvage": "サルベージ"
+      },
+      "from": "採掘手段",
+      "price": "価格 / SCU",
+      "best": "最大のステーションボーナス",
+      "noBonus": "ステーションボーナスなし",
+      "noRefine": "未加工で売却",
+      "midpoint": "範囲の中間値",
+      "factor": "係数",
+      "methodsHint": "9つの方式に3つのトレードオフがあります。収量を増やすと時間かお金がかかります。係数 = 基本回収率 × 方式のランク。",
+      "contested": "情報源で不一致",
+      "noFees": "手数料と所要時間はランクのみ表示します。実際の精製レポートと一致する数値を示す情報源がないためです。ターミナルの提示額が優先されます。",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro",
+        "nyx": "Nyx"
+      },
+      "sourcesHint": "ここにゲームファイル由来のデータはありません。価格は取得時期とともにライブで届き、それ以外は日付付きの管理リストによるものです。Data Uploaderからゲームデータが届き次第、置き換わります。",
+      "trust": {
+        "live": "ライブ",
+        "names": "ゲーム内名称",
+        "sourced": "コミュニティ、日付あり",
+        "formula": "計算式",
+        "unverified": "大まかな目安",
+        "decision": "アプリの既定値"
+      },
+      "topic": {
+        "livePrices": "売却価格",
+        "materialNames": "素材名",
+        "materialPrices": "代替価格",
+        "methodNames": "方式名",
+        "methodTiers": "方式のランク",
+        "yieldFormula": "収量の計算式",
+        "methodFees": "手数料と所要時間",
+        "stationBonuses": "ステーションボーナス",
+        "roleWeights": "役割の重み"
+      },
+      "fetchedAt": "取得：{{at}}",
+      "attr": {
+        "uex": "データ：UEX Corp（コミュニティの報告。ライブサーバーと異なる場合があります）",
+        "wiki": "Star Citizen Wiki (CC BY-SA 4.0)"
+      }
+    },
+    "hq": {
+      "all": "すべてのクルー作業オーダー",
+      "loadError": "クルー作業オーダーは現在利用できません。",
+      "empty": "クルー作業オーダーはまだありません。",
+      "emptyBody": "採掘やサルベージの後に：クルー、収穫、精製所を入力すると、分配は自動で計算されます。",
+      "aria": "未完了のクルー作業オーダー",
+      "figure": {
+        "value": "価値 ≈ {{amount}} aUEC",
+        "owed": "クルーへの未払い {{amount}} aUEC"
+      },
+      "more": "リストにあと {{n}} 件",
+      "einsatz": {
+        "aria": "この出動のクルー作業オーダー",
+        "sold": "{{amount}} aUEC で売却",
+        "estimate": "見積 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "精製中",
+        "loadError": "クルー作業オーダーの精製タイマーは現在利用できません。"
+      },
+      "stats": {
+        "toList": "クルー作業オーダーへ",
+        "loadError": "クルー作業オーダーは現在利用できません。",
+        "none": "この期間に支払われたクルー作業オーダーはありません。",
+        "toCrew": "クルーへの支払い",
+        "own": "あなたの利益分",
+        "ownLoss": "{{amount}} aUEC の損失を負担",
+        "count": "支払い済みオーダー"
+      }
+    },
+    "refNote": "{{date}}のリスト：",
+    "price": {
+      "reference": "リストの価格",
+      "loading": "ライブ価格を読み込み中 …",
+      "live": "ライブ価格",
+      "liveMin": "ライブ価格、{{n}}分前",
+      "liveH": "ライブ価格、{{n}}時間前",
+      "liveD": "ライブ価格、{{n}}日前"
+    },
+    "shortfall": {
+      "title": "売却額がコストに満たない場合",
+      "reimburse": "比例配分で払い戻し、利益の取り分なし",
+      "split": "同じ重みで損失を分担",
+      "explain": {
+        "reimburse": "売却額がコストに満たない場合、残った金額の範囲で経費を比例配分で払い戻します。利益の取り分はなく、追加で支払う人もいません。",
+        "split": "売却額がコストに満たない場合、経費は全額払い戻され、損失は利益と同じ重みで分担します。マイナスになった人は、その分をあなたに支払います。"
+      },
+      "applied": {
+        "reimburse": "売却額がコストに満たず、{{amount}} aUEC不足しています。経費は比例配分で払い戻され、利益の取り分はありません。",
+        "split": "売却額がコストに満たず、{{amount}} aUEC不足しています。経費は全額払い戻され、損失は重みに応じて分担します。「支払う」と表示された人が、その金額をあなたに渡します。"
+      },
+      "ruleIs": "不足時：{{rule}}。"
+    },
+    "share": {
+      "title": "共有相手",
+      "hint": "クルーのフレンドは、オーダーと自分の取り分だけを閲覧でき、編集はできません。チェックで共有し、もう一度クリックすると解除します。",
+      "noFriends": "このクルーには、アカウントを持つフレンドがまだいません。オーダーを共有するには「編集」からフレンドを追加してください。",
+      "notShared": "オーダーを閲覧不可",
+      "sees": "オーダーを閲覧可能",
+      "received": "{{date}}に受け取りを確認済み",
+      "notReceived": "受け取り未確認",
+      "guest": "アカウントのないゲスト。オーダーは見られません"
+    },
+    "shared": {
+      "title": "自分に共有されたもの",
+      "hint": "フレンドがあなたをクルーに加え、共有したオーダーです。閲覧専用で、自分の取り分が表示されます。",
+      "loadError": "共有されたオーダーを読み込めませんでした。",
+      "from": "{{name}}より",
+      "subtitle": "{{name}}が共有 · クルー{{n}}人",
+      "yourPayout": "あなたの受取額",
+      "youPayIn": "あなたが{{amount}} aUECを支払います",
+      "payInHint": "売却額がコストに届きませんでした。あなたの損失分は{{name}}に支払います。",
+      "myShare": "あなたの取り分",
+      "costs": "コスト",
+      "units": "配分 {{n}}",
+      "paidYes": "支払い済みとしてマーク",
+      "paidInYes": "入金済みとしてマーク",
+      "paidInNo": "まだ入金済みとしてマークされていません",
+      "paidNo": "まだ支払い済みとしてマークされていません",
+      "asOf": "{{date}}に{{name}}が保存した内容です。",
+      "receivedConfirm": "受け取りを確認",
+      "receivedUndo": "確認を取り消す",
+      "receivedAt": "{{date}}に受け取りを確認しました。",
+      "receivedLater": "オーダーの売却後、ここで受け取りを確認します。"
+    }
+  },
+  "miningData": {
+    "source": {
+      "materialNames": "ゲーム内の表示どおりの名称です（Star Citizen Wiki、ゲームデータ 4.10.3）。価格リストと照合済みです。",
+      "materialPrices": "代替価格 = UEX CorpのSCUあたり平均売却価格（コミュニティの報告。ライブサーバーと異なる場合があります）。ライブ価格が常に優先されます。",
+      "methodNames": "9つの精製方式をゲーム内名称で表示しています。",
+      "methodTiers": "ランクはStar Citizen Wiki（CC BY-SA 4.0）とUEX Corpによるものです。Wikiによると、ゲーム内のツールチップは誤っています。",
+      "yieldFormula": "コミュニティの計算式で、端数処理をしています。UEX Corpの実際の精製レポート3件と一致します。ゲームデータではありません。",
+      "methodFees": "信頼できる情報源がないため、手数料は大まかな目安です。ターミナルの手数料が優先されます。",
+      "methodTimes": "信頼できる情報源がないため、所要時間は大まかな目安です。ターミナルの所要時間が優先されます。",
+      "stationBonuses": "UEX Corpの月次値（コミュニティの報告、2026年10月16日～11月19日）。Stantonは別の情報源で確認済み、PyroとNyxは情報源が1つだけです。",
+      "roleWeights": "このアプリの固定の重みで、全員共通です。ゲームデータではありません。",
+      "livePrices": "ターミナルでの最高売却価格です。価格プロキシ経由でUEX Corpから取得し（コミュニティの報告）、取得時期も表示します。"
     }
   },
   "pageHeader": {
@@ -7041,6 +7811,7 @@
         "placeholder": "アイテム、船、素材を検索",
         "searching": "検索中…",
         "none": "見つかりませんでした。",
+        "noneCraftable": "検索結果に、在庫で作れるブループリントはありません。",
         "results": "検索結果",
         "onList": "ウィッシュ内",
         "add": "ウィッシュに追加",
@@ -7119,6 +7890,7 @@
       "catchUpAll": "すべて補充",
       "catchUpOne": "「{{name}}」をウィッシュに追加",
       "addItem": "手動でエントリを追加",
+      "addItemShort": "登録",
       "addShip": "船を追加",
       "addShipLabel": "船名",
       "addBlueprint": "ブループリントを追加",
@@ -7147,6 +7919,14 @@
         "owned": "すでにコレクションにあります",
         "add": "追加",
         "addAria": "「{{name}}」をコレクションに追加"
+      },
+      "craftable": {
+        "switch": "在庫から製作可能なもののみ",
+        "loading": "在庫を設計図の必要素材と照合しています …",
+        "emptyStock": "在庫が空のため、どの設計図も満たせません。",
+        "none": "どの設計図の素材も在庫で満たせません。必要素材が不明な設計図は製作可能として数えません。",
+        "noneWish": "ウィッシュリストの設計図はどれも在庫から製作できません。",
+        "results": "在庫から製作可能な設計図"
       },
       "deck": {
         "modeAria": "表示",
@@ -7184,6 +7964,7 @@
           "other": "その他"
         },
         "placeAria": "場所",
+        "spotsGroup": "保存したスポット",
         "allPlaces": "すべての場所",
         "placeSearch": "場所を検索…",
         "otherPlaces": "その他の場所",
@@ -7270,6 +8051,12 @@
         "more": "全{{n}}件の変更",
         "less": "折りたたむ",
         "reorder": "再注文({{n}})",
+        "logKind": {
+          "in": "保管",
+          "out": "取り出し",
+          "reserve": "予約済み"
+        },
+        "logMove": "{{from}}から{{to}}へ移動",
         "logEmpty": "まだ変更はありません。",
         "variants": "{{n}}種類のバリアント",
         "inSpace": "宇宙空間",
@@ -7328,13 +8115,91 @@
         },
         "variantsOne": "1バリエーション"
       },
-      "craftable": {
-        "switch": "在庫から製作可能なもののみ",
-        "loading": "在庫を設計図の必要素材と照合しています …",
-        "emptyStock": "在庫が空のため、どの設計図も満たせません。",
-        "none": "どの設計図の素材も在庫で満たせません。必要素材が不明な設計図は製作可能として数えません。",
-        "noneWish": "ウィッシュリストの設計図はどれも在庫から製作できません。",
-        "results": "在庫から製作可能な設計図"
+      "here": {
+        "none": "位置情報なし",
+        "title": "自分の位置",
+        "field": "場所を検索",
+        "clear": "位置情報なし",
+        "appWins": "アプリが場所を通知します。手動で設定した場所は、アプリが再び通知するまで有効です。",
+        "tipNone": "位置情報なし：ここで設定すると、検索結果が飛行時間順に並びます。",
+        "tipApp": "アプリからのライブ情報：{{place}}",
+        "tipManual": "手動設定：{{place}}。変更するまで有効です。"
+      },
+      "move": {
+        "action": "移動",
+        "one": "{{name}}を移動",
+        "title": "別の場所へ移動",
+        "from": "{{place}}に{{qty}}",
+        "to": "新しい場所",
+        "pick": "場所を選択",
+        "spotLabel": "{{name}}（保存したスポット）",
+        "amount": "数量",
+        "of": "/ {{qty}} · 空欄 = すべて",
+        "go": "移動",
+        "merge": "{{place}}にはすでに{{have}}があります。合計は{{sum}}になります。",
+        "withReservations": "予約{{n}}件も一緒に移動します。",
+        "partKeepsReservations": "予約は残りの分に付いたままです。移動できるのは{{free}}までです。",
+        "partStays": "{{qty}}は{{place}}に残ります。",
+        "multi": "{{n}}件を予約ごとそのまま{{place}}へ移動します。",
+        "alreadyThere": "{{n}}件はすでに{{place}}にあるため、そのままです。",
+        "multiMerge": "そのうち{{n}}件は、既存の項目に加算されます。",
+        "block": {
+          "spotGone": "この保存したスポットはもう存在しません。別の場所を選んでください。",
+          "noTarget": "先に場所を選んでください。",
+          "samePlace": "すでにこの場所にあります。",
+          "amount": "0から項目の保有量までの数量を入力してください。",
+          "reserved": "空いているのは{{free}}だけです。予約ごと移すには、項目全体を移動してください。",
+          "unit": "この場所では、このアイテムを別の単位で保管しています（個数とSCUは混在できません）。",
+          "tooManyReservations": "2つの項目を合わせると、予約が50件を超えます。",
+          "tooManyQualities": "2つの項目を合わせると、品質スタックが20を超えます。"
+        }
+      },
+      "lager": {
+        "newEntry": "新しいアイテム…",
+        "aria": "倉庫を検索",
+        "item": "アイテムまたは場所",
+        "ort": "場所",
+        "qty": "数量（{{unit}}）",
+        "add": "保管",
+        "out": "取り出す",
+        "addTip": "{{name}} {{qty}}を{{place}}に保管",
+        "outTip": "{{name}} {{qty}}を{{place}}から取り出す",
+        "why": {
+          "noItem": "先にアイテムを入力してください",
+          "unknown": "不明なアイテム：倉庫にある名前のみ使えます。新しいものは「アイテムを追加」から追加してください。",
+          "noPlace": "場所なし：場所の欄を入力するか、上部で自分の位置を設定してください",
+          "tooMuch": "{{place}}には{{have}}しかありません",
+          "nothingThere": "{{place}}に{{name}}はありません"
+        },
+        "from": {
+          "ort": "{{place}}からの距離（検索の場所）",
+          "app": "{{place}}からの距離（アプリのライブ位置）",
+          "manual": "{{place}}からの距離（手動設定の位置）",
+          "none": "位置情報なし：場所を数量順に表示"
+        },
+        "filterAria": "数量検索のフィルター",
+        "maxStops": "最大立ち寄り数",
+        "balance": "バランス",
+        "bal": {
+          "oneStop": "1か所を優先",
+          "balanced": "バランス重視",
+          "shortest": "最短ルート"
+        },
+        "results": "倉庫の結果",
+        "total": "{{n}}か所に{{qty}}",
+        "min": "≈ {{n}}分",
+        "minSplit": "飛行 {{fly}} · 進入 {{appr}}",
+        "multi": "{{n}}か所 · 飛行{{n}}回",
+        "more": "ほか{{n}}件",
+        "short": "倉庫には{{want}}中{{total}}のみ",
+        "places": "{{name}}の場所",
+        "none": "倉庫に一致するものはありません。",
+        "editAria": "{{place}}の{{name}}を変更",
+        "editHave": "{{place}}に{{qty}}",
+        "editAmount": "数量",
+        "addHere": "ここに保管",
+        "doneAdd": "{{name}} {{qty}}を{{place}}に保管しました",
+        "doneOut": "{{name}} {{qty}}を{{place}}から取り出しました"
       }
     },
     "nachschub": {
@@ -7510,8 +8375,8 @@
       "delete": "削除",
       "created": "作成日：{{date}}",
       "deleteTitle": "このスポットを削除しますか？",
-      "deleteMessage": "「{{name}}」はすべてのデバイスから削除されます。",
-      "gonePlace": "削除されたスポット"
+      "gonePlace": "削除されたスポット",
+      "deleteMessage": "「{{name}}」はすべてのデバイスから削除されます。"
     },
     "ops": {
       "title": "任務",
@@ -7561,7 +8426,8 @@
     },
     "rail": {
       "label": "HQページ",
-      "goto": "{{page}}へ移動"
+      "goto": "{{page}}へ移動",
+      "live": "ライブ：ゲームがデータを送信中"
     },
     "start": {
       "title": "本部",
@@ -7578,12 +8444,118 @@
         "open": "プランを開く"
       },
       "next": {
+        "kicker": "次のステップ",
+        "why": {
+          "live": "ライブ · {{time}}時点",
+          "livePlain": "ライブ",
+          "off": "アプリオフ · 最終確認 {{ago}}",
+          "offPlain": "アプリオフ",
+          "missing": "アプリ未接続",
+          "ready": "アプリ準備完了 · Star Citizenを待機中"
+        },
         "now": {
+          "at": "現在地：{{place}} · {{system}}",
+          "atPlace": "現在地：{{place}}",
+          "running": "Star Citizenを実行中",
+          "ship": "艦船：{{ship}}",
+          "contract": "契約：{{name}}",
+          "more": "ほか{{n}}件",
+          "go": "「現在」を開く",
           "missionEnds": "ミッション残り時間"
+        },
+        "empty": {
+          "title": "倉庫はまだ空です",
+          "sub": "まず艦船を取り込みましょう。倉庫、計画、統計の土台になります。"
+        },
+        "stale": {
+          "title": "在庫の集計からの経過",
+          "age": "{{n}}日",
+          "launch": "アプリを起動して数え直す",
+          "manual": "手動で数え直す",
+          "sub": {
+            "launch": "アプリが起動すると、すぐに倉庫を数え直します。",
+            "download": "プレイ中に、アプリが倉庫を数えます。",
+            "manual": "PCのアプリが倉庫を数え直します。ここでは手動で修正できます。",
+            "ready": "Star Citizenが起動すると、アプリが数え直します。それまでは手動で修正できます。"
+          }
+        },
+        "unplaced": {
+          "title": "{{n}}件に場所がありません",
+          "titleOne": "1件に場所がありません",
+          "sub": "ほかの項目と一緒にインベントリにあります。それぞれに場所を設定すると、計画で場所を把握できます。",
+          "go": "インベントリを開く"
+        },
+        "plan": {
+          "title": "「{{name}}」にはまだ任務がありません"
+        },
+        "clear": {
+          "title": "準備完了",
+          "sub": "倉庫は集計済みで、計画も最新です。"
         }
       },
       "storage": {
-        "where": "保管場所"
+        "ship": "隻",
+        "ships": "隻",
+        "set": "セット",
+        "sets": "セット",
+        "item": "アイテム",
+        "items": "アイテム",
+        "where": "保管場所",
+        "topPlace": "主な場所"
+      },
+      "plan": {
+        "einsaetze": "任務 {{done}} / {{total}} 完了"
+      },
+      "insights": {
+        "period": "直近{{days}}日間",
+        "empty": "直近{{days}}日間の統計はまだありません。プレイ中にアプリがデータを読み取ると表示されます。",
+        "label": {
+          "trend": "傾向",
+          "record": "記録",
+          "gap": "休み",
+          "rate": "成功率",
+          "ship": "艦船",
+          "place": "場所",
+          "cost": "コスト",
+          "balance": "収支"
+        },
+        "gap": "{{n}}日間セッションなし",
+        "gapLast": "前回：{{date}}に{{dur}}",
+        "missionsWeek": "先週のミッション {{n}}件",
+        "missionsWeekOne": "先週のミッション 1件",
+        "missionsNone": "先週のミッションなし",
+        "moreThanBefore": "前の週より{{d}}件多い（{{p}}件）",
+        "fewerThanBefore": "前の週より{{d}}件少ない（{{p}}件）",
+        "sameAsBefore": "前の週と同数",
+        "noneBefore": "前の週はなし",
+        "beforeCount": "前の週は{{p}}件",
+        "auecWeek": "先週の純収支 {{net}} aUEC",
+        "auecBefore": "前の週：{{prev}} aUEC",
+        "playWeek": "先週のプレイ時間 {{dur}}",
+        "playBefore": "前の週：{{dur}}",
+        "playNoneBefore": "前の週はなし",
+        "bestWeek": "最高の週：{{date}}の週にミッション{{n}}件",
+        "bestDay": "最高の日：{{date}}にミッション{{n}}件",
+        "bestShare": "{{days}}日間のミッション{{total}}件の{{pct}} %",
+        "longest": "最長セッション：{{date}}に{{dur}}",
+        "longestAvg": "セッション{{n}}回の平均は{{dur}}",
+        "rate": "契約の{{pct}} %を完了",
+        "rateOf": "{{all}}件中{{done}}件 · 失敗{{failed}}件、放棄{{abandoned}}件",
+        "shop": "取引が最も多い場所：{{shop}}",
+        "shopOf": "30日間の取引{{total}}件中{{n}}件",
+        "jumpShip": "量子ジャンプが最も多い艦船：{{ship}}",
+        "jumpShipOf": "30日間の量子ジャンプ{{total}}回中{{n}}回",
+        "inventoryPlace": "インベントリを開いた滞在が最も多い場所：{{place}}",
+        "inventoryPlaceOf": "30日間の該当する滞在{{total}}回中{{n}}回",
+        "fines": "罰金の合計 {{amount}} aUEC",
+        "finesShare": "稼いだ{{earned}} aUECの{{pct}} %",
+        "finesCount": "30日間の罰金 {{n}}件",
+        "finesCountOne": "30日間の罰金 1件",
+        "balance": "30日間の純収支 {{net}} aUEC",
+        "balanceOf": "収入 {{earned}}、支出 {{spent}}",
+        "missionsMonth": "{{days}}日間でミッション{{n}}件",
+        "missionsMonthOne": "{{days}}日間でミッション1件",
+        "perWeek": "週に約{{n}}件"
       }
     },
     "hotkey": "ホットキー：{{key}}",
@@ -8080,6 +9052,8 @@
         "title": "インベントリに追加",
         "item": "アイテムまたは原材料",
         "itemHint": "例：Quantanium",
+        "spot": "保存したスポット",
+        "spotNone": "スポットなし",
         "locationHint": "例：Area 18",
         "qty": "数量",
         "unit": "単位",
@@ -8289,6 +9263,23 @@
       "note": "SCCアプリによる過去{{days}}日間のセッションです。aUEC収支は売却額から購入額を引いた値です。",
       "durH": "{{h}}時間{{m}}分",
       "durM": "{{m}}分"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "所有しているもの：アイテム、セット、艦船を場所別に表示します。"
+      },
+      "planen": {
+        "subtitle": "まだ必要なもの：ウィッシュ、補給、それらを集める作戦。"
+      },
+      "jetzt": {
+        "subtitle": "進行中のもの：実行中の作戦とアプリのライブデータ。"
+      },
+      "statistik": {
+        "subtitle": "達成したこと：数値とセッションのログブック。"
+      },
+      "spots": {
+        "subtitle": "デスクトップアプリで保存した場所。"
+      }
     },
     "chart": {
       "aria": "自分の場所の星図",
@@ -8720,6 +9711,7 @@
       "chipTip": "星図 {{patch}} · {{total}}個中{{lit}}個の星",
       "mine": "自分の星図",
       "patchLive": "{{patch}} · Live",
+      "patchNext": "{{patch}} · 次のパッチ",
       "patchOld": "{{patch}}"
     },
     "tour": {
@@ -8817,6 +9809,7 @@
       "ruleAria": "判定ルール",
       "rule": "星図の形は、パッチの最新の船に由来します。7隻のうち1隻が正解です。挑戦は1回だけ。船をクリックすると予想が確定し、数秒間は取り消せます。正解すると星が灯り、星図に名前が表示されます。",
       "optionAria": "予想する：{{name}}",
+      "mineAria": "あなたの予想：{{name}}",
       "state": {
         "open": "受付中",
         "correct": "正解",
@@ -8834,7 +9827,8 @@
         "wrong": "今回は星なし – 答えは星図に残ります。",
         "unavailable": "この星図には、現在見分ける船が設定されていません。Codexにパッチのゲームデータが揃うと自動で選ばれ、ここで予想できるようになります。"
       },
-      "undoToast": "予想を確定しました：{{name}}"
+      "undoToast": "予想を確定しました：{{name}}",
+      "openNext": "{{patch}}の星座を当てる"
     },
     "series": {
       "kind": "連続記録",
@@ -8985,7 +9979,8 @@
     "area": {
       "verse": "Verse",
       "codex": "Codex & HQ",
-      "shell": "ページの枠組み"
+      "shell": "ページの枠組み",
+      "feedback": "その場でフィードバック"
     },
     "staffOnly": "チーム専用",
     "fab": {
@@ -9083,6 +10078,9 @@
     },
     "place": {
       "news": "ニュース",
+      "refinery": "精製所と素材",
+      "commodities": "商品価格",
+      "crewOrders": "クルー作業オーダー",
       "patches": "パッチ",
       "gallery": "ギャラリー",
       "hangar": "ハンガー",
@@ -9097,9 +10095,6 @@
       "extension": "ブラウザ拡張機能",
       "download": "ダウンロード",
       "social": "ソーシャル",
-      "refinery": "精製所と素材",
-      "commodities": "商品価格",
-      "crewOrders": "クルー作業オーダー",
       "tradeRoutes": "交易ルート"
     }
   },
@@ -10176,94 +11171,147 @@
       "done": "了解"
     }
   },
-  "mining": {
-    "hq": {
-      "all": "すべてのクルー作業オーダー",
-      "loadError": "クルー作業オーダーは現在利用できません。",
-      "empty": "クルー作業オーダーはまだありません。",
-      "emptyBody": "採掘やサルベージの後に：クルー、収穫、精製所を入力すると、分配は自動で計算されます。",
-      "aria": "未完了のクルー作業オーダー",
-      "figure": {
-        "value": "価値 ≈ {{amount}} aUEC",
-        "owed": "クルーへの未払い {{amount}} aUEC"
-      },
-      "more": "リストにあと {{n}} 件",
-      "einsatz": {
-        "aria": "この出動のクルー作業オーダー",
-        "sold": "{{amount}} aUEC で売却",
-        "estimate": "見積 {{amount}} aUEC"
-      },
-      "now": {
-        "title": "精製中",
-        "loadError": "クルー作業オーダーの精製タイマーは現在利用できません。"
-      },
-      "stats": {
-        "toList": "クルー作業オーダーへ",
-        "loadError": "クルー作業オーダーは現在利用できません。",
-        "none": "この期間に支払われたクルー作業オーダーはありません。",
-        "toCrew": "クルーへの支払い",
-        "own": "あなたの利益分",
-        "ownLoss": "{{amount}} aUEC の損失を負担",
-        "count": "支払い済みオーダー"
-      }
-    },
-    "ref": {
-      "tab": {
-        "materials": "素材",
-        "methods": "方式",
-        "refineries": "ステーション",
-        "sources": "データソース"
-      },
-      "group": {
-        "all": "すべて",
-        "ore": "鉱石",
-        "gem": "宝石",
-        "salvage": "サルベージ"
-      },
-      "calc": {
-        "title": "収率計算機",
-        "raw": "原鉱",
-        "bonus": "ステーションボーナス",
-        "value": "精製後の売却価値"
-      }
-    },
-    "price": {
-      "loading": "ライブ価格を読み込み中 …"
-    },
-    "edit": {
-      "einsatzLoading": "出動を読み込み中 …",
-      "einsatzLinked": "リンク済みの出動（未読み込み）",
-      "saveShort": "作成",
-      "saveEditShort": "保存",
-      "refineStep": {
-        "label": "精製ステップ",
-        "off": "直接売却",
-        "on": "精製所を経由",
-        "empty": "この注文には精製所に送る行がありません。構造サルベージの原材料を追加するか、「直接売却」に切り替えてください。"
-      },
-      "rawNeedsRefinery": "この原材料は未加工のままでは誰も買いません。精製ステップなしでは 0 aUEC として計算されます。",
-      "useOwnEstimate": "この方式での直近 {{n}} 件の注文の値を使う: {{value}} {{unit}}"
-    },
-    "payout": {
-      "paidIn": "入金済み",
-      "markPaidIn": "{{name}} を入金済みにする"
-    },
-    "shared": {
-      "paidInYes": "入金済みとしてマーク",
-      "paidInNo": "まだ入金済みとしてマークされていません"
-    },
-    "detail": {
-      "owedIn": "未完了：クルー {{n}} 名からの入金。",
-      "editSale": "売却額を編集",
-      "soldInvalid": "aUEC を整数で入力してください（例: 12,000,000）。"
+  "collab": {
+    "eyebrow": "コラボレーター",
+    "translations": {
+      "subtitle": "AI翻訳にご協力ください。話せる言語のフラッシュカードです。"
     }
   },
   "feedbackDock": {
+    "label": "フィードバックパネル",
+    "title": "フィードバック",
+    "report": "報告",
+    "reportNow": "箇所を指定せずに報告 · Alt+Shift+F",
     "aimSpot": "場所を指定 · またはCtrl+Altキーを押しながらその場所をクリック",
+    "waiting": "{{count}}件があなたを待っています",
+    "adminOnly": "（管理者のみ）",
+    "minimize": "フィードバックを最小化",
+    "open": "フィードバックを開く",
+    "openWaiting": "フィードバックを開く – {{count}}件があなたを待っています",
+    "aim": {
+      "hint": "対象の箇所をクリックしてください",
+      "wholePage": "ページ全体",
+      "cancel": "キャンセル",
+      "capturing": "ページを撮影中…",
+      "captureFailed": "今回はページ画像がありません："
+    },
+    "bubble": {
+      "new": "新しいトピック",
+      "close": "閉じる",
+      "discarded": "テキストを破棄しました",
+      "placeholder": "何がありましたか？画像をここにドロップするか、Ctrl+Vで貼り付けてください",
+      "send": "送信",
+      "context": "対象：{{spot}} · ページ、デバイス、バージョンも送信されます",
+      "wholePage": "ページ全体",
+      "ownAnswer": "自分で回答を書く…",
+      "answer": "回答"
+    },
+    "ctx": {
+      "page": "ページ",
+      "view": "表示",
+      "device": "デバイス",
+      "phone": "スマートフォン",
+      "desktop": "スマートフォン以外",
+      "version": "バージョン",
+      "spot": "箇所"
+    },
+    "path": {
+      "label": "トピックの進み具合",
+      "done": "（完了）",
+      "waitDay": "通常は1日以内に対応します。",
+      "waitDayShort": "通常は1日以内。",
+      "waitAnswer": "回答すると先に進みます。通常は1日以内に対応します。",
+      "waitAnswerShort": "回答すると先に進みます。通常は1日以内です。",
+      "short": {
+        "received": "受付",
+        "in_progress": "作業",
+        "waiting": "あなた",
+        "live": "公開中",
+        "declined": "いいえ"
+      }
+    },
+    "status": {
+      "received": "受付済み",
+      "in_progress": "進行中",
+      "waiting": "あなたの対応待ち",
+      "review": "レビュー",
+      "approval": "承認",
+      "live": "公開中",
+      "declined": "対応見送り"
+    },
+    "pin": {
+      "untitled": "テキストなし",
+      "topGroup": "このページの箇所指定なしトピック",
+      "gone": "箇所が見つかりません",
+      "wholePage": "ページ全体"
+    },
+    "point": "指し示す",
+    "view": {
+      "label": "表示",
+      "pins": "ピン",
+      "pinsHint": "このページのピンを表示",
+      "topics": "トピック",
+      "topicsHint": "すべてのトピックを表示",
+      "pages": "ページ",
+      "pagesHint": "すべてのページを表示",
+      "close": "閉じる"
+    },
     "panel": {
+      "steps": "トピックの段階",
+      "filter": "ピンを絞り込む",
+      "tab": {
+        "received": "受付済み",
+        "in_progress": "進行中",
+        "turn": "あなたの番",
+        "live": "公開中"
+      },
+      "short": {
+        "received": "新規",
+        "in_progress": "作業",
+        "turn": "あなたの番",
+        "live": "公開中"
+      },
+      "question": "質問",
+      "accept": "問題なし",
+      "reopen": "修正を依頼",
+      "reopenTopic": "再オープン",
+      "later": "後で",
       "comment": "コメント",
       "commentPlaceholder": "ルーティンに伝えておくことは？",
-      "commentSend": "コメントを送信"
+      "commentSend": "コメントを送信",
+      "toList": "リストに戻る",
+      "withdraw": "取り下げる",
+      "grow": "カードを拡大",
+      "shrink": "カードを縮小",
+      "goTo": "そこへ移動",
+      "toSpot": "ページを開いて箇所を点滅表示",
+      "backToTopic": "トピックに戻る",
+      "here": "このページ",
+      "noPage": "箇所なし",
+      "oneTopic": "1件のトピック",
+      "topics": "{{count}}件のトピック",
+      "more": "さらに{{count}}件を表示",
+      "hintReceived": "まだ開始していません。",
+      "loading": "トピックを読み込み中…",
+      "empty": "現在は何もありません。",
+      "noPages": "未完了のトピックがあるページはありません。",
+      "pageFilter": "ページを絞り込む",
+      "allPages": "すべてのページを表示",
+      "noPagesIn": "「{{step}}」のトピックがあるページはありません。",
+      "by": "投稿者：{{name}}",
+      "group": {
+        "only": "{{name}}のみ",
+        "all": "すべてのトピック",
+        "next": "次のクリック：{{what}}"
+      },
+      "byYou": "自分の投稿",
+      "byNoAccount": "削除されたアカウントの投稿",
+      "filed": "{{when}}に送信"
+    },
+    "clipboard": {
+      "question": "クリップボードの画像を添付しますか？",
+      "add": "添付",
+      "dismiss": "添付しない"
     }
   }
 }
