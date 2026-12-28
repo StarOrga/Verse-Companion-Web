@@ -77,7 +77,7 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
       @let view = dock.shownView();
       <div class="wrap" [class.open]="dock.expanded()" [class.has-panel]="!!view" [class.is-large]="dock.large()" (keydown.escape)="onEscape($event)">
         @if (view) {
-          <sc-feedback-panel class="panel" animate.enter="panel-in" [class.is-line]="view === 'pins'" [admin]="admin()"
+          <sc-feedback-panel class="panel" animate.enter="panel-in" [class.is-line]="view === 'pins' || dock.aside()" [admin]="admin()"
                              scDialog [scDialogModal]="false" scDialogInitialFocus="container" (scDialogEscape)="dock.back()"
                              role="dialog" [attr.aria-label]="'feedbackDock.title' | translate" />
         }
