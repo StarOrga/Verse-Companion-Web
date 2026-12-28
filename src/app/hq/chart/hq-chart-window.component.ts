@@ -319,7 +319,7 @@ export class HqChartWindowComponent {
       // A planet's name may touch its own disc, a jump point's name never its small ring.
       const own = (o: { key: string; n: number }): boolean => o.key === d.key && o.n === 1;
       const cover = (i: number): number => solid.reduce((sum, o) => sum + (own(o) ? 0 : o.n * Math.max(0, Math.min(spots[i].x + box.w, o.x + o.w) - Math.max(spots[i].x, o.x)) * Math.max(0, Math.min(spots[i].y + box.h, o.y + o.h) - Math.max(spots[i].y, o.y))), 0);
-      const side = order.find((i) => !solid.some((o) => !own(o) && hit(spots[i], o)) && !placed.some((o) => hit(spots[i], o))) ?? order.filter((i) => !placed.some((o) => hit(spots[i], o))).sort((a, b) => cover(a) - cover(b))[0];
+      const side = order.find((i) => !solid.some((o) => !own(o) && hit(spots[i], o)) && !placed.some((o) => hit(spots[i], o))) ?? order.filter((i) => !placed.some((o) => hit(spots[i], o)) && !solid.some((o) => o.key === d.key && !own(o) && hit(spots[i], o))).sort((a, b) => cover(a) - cover(b))[0];
       const free = side !== undefined && !solid.some((o) => !own(o) && hit(spots[side], o));
       if (rank === 2 && this.pointed !== d.key && (this.tight() || !free)) {
         // A name nobody needs right now gives way; its sign stays and shows it under the pointer.
