@@ -7,6 +7,7 @@ import { callClaude } from '../_shared/ai-ledger.ts';
 import {
   appCostUsd, appEstimateUsd, appMaxTokens, appRequestParams, appSystem, appUserMessage, parseAppAnswer, parseAppRequest,
 } from './_apps.ts';
+import { billedModel } from './_cost.ts';
 import { makeDb } from './_db.ts';
 import { TranslateError } from './_errors.ts';
 import { monthOf } from './_job.ts';
@@ -21,7 +22,7 @@ export async function appTranslate(admin: any, body: unknown, actor: string | nu
   if (set.error) throw set.error;
   if (!set.data?.enabled) throw new TranslateError('translate.disabled');
   if (!apiKey) throw new TranslateError('translate.no_api_key');
-  const model = String(set.data.rest_model || 'claude-sonnet-5-5');
+  const model = String(set.data.rest_model || 'claude-sonnet-5-6');
 
   // Only the glossary terms that occur in this slice (the table is shared with the game strings).
   const gl = await admin.from('translation_glossary').select('source_term,target_term,category,origin,locked')
@@ -43,7 +44,7 @@ export async function appTranslate(admin: any, body: unknown, actor: string | nu
   const res = await callClaude<{ content?: { type: string; text?: string }[]; usage?: any; model?: string }>(
     'translate-orchestrator', apiKey, appRequestParams(model, maxTokens, system, user), CALL_TIMEOUT_MS,
   );
-  const usd = Math.round(appCostUsd(res.model ?? model, res.usage ?? {}) * 10_000) / 10_000;
+  const usd = Math.round(appCostUsd(billedModel(res.model, model) ?? model, res.usage ?? {}) * 10_000) / 10_000;
   if (usd > 0) {
     const led = await admin.from('translation_ledger').insert({ job_id: null, kind: 'app', lang: req.lang, product: req.product, month, usd });
     if (led.error) throw led.error;
