@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
+import { ViewportModeService } from '../../core/viewport-mode';
 import { FeedbackAreaService } from '../feedback-area.service';
 import { DraftEntry, FeedbackDraftService } from '../feedback-draft.service';
 import { PageScreenshotService } from '../page-screenshot.service';
@@ -170,12 +171,68 @@ describe('FeedbackDockService (dock state)', () => {
     expect(svc.shownView()).toBeNull();
   });
 
-  it('a page link switches to the pins view and leaves the topic to point out', () => {
+  it('a page tile switches to the pins view with every step on', () => {
     topics.set([topic('a')]);
     svc.show('topics');
     svc.toggleStation('in_progress');
-    svc.goToSpot('a');
-    expect([svc.shownView(), svc.pendingSpot(), svc.hiddenStations().size]).toEqual(['pins', 'a', 0]);
+    svc.goToPage();
+    expect([svc.shownView(), svc.hiddenStations().size]).toEqual(['pins', 0]);
+  });
+
+  describe('„Hingehen“ (#549)', () => {
+    const phone = (on: boolean) => {
+      const mode = TestBed.inject(ViewportModeService);
+      mode.phone.set(on);
+      mode.compact.set(false);
+    };
+
+    it('keeps the topic open and starts at once on the page itself', () => {
+      phone(false);
+      topics.set([topic('a')]);
+      svc.openTopic('a');
+      svc.goToSpot('a');
+      expect([svc.shownTopic()?.id, svc.aside(), svc.arrivedJump()?.topicId]).toEqual(['a', false, 'a']);
+      expect(track).toHaveBeenCalledWith('feedback:spot_open', { has_spot: true });
+    });
+
+    it('waits for the page, and ends when the reader goes on to another one', async () => {
+      const router = TestBed.inject(Router);
+      topics.set([topic('a', { route: '/codex/ship/idris?view=holo' })]);
+      svc.openTopic('a');
+      svc.goToSpot('a');
+      expect(svc.arrivedJump()).toBeNull();
+      await router.navigateByUrl('/codex/ship/idris?view=holo');
+      expect(svc.arrivedJump()?.page).toBe('/codex/ship/idris');
+      await router.navigateByUrl('/codex/ship/idris?view=classic');
+      expect(svc.arrivedJump()).not.toBeNull();
+      await router.navigateByUrl('/hq');
+      expect(svc.arrivedJump()).toBeNull();
+      expect(svc.shownTopic()?.id).toBe('a');
+    });
+
+    it('makes way on a phone and from the large card; Escape and „Themen“ bring the card back', () => {
+      topics.set([topic('a')]);
+      phone(true);
+      svc.openTopic('a');
+      svc.goToSpot('a');
+      expect(svc.aside()).toBe(true);
+      svc.back();
+      expect([svc.aside(), svc.shownTopic()?.id]).toEqual([false, 'a']);
+      phone(false);
+      svc.toggleLarge();
+      svc.goToSpot('a');
+      expect([svc.aside(), svc.large()]).toEqual([true, false]);
+      svc.toggleView('topics');
+      expect([svc.aside(), svc.shownTopic()?.id]).toEqual([false, 'a']);
+    });
+
+    it('goes nowhere for a topic without a route', () => {
+      topics.set([topic('a', { route: null })]);
+      svc.openTopic('a');
+      svc.goToSpot('a');
+      expect(svc.arrivedJump()).toBeNull();
+      expect(track).not.toHaveBeenCalledWith('feedback:spot_open', expect.anything());
+    });
   });
 
   it('reopens text left from an earlier session as one bubble, never as pins (#480)', async () => {

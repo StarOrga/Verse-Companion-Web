@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
@@ -46,7 +47,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
 @Component({
   selector: 'sc-topic-card',
   imports: [
-    RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, FeedbackComposerComponent, FeedbackStatusPathComponent,
+    NgTemplateOutlet, RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, FeedbackComposerComponent, FeedbackStatusPathComponent,
     PanelIconComponent, TopicPictureComponent, TopicPageComponent, TopicSincePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,17 +90,12 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
             @if (filedApart()) { · {{ 'feedbackDock.panel.filed' | translate: { when: (t.row!.created_at | topicSince) } }} }
           </span>
         }
-        @if (link(); as l) {
-          <a class="page" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"
-             [scTooltip]="'feedbackDock.panel.toSpot' | translate">
-            <sc-topic-page [route]="t.route" /><sc-panel-icon name="go" />
-          </a>
-        }
       </div>
       <div class="txt">
         @if (t.item?.draft; as draft) {
           <blockquote>{{ t.text || t.title }}</blockquote>
           <h4 class="ask">{{ draft.body }}</h4>
+          <ng-container [ngTemplateOutlet]="way" />
           @if (draft.options.length) {
             <ul class="opts" [attr.aria-label]="'adminFeedback.amOrt.options' | translate">
               @for (o of draft.options; track o) { <li>{{ o }}</li> }
@@ -108,11 +104,14 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         } @else if (question(); as q) {
           <blockquote>{{ t.text || t.title }}</blockquote>
           <h4 class="ask">{{ q.body }}</h4>
+          <ng-container [ngTemplateOutlet]="way" />
         } @else if (ask()) {
           <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
+          <ng-container [ngTemplateOutlet]="way" />
           @if (askHtml(); as html) { <div class="md" [innerHTML]="html"></div> }
         } @else {
           <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
+          <ng-container [ngTemplateOutlet]="way" />
           @if (t.text) { <p [class.is-quote]="t.quote">{{ t.text }}</p> }
           @if (t.state === 'approval' && !t.row?.summary) { <p class="mute">{{ 'adminFeedback.amOrt.noAssessment' | translate }}</p> }
           @if (t.own; as own) { <sc-feedback-status-path [status]="ownStatus()" variant="short" /> }
@@ -230,6 +229,19 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         </div>
       }
     </div>
+
+    <!-- #549: the way to the place the topic is about, right under its title; the card stays open meanwhile. -->
+    <ng-template #way>
+      @if (link(); as l) {
+        <div class="way">
+          <a class="page" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"
+             [scTooltip]="'feedbackDock.panel.toSpot' | translate">
+            <b>{{ 'feedbackDock.panel.goTo' | translate }}</b><sc-topic-page [route]="topic().route" /><sc-panel-icon name="go" />
+          </a>
+          <span class="lost" role="status">@if (dock.lostSpot() === topic().id) { {{ 'feedbackDock.pin.gone' | translate }} }</span>
+        </div>
+      }
+    </ng-template>
   `,
   styles: [`
     /* ds-new: topic card — picture of the spot on top, text and the one step below; StarUI candidate "task card". */
@@ -248,9 +260,12 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     .meta b { font-weight: 600; }
     .when { overflow: hidden; text-overflow: ellipsis; }
     .t-accent { color: var(--sc-accent); } .t-hot { color: var(--sc-accent-hot); } .t-warning { color: var(--sc-warning); } .t-muted { color: var(--sc-fg-1); }
-    .page { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; border-radius: 4px; color: var(--sc-accent); text-decoration: none; --icon: 16px; }
+    .way { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; font-size: max(13px, var(--sc-fs-floor)); }
+    .page { display: inline-flex; align-items: center; gap: 4px; min-width: 0; border-radius: 4px; color: var(--sc-accent); text-decoration: none; white-space: nowrap; --icon: 16px; }
+    .page b { font-weight: 600; }
+    .lost { color: var(--sc-fg-2); }
     .page sc-topic-page { overflow: hidden; text-overflow: ellipsis; }
-    .page:hover sc-topic-page { text-decoration: underline; text-underline-offset: 4px; }
+    .page:hover :is(b, sc-topic-page) { text-decoration: underline; text-underline-offset: 4px; }
     .txt { flex: 0 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; }
     h4, p, blockquote { flex: none; margin: 0; overflow-wrap: anywhere; }
     h4 { font: 600 18px / 1.35 var(--sc-font-body); letter-spacing: 0; text-transform: none; color: var(--sc-fg-0); text-wrap: balance; }
@@ -419,7 +434,7 @@ export class TopicCardComponent {
     inject(DestroyRef).onDestroy(() => watch?.disconnect());
   }
 
-  /** A plain click goes to the page and points the spot out there; every other click is the browser's. */
+  /** A plain click goes to the page and points the spot out there, this card stays open; every other click is the browser's. */
   protected visit(ev: MouseEvent): void {
     if (isPlainLeftClick(ev)) this.dock.goToSpot(this.topic().id);
   }

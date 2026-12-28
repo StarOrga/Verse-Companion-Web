@@ -383,6 +383,16 @@ the stack hold only its topics. Automatic topics (guard, service, AI) show under
 deleted account and an unknown role count as viewers. Settling a group's last topic or leaving the tab
 leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
 
+**"Hingehen" (#549).** Right under its title every card links to the page the topic was filed on
+(stored `route` with its query; `topicLink` refuses the admin pages, so those topics and topics without
+a route show no link). A plain click keeps the topic open, scrolls the pinned element (`spot.selector`)
+into view and blinks a frame around it (`sc-feedback-pins-layer`; `prefers-reduced-motion`: a still
+frame). An element that renders late is waited for up to 6 s after the page arrived; leaving the page
+ends the jump (`src/app/feedback/am-ort/spot-jump.ts`). Without a spot the link leads to the page only;
+a spot that is gone reads "Stelle nicht mehr da" beside the link. On a phone, from the large card, and
+wherever the panel would cover the spot, the card folds to one line on the bar, "Zurück zum Thema"; it
+stays mounted, so a text being written is kept. It emits `feedback:spot_open`.
+
 **Which picture a topic shows** (`topicPicture`, `fitPicture` in
 `src/app/feedback/am-ort/panel-topics.ts`), in this order:
 

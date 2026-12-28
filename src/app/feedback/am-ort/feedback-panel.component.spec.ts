@@ -380,6 +380,35 @@ describe('FeedbackPanelComponent', () => {
     expect(text()).toContain('Nichts wartet gerade auf dich.');
   });
 
+  it('folds the card to a line while the page shows its spot, and brings it back with its link focused (#549)', async () => {
+    items.set([review('r1', 1, { route: '/hq?tab=a' })]);
+    showBoard();
+    const link = el().querySelector<HTMLAnchorElement>('sc-topic-card h4 + .way a')!;
+    expect(link.getAttribute('href')).toBe('/hq?tab=a');
+    expect(link.textContent).toContain('Hingehen');
+    const card = el().querySelector('sc-topic-card');
+    dock.stepAside();
+    render();
+    expect(getComputedStyle(el().querySelector('.sheet')!).display).toBe('none');
+    const line = el().querySelector<HTMLButtonElement>('.return')!;
+    expect(line.textContent).toContain('Zurück zum Thema');
+    expect(line.textContent).toContain('Titel 1');
+    line.click();
+    render();
+    await fixture.whenStable();
+    expect(el().querySelector('.return')).toBeNull();
+    expect(el().querySelector('sc-topic-card')).toBe(card);
+    dock.lostSpot.set('r1');
+    render();
+    expect(el().querySelector('.lost')!.textContent).toContain('Stelle nicht mehr da');
+  });
+
+  it('offers no way to a topic without a page', () => {
+    items.set([review('r1', 1)]);
+    showBoard();
+    expect(el().querySelector('sc-topic-card .way')).toBeNull();
+  });
+
   it('pages the long Live list', () => {
     rows.set(Array.from({ length: 40 }, (_, i) => row(`l${i}`, i + 1, { reviewed_at: '2026-11-25T10:00:00Z', shipped_at: '2026-11-24T10:00:00Z' })));
     showBoard();
@@ -397,9 +426,9 @@ describe('FeedbackPanelComponent', () => {
     dock.show('pages');
     render();
     expect([...el().querySelectorAll('.cap')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['HQ 1 Thema', 'Ohne Stelle 1 Thema']);
-    const go = vi.spyOn(dock, 'goToSpot');
+    const go = vi.spyOn(dock, 'goToPage');
     el().querySelector<HTMLAnchorElement>('a.tile')!.click();
-    expect(go).toHaveBeenCalledWith(null);
+    expect(go).toHaveBeenCalledOnce();
     expect(el().querySelector('a.tile')!.getAttribute('href')).toBe('/hq');
   });
 
