@@ -22,7 +22,8 @@ is human-readable and may be reworded at any time, so never parse it.
 | Status | Typical `code` | What happened | Fix |
 |---|---|---|---|
 | `400` | `invalid_source` | Unknown value for a query parameter | Check the allowed values in [Endpoints](doc:endpoints) |
-| `401` | `unauthorized` | Missing, malformed, or revoked token | Send `Authorization: Bearer scc_live_…`; reissue if revoked |
+| `401` | `unauthorized` | Missing, malformed, or revoked token, or its owner is no longer an admin | Send `Authorization: Bearer scc_live_…`; reissue if revoked |
+| `401` | `token_expired` | The token is past its `expires_at` | Create a successor and revoke the old one |
 | `403` | `forbidden_scope` | Token is valid but lacks the required scope | Create a token with the scope from the endpoint table |
 | `403` | `forbidden` | Session route called by a non-admin | Sign in with an `admin` account |
 | `403` | `forbidden_origin` | Browser origin is not allowed | Call from a server, not a page |
@@ -39,7 +40,8 @@ The session-authenticated routes under `/v1/tokens` add a few of their own:
 |---|---|---|
 | `400` | `invalid_body` | The request body was not valid JSON |
 | `400` | `invalid_name` | Name missing or longer than 80 characters |
-| `400` | `invalid_scopes` | No scopes given, or a scope is unknown |
+| `400` | `invalid_scopes` | No scopes given, or a scope is unknown or no longer issued (`*:read`, `admin:tokens`) |
+| `400` | `invalid_expiry` | `expires_in_days` is not 7, 30, 90, 365 or `null` |
 | `400` | `invalid_id` | The token id in the path is not a UUID |
 | `409` | `duplicate_name` | You already have a token with that name |
 | `500` | `create_failed` · `list_failed` · `revoke_failed` | Database error |

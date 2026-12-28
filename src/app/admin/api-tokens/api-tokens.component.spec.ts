@@ -116,13 +116,13 @@ describe('ApiTokensComponent', () => {
     const name = q(f, 'sc-popup input[type="text"]') as HTMLInputElement;
     name.value = '  Bot  ';
     name.dispatchEvent(new Event('input'));
-    (q(f, 'sc-popup input[type="checkbox"]') as HTMLInputElement).click();
+    (q(f, 'sc-popup .scope-toggle[data-scope="news:read"]') as HTMLInputElement).click();
     await settle(f);
     (q(f, 'sc-popup form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
     await settle(f);
 
     expect(svc.create).toHaveBeenCalledTimes(1);
-    expect(svc.create).toHaveBeenCalledWith('Bot', ['news:read']);
+    expect(svc.create).toHaveBeenCalledWith('Bot', ['news:read'], 90);
     expect(q(f, '.reveal-token')?.textContent).toContain('scc_secret_plaintext');
     expect(qa(f, 'tbody tr').length).toBe(2);
     expect((f.nativeElement as HTMLElement).textContent!.split('scc_secret_plaintext').length - 1).toBe(1);
@@ -141,12 +141,71 @@ describe('ApiTokensComponent', () => {
     const name = q(f, 'sc-popup input[type="text"]') as HTMLInputElement;
     name.value = 'Bot';
     name.dispatchEvent(new Event('input'));
-    (q(f, 'sc-popup input[type="checkbox"]') as HTMLInputElement).click();
+    (q(f, 'sc-popup .scope-toggle[data-scope="news:read"]') as HTMLInputElement).click();
     await settle(f);
     (q(f, 'sc-popup form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
     await settle(f);
     expect(q(f, 'sc-popup .err')?.textContent).toContain('errors.forbidden');
     expect(q(f, '.reveal-token')).toBeNull();
+  });
+
+  it('opens with nothing ticked and the 90-day default (least privilege)', async () => {
+    const f = await mount([]);
+    (q(f, '.head-actions button') as HTMLButtonElement).click();
+    await settle(f);
+    expect(qa(f, 'sc-popup .scope-toggle').length).toBe(5);
+    expect(qa(f, 'sc-popup .scope-toggle').some((c) => (c as HTMLInputElement).checked)).toBe(false);
+    expect(qa(f, 'sc-popup fieldset[data-category]').length).toBe(2);
+    expect(f.componentInstance.expiry()).toBe(90);
+  });
+
+  it('a template prefills scopes, lifetime and an empty name', async () => {
+    const f = await mount([]);
+    svc.create.mockResolvedValue({ plaintext: 'scc_x', token: ROW_A });
+    (q(f, '.head-actions button') as HTMLButtonElement).click();
+    await settle(f);
+    (q(f, 'sc-popup .tpl[data-template="codex"]') as HTMLButtonElement).click();
+    await settle(f);
+    expect(f.componentInstance.selectedScopes()).toEqual(['ships:read', 'components:read', 'keybinds:read']);
+    expect(f.componentInstance.newName()).toBe('codex-reader');
+    expect(q(f, 'sc-popup .tpl[data-template="codex"]')!.getAttribute('aria-pressed')).toBe('true');
+    // A changed pick no longer equals the template: the selection reads as custom.
+    (q(f, 'sc-popup .scope-toggle[data-scope="news:read"]') as HTMLInputElement).click();
+    await settle(f);
+    expect(f.componentInstance.activeTemplate()).toBeNull();
+    expect(q(f, 'sc-popup .tpl-custom')).not.toBeNull();
+  });
+
+  it('a category toggle ticks and clears its whole group', async () => {
+    const f = await mount([]);
+    (q(f, '.head-actions button') as HTMLButtonElement).click();
+    await settle(f);
+    const verse = q(f, 'sc-popup fieldset[data-category="verse"] .cat-toggle') as HTMLInputElement;
+    verse.click();
+    await settle(f);
+    expect(f.componentInstance.selectedScopes()).toEqual(['patch:read', 'news:read']);
+    (q(f, 'sc-popup fieldset[data-category="verse"] .cat-toggle') as HTMLInputElement).click();
+    await settle(f);
+    expect(f.componentInstance.selectedScopes()).toEqual([]);
+  });
+
+  it('sends "never" as a null lifetime and warns about it', async () => {
+    const f = await mount([]);
+    svc.create.mockResolvedValue({ plaintext: 'scc_x', token: { ...ROW_A, expires_at: null } });
+    (q(f, '.head-actions button') as HTMLButtonElement).click();
+    await settle(f);
+    f.componentInstance.newName.set('Bot');
+    f.componentInstance.toggleScope('patch:read', true);
+    f.componentInstance.setExpiry('never');
+    await settle(f);
+    expect(q(f, 'sc-popup .never-warn')).not.toBeNull();
+    await f.componentInstance.onCreateSubmit(new Event('submit', { cancelable: true }));
+    expect(svc.create).toHaveBeenCalledWith('Bot', ['patch:read'], null);
+  });
+
+  it('marks an expired token in the list', async () => {
+    const f = await mount([{ ...ROW_A, expires_at: '2020-01-01T00:00:00Z' }]);
+    expect(q(f, 'tbody tr .status-pill.expired')?.textContent).toContain('admin.tokens.expired');
   });
 
   it('does not create without a name and at least one scope', async () => {
