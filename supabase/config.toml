@@ -107,9 +107,6 @@ verify_jwt = false
 # HQ Planen (#902). Same UEX_API_TOKEN edge secret as uex-proxy; no user data.
 verify_jwt = false
 
-[functions.process-p4k]
-verify_jwt = true
-
 [functions.ingest-catalog]
 # JWT verification OFF — same rationale as ingest-bundle below. The function
 # does its own auth (seed-token OR collaborator-JWT + release-token, see
