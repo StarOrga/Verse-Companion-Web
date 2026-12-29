@@ -605,6 +605,12 @@ cycle (9th to 9th, 31 days for Dec 2026); "projected" = used / days elapsed × d
   10-minute tick also polls waiting batches (`submitted`/`probe`, `judge`, `running`) and resumes
   learning batches per approved language (`resumeLearning`, `_machine.ts` `tickAll`). A gate needs a
   predicate that also knows those two; not built in this run (no threshold crossed).
+  Built 2026-12-29 on the owner's order: migration `20261229090000_translation_tick_gate.sql` adds
+  `translation_tick_due()` (open job that is not paused, sweep, open pass, or the first 10 minutes of
+  an hour for the learning batches whose state is in R2) as the cron's gate: 24 idle runs a day
+  instead of 144. Production was idle when checked (0 open jobs, 0 passes, 144 tick runs in 24 h).
+  Next watch: compare the edge_logs rows of `Deno/` clients (1 987 in 24 h before the gate).
+- 2026-12-29: the dashboard was still signed out in the connected Chrome, egress stays unread.
 - The only burst (1 394 requests, 11:13–11:28 UTC) was one Android phone browsing ship loadouts:
   `class_name=eq.` / `in.(…)` lookups, small.
 - Vercel Hobby (30 days, `npx vercel billing usage`): fast data transfer 3.43 of 100 GB, CDN
