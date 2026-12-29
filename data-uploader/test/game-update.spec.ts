@@ -46,6 +46,11 @@ describe('updateUnfinished', () => {
     expect(updateUnfinished(log(START, DONE.replace('SC LIVE', 'SC PTU')), 'LIVE', ROOT, NOW)).toBe(true);
   });
 
+  it('another library finishing its LIVE does not end the wait for this one', () => {
+    const other = (line: string): string => line.replaceAll('C:', 'D:');
+    expect(updateUnfinished(log(START, other(START), other(DONE), other(SHADERS)), 'LIVE', ROOT, NOW)).toBe(true);
+  });
+
   it('gives up on an install that never logged an end', () => {
     expect(updateUnfinished(log(START), 'LIVE', ROOT, NOW + MAX_UPDATE_MS)).toBe(false);
   });

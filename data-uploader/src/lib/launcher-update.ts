@@ -40,8 +40,9 @@ export function updateUnfinished(log: string, channel: string, gameRoot: string,
       startedAt = at ? new Date(`${at[1]}T${at[2]}`).getTime() : now;
       continue;
     }
-    const end = /Delta update completed \(SC (\S+)|Compiling shaders for SC ([^\s:]+)/.exec(line);
-    if (end && (end[1] ?? end[2])!.toUpperCase() === tag) startedAt = null;
+    // The path as well as the channel: two libraries can hold a LIVE each.
+    const end = /(?:Delta update completed \(SC (\S+) \S+\) in |Compiling shaders for SC ([^\s:]+): )(.+)/.exec(line);
+    if (end && (end[1] ?? end[2])!.toUpperCase() === tag && normalize(end[3]!).startsWith(`${root}/`)) startedAt = null;
   }
   return startedAt !== null && now - startedAt < MAX_UPDATE_MS;
 }
