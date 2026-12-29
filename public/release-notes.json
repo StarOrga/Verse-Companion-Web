@@ -1,7 +1,59 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.327.0",
+  "current": "0.328.1",
   "releases": [
+    {
+      "version": "0.328.1",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Every release now gets its alpha tag automatically. Nothing visible changes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.328.0",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: jump points are on the star chart, and a click on one opens the system behind it.",
+              "topic": "HQ",
+              "link": "/hq"
+            },
+            {
+              "title": "",
+              "text": "HQ: the HUR, CRU, ARC and MIC stations and those in Pyro have their own spot on the star chart, with your stock and stops there.",
+              "topic": "HQ",
+              "link": "/hq"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: planets no longer stay missing for half a minute on Windows.",
+              "topic": "HQ",
+              "link": "/hq"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.327.0",
       "date": "2026-12-29",
