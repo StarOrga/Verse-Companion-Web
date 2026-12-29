@@ -1,9 +1,9 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.327.1",
+  "current": "0.328.1",
   "releases": [
     {
-      "version": "0.327.1",
+      "version": "0.328.1",
       "date": "2026-12-29",
       "sections": [
         {
@@ -12,8 +12,43 @@
           "items": [
             {
               "title": "",
-              "text": "Translations: while nothing is being translated the pipeline now checks in once an hour instead of every 10 minutes, which cuts the database log volume. Running jobs and passes are checked every 10 minutes as before. (Takes effect once the migration is applied.)",
-              "area": "translations"
+              "text": "Every release now gets its alpha tag automatically. Nothing visible changes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.328.0",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: jump points are on the star chart, and a click on one opens the system behind it.",
+              "topic": "HQ",
+              "link": "/hq"
+            },
+            {
+              "title": "",
+              "text": "HQ: the HUR, CRU, ARC and MIC stations and those in Pyro have their own spot on the star chart, with your stock and stops there.",
+              "topic": "HQ",
+              "link": "/hq"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: planets no longer stay missing for half a minute on Windows.",
+              "topic": "HQ",
+              "link": "/hq"
             }
           ]
         }

@@ -3,7 +3,7 @@ import type { HqInventoryItemRow } from '../data/hq-db.types';
 import type { RefineryTimer } from '../plan/hq-crew-orders.util';
 import { isStale } from '../stock/hq-stock-model';
 import { placeInfo, placeKey, placeSub } from '../stock/hq-stock-places';
-import { type ChartBody, chartBodyOf } from './hq-chart.scene';
+import { type ChartBody, type ChartSite, chartBodyOf, chartSiteOf } from './hq-chart.scene';
 
 export { placeKey } from '../stock/hq-stock-places';
 
@@ -31,6 +31,8 @@ export interface ChartPlace {
   readonly system: string | null;
   /** Null = known by name only: listed, not drawn. */
   readonly body: ChartBody | null;
+  /** The station or jump point it is, when it stands apart from every body; then the chart shows it there. */
+  readonly site: ChartSite | null;
   /** The stored location id of the stock rows (the filter value of Storage); null without stock. */
   readonly location: string | null;
   /** Largest amounts first. */
@@ -82,10 +84,11 @@ export function buildPlaces(src: ChartSources): { places: ChartPlace[]; stops: C
     const key = placeKey(location);
     const known = map.get(key);
     if (known) {
+      known.site ??= chartSiteOf(system, ...path, location);
       if (!known.body) {
         // A better informed source (the game, a planned step) puts a place on the chart that its stock row could not.
         known.body = chartBodyOf(system, ...path, location);
-        known.system = known.body?.system ?? known.system ?? capital(system);
+        known.system = known.body?.system ?? known.site?.system ?? known.system ?? capital(system);
         known.sub ??= known.body?.name ?? known.system;
       }
       return known;
@@ -93,9 +96,10 @@ export function buildPlaces(src: ChartSources): { places: ChartPlace[]; stops: C
     const info = placeInfo(location);
     const sys = capital(info.system ?? system);
     const body = chartBodyOf(sys, ...path, info.body, info.name) ?? chartBodyOf(sys, location);
+    const site = chartSiteOf(sys, ...path, info.body, info.name) ?? chartSiteOf(sys, location);
     const sub = body && fold(body.name) !== fold(info.name) ? body.name : placeSub(info);
     const made: Draft = {
-      key, name: info.name, sub: sub && fold(sub) !== fold(info.name) ? sub : sys, system: body?.system ?? sys, body, location: null,
+      key, name: info.name, sub: sub && fold(sub) !== fold(info.name) ? sub : sys, system: body?.system ?? site?.system ?? sys, body, site, location: null,
       items: [], takenAt: null, stale: false, stops: [], refinery: [], here: null,
     };
     map.set(key, made);

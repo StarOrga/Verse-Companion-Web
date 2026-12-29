@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Translations: while nothing is being translated the pipeline now checks in once an hour instead of every 10 minutes, which cuts the database log volume. Running jobs and passes are checked every 10 minutes as before. (Takes effect once the migration is applied.)
 
+## [0.328.1] - 2026-12-29
+
+### Changed
+- Every release now gets its alpha tag automatically. Nothing visible changes.
+
+## [0.328.0] - 2026-12-29
+
+### Added
+- HQ: jump points are on the star chart, and a click on one opens the system behind it. → /hq
+- HQ: the HUR, CRU, ARC and MIC stations and those in Pyro have their own spot on the star chart, with your stock and stops there. → /hq
+
+### Fixed
+- HQ: planets no longer stay missing for half a minute on Windows. → /hq
+
 ## [0.327.0] - 2026-12-29
 
 ### Added
