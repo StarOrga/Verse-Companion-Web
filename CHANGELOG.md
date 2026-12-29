@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Every release now gets its alpha tag automatically. Nothing visible changes.
 
+## [0.328.0] - 2026-12-29
+
+### Added
+- HQ: jump points are on the star chart, and a click on one opens the system behind it. → /hq
+- HQ: the HUR, CRU, ARC and MIC stations and those in Pyro have their own spot on the star chart, with your stock and stops there. → /hq
+
+### Fixed
+- HQ: planets no longer stay missing for half a minute on Windows. → /hq
+
 ## [0.327.0] - 2026-12-29
 
 ### Added
