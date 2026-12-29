@@ -737,21 +737,46 @@ export async function uploadCatalog(
     {
       const dir = join(outDir, 'localization');
       const localeRows: { build_id: string; lang: string; key: string; value: string }[] = [];
+      // The last row of each language -> what the server needs to check it is complete.
+      const langEnds = new Map<unknown, { lang: string; rows: number }>();
       if (existsSync(dir)) {
         for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json'))) {
           const lang = f.replace(/\.json$/, '');
           const table = JSON.parse(await readFile(join(dir, f), 'utf-8')) as Record<string, unknown>;
+          const from = localeRows.length;
           for (const [key, value] of Object.entries(table)) {
             if (value == null) continue;
             localeRows.push({ build_id: buildId, lang, key, value: String(value) });
           }
+          if (localeRows.length > from) langEnds.set(localeRows.at(-1), { lang, rows: localeRows.length - from });
         }
       }
+      // A finished language moves out of the database at once instead of waiting for
+      // finalize. Only an optimization: whatever is not moved is published after
+      // finalize, so a refusal or failure never stops the upload.
+      let stageEnabled = true;
+      const stageFinished = async (slice: unknown[]): Promise<void> => {
+        for (const row of slice) {
+          const end = langEnds.get(row);
+          if (!end || !stageEnabled) continue;
+          try {
+            const res = await post('locale_stage', { build_id: buildId, ...end });
+            if (res.staged !== true) log.info(`[catalog] ${end.lang} strings stay staged: ${String(res.reason)}`);
+          } catch (err) {
+            if (isInterrupt(err)) throw err;
+            stageEnabled = false;
+            log.warn(`[catalog] moving finished languages is off for this run: ${(err as Error).message}`);
+          }
+        }
+      };
       counts.locale_strings = await sendChunks(
         'codex_locale_strings',
         localeRows,
         LOCALE_CHUNK,
-        (slice) => post('locale_strings', { rows: slice }),
+        async (slice) => {
+          await post('locale_strings', { rows: slice });
+          await stageFinished(slice);
+        },
       );
     }
 
