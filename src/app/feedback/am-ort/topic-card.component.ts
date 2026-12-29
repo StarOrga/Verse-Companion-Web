@@ -344,7 +344,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       :host(.is-large) { flex-direction: column; }
       :host(.is-large) .body { flex: 0 1 auto; padding: 16px; border-left: 0; border-top: 1px solid var(--sc-dock-line); }
     }
-    @media (pointer: coarse) { .back { margin-block: -14px; } }
+    @media (pointer: coarse) { .back { margin-block: -14px; } :host(.is-spot) .meta { padding-right: 96px; } }
   `],
 })
 export class TopicCardComponent {

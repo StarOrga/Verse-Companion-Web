@@ -4,7 +4,6 @@ import { Router, provideRouter } from '@angular/router';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
-import { ViewportModeService } from '../../core/viewport-mode';
 import { PageModesService } from '../../core/page-modes.service';
 import { DraftEntry, FeedbackDraftService } from '../feedback-draft.service';
 import { PageScreenshotService } from '../page-screenshot.service';
@@ -13,6 +12,7 @@ import type { AuthorFeedbackRow } from '../user-feedback.types';
 import { FeedbackComposerSeedService } from '../feedback-composer-seed.service';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
 import { FeedbackDockService } from './feedback-dock.service';
+import { pageTiles } from './panel-topics';
 
 const PIN = 'user:pin:3f2a1b0c-0000-4000-8000-00000000abcd';
 const SPOT = { selector: '#x', label: 'X', rect: { x: 0, y: 0, w: 1, h: 1 }, viewport: { w: 1, h: 1 } };
@@ -181,67 +181,89 @@ describe('FeedbackDockService (dock state)', () => {
     expect(svc.shownView()).toBeNull();
   });
 
-  it('a page tile switches to the pins view with every step on', () => {
-    topics.set([topic('a')]);
-    svc.show('topics');
-    svc.toggleStation('in_progress');
-    svc.goToPage();
-    expect([svc.shownView(), svc.hiddenStations().size]).toEqual(['pins', 0]);
-  });
+  describe('the way to a topic\'s place (#549, #554)', () => {
+    const tiles = () => pageTiles(svc.topics(), svc.route(), svc.pageStation());
 
-  describe('„Hingehen“ (#549)', () => {
-    const phone = (on: boolean) => {
-      const mode = TestBed.inject(ViewportModeService);
-      mode.phone.set(on);
-      mode.compact.set(false);
-    };
-
-    it('keeps the topic open and starts at once on the page itself', () => {
-      phone(false);
-      topics.set([topic('a')]);
+    it('opens the pins view with the topic\'s bubble, at once on the page itself', () => {
+      topics.set([topic('a'), topic('b')]);
+      svc.toggleStation('in_progress');
       svc.openTopic('a');
       svc.goToSpot('a');
-      expect([svc.shownTopic()?.id, svc.aside(), svc.arrivedJump()?.topicId]).toEqual(['a', false, 'a']);
+      expect([svc.shownView(), svc.spotTopic()?.id, svc.arrivedJump()?.topicId, svc.hiddenStations().size]).toEqual(['pins', 'a', 'a', 0]);
+      expect(shown().sort()).toEqual(['topic:a', 'topic:b']);
       expect(track).toHaveBeenCalledWith('feedback:spot_open', { has_spot: true });
+      svc.back();
+      expect([svc.shownView(), svc.spotTopic()]).toEqual(['pins', null]);
     });
 
-    it('waits for the page, and ends when the reader goes on to another one', async () => {
+    it('waits for the page, ends when the reader goes on, and has the bubble back when they return', async () => {
       const router = TestBed.inject(Router);
       topics.set([topic('a', { route: '/codex/ship/idris?view=holo' })]);
       svc.openTopic('a');
       svc.goToSpot('a');
-      expect(svc.arrivedJump()).toBeNull();
+      expect([svc.arrivedJump(), svc.spotTopic()]).toEqual([null, null]);
       await router.navigateByUrl('/codex/ship/idris?view=holo');
-      expect(svc.arrivedJump()?.page).toBe('/codex/ship/idris');
+      expect([svc.arrivedJump()?.page, svc.spotTopic()?.id]).toEqual(['/codex/ship/idris', 'a']);
       await router.navigateByUrl('/codex/ship/idris?view=classic');
       expect(svc.arrivedJump()).not.toBeNull();
       await router.navigateByUrl('/hq');
-      expect(svc.arrivedJump()).toBeNull();
-      expect(svc.shownTopic()?.id).toBe('a');
+      expect([svc.arrivedJump(), svc.spotTopic()]).toEqual([null, null]);
+      await router.navigateByUrl('/codex/ship/idris?view=holo');
+      expect(svc.spotTopic()?.id).toBe('a');
     });
 
-    it('makes way on a phone and from the large card; Escape and „Themen“ bring the card back', () => {
-      topics.set([topic('a')]);
-      phone(true);
+    it('shows the pin of a finished topic too, also where its old address leads elsewhere', async () => {
+      const router = TestBed.inject(Router);
+      router.resetConfig([{ path: 'old', redirectTo: 'new' }, { path: '**', children: [] }]);
+      topics.set([topic('l', { route: '/old', user_status: 'live' })]);
+      svc.openTopic('l');
+      svc.goToSpot('l');
+      await router.navigateByUrl('/old');
+      expect([svc.route(), svc.shownView(), svc.spotTopic()?.id, ...shown()]).toEqual(['/new', 'pins', 'l', 'topic:l']);
+      svc.show('topics');
+      expect(shown()).toEqual([]);
+    });
+
+    it('brings the card back when the page does not open', async () => {
+      const router = TestBed.inject(Router);
+      router.resetConfig([{ path: 'shut', canActivate: [() => false], children: [] }, { path: '**', children: [] }]);
+      topics.set([topic('a', { route: '/shut' })]);
       svc.openTopic('a');
       svc.goToSpot('a');
-      expect(svc.aside()).toBe(true);
-      svc.back();
-      expect([svc.aside(), svc.shownTopic()?.id]).toEqual([false, 'a']);
-      phone(false);
-      svc.toggleLarge();
-      svc.goToSpot('a');
-      expect([svc.aside(), svc.large()]).toEqual([true, false]);
-      svc.toggleView('topics');
-      expect([svc.aside(), svc.shownTopic()?.id]).toEqual([false, 'a']);
+      await router.navigateByUrl('/shut');
+      expect([svc.shownTopic()?.id, svc.arrivedJump()]).toEqual(['a', null]);
     });
 
     it('goes nowhere for a topic without a route', () => {
       topics.set([topic('a', { route: null })]);
       svc.openTopic('a');
       svc.goToSpot('a');
-      expect(svc.arrivedJump()).toBeNull();
+      expect([svc.arrivedJump(), svc.shownTopic()?.id]).toEqual([null, 'a']);
       expect(track).not.toHaveBeenCalledWith('feedback:spot_open', expect.anything());
+    });
+
+    it('a page tile leads to its topic\'s pin with every step on, the bubble stays closed', () => {
+      topics.set([topic('a'), topic('w', { user_status: 'waiting' })]);
+      svc.show('pages');
+      svc.toggleStation('in_progress');
+      svc.goToPage(tiles()[0]);
+      expect([svc.shownView(), svc.hiddenStations().size, svc.spotTopic(), svc.arrivedJump()?.topicId]).toEqual(['pins', 0, null, 'w']);
+      expect(track).toHaveBeenLastCalledWith('feedback:panel_view_select', { view: 'pins' });
+    });
+
+    it('a pin opens its bubble in the pins view, the same pin closes it, another one takes over', async () => {
+      topics.set([topic('a'), topic('b')]);
+      await svc.expand('pins');
+      const pin = (id: string) => svc.pin(`topic:${id}`)!;
+      svc.openPin(pin('a'));
+      expect([svc.shownView(), svc.spotTopic()?.id, svc.lastTopicId()]).toEqual(['pins', 'a', 'a']);
+      svc.openPin(pin('b'));
+      expect(svc.spotTopic()?.id).toBe('b');
+      // Its step switched off: the pin the bubble hangs on stays.
+      svc.toggleStation('in_progress');
+      expect(shown()).toEqual(['topic:b']);
+      svc.openPin(pin('b'));
+      expect([svc.spotTopic(), svc.shownView()]).toEqual([null, 'pins']);
     });
   });
 

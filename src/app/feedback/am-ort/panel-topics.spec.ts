@@ -95,6 +95,7 @@ describe('pages', () => {
     expect(pageName('/verse/news?x=1')).toEqual({ key: 'fusionBar.place.news', detail: null });
     expect(pageName('/codex/index?kind=ship')).toEqual({ key: 'codex.kinds.ship', detail: null });
     expect(pageName('/codex/ship/misc_freelancer_max')).toEqual({ key: null, detail: 'Freelancer Max' });
+    expect(pageName('/codex?kind=ship&q=c')).toEqual({ key: 'codex.kinds.ship', detail: null });
     expect(pageName('/somewhere/new')).toEqual({ key: null, detail: '/somewhere/new' });
   });
 
@@ -102,36 +103,64 @@ describe('pages', () => {
     expect(pageName('/admin')).toEqual({ key: 'adminHub.tiles.users.title', detail: null, parent: 'nav.adminMenu' });
     expect(pageName('/admin/translations?lang=de')).toEqual({ key: 'adminHub.tiles.translations.title', detail: null, parent: 'nav.adminMenu' });
     expect(pageName('/admin/api-tokens')).toEqual({ key: 'adminHub.tiles.integrations.title', detail: null, parent: 'nav.adminMenu' });
-    expect(pageName('/admin/unknown')).toEqual({ key: 'nav.adminMenu', detail: null });
+    expect(pageName('/admin/unknown')).toEqual({ key: null, detail: 'Unknown', parent: 'nav.adminMenu' });
     expect(pageName('/admin/feedback')).toEqual({ key: 'adminFeedback.title', detail: null });
   });
 
-  it('counts a detail route under its page, a codex entry and a codex list kind on their own (#514)', () => {
-    expect(pageGroup('/verse/gallery/abc?x=1')).toBe('/verse/gallery');
-    expect(pageGroup('/verse/gallery')).toBe('/verse/gallery');
-    expect(pageGroup('/admin/translations')).toBe('/admin/translations');
-    expect(pageGroup('/admin')).toBe('/admin');
+  it('names a sub-page with its area, so none reads like the area itself (#554)', () => {
+    expect(pageName('/hq')).toEqual({ key: 'nav.hq', detail: null });
+    expect(pageName('/hq/storage?bestand=alles')).toEqual({ key: 'hq.pages.inventar', detail: null, parent: 'nav.hq' });
+    expect(pageName('/social/Mollywator')).toEqual({ key: null, detail: 'Mollywator', parent: 'fusionBar.place.social' });
+    expect(pageName('/verse/patches/4.4')).toEqual({ key: null, detail: '4.4', parent: 'fusionBar.place.patches' });
+    const unnamed = { key: 'feedbackDock.panel.detailPage', detail: null, unnamed: true };
+    expect(pageName('/hq/hangar/be2fbf89-68cc-489b-94ad-23b79446c8d8?v=1')).toEqual({ ...unnamed, parent: 'hq.tabs.hangar' });
+    expect(pageName('/verse/gallery/2btijbva29nhp')).toEqual({ ...unnamed, parent: 'fusionBar.place.gallery' });
+  });
+
+  it('counts every page on its own, without its filters; the Codex list per kind (#514, #554)', () => {
+    expect(pageGroup('/hq/storage?bestand=alles')).toBe('/hq/storage');
+    expect(pageGroup('/hq')).toBe('/hq');
+    expect(pageGroup('/verse/gallery/abc?x=1')).toBe('/verse/gallery/abc');
     expect(pageGroup('/codex/ship/misc_freelancer_max')).toBe('/codex/ship/misc_freelancer_max');
-    expect(pageGroup('/codex/index?kind=ship&q=c')).toBe('/codex/index?kind=ship');
-    expect(pageGroup('/somewhere/new?x')).toBe('/somewhere/new');
+    expect(pageGroup('/codex/index?kind=ship&q=c')).toBe('/codex?kind=ship');
+    expect(pageGroup('/codex?kind=ship&fits=x')).toBe('/codex?kind=ship');
+    expect(pageGroup('/codex')).toBe('/codex');
     expect(pageGroup(null)).toBe('');
   });
 
-  it('merges the topics of one page into one tile and keeps sub-pages apart (#514)', () => {
+  it('gives a sub-page its own tile, which leads to its waiting topic, else the newest (#554)', () => {
     const tiles = pageTiles(ownTopics([
-      own('1', { route: '/verse/gallery' }), own('2', { route: '/verse/gallery/abc' }),
-      own('3', { route: '/admin' }), own('4', { route: '/admin/translations' }),
-    ]), '/verse/gallery/xyz');
-    expect(tiles.map((t) => [t.path, t.topics.length, t.here])).toEqual([
-      ['/verse/gallery', 2, true], ['/admin', 1, false], ['/admin/translations', 1, false],
+      own('hq', { route: '/hq' }), own('old', { route: '/hq/storage?bestand=alles', updated_at: '2026-11-20T00:00:00Z' }),
+      own('new', { route: '/hq/storage?bestand=hangar', updated_at: '2026-11-22T00:00:00Z' }),
+      own('ask', { route: '/verse', user_status: 'waiting', updated_at: '2026-11-01T00:00:00Z' }), own('v', { route: '/verse' }),
+      own('ship', { route: '/hq/hangar/be2fbf89-68cc-489b-94ad-23b79446c8d8' }),
+    ]), '/hq/storage');
+    expect(tiles.map((t) => [t.path, t.topics.length, t.here, t.lead.id])).toEqual([
+      ['/hq/storage', 2, true, 'new'], ['/verse', 2, false, 'ask'], ['/hq', 1, false, 'hq'], ['/hq/hangar/be2fbf89-68cc-489b-94ad-23b79446c8d8', 1, false, 'ship'],
     ]);
-    expect(tiles[0].link).toEqual({ path: '/verse/gallery', query: {} });
+    expect(tiles.map((t) => t.hint)).toEqual([null, null, null, tiles[3].lead.title]);
+  });
+
+  it('opens the page in the mode the topic was filed in, where the address carries it (#554)', () => {
+    const view = (route: string, modes: string) => topicLink(route, modes)!.query['view'];
+    expect(view('/hq/storage', 'hq=classic · storage=table')).toBe('classic');
+    expect(view('/hq', 'hq=chart')).toBe('chart');
+    expect(view('/codex/ship/idris', 'holo')).toBe('holo');
+    expect(view('/codex/ship/idris?view=classic', 'holo')).toBe('classic');
+    expect(view('/codex/weapon/x', 'item=holo')).toBe('holo');
+    expect(view('/hq/mining/12', 'hq=chart')).toBeUndefined();
+    expect(view('/verse', 'hq=chart')).toBeUndefined();
+    expect(view('/hq', 'hq=else')).toBeUndefined();
   });
 
   it('links into the app only, and to the board page without its query', () => {
     expect(topicLink('/codex/ships?q=c8')).toEqual({ path: '/codex/ships', query: { q: 'c8' } });
     expect(topicLink('/admin/feedback?topic=1')).toEqual({ path: '/admin/feedback', query: {} });
-    expect(topicLink('/admin/telemetry')).toBeNull();
+    // The hub's own pages, with their tab and nothing else; any other admin address stays refused (#554).
+    expect(topicLink('/admin/telemetry')).toEqual({ path: '/admin/telemetry', query: {} });
+    expect(topicLink('/admin/translations?tab=sources&lang=it&code=x&product=a%20b')).toEqual({ path: '/admin/translations', query: { tab: 'sources', lang: 'it' } });
+    expect(topicLink('/admin/secret')).toBeNull();
+    expect(topicLink('/invite/tok')).toBeNull();
     expect(topicLink('https://x')).toBeNull();
     expect(topicLink(null)).toBeNull();
   });
@@ -143,7 +172,7 @@ describe('pages', () => {
     ]), '/codex?x=1');
     expect(tiles.map((t) => [t.path, t.topics.length, t.here])).toEqual([['/codex', 1, true], ['/verse', 1, false], ['/hq', 2, false], ['', 1, false]]);
     expect(tiles[0].image).toBe(SHOT);
-    expect(tiles[3].link).toBeNull();
+    expect(topicLink(tiles[3].route)).toBeNull();
   });
 
   it('narrows the tiles to the topics of one step, Live included (#484)', () => {

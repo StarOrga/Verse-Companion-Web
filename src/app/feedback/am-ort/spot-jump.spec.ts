@@ -5,10 +5,10 @@ import { provideTranslateService } from '@ngx-translate/core';
 import type { FeedbackSpot } from '../feedback-context';
 import { FeedbackDockService } from './feedback-dock.service';
 import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
-import { SpotJump, coversSpot, jumpAfter, visibleBox } from './spot-jump';
+import { SpotJump, bringIntoPlace, goNear, inPlace, jumpAfter, visibleBox } from './spot-jump';
 
 const spot = (selector: string): FeedbackSpot => ({ selector, label: 'X', rect: { x: 0, y: 0, w: 1, h: 1 }, viewport: { w: 1, h: 1 } });
-const jump = (over: Partial<SpotJump> = {}): SpotJump => ({ topicId: 'a', route: '/hq?tab=a', spot: spot('#t'), page: null, redirecting: false, ...over });
+const jump = (over: Partial<SpotJump> = {}): SpotJump => ({ topicId: 'a', route: '/hq?tab=a', spot: spot('#t'), page: null, redirecting: false, bubble: true, ...over });
 
 describe('jumpAfter', () => {
   const end = (url: string, after = url) => new NavigationEnd(1, url, after);
@@ -37,12 +37,63 @@ describe('spot boxes', () => {
     expect(visibleBox({ x: -20, y: 700, w: 100, h: 300 }, vp, 4)).toEqual({ x: 0, y: 696, w: 84, h: 104 });
     expect(visibleBox({ x: 0, y: 900, w: 100, h: 100 }, vp)).toBeNull();
   });
+});
 
-  it('knows when the panel hides the spot', () => {
-    const panel = { x: 400, y: 300, w: 600, h: 500 };
-    expect(coversSpot(panel, { x: 700, y: 380, w: 100, h: 40 }, vp)).toBe(true);
-    expect(coversSpot(panel, { x: 0, y: 100, w: 1000, h: 600 }, vp)).toBe(false);
-    expect(coversSpot(panel, { x: 100, y: 380, w: 100, h: 40 }, vp)).toBe(false);
+describe('where a spot is shown (#554)', () => {
+  let page: HTMLElement;
+  const vp = () => ({ w: document.documentElement.clientWidth, h: document.documentElement.clientHeight });
+  const at = (selector: string, rect: { y: number; h: number }, over: Partial<FeedbackSpot> = {}): FeedbackSpot =>
+    ({ selector, label: 'X', rect: { x: 0, w: 10, ...rect }, viewport: vp(), ...over });
+
+  beforeEach(() => {
+    page = document.createElement('main');
+    page.id = 'spot-page';
+    page.innerHTML = '<section><div style="height:2000px"></div><ul style="height:120px;margin:0"><li>a</li></ul><div style="height:4000px"></div></section>';
+    document.body.prepend(page);
+    window.scrollTo(0, 0);
+  });
+  afterEach(() => {
+    page.remove();
+    window.scrollTo(0, 0);
+  });
+  const height = () => page.getBoundingClientRect().height;
+
+  it('restores the author\'s scroll position on a topic about the whole page, instead of its top', () => {
+    const spot = at('#spot-page', { y: -850, h: height() });
+    expect(inPlace(page, spot, document)).toBe(false);
+    bringIntoPlace(page, spot, document);
+    expect(Math.round(page.getBoundingClientRect().top)).toBe(-850);
+    expect(inPlace(page, spot, document)).toBe(true);
+  });
+
+  it('keeps the proportion on another width', () => {
+    const spot = at('#spot-page', { y: -1000, h: height() / 2 }, { viewport: { w: vp().w * 3, h: 900 } });
+    bringIntoPlace(page, spot, document);
+    expect(Math.round(page.getBoundingClientRect().top)).toBe(-2000);
+  });
+
+  it('puts a small spot in the middle, or above what covers the bottom of the view', () => {
+    const list = page.querySelector('ul')!;
+    const spot = at('#spot-page > section:nth-of-type(1) > ul:nth-of-type(1)', { y: 300, h: 120 });
+    bringIntoPlace(list, spot, document);
+    expect(inPlace(list, spot, document)).toBe(true);
+    const clear = Math.round(vp().h * 0.6);
+    expect(inPlace(list, spot, document, clear)).toBe(false);
+    bringIntoPlace(list, spot, document, clear);
+    expect(inPlace(list, spot, document, clear)).toBe(true);
+  });
+
+  it('goes to the box around a spot that is gone, else to the author\'s scroll position', () => {
+    goNear(at('#spot-page > section:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(7)', { y: 300, h: 20 }), document);
+    const r = page.querySelector('ul')!.getBoundingClientRect();
+    expect(r.top).toBeGreaterThan(0);
+    expect(r.bottom).toBeLessThan(vp().h);
+    const gone = '#spot-page > section:nth-of-type(1) > p:nth-of-type(1)';
+    goNear(at(gone, { y: 300, h: 20 }, { scroll: 1234 }), document);
+    expect(Math.round(window.scrollY)).toBe(1234);
+    // Nothing recorded: the page stays where it opened.
+    goNear(at('#spot-page > p:nth-of-type(3)', { y: 300, h: 20 }), document);
+    expect(Math.round(window.scrollY)).toBe(1234);
   });
 });
 
@@ -63,7 +114,7 @@ describe('the pins layer after „Hingehen“ (#549)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        { provide: FeedbackDockService, useValue: { arrivedJump, lostSpot, shownPins: signal([]), shownView: signal('topics'), stepAside: vi.fn(), endJump: () => arrivedJump.set(null) } },
+        { provide: FeedbackDockService, useValue: { arrivedJump, lostSpot, spotTopic: signal(null), shownPins: signal([]), shownView: signal('pins'), endJump: () => arrivedJump.set(null) } },
       ],
     });
     fixture = TestBed.createComponent(FeedbackPinsLayerComponent);

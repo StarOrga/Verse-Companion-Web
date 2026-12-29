@@ -20,6 +20,7 @@ import { UserFeedbackService } from '../user-feedback.service';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import { FeedbackDockService } from './feedback-dock.service';
 import { FeedbackPanelComponent } from './feedback-panel.component';
+import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
 import { boardTopics } from './panel-topics';
 import { TopicCardComponent } from './topic-card.component';
 import type { TurnPeople } from './turn-groups';
@@ -384,27 +385,66 @@ describe('FeedbackPanelComponent', () => {
     expect(text()).toContain('Nichts wartet gerade auf dich.');
   });
 
-  it('folds the card to a line while the page shows its spot, and brings it back with its link focused (#549)', async () => {
-    items.set([review('r1', 1, { route: '/hq?tab=a' })]);
+  it('leads from the card to its place, and says so when that is gone (#549, #554)', () => {
+    items.set([review('r1', 1, { route: '/hq?tab=a', view: 'hq=classic' })]);
     showBoard();
     const link = el().querySelector<HTMLAnchorElement>('sc-topic-card h4 + .way a')!;
-    expect(link.getAttribute('href')).toBe('/hq?tab=a');
+    expect(link.getAttribute('href')).toBe('/hq?tab=a&view=classic');
     expect(link.textContent).toContain('Hingehen');
-    const card = el().querySelector('sc-topic-card');
-    dock.stepAside();
-    render();
-    expect(getComputedStyle(el().querySelector('.sheet')!).display).toBe('none');
-    const line = el().querySelector<HTMLButtonElement>('.return')!;
-    expect(line.textContent).toContain('Zurück zum Thema');
-    expect(line.textContent).toContain('Titel 1');
-    line.click();
-    render();
-    await fixture.whenStable();
-    expect(el().querySelector('.return')).toBeNull();
-    expect(el().querySelector('sc-topic-card')).toBe(card);
     dock.lostSpot.set('r1');
     render();
     expect(el().querySelector('.lost')!.textContent).toContain('Stelle nicht mehr da');
+    const go = vi.spyOn(dock, 'goToSpot');
+    link.click();
+    expect(go).toHaveBeenCalledWith('r1');
+  });
+
+  it('has the way to its place on every row of a list, a finished topic included (#554)', () => {
+    const done = { reviewed_at: '2026-11-25T10:00:00Z' };
+    rows.set([row('l1', 1, { ...done, route: '/hq/storage?bestand=alles' }), row('l2', 2, done)]);
+    showBoard();
+    button('Live').click();
+    render();
+    expect(el().querySelectorAll('.row').length).toBe(2);
+    const links = [...el().querySelectorAll<HTMLAnchorElement>('a.to')];
+    expect(links.map((a) => [a.getAttribute('href'), a.getAttribute('aria-label')])).toEqual([['/hq/storage?bestand=alles', 'Hingehen: Titel 1']]);
+    expect(text()).toContain('HQ · Lager');
+  });
+
+  it('opens a topic in a bubble at its pin, decides it there, and takes a half-written reason along (#554)', async () => {
+    const spot = { selector: '#bubble-spot', label: 'X', rect: { x: 0, y: 0, w: 200, h: 40 }, viewport: { w: 1280, h: 720 } };
+    const page = document.createElement('main');
+    page.innerHTML = '<div id="bubble-spot" style="width:200px;height:40px"></div>';
+    document.body.prepend(page);
+    items.set([{ kind: 'release', row: row('r1', 1, { status: 'open', route: '/', spot }) }]);
+    showBoard();
+    button('Ablehnen').click();
+    render();
+    const note = el().querySelector<HTMLTextAreaElement>('textarea')!;
+    note.value = 'Gibt es schon';
+    note.dispatchEvent(new Event('input'));
+    const layer = TestBed.createComponent(FeedbackPinsLayerComponent);
+    try {
+      layer.detectChanges();
+      el().querySelector<HTMLAnchorElement>('sc-topic-card a.page')!.click();
+      expect(dock.spotTopic()?.id).toBe('r1');
+      const bubble = () => (layer.nativeElement as HTMLElement).querySelector<HTMLElement>('sc-topic-bubble');
+      await vi.waitFor(() => {
+        layer.detectChanges();
+        expect(bubble()?.querySelector('h4')?.textContent).toBe('Titel 1');
+      });
+      expect(bubble()!.querySelector('.way')).toBeNull();
+      expect(bubble()!.querySelector('textarea')!.value).toBe('Gibt es schon');
+      expect(dock.note()).toBeNull();
+      bubble()!.querySelector<HTMLButtonElement>('.go')!.click();
+      expect(board.decline).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), 'Gibt es schon');
+      bubble()!.querySelector<HTMLButtonElement>('[aria-label="Schließen"]')!.click();
+      layer.detectChanges();
+      expect([bubble(), dock.shownView()]).toEqual([null, 'pins']);
+    } finally {
+      layer.destroy();
+      page.remove();
+    }
   });
 
   it('offers no way to a topic without a page', () => {
@@ -430,10 +470,10 @@ describe('FeedbackPanelComponent', () => {
     dock.show('pages');
     render();
     expect([...el().querySelectorAll('.cap')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['HQ 1 Thema', 'Ohne Stelle 1 Thema']);
+    expect(el().querySelector('a.tile')!.getAttribute('href')).toBe('/hq');
     const go = vi.spyOn(dock, 'goToPage');
     el().querySelector<HTMLAnchorElement>('a.tile')!.click();
-    expect(go).toHaveBeenCalledOnce();
-    expect(el().querySelector('a.tile')!.getAttribute('href')).toBe('/hq');
+    expect(go).toHaveBeenCalledWith(expect.objectContaining({ path: '/hq' }));
   });
 
   it('narrows the pages to the tab picked above them, and shows every page again from the same tab (#484)', () => {
