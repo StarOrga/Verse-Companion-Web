@@ -50,7 +50,12 @@ request's claim expires after 150 s. A lock call that fails makes the tick run n
 `_machine.ts` - keep the two in step) or is `queued`, an ended job still has work files, or a pass is
 open. A fast tick skips the asking of batches and the learning results: it starts queued jobs and runs
 slices. The 10-minute tick stays the
-heartbeat for everything that waits; it waits up to 18 s for the lock a fast tick holds. Roll back with
+heartbeat for everything that waits; it waits up to 18 s for the lock a fast tick holds. Since migration
+`20261229090000` its cron posts only while `translation_tick_due()` is true: a job that is not paused is in an
+open status (the same rule as `paused` in `tickAll` - keep the two in step), an ended job has work files left,
+a pass is open, or it is the first 10 minutes of an hour. That hourly beat reads the learning batches, whose
+state lives in R2 where SQL cannot see it: with no job or pass open their results arrive within the hour, and an
+idle pipeline makes 24 calls a day, not 144. Roll back with
 `select cron.unschedule('translate-orchestrator-fast')`; the pipeline then still works, a few slices
 per 10 minutes.
 
