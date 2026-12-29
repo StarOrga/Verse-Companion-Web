@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HintTipComponent } from '../shared/hint-tip/hint-tip.component';
+import { PageModesService } from '../core/page-modes.service';
 import { ShipSkin, ShipSkinsService, skinSourceKey } from './ship-skins.service';
 import type { HardpointPortRef } from './hardpoint-port-ref';
 import {
@@ -999,6 +1000,7 @@ export class ShipSkinViewerComponent {
   private headAbort: AbortController | null = null;
 
   constructor() {
+    inject(PageModesService).publish('model', () => (this.mode() === 'paint' ? 'paint' : null), inject(DestroyRef));
     inject(DestroyRef).onDestroy(() => {
       this.headAbort?.abort();
       this.disposeLook();

@@ -8,9 +8,9 @@ import { BetaService } from '../../core/beta.service';
 import { toErrorKey } from '../../core/describe-error';
 import { ViewportModeService } from '../../core/viewport-mode';
 import type { ComposerPayload } from '../../admin/feedback/feedback-composer.component';
-import { FeedbackAreaService } from '../feedback-area.service';
 import { ComposerSeed, FeedbackComposerSeedService } from '../feedback-composer-seed.service';
-import { FeedbackSpot, captureFeedbackContext } from '../feedback-context';
+import { FeedbackSpot } from '../feedback-context';
+import { FeedbackContextService } from '../feedback-context.service';
 import { DraftEntry, FeedbackDraftService } from '../feedback-draft.service';
 import { draftScopes, isEmptyDraft, isPinScope } from '../feedback-draft.types';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
@@ -94,7 +94,7 @@ export class FeedbackDockService {
   private readonly feedback = inject(UserFeedbackService);
   private readonly seeds = inject(FeedbackComposerSeedService);
   private readonly screenshots = inject(PageScreenshotService);
-  private readonly areas = inject(FeedbackAreaService);
+  private readonly contexts = inject(FeedbackContextService);
   private readonly analytics = inject(AnalyticsService);
   private readonly beta = inject(BetaService);
   private readonly undo = inject(UndoToastService);
@@ -572,8 +572,8 @@ export class FeedbackDockService {
     this.analytics.track('feedback:spot_select', { via });
     const scope = carried?.scope ?? draftScopes.userPin(crypto.randomUUID());
     const route = this.route();
-    // The β switches go with the spot: the review capture opens the page in the same view (#464).
-    const spot = spotOf(el, label, window, this.beta.state());
+    // The β switches and the page's modes go with the spot: the review capture opens the page in the same view (#464).
+    const spot = this.contexts.mark(spotOf(el, label, window, this.beta.state()));
     this.drafts.placePin(scope, route, spot);
     this.lastTopicId.set(null);
     this.bubble.set({ pinId: `text:${scope}`, scope, spot, route, anchor, docked: via === 'page' });
@@ -715,10 +715,7 @@ export class FeedbackDockService {
    * the pin's own route and spot, and written as columns with the topic.
    */
   async submit(bubble: OpenBubble, payload: ComposerPayload): Promise<boolean> {
-    const ctx = captureFeedbackContext(bubble.route, {
-      view: this.areas.currentView(),
-      spot: bubble.spot,
-    });
+    const ctx = this.contexts.of(bubble);
     const ok = await this.feedback.submitAtSpot(payload, ctx, this.roles.isAdmin());
     // A page that shows "already a topic" (telemetry) looks again, as after a topic from the board (#533).
     if (ok) this.seeds.noteCreated();

@@ -13,7 +13,6 @@ import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
 import { LocaleService } from '../../core/locale/locale.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
-import { FeedbackAreaService } from '../feedback-area.service';
 import { FeedbackAttachmentSignerService } from '../feedback-attachment-signer.service';
 import { FeedbackDraftService } from '../feedback-draft.service';
 import { PageScreenshotService } from '../page-screenshot.service';
@@ -88,7 +87,6 @@ describe('FeedbackPanelComponent', () => {
         { provide: PageScreenshotService, useValue: {} },
         { provide: AnalyticsService, useValue: { track: vi.fn() } },
         { provide: BetaService, useValue: { state: () => ({}) } },
-        { provide: FeedbackAreaService, useValue: { currentView: signal(null) } },
         { provide: RoleService, useValue: { isAdmin: signal(true) } },
         { provide: ScConfirmService, useValue: { confirm: async () => true } },
       ],

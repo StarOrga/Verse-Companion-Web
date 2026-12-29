@@ -113,7 +113,7 @@ export const BETA_AREAS = ['verse', 'codex', 'shell', 'feedback'];
 
 /**
  * The beta switches (`sc.beta`) the topic was filed under. A topic filed since #464 carries the
- * author's own switches in `spot.beta`; those win. For an older one they are derived from what the
+ * author's own switches in `spot.beta` (since #552 also `device.beta`, for a topic without a spot); those win. For an older one they are derived from what the
  * topic carries: the pin only exists with the `feedback` area on, a route under /verse or /codex is that
  * nav item's new view, and the people who file through the beta panel run the beta `shell` (#464,
  * 2026-12-12: without it /verse lacks the whole hub below the stage the author was looking at).
@@ -129,6 +129,15 @@ export function betaSeedFor(route, stored = null) {
     if (Object.keys(own).length > 0) return { ...own, feedback: true };
   }
   return seed;
+}
+
+/**
+ * What else to store before the page opens so it shows the author's mode (#552): `view` holds the modes as
+ * `hq=chart · storage=deck`; the HQ keeps its own in `sc.hq.view`. Other modes stand in the route or are left as is.
+ */
+export function modeSeedFor(view) {
+  const hq = /(?:^|\s)hq=(chart|classic)(?:\s|$)/.exec(String(view ?? ''))?.[1];
+  return hq ? { 'sc.hq.view': hq } : {};
 }
 
 /** The public object URL the app stores as an attachment reference. */
@@ -410,7 +419,7 @@ async function settleVisible(page, quiet, settle = SETTLE_MS) {
  * One attempt on one origin, in a fresh browser context. `session` replaces the test-account sign-in
  * (a local page that needs none).
  */
-export async function shootOnce(browser, { url, spot, route, motion = null, session = null }) {
+export async function shootOnce(browser, { url, spot, route, beta = null, view = null, motion = null, session = null }) {
   const viewport = {
     width: Math.min(Math.max(Number(spot?.viewport?.w) || 1280, 320), 1920),
     height: Math.min(Math.max(Number(spot?.viewport?.h) || 800, 480), 1200),
@@ -421,11 +430,11 @@ export async function shootOnce(browser, { url, spot, route, motion = null, sess
     // Before any page script: the choices the topic was filed under, never overwriting a stored one.
     await context.addInitScript((seed) => {
       try {
-        if (!localStorage.getItem('sc.beta')) localStorage.setItem('sc.beta', JSON.stringify(seed));
+        for (const [key, value] of Object.entries(seed)) if (!localStorage.getItem(key)) localStorage.setItem(key, value);
       } catch {
         /* storage blocked: the capture shows the default view */
       }
-    }, betaSeedFor(route, spot?.beta));
+    }, { 'sc.beta': JSON.stringify(betaSeedFor(route, spot?.beta ?? beta)), ...modeSeedFor(view) });
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     await testSession({ page });
@@ -534,7 +543,7 @@ async function launchBrowser(chromium) {
 }
 
 /** Every origin of the chain, each with one retry, until one renders. */
-async function screenshot({ urls, spot, route, motion }) {
+async function screenshot({ urls, motion, ...topic }) {
   const { chromium } = await import('playwright');
   process.chdir(REPO); // the init page resolves the Supabase config from the cwd
   const browser = await launchBrowser(chromium);
@@ -544,7 +553,7 @@ async function screenshot({ urls, spot, route, motion }) {
       for (let attempt = 1; attempt <= 2; attempt++) {
         let res;
         try {
-          res = await shootOnce(browser, { url, spot, route, motion });
+          res = await shootOnce(browser, { ...topic, url, motion });
         } catch (err) {
           res = { ok: false, reason: 'error', error: String(err.message).slice(0, 160) };
         }
@@ -634,7 +643,7 @@ async function main() {
   let server = null;
   try {
     const key = await serviceKey();
-    const rows = await rest(key, `admin_feedback?id=eq.${id}&select=id,seq,route,spot`);
+    const rows = await rest(key, `admin_feedback?id=eq.${id}&select=id,seq,route,spot,view,device`);
     const row = rows?.[0];
     if (!row) return emit({ ok: false, reason: 'topic-not-found' });
     const route = undoMsysPath(flag('route')) ?? row.route;
@@ -653,7 +662,7 @@ async function main() {
     }
     const chain = originChain(flagValues(argv, 'origin'), server?.origin ?? null);
     const urls = chain.map((o) => targetUrl(route, o));
-    const shot = await screenshot({ urls, spot: row.spot, route, motion });
+    const shot = await screenshot({ urls, spot: row.spot, beta: row.device?.beta, view: row.view, route, motion });
     if (!shot.ok) {
       const last = shot.tried.at(-1)?.reason;
       return emit({ ok: false, reason: MOTION_REASONS.includes(last) ? last : 'not-rendered', tried: shot.tried });

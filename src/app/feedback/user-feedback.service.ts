@@ -8,7 +8,8 @@ import { ImpersonationService } from '../auth/impersonation.service';
 import type { ComposerPayload } from '../admin/feedback/feedback-composer.component';
 import { buildFeedbackBody, uploadFeedbackImages } from './feedback-images.util';
 import { withViewMarker } from './feedback-area.types';
-import { FeedbackContext, contextColumns } from './feedback-context';
+import { FeedbackContext } from './feedback-context';
+import { FeedbackContextService, insertTopic } from './feedback-context.service';
 import { isMissingColumnError } from './feedback-draft.service';
 import {
   AuthorFeedbackMessage,
@@ -37,6 +38,7 @@ export class UserFeedbackService {
   private readonly auth = inject(AuthService);
   private readonly imp = inject(ImpersonationService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly contexts = inject(FeedbackContextService);
 
   private readonly _topics = signal<AuthorFeedbackRow[]>([]);
   private readonly _threads = signal<AuthorThreadMap>(new Map());
@@ -271,7 +273,7 @@ export class UserFeedbackService {
       return false;
     }
     if (!body) return false;
-    const { error } = await this.sb.client.from('admin_feedback').insert({
+    const error = await insertTopic(this.sb.client, {
       body,
       author_id: uid,
       source: 'user',
@@ -283,7 +285,7 @@ export class UserFeedbackService {
       // purpose — the CHECK constraint rejects anything outside the vocabulary
       // rather than letting a crafted request write free text onto the board.
       area: payload.area ?? null,
-    });
+    }, this.contexts.here());
     if (error) {
       // 54000 = the per-author hourly topic cap raised by the DB guard. Worth its
       // own message: "rate limit reached" is actionable, a raw SQL error is not.
@@ -327,10 +329,7 @@ export class UserFeedbackService {
     const base: Record<string, unknown> = asAdmin
       ? { body, author_id: uid, area: null, complex: payload.complex ?? false }
       : { body, author_id: uid, source: 'user', status: 'open', triaged: false, area: null };
-    let { error } = await this.sb.client.from('admin_feedback').insert({ ...base, ...contextColumns(ctx) });
-    if (isMissingColumnError(error)) {
-      ({ error } = await this.sb.client.from('admin_feedback').insert(base));
-    }
+    const error = await insertTopic(this.sb.client, base, ctx);
     if (error) {
       this._error.set(error.code === '54000' ? 'rate' : toErrorKey('feedback', 'submit', error));
       return false;

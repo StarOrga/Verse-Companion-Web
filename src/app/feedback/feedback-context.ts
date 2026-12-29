@@ -9,6 +9,7 @@
  */
 import { readAppRelease } from '../core/analytics.service';
 import type { BetaArea } from '../core/analytics.service';
+import { BETA_AREAS } from '../core/beta.service';
 import { PHONE_QUERY } from '../core/viewport-mode';
 
 /** Column limits mirrored from `admin_feedback_context_check`; longer values are cut, never rejected. */
@@ -43,19 +44,30 @@ export interface FeedbackSpot {
   /** The viewport the rect was measured in. */
   viewport: { w: number; h: number };
   /** The author's β switches at report time, so the review capture shows the same view (#464). */
-  beta?: Partial<Record<BetaArea, boolean>>;
+  beta?: FeedbackBeta;
+  /**
+   * The modes of the page when the spot was picked ({@link FeedbackContext.view}). Carried by the open bubble and its
+   * draft only, so a text sent from another page keeps its own; the stored topic has it in the `view` column.
+   */
+  view?: string;
 }
+
+/** The β switches as they stood for the author. */
+export type FeedbackBeta = Partial<Record<BetaArea, boolean>>;
 
 /** `admin_feedback.device`. */
 export interface FeedbackDevice {
   browser: string;
   viewport: { w: number; h: number };
   isPhone: boolean;
+  /** Every β switch, so a topic without a spot says as well whether the old or the new view is meant (#552). */
+  beta?: FeedbackBeta;
 }
 
 /** The full context of one feedback, one-to-one with the `admin_feedback` columns. */
 export interface FeedbackContext {
   route: string;
+  /** The modes the page was in: `hq=chart · storage=deck`, `holo` / `classic` on a Codex ship page, null without any. */
   view: string | null;
   device: FeedbackDevice;
   /** `<version>+<commit>`, `<version>` without a commit, `dev` on a local build. */
@@ -85,6 +97,7 @@ export interface FeedbackContextInput {
   /** The commit meta, short sha or empty. */
   commit?: string | null;
   spot?: FeedbackSpot | null;
+  beta?: FeedbackBeta | null;
 }
 
 /** Cut a string to `max` characters. */
@@ -130,6 +143,17 @@ export function appVersionOf(release: string | undefined, commit: string | null 
   return clip(out, FEEDBACK_CONTEXT_LIMITS.appVersion);
 }
 
+/** The known switches with a real boolean, or nothing: a draft's spot is client data. */
+export function normalizeBeta(beta: unknown): { beta?: FeedbackBeta } {
+  if (!beta || typeof beta !== 'object') return {};
+  const out: FeedbackBeta = {};
+  for (const area of BETA_AREAS) {
+    const on = (beta as Record<string, unknown>)[area];
+    if (typeof on === 'boolean') out[area] = on;
+  }
+  return Object.keys(out).length ? { beta: out } : {};
+}
+
 /** Normalise a spot to the stored limits (selector / label cut, numbers rounded and finite). */
 export function normalizeSpot(spot: FeedbackSpot | null | undefined): FeedbackSpot | null {
   if (!spot || typeof spot.selector !== 'string' || !spot.selector) return null;
@@ -139,6 +163,7 @@ export function normalizeSpot(spot: FeedbackSpot | null | undefined): FeedbackSp
     label: clip((spot.label ?? '').replace(/\s+/g, ' ').trim(), FEEDBACK_CONTEXT_LIMITS.label),
     rect: { x: n(spot.rect?.x), y: n(spot.rect?.y), w: n(spot.rect?.w), h: n(spot.rect?.h) },
     viewport: { w: n(spot.viewport?.w), h: n(spot.viewport?.h) },
+    ...normalizeBeta(spot.beta),
   };
 }
 
@@ -152,6 +177,7 @@ export function buildFeedbackContext(input: FeedbackContextInput): FeedbackConte
       browser: browserOf(input.userAgent),
       viewport: { w: Math.round(input.viewport.w), h: Math.round(input.viewport.h) },
       isPhone: input.isPhone,
+      ...normalizeBeta(input.beta),
     },
     appVersion: appVersionOf(input.release, input.commit),
     spot: normalizeSpot(input.spot),
@@ -170,7 +196,7 @@ export function contextColumns(ctx: FeedbackContext): FeedbackContextColumns {
  */
 export function captureFeedbackContext(
   url: string,
-  extra: { view?: string | null; spot?: FeedbackSpot | null } = {},
+  extra: { view?: string | null; spot?: FeedbackSpot | null; beta?: FeedbackBeta | null } = {},
   win: Window | undefined = typeof window !== 'undefined' ? window : undefined,
 ): FeedbackContext {
   const doc = win?.document;
@@ -178,6 +204,7 @@ export function captureFeedbackContext(
     url,
     view: extra.view,
     spot: extra.spot,
+    beta: extra.beta,
     userAgent: win?.navigator?.userAgent,
     viewport: { w: win?.innerWidth ?? 0, h: win?.innerHeight ?? 0 },
     isPhone: !!win?.matchMedia?.(PHONE_QUERY).matches,

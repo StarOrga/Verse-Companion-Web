@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { DestroyRef, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
 import { ViewportModeService } from '../../core/viewport-mode';
-import { FeedbackAreaService } from '../feedback-area.service';
+import { PageModesService } from '../../core/page-modes.service';
 import { DraftEntry, FeedbackDraftService } from '../feedback-draft.service';
 import { PageScreenshotService } from '../page-screenshot.service';
 import { UserFeedbackService } from '../user-feedback.service';
@@ -82,7 +82,6 @@ describe('FeedbackDockService (dock state)', () => {
         { provide: PageScreenshotService, useValue: { capture: () => Promise.resolve(new File(['x'], 'page.jpg')) } },
         { provide: AnalyticsService, useValue: { track } },
         { provide: BetaService, useValue: { state: () => ({ verse: true, codex: true, shell: true, feedback: true }) } },
-        { provide: FeedbackAreaService, useValue: { currentView: signal(null) } },
         { provide: RoleService, useValue: { isAdmin: signal(false) } },
       ],
     });
@@ -110,6 +109,16 @@ describe('FeedbackDockService (dock state)', () => {
     expect(shown()).toEqual(['topic:a']);
     svc.minimize();
     expect(shown()).toEqual([]);
+  });
+
+  it('sends the modes and β switches the page had when the spot was picked, not those of the page it is sent from (#552)', async () => {
+    const mode = signal('chart');
+    TestBed.inject(PageModesService).publish('hq', mode, TestBed.inject(DestroyRef));
+    await svc.pick(document.body, 'Lager', 'page');
+    mode.set('classic');
+    await svc.submit(svc.bubble()!, { text: 'x', images: [] });
+    const ctx = vi.mocked(TestBed.inject(UserFeedbackService).submitAtSpot).mock.calls[0][1];
+    expect(ctx).toMatchObject({ view: 'hq=chart', device: { beta: { shell: true } }, spot: { beta: { shell: true } } });
   });
 
   it('has no pins view on a page without topics; unsent text alone does not bring one', async () => {

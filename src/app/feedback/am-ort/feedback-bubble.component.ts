@@ -21,8 +21,7 @@ import { FeedbackComposerComponent, ComposerPayload } from '../../admin/feedback
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScDialogDirective } from '../../shared/dialog/sc-dialog.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
-import { FeedbackAreaService } from '../feedback-area.service';
-import { captureFeedbackContext } from '../feedback-context';
+import { FeedbackContextService } from '../feedback-context.service';
 import { UserFeedbackService } from '../user-feedback.service';
 import { feedbackErrorKey } from './dock-errors';
 import { pastesImage } from './clipboard-offer';
@@ -265,7 +264,7 @@ export class FeedbackBubbleComponent {
   readonly dock = inject(FeedbackDockService);
   readonly feedback = inject(UserFeedbackService);
   readonly roles = inject(RoleService);
-  private readonly areas = inject(FeedbackAreaService);
+  private readonly contexts = inject(FeedbackContextService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly box = viewChild<ElementRef<HTMLElement>>('box');
   private readonly injector = inject(Injector);
@@ -285,8 +284,7 @@ export class FeedbackBubbleComponent {
   readonly spotPath = computed(() => splitSpotPath(this.bubble()?.spot?.label ?? ''));
   readonly context = computed(() => {
     this.tick();
-    const b = this.bubble();
-    return captureFeedbackContext(b?.route ?? '/', { view: this.areas.currentView(), spot: b?.spot ?? null });
+    return this.contexts.of(this.bubble());
   });
 
   readonly submitText = async (payload: ComposerPayload): Promise<boolean> => {

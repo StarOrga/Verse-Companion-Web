@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BetaService } from '../core/beta.service';
+import { PageModesService } from '../core/page-modes.service';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { NachschubService } from './nachschub/nachschub.service';
@@ -170,6 +171,8 @@ export class HqShellComponent {
       if (this.viewable()) corner.setView(reg);
       else corner.release(reg, null);
     });
+    // A feedback topic says which of the two was on screen (#552).
+    inject(PageModesService).publish('hq', () => (this.viewable() ? this.view.view() : null), destroyRef);
     // The chart brings its own planets: the shell's scene keeps only its sky behind it.
     const scene = inject(SceneCameraService);
     effect(() => scene.covered.set(this.chartOn()));

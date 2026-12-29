@@ -4,6 +4,7 @@ import { AuthService } from '../auth/auth.service';
 import { ImpersonationService } from '../auth/impersonation.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { AnalyticsService } from '../core/analytics.service';
+import { BetaService } from '../core/beta.service';
 import { captureFeedbackContext } from './feedback-context';
 import { UserFeedbackService } from './user-feedback.service';
 import type { AuthorFeedbackRow } from './user-feedback.types';
@@ -199,12 +200,18 @@ describe('UserFeedbackService — submitAtSpot complex mark (feedback #466)', ()
         { provide: AuthService, useValue: { user, session: () => null } },
         { provide: ImpersonationService, useValue: { activeOrPending: () => false } },
         { provide: AnalyticsService, useValue: { track: () => undefined } },
+        { provide: BetaService, useValue: { state: () => ({ verse: false, codex: true, shell: true, feedback: false }) } },
       ],
     });
     return TestBed.inject(UserFeedbackService);
   }
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('writes the context with a topic of the classic panel too (#552)', async () => {
+    await expect(setup().submit({ text: 'from the panel', images: [] })).resolves.toBe(true);
+    expect(sb.inserts[0]).toMatchObject({ source: 'user', route: '/', spot: null, device: { beta: { shell: true, verse: false } } });
+  });
 
   const ctx = () => captureFeedbackContext('/verse');
 
