@@ -4,6 +4,14 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.329.2] - 2026-12-29
+
+### Changed
+- Storage in the HQ (beta): the ships open the page as large pictures with the flagship up front, the Hangar tab uses the same picture cards, sets show their pieces, and empty kinds and an empty load log no longer leave blank space.
+
+### Fixed
+- Feedback: every new topic now records the mode of the page (for example star chart or classic view) and the beta switches, whichever way it is sent.
+
 ## [0.329.1] - 2026-12-29
 
 ### Fixed
