@@ -4,6 +4,20 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.328.1] - 2026-12-29
+
+### Changed
+- Every release now gets its alpha tag automatically. Nothing visible changes.
+
+## [0.328.0] - 2026-12-29
+
+### Added
+- HQ: jump points are on the star chart, and a click on one opens the system behind it. → /hq
+- HQ: the HUR, CRU, ARC and MIC stations and those in Pyro have their own spot on the star chart, with your stock and stops there. → /hq
+
+### Fixed
+- HQ: planets no longer stay missing for half a minute on Windows. → /hq
+
 ## [0.327.0] - 2026-12-29
 
 ### Added

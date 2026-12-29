@@ -1,7 +1,169 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.326.6",
+  "current": "0.328.1",
   "releases": [
+    {
+      "version": "0.328.1",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Every release now gets its alpha tag automatically. Nothing visible changes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.328.0",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: jump points are on the star chart, and a click on one opens the system behind it.",
+              "topic": "HQ",
+              "link": "/hq"
+            },
+            {
+              "title": "",
+              "text": "HQ: the HUR, CRU, ARC and MIC stations and those in Pyro have their own spot on the star chart, with your stock and stops there.",
+              "topic": "HQ",
+              "link": "/hq"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: planets no longer stay missing for half a minute on Windows.",
+              "topic": "HQ",
+              "link": "/hq"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.327.0",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Friends: compare yourself with a friend in a scored duel. Your own play numbers stay hidden until you switch on \"Spielbilanz\" in the privacy settings; the points count either way.",
+              "area": "social",
+              "link": "/friends"
+            },
+            {
+              "title": "",
+              "text": "Account: a field for your RSI handle in the settings.",
+              "topic": "Account",
+              "link": "/settings"
+            },
+            {
+              "title": "",
+              "text": "Codex: the comparison also shows weapon values.",
+              "area": "codex",
+              "link": "/codex"
+            },
+            {
+              "title": "",
+              "text": "Feedback: acceptance pictures can be animated, so a movement can be judged as a movement.",
+              "area": "feedback"
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Speed: every page loads about 350 kB less, release notes and feedback panels load when you open them. The admin board answers much faster.",
+              "topic": "Speed"
+            },
+            {
+              "title": "",
+              "text": "Languages: 908 missing texts in 13 languages, and the search examples work outside German and English.",
+              "topic": "Languages"
+            },
+            {
+              "title": "",
+              "text": "Account: recent searches are only remembered with your consent and are cleared when you sign out.",
+              "topic": "Account"
+            },
+            {
+              "title": "",
+              "text": "Friends: removing somebody from a group changes its invite code, and a blocked player no longer receives later changes to shared configurations.",
+              "area": "social"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.91.0: a failed hull or package never replaces a good one, a resumed upload cannot end green with parts missing, and retries are limited.",
+              "area": "uploader"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Account: nothing of one account is visible to the next one in the same tab.",
+              "topic": "Account"
+            },
+            {
+              "title": "",
+              "text": "Hangar: imports take every row, failed saves say so, sets are no longer created twice.",
+              "area": "hangar",
+              "link": "/hq/hangar"
+            },
+            {
+              "title": "",
+              "text": "HQ: errors are shown instead of empty lists.",
+              "topic": "HQ",
+              "link": "/hq"
+            },
+            {
+              "title": "",
+              "text": "Codex: corrected damage, cooling and shield numbers; filters and search survive Back, and the comparison ranks correctly.",
+              "area": "codex",
+              "link": "/codex"
+            },
+            {
+              "title": "",
+              "text": "Security: suspended and blocked accounts lose access everywhere at once, and public functions no longer answer with raw database texts.",
+              "topic": "Security"
+            },
+            {
+              "title": "",
+              "text": "Starscape 0.12.1: reliability fixes and updated dependencies.",
+              "area": "starscape"
+            },
+            {
+              "title": "",
+              "text": "Browser extension 0.1.7: reliability fixes and updated dependencies.",
+              "area": "extension"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.326.6",
       "date": "2026-12-28",
