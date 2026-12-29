@@ -1,0 +1,87 @@
+// Public read path for the private B2 bucket, meant to sit behind the Vercel CDN.
+//
+// Backblaze allows 2 500 reads and 1 GB of download a day without a payment method, so every request
+// that reaches B2 counts. Three rules follow:
+//   * One address per object. A query the site never sends (`?x=1`) would be a CDN entry of its own and a
+//     read of its own, so it is refused before B2 is asked. Range and If-None-Match are not passed on: the
+//     CDN keeps the whole object and answers a revalidation itself.
+//   * Content-addressed objects stay in the CDN for a year, the others are served stale while one request
+//     refreshes them.
+//   * A refusal of B2 (daily cap, outage) is a 503 that nobody caches, never a 404: a client must be able to
+//     tell "not there" from "not now".
+
+import { CORS, baseHeaders, cacheControlFor, keyFor } from './keys.js';
+import { configFrom, signedGet } from './b2.js';
+
+/** Deadline for the headers only; a large hull streams as long as the client needs. */
+const HEADERS_TIMEOUT_MS = 10_000;
+const YEAR = 31_536_000;
+/** How long the CDN may answer with an old copy while it asks again (or while B2 refuses). */
+const STALE_SECONDS = 30 * 86_400;
+const MISSING_CDN_SECONDS = 300;
+
+function text(status, body, headers = {}) {
+  return new Response(body, { status, headers: { ...CORS, 'content-type': 'text/plain', 'cache-control': 'no-store', ...headers } });
+}
+
+const unavailable = (reason) => text(503, 'temporarily unavailable', { 'retry-after': '600', 'x-assets-reason': reason });
+
+export function cdnCacheControlFor(key) {
+  const browser = cacheControlFor(key);
+  if (browser.includes('immutable')) return `public, max-age=${YEAR}, immutable`;
+  const seconds = /max-age=(\d+)/.exec(browser)[1];
+  return `public, max-age=${seconds}, stale-while-revalidate=${STALE_SECONDS}`;
+}
+
+/** The object key a rewritten request asks for (`/api/object?key=<path>`), or null. */
+export function requestedKey(url) {
+  const params = [...new URL(url).searchParams];
+  if (params.length !== 1 || params[0][0] !== 'key') return null;
+  // A key written another way (`%2D` for `-`) would be one more CDN entry for the same object.
+  const key = params[0][1];
+  return keyFor(key) === key ? key : null;
+}
+
+export async function serve(request, { env = process.env, fetchImpl = fetch, now = () => new Date() } = {}) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'method not allowed');
+  const key = requestedKey(request.url);
+  if (!key) return text(404, 'not found');
+  const cfg = configFrom(env);
+  if (!cfg) return unavailable('not-configured');
+
+  const signed = signedGet(cfg, key, now());
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), HEADERS_TIMEOUT_MS);
+  let res;
+  try {
+    res = await fetchImpl(signed.url, { headers: signed.headers, signal: controller.signal });
+  } catch {
+    return unavailable('unreachable');
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (res.status === 404) {
+    await res.body?.cancel();
+    return text(404, 'not found', { 'vercel-cdn-cache-control': `public, max-age=${MISSING_CDN_SECONDS}` });
+  }
+  if (res.status !== 200) {
+    await res.body?.cancel();
+    // B2 answers a reached daily cap with 403; a wrong key looks the same from here.
+    return unavailable(res.status === 403 ? 'refused' : `upstream-${res.status}`);
+  }
+
+  const headers = new Headers(baseHeaders(key));
+  headers.delete('accept-ranges');
+  headers.set('vercel-cdn-cache-control', cdnCacheControlFor(key));
+  for (const name of ['etag', 'content-length']) {
+    const value = res.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  if (request.method === 'HEAD') {
+    await res.body?.cancel();
+    return new Response(null, { status: 200, headers });
+  }
+  return new Response(res.body, { status: 200, headers });
+}
