@@ -21,6 +21,7 @@ import {
   connSnapshotFor,
   startRunFromInstall,
   jumpToResumeUpload,
+  refreshInstalls,
 } from '../main.js';
 
 async function autoScan(): Promise<void> {
@@ -64,11 +65,16 @@ async function addManualFolder(): Promise<void> {
   paintChannels();
 }
 
-function comparisonLine(version: string | null, channel: string): string {
+function comparisonLine(version: string | null, build: string | null | undefined, channel: string): string {
   if (!version) return '';
   const snap = connSnapshotFor(channel);
   if (!isConnected()) return `<span class="install-cmp install-cmp--unknown">${t('install.cmp.unknown')}</span>`;
   if (!snap) return `<span class="install-cmp install-cmp--unknown">${t('install.cmp.unknown')}</span>`;
+  const serverBuild = String(snap.buildNumber ?? '').trim();
+  // Hotfixes keep the x.y.z: the same version with another build is not the same data.
+  if (version === snap.patchVersion && build && serverBuild && build !== serverBuild) {
+    return `<span class="install-cmp install-cmp--newer">${t('install.cmp.otherBuild', { build: serverBuild })}</span>`;
+  }
   if (version === snap.patchVersion) {
     return `<span class="install-cmp install-cmp--same">${t('install.cmp.same', { version: snap.patchVersion })}</span>`;
   }
@@ -147,7 +153,15 @@ export function wireInstall(): void {
     void autoScan();
   } else {
     paintChannels();
+    if (state.scanned) void refreshInstalls();
   }
+}
+
+/** The installs changed on disk (`refreshInstalls`): repaint the cards, keep keyboard focus on the picked one. */
+export function repaintChannels(): void {
+  const focused = (document.activeElement as HTMLElement | null)?.dataset?.['idx'];
+  paintChannels();
+  if (focused !== undefined) document.querySelector<HTMLElement>(`#channels-mount input[data-idx="${focused}"]`)?.focus();
 }
 
 /** Primary action for the Enter shortcut on this step. */
@@ -186,9 +200,10 @@ function paintChannels(): void {
           <input type="radio" name="install-pick" data-idx="${i}" ${c.selected ? 'checked' : ''} />
         </div>
         <span class="channel-name">${c.version ? 'v' + c.version : c.channel + ' (no version)'}</span>
+        ${c.buildNumber ? `<span class="channel-build">${escapeHtml(t('conn.build', { n: c.buildNumber }))}</span>` : ''}
         <span class="channel-path" data-tip="${escapeHtml(c.installPath)}" data-tip-tier="label">${escapeHtml(c.installPath)}</span>
         <span class="channel-size">${(c.sizeBytes / 1024 ** 3).toFixed(1)} GB</span>
-        ${comparisonLine(c.version, c.channel)}
+        ${c.updating ? `<span class="install-cmp install-cmp--unknown">${t('install.updating')}</span>` : comparisonLine(c.version, c.buildNumber, c.channel)}
         ${lastUploadedLine(c.channel)}
       </label>
     `,
@@ -226,13 +241,14 @@ function paintChannels(): void {
   syncNextButton();
 }
 
-/** "Weiter" only makes sense with exactly one install picked — say so via the disabled state. */
+/** "Weiter" only makes sense with exactly one install picked that is ready to read — say so via the disabled state. */
 function syncNextButton(): void {
   const next = $('#btn-to-setup') as HTMLButtonElement | null;
   if (!next) return;
-  const picked = state.channels.some((c) => c.selected);
-  next.disabled = !picked;
+  const picked = state.channels.find((c) => c.selected);
+  const ready = Boolean(picked && !picked.updating);
+  next.disabled = !ready;
   // Says why the button is disabled — a label-tier tip by the tooltip rules.
-  next.dataset.tip = picked ? t('discover.next') : t('discover.pickOne');
-  next.dataset.tipTier = picked ? 'info' : 'label';
+  next.dataset.tip = ready ? t('discover.next') : t(picked ? 'install.updating' : 'discover.pickOne');
+  next.dataset.tipTier = ready ? 'info' : 'label';
 }

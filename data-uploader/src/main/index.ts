@@ -14,7 +14,7 @@ import * as runs from './run-tracker.js';
 import { outcomeOf, sumCounts, type MetricOutcome } from '../lib/run-metrics.js';
 import { collectDiagnostic, newJobDiagnostics, type JobDiagnostics, type JobOutcome } from '../lib/job-diagnostics.js';
 import { classifyExtractAbort, classifyUploadFailure, type ExtractAbortReason } from '../lib/telemetry.js';
-import { discoverAll, discoverManual, setRememberedInstall } from '../lib/discovery.js';
+import { discoverAll, discoverManual, probeChannel, setRememberedInstall, type DiscoveredChannel } from '../lib/discovery.js';
 import { PROFILES, DEFAULT_PROFILE, SELECTABLE_PROFILES, estimateForSize } from '../lib/performance.js';
 import { runOAuthFlow } from '../lib/oauth.js';
 import { raiseWindow } from '../lib/window-focus.js';
@@ -53,6 +53,7 @@ import {
   markPartsPending,
   scanAndCleanupDiscovered,
   purgeAllExtracts,
+  removeExtract,
   type UploadMarkerInfo,
   type CleanupResult,
 } from './cleanup.js';
@@ -86,7 +87,8 @@ import { isInterrupt, PausedError } from '../lib/pause-control.js';
 import { ProgressHub } from '../lib/progress-hub.js';
 import { initTray, updateTray, destroyTray, notifyHidden, hasTray, type TrayMenuLabels } from './tray.js';
 import { applyLedger, decideAutoRun, describeDecision, formatIdentity, pickSubthemeCandidates, type AutoRunDecision, type LedgerVerdict } from '../lib/auto-run.js';
-import { reopenSilhouettes } from '../lib/resume-compat.js';
+import { jobInstallFit, reopenSilhouettes, type JobInstallFit } from '../lib/resume-compat.js';
+import { MANIFEST_FILE, type UploadJobState } from '../lib/upload-job.js';
 import { withoutGaveUp } from '../lib/retry-limit.js';
 import { clearAttempts, registerRetryLimitIpc, retryLimit } from './retry-limit.js';
 import { planSubthemes, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
@@ -691,6 +693,16 @@ ipcMain.handle('sc:discoverManual', async (_e, folderPath: string) => {
   return found;
 });
 
+/**
+ * The installs already on screen, read again without the full search. The Install
+ * step polls this, so a game update that ends while the app is open shows up.
+ */
+ipcMain.handle('sc:install:probe', async (_e, paths: unknown): Promise<DiscoveredChannel[]> => {
+  const list = Array.isArray(paths) ? paths.filter((p): p is string => typeof p === 'string').slice(0, 16) : [];
+  const found = await Promise.all(list.map((p) => probeChannel(p, 'manual').catch(() => null)));
+  return found.filter((c): c is DiscoveredChannel => c !== null);
+});
+
 /** The operator chose one of several installs — keep that choice for the next launch. */
 ipcMain.handle('sc:rememberInstall', async (_e, installPath: unknown) => {
   if (typeof installPath !== 'string' || installPath.length === 0 || installPath.length > 1024) return false;
@@ -847,6 +859,70 @@ function interruptLocalSkinBuild(): boolean {
   }
   if (hit) log.info('[upload-job] pause/cancel interrupted the in-flight local build (skins/silhouettes)');
   return hit;
+}
+
+/** The install a job's extract lies in, and whether the job still belongs to its game build. */
+async function installOfJob(job: UploadJobState): Promise<{ fit: JobInstallFit; install: DiscoveredChannel | null }> {
+  const root = installRootOf(job.outDir)[0];
+  const install = root ? await probeChannel(root, 'manual').catch(() => null) : null;
+  return { fit: jobInstallFit(job, install), install };
+}
+
+/** True when the extract folder still holds the job's build: a newer extraction reuses the folder name. */
+async function extractIsOf(job: UploadJobState): Promise<boolean> {
+  try {
+    const m = JSON.parse(await fsp.readFile(join(job.outDir, MANIFEST_FILE), 'utf-8')) as { build_number?: unknown };
+    return String(m.build_number ?? '').trim() === job.nat.buildNumber.trim();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Does the interrupted upload still belong to the installed game? One made from
+ * a build the launcher has replaced is cleared here: job file and extract, both
+ * local. Nothing is deleted on the server, and the content-keyed caches stay.
+ */
+ipcMain.handle(
+  'sc:upload:checkInstall',
+  async (_e, resuming: unknown): Promise<{ fit: JobInstallFit; jobBuild?: string; installedBuild?: string }> => {
+    const busy = (): boolean => activeJobs.size > 0 || (resuming !== true && uploadJob.isRunInFlight());
+    if (busy()) return { fit: 'fits' };
+    const { state: job, resumable } = uploadJob.view();
+    if (!job || !resumable) return { fit: 'fits' };
+    const { fit, install } = await installOfJob(job);
+    // The probe took a moment: the job may have moved on meanwhile.
+    if (busy() || uploadJob.get()?.jobId !== job.jobId) return { fit: 'fits' };
+    if (fit === 'updating' && resuming === true && uploadJob.isRunInFlight()) {
+      // The tray marks the job as running before the renderer asks here.
+      uploadJob.pause();
+      hub.setPaused(true);
+    }
+    if (fit !== 'superseded') return { fit };
+    const installedBuild = install?.buildNumber ?? '';
+    uploadJob.dropSuperseded(job, installedBuild);
+    hub.reset();
+    runs.endRun('upload', 'cancelled');
+    if (await extractIsOf(job)) await removeExtract(job.outDir);
+    return { fit, jobBuild: job.nat.buildNumber, installedBuild };
+  },
+);
+
+/**
+ * The local builds read the install's Data.p4k. When the launcher replaced (or
+ * is replacing) the job's build mid-run, stop like a pause: the next look at the
+ * job (`sc:upload:checkInstall`) then waits or clears it.
+ */
+async function pauseIfGameMovedOn(): Promise<boolean> {
+  const job = uploadJob.get();
+  if (!job) return false;
+  const { fit, install } = await installOfJob(job);
+  if (fit === 'fits') return false;
+  log.warn(`[upload-job] stopped before a local build: job is for build ${job.nat.buildNumber}, install ${install?.buildNumber ?? '?'} (${fit})`);
+  hub.setPaused(true);
+  runs.pauseUpload();
+  uploadJob.pause();
+  return true;
 }
 
 ipcMain.handle('sc:upload:pause', () => {
@@ -1309,6 +1385,7 @@ ipcMain.handle('sc:skin:ensureTools', async (event) => {
 });
 
 ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<SkinExportFinal> => {
+  if (await pauseIfGameMovedOn()) return { ok: false, error: 'paused' };
   const jobId = `skin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   // Parallelism follows the limits, also while the build runs.
   // Which extra 3D package kinds to build is the operator's persisted choice
@@ -1480,6 +1557,7 @@ ipcMain.handle(
 ipcMain.handle(
   'sc:silhouette:start',
   async (event, req: SilhouetteBuildRequest): Promise<SilhouetteBuildFinal> => {
+    if (await pauseIfGameMovedOn()) return { ok: false, error: 'paused' };
     const jobId = `silhouette-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const stall = watchJobStall('silhouette', jobId);
     // Conversions at once follow the limits, also while the build runs.

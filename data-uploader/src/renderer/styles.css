@@ -903,6 +903,8 @@ body.res-open #bottom-strip, body.res-open .chevron { filter: brightness(0.42) b
   color: var(--sc-fg-2); font-size: var(--fs-xs); font-family: var(--sc-font-mono);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* ds-ok: secondary card line, same size as the path line below it */
+.channel-build { color: var(--sc-fg-1); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .channel-size {
   margin-top: auto;
   color: var(--sc-accent); font-family: var(--sc-font-body); font-weight: 600;
@@ -1738,6 +1740,7 @@ td.error, span.error { background: none; border: none; padding: 0; margin: 0; }
   text-transform: uppercase; letter-spacing: 0.06em; color: var(--sc-fg-1);
 }
 .conn-chip-tag::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.conn-chip-tag--plain::before { content: none; }
 .conn-chip-tag--ok { color: var(--sc-success); }
 .conn-chip-tag--warn { color: var(--sc-warning); }
 .conn-chip-tag--none { color: var(--sc-fg-2); }

@@ -11,7 +11,7 @@
 import '@starorga/star-ui/lib/design-tokens.css';
 import { load as loadI18n, t, tOr } from '../lib/i18n.js';
 import { shouldAutoResume, shouldQuitAfterAutoRun, launchAction, planContinuation, type ContinuationPlan } from '../lib/auto-run.js';
-import { catalogAlreadyLanded } from '../lib/resume-compat.js';
+import { catalogAlreadyLanded, type JobInstallFit } from '../lib/resume-compat.js';
 import { showCountdownBanner, tickCountdownBanner, repaintCountdownBanner } from './countdown-banner.js';
 import { LaunchCountdown, updateGateOf } from '../lib/launch-countdown.js';
 import { isSettingsDialogOpen } from './settings-dialog.js';
@@ -248,6 +248,8 @@ export const state = {
     dataP4kPath: string;
     version: string | null;
     buildNumber?: string | null;
+    /** The RSI launcher is still writing it. */
+    updating?: boolean;
     sizeBytes: number;
     source: string;
     selected: boolean;
@@ -457,10 +459,16 @@ async function init(): Promise<void> {
   // Re-validate the session whenever the operator returns to the window — the
   // web app may have been redeployed in the background, invalidating the login.
   // `force` bypasses the throttle since a focus event is a deliberate return.
-  window.addEventListener('focus', () => void revalidateSession(true));
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void revalidateSession(true);
+  window.addEventListener('focus', () => {
+    void revalidateSession(true);
+    pollInstalls();
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    void revalidateSession(true);
+    pollInstalls();
+  });
+  setInterval(pollInstalls, INSTALL_POLL_MS);
 
   render();
 
@@ -516,6 +524,16 @@ async function maybeAutoRun(): Promise<void> {
   // may still be extracting or uploading: never start a second run beside it.
   if (await Promise.resolve(window.sc.work?.busy()).catch(() => false)) return;
   if (operatorHasMoved()) return;
+  // An interrupted upload of a build the launcher has replaced is cleared here,
+  // so the decision below sees the new build. While the launcher still writes,
+  // neither may start: `pollInstalls` comes back once it is done.
+  const fit = await checkJobInstall(false);
+  if (operatorHasMoved()) return;
+  if (fit === 'updating') {
+    autoRunAwaitsGame = true;
+    setStatus(t('install.updating'));
+    return;
+  }
   const leftover = state.resumableJob?.resumable
     ? ((await window.sc.uploadJob.get().catch(() => null))?.state ?? null)
     : null;
@@ -563,6 +581,7 @@ async function maybeAutoRun(): Promise<void> {
   setOpenParts(decision.kind === 'parts' ? decision.pending : decision.gaveUp?.map((g) => g.part));
   // Stays on screen: such a launch does not close itself (`shouldQuitAfterAutoRun`).
   if (decision.gaveUp) setStatus(gaveUpText(decision.gaveUp));
+  if (decision.reason === 'game-updating') autoRunAwaitsGame = true;
   if (!decision.run || !decision.channel) {
     // Nothing to upload and nobody watching → close again instead of leaving a
     // tray icon behind for the rest of the day (feedback 71b1e402), unless the
@@ -648,6 +667,95 @@ let launchCountdownPatch: AutoRunFound | null = null;
 async function applyAutoRunPreset(): Promise<void> {
   if (!state.settings) return;
   await window.sc.resources.autoRunPreset(state.settings.autoRunPreset).catch(() => undefined);
+}
+
+// ============= Installs on screen vs. the game on disk =============
+
+/** How often the Install step looks at its installs again. */
+const INSTALL_POLL_MS = 10_000;
+/** The launch check met a running game update: it repeats when that is done. */
+let autoRunAwaitsGame = false;
+let installRefresh: Promise<void> | null = null;
+
+/** An extraction or upload is going on, or about to. */
+function workRunning(): boolean {
+  return extractRunning || uploadRunning || resumeInFlight || runStarting;
+}
+
+/** Only while the window shows (or a launch waits for the game), never beside a run. */
+function pollInstalls(): void {
+  if (workRunning() || !state.scanned || state.scanning) return;
+  if (document.visibilityState !== 'visible' && !autoRunAwaitsGame) return;
+  void refreshInstalls().then(() => {
+    if (!autoRunAwaitsGame || operatorHasMoved() || state.channels.some((c) => c.updating)) return;
+    autoRunAwaitsGame = false;
+    setStatus('');
+    void maybeAutoRun();
+  });
+}
+
+/** Read the known installs again and repaint what changed. Concurrent callers share one look. */
+export function refreshInstalls(): Promise<void> {
+  installRefresh ??= readInstallsAgain()
+    .catch(() => undefined)
+    .finally(() => {
+      installRefresh = null;
+    });
+  return installRefresh;
+}
+
+async function readInstallsAgain(): Promise<void> {
+  const found = await window.sc.probeInstalls(state.channels.map((c) => c.installPath));
+  let changed = false;
+  let newBuild = false;
+  for (const c of state.channels) {
+    const now = found.find((f) => f.installPath === c.installPath);
+    if (!now) continue;
+    const next = {
+      version: now.version,
+      buildNumber: now.buildNumber ?? null,
+      updating: now.updating ?? false,
+      sizeBytes: now.sizeBytes,
+    };
+    if (
+      next.version === c.version &&
+      next.buildNumber === (c.buildNumber ?? null) &&
+      next.updating === (c.updating ?? false) &&
+      next.sizeBytes === c.sizeBytes
+    ) {
+      continue;
+    }
+    changed = true;
+    newBuild ||= next.buildNumber !== (c.buildNumber ?? null);
+    Object.assign(c, next);
+  }
+  // The open parts named in the popover belong to the build that was there before.
+  if (newBuild) setOpenParts(null);
+  else if (changed) paintConnection();
+  const cleared = (await checkJobInstall(false)) === 'superseded';
+  // A paused run's screen has nothing left to show once its job is gone.
+  if (cleared && isPipelineView() && !workRunning()) state.view = 'discover';
+  if (state.view !== 'discover') return;
+  if (cleared) render();
+  else if (changed) InstallStep.repaintChannels();
+}
+
+/**
+ * Does the interrupted upload still belong to the installed game build? Main
+ * clears one that does not; this drops the renderer's copy and says so.
+ */
+async function checkJobInstall(resuming: boolean): Promise<JobInstallFit> {
+  const r = await window.sc.uploadJob.checkInstall(resuming).catch(() => null);
+  if (!r || r.fit !== 'superseded') return r?.fit ?? 'fits';
+  if (state.lastResult?.build_number === r.jobBuild) {
+    state.lastResult = null;
+    state.extractDone = false;
+  }
+  await refreshJobView();
+  const msg = t('upload.job.superseded', { old: r.jobBuild ?? '?', now: r.installedBuild ?? '?' });
+  drawerAppendLog(msg, 'warn');
+  showSnackbar(msg, 'warn');
+  return 'superseded';
 }
 
 /** Select the decided channel and start the run like the unattended launch does. */
@@ -1045,18 +1153,23 @@ function paintConnection(): void {
     pillText = t('session.retrying');
   }
 
-  // Compact top-strip chip: connection dot + the channel as a traffic light
+  // Compact top-strip chip with ONE light. Signed in it is the channel's traffic light
   // (green = the server has this game build complete, yellow = it differs or
-  // parts are still open) + a warning dot while the uploader cannot update.
+  // parts are still open); any other connection state shows its own dot and text
+  // instead, and the channel goes without. A warning dot joins only while the
+  // uploader cannot update.
   // No email and no patch number here: both live in the popover, which explains
   // the colour. Always painted, independent of whether the popover is open.
   const cmp = compareServerState();
   const chip = $('#connection-chip');
   if (chip) {
     const tag = cmp.channel ?? snap?.channels[0]?.channel.toUpperCase() ?? null;
-    const label = s?.connected && tag ? '' : `<span class="conn-chip-state">${escapeHtml(pillText)}</span>`;
+    const channelLight = Boolean(s?.connected && tag);
+    const label = channelLight
+      ? ''
+      : `<span class="conn-dot conn-dot--${pillCls}"></span><span class="conn-chip-state">${escapeHtml(pillText)}</span>`;
     const tagHtml = tag
-      ? `<span class="conn-chip-tag conn-chip-tag--${cmp.tone}">${escapeHtml(tag.toUpperCase())}</span>`
+      ? `<span class="conn-chip-tag conn-chip-tag--${cmp.tone}${channelLight ? '' : ' conn-chip-tag--plain'}">${escapeHtml(tag.toUpperCase())}</span>`
       : '';
     const badge = updateErrorCode ? '<span class="conn-chip-badge" aria-hidden="true"></span>' : '';
     const summary = [
@@ -1067,7 +1180,7 @@ function paintConnection(): void {
     ]
       .filter(Boolean)
       .join(' · ');
-    chip.innerHTML = `<span class="conn-dot conn-dot--${pillCls}"></span>${label}${tagHtml}${badge}`;
+    chip.innerHTML = `${label}${tagHtml}${badge}`;
     chip.setAttribute('aria-label', summary);
     chip.setAttribute('data-tip', summary);
   }
@@ -1202,6 +1315,8 @@ function paintConnection(): void {
     // navigation throttle (the main process still skips a running download).
     lastAutoUpdateCheckAt = Date.now();
     window.sc.update.checkSilent();
+    // "Dein Spiel" is half of the comparison: read it again too.
+    if (!workRunning()) void refreshInstalls();
     void autoSync();
   });
 }
@@ -1481,6 +1596,9 @@ function noteOverallPct(pct: number): void {
 /** Previous step index — drives the slide direction (forward vs. back). */
 let lastStepIdx = 0;
 
+/** Between the click on Start and the run's own screen. */
+let runStarting = false;
+
 /**
  * The ONLY entry point into a run — called by the Install step's Start button
  * (via `startRunFromInstall`) AND by `maybeAutoRun`. Never a side effect of rendering: `render()` just
@@ -1488,6 +1606,19 @@ let lastStepIdx = 0;
  * the DOM it paints into exists.
  */
 export async function startRun(plan: RunPlan): Promise<void> {
+  if (runStarting) return;
+  runStarting = true;
+  try {
+    // The card may be older than the last game update: the run must carry the
+    // build that is installed now, and never read an archive being patched.
+    await refreshInstalls();
+  } finally {
+    runStarting = false;
+  }
+  if (state.channels.find((c) => c.selected)?.updating) {
+    showSnackbar(t('install.updating'), 'warn');
+    return;
+  }
   noteInstallPath(state.channels.find((c) => c.selected)?.dataP4kPath);
   // A self-started run begins on the ⚙ sentence's preset; the operator's own
   // run on the dock's persisted limits (undoing such a preset if one is left).
@@ -2438,6 +2569,14 @@ async function doPauseUpload(): Promise<void> {
  * gone, say so, because that is the one case a resume cannot recover from.
  */
 async function ensureResultForResume(): Promise<boolean> {
+  const fit = await checkJobInstall(true);
+  if (fit !== 'fits') {
+    if (fit === 'updating') showSnackbar(t('install.updating'), 'warn');
+    await refreshJobView();
+    state.view = 'discover';
+    render();
+    return false;
+  }
   if (state.lastResult) return true;
   const r = await window.sc.uploadJob.rehydrate();
   if (r.ok) {
