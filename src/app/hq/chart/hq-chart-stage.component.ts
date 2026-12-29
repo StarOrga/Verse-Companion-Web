@@ -10,6 +10,10 @@ const ENTRANCE_MS = 1900;
 const REST_MS = 1000 / 30 - 2;
 const QUALITY = [1, 0.8, 0.62, 0.5] as const;
 const LATE = 12;
+/** A driver still busy after this long gets its planets painted with CSS until it is done, ms. */
+const PATIENCE_MS = 250;
+/** As long as the canvas takes to fade in (styles below). */
+const FADE_MS = 700;
 /** Found once per visit: the next HQ page starts where this device already settled. */
 let settled = 0;
 
@@ -48,6 +52,9 @@ export class HqChartStageComponent {
   private seen = true;
   private last = 0;
   private late = 0;
+  /** Something was still missing in the last picture: its time says nothing about the device. */
+  private open = true;
+  private stand: ReturnType<typeof setTimeout> | undefined;
   private size = { w: 0, h: 0 };
   private pose: ChartPose | null = null;
   private flight: { from: ChartPose; at: number; ms: number; sys: string } | null = null;
@@ -72,6 +79,7 @@ export class HqChartStageComponent {
     destroyRef.onDestroy(() => {
       cancelAnimationFrame(this.raf);
       clearTimeout(this.gone);
+      clearTimeout(this.stand);
       this.engine?.destroy();
       this.engine = null;
       this.chart.poke = () => undefined;
@@ -82,16 +90,25 @@ export class HqChartStageComponent {
     const accent = parseRgb(getComputedStyle(this.host).getPropertyValue('--sc-accent'));
     this.engine = HqChartEngine.create(this.cv().nativeElement, {
       accent, maxDpr: matchMedia('(max-width: 1023px)').matches ? 2 : 1.75,
-      onLost: () => this.zone.run(() => this.chart.drawn.set(false)),
+      onLost: () => {
+        clearTimeout(this.stand);
+        this.zone.run(() => this.chart.drawn.set(false));
+      },
       onReady: () => {
+        clearTimeout(this.stand);
+        // The CSS planets stay under the hand-over, so none of them blinks.
+        if (!this.chart.drawn()) this.stand = setTimeout(() => this.zone.run(() => this.chart.drawn.set(true)), FADE_MS);
         this.host.classList.add('on');
         this.wake();
       },
     });
     this.zone.run(() => this.chart.drawn.set(!!this.engine));
+    if (this.engine) this.stand = setTimeout(() => this.zone.run(() => this.chart.drawn.set(false)), PATIENCE_MS);
+    // The box may have been measured before there was an engine: it has to hear its size again.
+    this.size = { w: 0, h: 0 };
     if (!this.engine || this.engine.software) this.still = true;
     this.chart.still = this.still;
-    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([e]) => ((this.seen = e.isIntersecting), this.wake())) : null;
+    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((all) => ((this.seen = all[all.length - 1].isIntersecting), this.wake())) : null;
     io?.observe(this.host);
     const wake = (): void => this.wake();
     const move = (e: PointerEvent): void => {
@@ -177,8 +194,8 @@ export class HqChartStageComponent {
       return;
     }
     this.last = now;
-    if (!this.still) this.judge(gap, busy);
-    const open = this.picture(now, win);
+    if (!this.still && !this.open) this.judge(gap, busy);
+    const open = (this.open = this.picture(now, win));
     if (!this.still || open || this.chart.drag.held) this.wake();
   };
 
