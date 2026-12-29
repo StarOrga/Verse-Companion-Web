@@ -1,5 +1,7 @@
+import { HQ_PLATE_STYLES } from '../ui/hq-material';
+
 /** Look of the Storage page (its component file is at its size limit). */
-export const HQ_STOCK_STYLES = `
+export const HQ_STOCK_STYLES = `${HQ_PLATE_STYLES}
       :host { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); min-height: 0; padding-bottom: var(--sc-fab-clear-block, 0px); container-type: inline-size; }
       /* In the HQ page frame on desktop the page is window-tall (#470): head, filter bar and footer keep their height,
          the list region (deck, grid or spots) takes the rest and scrolls inside. */
@@ -62,7 +64,7 @@ export const HQ_STOCK_STYLES = `
       .tab:hover { color: var(--sc-fg-0); }
       .tab[aria-current='page'] { color: var(--sc-fg-0); background: color-mix(in srgb, var(--sc-accent) 20%, transparent); box-shadow: 0 0 0 1px var(--sc-accent); }
       .tab[aria-current='page'] svg { color: var(--sc-accent); }
-      .tab:focus-visible, .chip:focus-visible, .tog:focus-visible, .bay:focus-visible, .mode button:focus-visible, .tile:focus-visible, .set:focus-visible, .pad:focus-visible, .lock:focus-visible, .band:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+      .tab:focus-visible, .chip:focus-visible, .tog:focus-visible, .bay:focus-visible, .mode button:focus-visible, .tile:focus-visible, .set:focus-visible, .lock:focus-visible, .band:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .head-r { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; align-items: center; gap: var(--sc-space-2, 8px); }
       .mode { display: inline-flex; padding: 3px; border: 1px solid var(--sc-border); border-radius: 8px; }
       .mode button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
@@ -101,7 +103,10 @@ export const HQ_STOCK_STYLES = `
       .main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-areas: 'left log'; gap: 14px; align-items: start; }
       .left { grid-area: left; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
       .log { grid-area: log; position: sticky; top: var(--sc-space-3, 12px); }
-      @container (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'log' 'left'; } .log { position: static; } }
+      /* Without a line the log is one line itself, below the list: the stock has the whole width. */
+      .main.quiet { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'left' 'log'; gap: var(--sc-space-5, 24px); }
+      .main.quiet .log { position: static; }
+      @container (max-width: 860px) { .main:not(.quiet) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'log' 'left'; } .log { position: static; } }
       .bays { display: flex; gap: 6px; min-height: 48px; }
       .bay { flex: 1 1 0; min-width: calc(3ch + 22px); display: flex; flex-direction: column; justify-content: center; padding: 4px 10px; border: 1px solid var(--sc-border); border-radius: 4px; color: var(--sc-fg-0); font: inherit; text-align: start; cursor: pointer;
         background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--sc-accent) 4%, transparent) 0 10px, transparent 10px 20px), var(--sc-bg-0); }
@@ -111,21 +116,39 @@ export const HQ_STOCK_STYLES = `
       /* The star chart view: the planets above are the place filter, the shelves stand open on the dark. */
       :host-context(.hq-chart) .bays { display: none; }
       :host-context(.hq-chart) .bar { padding: 0; border: 0; }
-      :host-context(.hq-chart) .lane { padding: 10px 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--sc-accent) 14%, transparent); border-radius: 0; background: none; }
-      :host-context(.hq-chart) .deck { gap: 0; }
-      .deck { display: flex; flex-direction: column; gap: 8px; }
-      .lane { display: flex; gap: 10px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 40%, transparent), color-mix(in srgb, var(--sc-bg-0) 80%, transparent)); }
-      /* 116px: the longest lane name ("Sammlungen" / "Collections", 114px at the 13px floor) stays on one line. */
-      .lbl { flex: none; width: 116px; display: flex; flex-direction: column; gap: 6px; color: var(--sc-fg-2); font: 600 0.8125rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .04em; text-transform: uppercase; overflow-wrap: anywhere; }
-      .lbl svg { width: 18px; height: 18px; color: var(--sc-accent); }
-      .row { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+      /* One lane per kind, its name above it: every lane starts at the same left edge as the ships' pictures. */
+      .deck { display: flex; flex-direction: column; gap: var(--sc-space-5, 24px); }
+      .lane { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); min-width: 0; }
+      sc-hq-stock-fleet.lane { display: block; }
+      .lbl { display: flex; align-items: center; gap: var(--sc-space-2, 8px); min-height: 24px; color: var(--sc-fg-1); font: 600 0.8125rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .12em; text-transform: uppercase; }
+      .lbl svg { flex: none; width: 18px; height: 18px; color: var(--sc-accent); }
+      .lbl b { color: var(--sc-fg-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+      .lbl::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--sc-accent) 24%, transparent), transparent); }
+      .row { min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
       /* #337: every container is one size (CRATE_W × CRATE_H − GAP), long content clamps inside it instead of growing it. */
       sc-hq-crate { flex: 0 0 auto; width: 150px; height: 104px; }
-      .set, .pad, .lock { display: flex; flex-direction: column; gap: 2px; width: 150px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg-0); font: inherit; font-size: 0.8125rem; text-align: start; text-decoration: none; }
-      .set small, .pad small, .lock small { color: var(--sc-fg-2); font-size: 0.8125rem; }
-      .set:hover, .pad:hover, .lock:hover { border-color: var(--sc-accent); }
+      /* Sets: a plate with the outlines of what is in it. */
+      .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: var(--sc-space-3, 12px); }
+      .cards .set { width: auto; min-height: 128px; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); overflow: hidden; }
+      .cards .set b { color: var(--sc-fg-0); font: 600 1rem / 1.25 var(--sc-font-display, inherit); overflow-wrap: anywhere; }
+      .cards .set.add { flex-direction: row; align-items: center; gap: var(--sc-space-2, 8px); border-color: color-mix(in srgb, var(--sc-accent) 40%, transparent); background: color-mix(in srgb, var(--sc-accent) 4%, transparent); color: var(--sc-fg-1); font-size: 0.875rem; }
+      .set.add svg { width: 20px; height: 20px; color: var(--sc-accent); }
+      .gear { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sc-space-3, 12px); margin-top: auto; height: 44px; color: color-mix(in srgb, var(--sc-accent) 75%, var(--sc-fg-1)); }
+      .gear i { display: block; min-width: 0; height: 44px; }
+      /* Kinds the stock does not hold yet: quiet invitations, one row. */
+      .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); gap: var(--sc-space-3, 12px); }
+      .slot { display: flex; align-items: center; gap: var(--sc-space-3, 12px); min-width: 0; min-height: 64px; padding: var(--sc-space-2, 8px) var(--sc-space-4, 16px); border: 1px dashed var(--sc-border); border-radius: 8px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.875rem; text-align: start; cursor: pointer; transition: border-color 160ms ease, background 160ms ease; }
+      .slot svg { flex: none; width: 24px; height: 24px; color: var(--sc-fg-2); }
+      .slot span { flex: 1; min-width: 0; }
+      .slot b { display: block; color: var(--sc-fg-0); font-weight: 600; }
+      .slot small { display: block; color: var(--sc-fg-2); line-height: 1.35; }
+      .slot svg.go { width: 18px; height: 18px; color: var(--sc-accent); }
+      .slot:hover { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 5%, transparent); }
+      .slot:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+      .set, .lock { display: flex; flex-direction: column; gap: 2px; width: 150px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg-0); font: inherit; font-size: 0.8125rem; text-align: start; text-decoration: none; }
+      .set small, .lock small { color: var(--sc-fg-2); font-size: 0.8125rem; }
+      .set:hover, .lock:hover { border-color: var(--sc-accent); }
       .set.add { justify-content: center; border-style: dashed; color: var(--sc-accent); cursor: pointer; }
-      .pad { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--sc-warning) 5%, transparent) 0 8px, transparent 8px 16px), var(--sc-bg-1); }
       .res { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); }
       .res header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
       .res h3 { margin: 0; font: 600 1.1rem / 1.1 var(--sc-font-display, inherit); }
@@ -163,15 +186,11 @@ export const HQ_STOCK_STYLES = `
       .cell > .tile { flex: 1; min-width: 0; }
       .tile.add { align-items: center; justify-content: center; border-style: dashed; border-color: color-mix(in srgb, var(--sc-accent) 50%, var(--sc-border)); background: color-mix(in srgb, var(--sc-bg-0) 60%, transparent); cursor: pointer; }
       .tile.add:hover { border-color: var(--sc-accent); transform: translateY(-1px); }
-      /* F2, a3-s9: Hangar reads as ship bays - a landing pad (hatched floor, ring) per ship. */
-      .grid.pads { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); grid-auto-rows: 150px; gap: 14px; }
-      .grid.pads .tile { align-items: center; justify-content: flex-end; text-align: center; padding: 14px 10px 12px; border-radius: 8px;
-        background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--sc-warning) 6%, transparent) 0 8px, transparent 8px 16px), var(--sc-bg-1); }
-      .grid.pads .tile::before { content: ''; position: absolute; left: 14%; right: 14%; top: 22px; height: 62px; border: 1.5px solid color-mix(in srgb, var(--sc-accent) 30%, transparent); border-radius: 50%; pointer-events: none; }
-      .grid.pads .tile .nm { padding-right: 0; font-weight: 600; }
-      .grid.pads .tile .qty { top: 8px; right: 8px; }
-      .grid.pads .tile.add { background: color-mix(in srgb, var(--sc-bg-0) 60%, transparent); justify-content: center; }
-      .grid.pads .tile.add::before { display: none; }
+      /* The Hangar: a picture per ship, the flagship as the large one. */
+      .grid.pads { grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); grid-auto-rows: 208px; grid-auto-flow: dense; gap: var(--sc-space-3, 12px); }
+      .grid.pads .cell.ship { display: grid; }
+      .grid.pads .cell.lead { grid-column: span 2; grid-row: span 2; }
+      @container (max-width: 520px) { .grid.pads { grid-template-columns: minmax(0, 1fr); } .grid.pads .cell.lead { grid-column: auto; grid-row: auto; } .grid.pads .cell:has(> .add) { height: 72px; } .grid.pads { grid-auto-rows: auto; } .grid.pads .cell.ship { height: 208px; } }
       /* F2, a3-s10: Sammlung reads as an archive - a locker (handle bar, ruled front) per entry. */
       .grid.lockers { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); grid-auto-rows: 130px; gap: 10px; }
       .grid.lockers .tile { justify-content: flex-start; padding: 28px 12px 12px; border-radius: 4px;
@@ -208,12 +227,10 @@ export const HQ_STOCK_STYLES = `
       @media (pointer: coarse) { .tab, .chip, .chip.sub, .tog, .mode button, .bay, .wishes { min-height: 48px; } }
       @media (max-width: 1023px) { .ticker-room { display: none; } }
       @media (max-width: 599px) {
-        .lane { flex-direction: column; }
-        .lbl { width: auto; flex-direction: row; align-items: center; }
         .place { margin-left: 0; }
         .bays { flex-wrap: wrap; }
         .bay { flex-basis: 30%; }
         .head-r { margin-left: 0; flex-basis: 100%; justify-content: flex-start; }
       }
-      @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile.focus { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { .slot { transition: none; } .tile { transition: none; } .tile.focus { animation: none; } }
     `;

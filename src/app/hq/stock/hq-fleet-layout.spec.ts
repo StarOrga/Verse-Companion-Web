@@ -21,7 +21,6 @@ describe('fleetLayout (#552)', () => {
       for (let n = 1; n <= 40; n++) {
         for (const rows of [2, 3, Infinity]) {
           const l = fleetLayout(n, cols, rows);
-          if (cols < 3 && n < 3) continue;
           expect(cells(l, cols) % cols, `${n} ships, ${cols} columns, ${rows} rows`).toBe(0);
           expect(l.spans.length).toBe(l.shown);
           if (l.shown < n) expect(l.tail).toBe('more');

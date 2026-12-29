@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { humanizeClassName } from '../../codex/codex-format';
 import { CodexCategoryIconComponent } from '../../codex/codex-category-icon.component';
 import { ShipTileArtComponent } from '../../codex/ship-blueprint/ship-tile-art.component';
-import { UpcomingShipsService } from '../../codex/upcoming-ships.service';
+import { UpcomingShipsService, heroArtOrder } from '../../codex/upcoming-ships.service';
 
 /**
  * The picture of an own ship in the HQ: the hangar's tile art (blueprint drawing, then the store image) found from the
@@ -25,13 +25,17 @@ import { UpcomingShipsService } from '../../codex/upcoming-ships.service';
 })
 export class HqShipArtComponent {
   readonly shipClass = input.required<string>();
+  /** A large box: the wide store render first instead of the thumbnail. */
+  readonly large = input(false);
   private readonly feed = inject(UpcomingShipsService);
   protected readonly candidates = computed(() => {
     const full = humanizeClassName(this.shipClass());
-    // The store names a ship without its maker's code ("RSI Polaris" is "Polaris").
-    const bare = full.replace(/^\S+\s+/, '');
-    const hit = this.feed.artFor(full);
-    return hit.length ? hit : this.feed.artFor(bare);
+    // The store names a ship without its maker's code ("RSI Polaris" is "Polaris"), and an edition the store does not
+    // sell ("Gladius Dunlevy", "Avenger Stalker Display") shows the ship it is built on.
+    const words = full.split(' ');
+    const names = [full, ...words.slice(1).map((_, i) => words.slice(1, words.length - i).join(' '))];
+    const hit = names.map((n) => this.feed.artFor(n)).find((a) => a.length) ?? [];
+    return this.large() ? heroArtOrder(hit) : hit;
   });
 
   constructor() {

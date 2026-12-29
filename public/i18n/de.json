@@ -7981,6 +7981,16 @@
         "results": "Aus deinem Lager baubare Blaupausen"
       },
       "deck": {
+        "allShips": "Alle {{n}} Schiffe",
+        "open": {
+          "title": "Noch frei",
+          "ships": "Dein Hangar, von Hand oder importiert.",
+          "materials": "Erze, Metalle und Handelsware mit Ort und Qualität.",
+          "weapons": "Waffen, die du im Lager oder am Schiff hast.",
+          "armor": "Helme, Rüstungen und Anzüge.",
+          "sets": "Ausrüstung, die zusammengehört.",
+          "sammlung": "Blaupausen, die du besitzt."
+        },
         "modeAria": "Ansicht",
         "mode": {
           "deck": "Übersicht",

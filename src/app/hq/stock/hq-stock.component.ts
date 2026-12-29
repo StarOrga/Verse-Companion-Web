@@ -1,6 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { HQ_STOCK_STYLES } from './hq-stock.styles';
-import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, signal, untracked, viewChild, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
@@ -13,10 +12,12 @@ import { CodexService, toLang } from '../../codex/codex.service';
 import { hitTitle } from '../../codex/search/codex-search-model';
 import { HangarService } from '../../hangar/hangar.service';
 import { flagshipFirst } from '../../hangar/flagship-first';
-import type { HangarShip, HangarShipOrigin } from '../../hangar/hangar.types';
+import type { HangarRoleLoadout, HangarShip, HangarShipOrigin } from '../../hangar/hangar.types';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { PATH_ICONS } from '../../shared/item-path/path-icons';
+import { SilThumbComponent } from '../../shared/sil-thumb/sil-thumb.component';
+import { SEARCH_KIND_ICONS } from '../../shell/fusion-bar/search-icons';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
 import { ScLaneDirective } from '../../shell/lane/phone-lane';
@@ -58,8 +59,6 @@ import { BLUEPRINT_PLACE } from '../nachschub/sammlung.model';
 import { SammlungService } from '../nachschub/sammlung.service';
 import { NachschubService } from '../nachschub/nachschub.service';
 import { HqLiveService } from '../now/hq-live.service';
-import { lastDestroyedAt } from '../now/hq-live.util';
-import { BetaService } from '../../core/beta.service';
 import { PageModesService } from '../../core/page-modes.service';
 import { HqBlueprintPickerComponent, PickedBlueprint } from './hq-blueprint-picker.component';
 import { HqCrateComponent } from './hq-crate.component';
@@ -96,6 +95,9 @@ import { placeInfo, placeKey, placeSub } from './hq-stock-places';
 import { spotPlaceId } from './hq-spot-places';
 import { HqStockPopupComponent, StockStart } from './hq-stock-popup.component';
 import { parseStockRef } from './hq-stock-ref';
+import { HqStockFleetComponent } from './hq-stock-fleet.component';
+import { HqShipBayComponent } from './hq-ship-bay.component';
+import { shipNameOf } from './hq-ship-text';
 import { HqStockSharedComponent } from './hq-stock-shared.component';
 import { HqStockTableComponent } from './hq-stock-table.component';
 import { pageOf } from './hq-stock-tiles';
@@ -116,6 +118,13 @@ const P_ROLE = 'rolle';
 const P_ART = 'art';
 /** The search word of a link (`/hq/storage?q=...`). */
 const P_Q = 'q';
+const KIND_ICONS: Readonly<Record<DeckKind, readonly string[]>> = {
+  materials: SEARCH_KIND_ICONS.material, weapons: SEARCH_KIND_ICONS.weapon, armor: SEARCH_KIND_ICONS.set, other: PATH_ICONS.inventar,
+  sets: SEARCH_KIND_ICONS.config, ships: PATH_ICONS.hangar, sammlung: PATH_ICONS.sammlung,
+};
+/** Kinds worth an invitation while the stock holds none of them ("other" is what is left over, not a goal). */
+const OPEN_KINDS: readonly DeckKind[] = ['ships', 'materials', 'weapons', 'armor', 'sets', 'sammlung'];
+const SHIPS_PER_PAGE = 24;
 const CRATE_W = 150;
 const CRATE_H = 112;
 const GAP = 8;
@@ -134,8 +143,9 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   selector: 'sc-hq-stock',
   standalone: true,
   imports: [
-    TranslatePipe, ScDatePipe, NgTemplateOutlet, RouterLink, ScActionDirective, ScTooltipDirective, HqStockPopupComponent, HqStockSharedComponent,
+    TranslatePipe, NgTemplateOutlet, RouterLink, ScActionDirective, ScTooltipDirective, HqStockPopupComponent, HqStockSharedComponent,
     HqBlueprintPickerComponent, HqCrateComponent, HqPlaceSelectComponent, HqSpotsComponent, ScSelectComponent, HqStockLogComponent, HqStockTableComponent,
+    HqShipBayComponent, HqStockFleetComponent, SilThumbComponent,
     HqHereButtonComponent, HqStockSearchComponent, ScLaneDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -290,7 +300,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
         <!-- Saved spots are a place group of Lager's place selection (iteration 3); no shared place model yet, so they list here. -->
         <sc-hq-spots [headless]="true" />
       } @else if (isDeckTab()) {
-        <div class="main">
+        <div class="main" [class.quiet]="!logLines().length">
           <div class="left">
             @if (bays().length) {
               <div class="bays" role="group" [attr.aria-label]="'hq.bestand.deck.baysAria' | translate">
@@ -396,9 +406,12 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
                                  (amountChange)="setAmount($event.crate, $event.qty)" (remove)="deleteOne($event)" (reservations)="openReserve([$event])" (move)="moveEntries([$event])" />
             } @else {
               <div #deck class="deck">
+                @if (tab() === 'alles' && (!kind() || kind() === 'ships') && shownShips().length) {
+                  <sc-hq-stock-fleet class="lane" [ships]="shownShips()" [rows]="fleetRows()" [plain]="!!query().text" (add)="addShip()" />
+                }
                 @for (l of lanes(); track l.kind) {
                   <section class="lane" [attr.aria-label]="'hq.bestand.deck.kind.' + l.kind | translate">
-                    <span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true">@for (d of laneIcon; track $index) { <path [attr.d]="d" /> }</svg>{{ 'hq.bestand.deck.kind.' + l.kind | translate }}</span>
+                    <span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true">@for (d of kindIcon(l.kind); track $index) { <path [attr.d]="d" /> }</svg>{{ 'hq.bestand.deck.kind.' + l.kind | translate }}<b>{{ l.crates.length }}</b></span>
                     <div class="row">
                       @for (c of l.crates; track c.key) {
                         <sc-hq-crate [crate]="c" [selected]="selection().has(c.key)" [focused]="focusKey() === (c.className || c.name).toLowerCase()" [showPlace]="!place()"
@@ -409,31 +422,41 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
                 }
                 @if (showSets()) {
                   <section class="lane" [attr.aria-label]="'hq.bestand.deck.kind.sets' | translate">
-                    <span class="lbl">{{ 'hq.bestand.deck.kind.sets' | translate }}</span>
-                    <div class="row">
+                    <span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true">@for (d of kindIcon('sets'); track $index) { <path [attr.d]="d" /> }</svg>{{ 'hq.bestand.deck.kind.sets' | translate }}<b>{{ sets().length }}</b></span>
+                    <div class="cards">
                       @for (s of sets(); track s.id) {
-                        <a class="set" [routerLink]="setLink(s.id)"><b>{{ s.name }}</b><small>{{ 'hangar.roles.' + s.role | translate }} · {{ 'hq.bestand.deck.setItems' | translate: { n: s.items.length } }}</small></a>
+                        <a class="set plate" [routerLink]="setLink(s.id)">
+                          <b>{{ s.name }}</b><small>{{ 'hangar.roles.' + s.role | translate }} · {{ 'hq.bestand.deck.setItems' | translate: { n: s.items.length } }}</small>
+                          <span class="gear" aria-hidden="true">
+                            @for (g of gearOf(s); track $index) { <i><sc-sil-thumb [kind]="g.kind" [className]="g.className" /></i> }
+                          </span>
+                        </a>
                       }
-                      <button type="button" class="set add" (click)="addSet()"><span aria-hidden="true">+</span> {{ 'hq.bestand.deck.addSet' | translate }}</button>
-                    </div>
-                  </section>
-                }
-                @if (tab() === 'alles' && (!kind() || kind() === 'ships') && shownShips().length) {
-                  <section class="lane" [attr.aria-label]="'hq.bestand.deck.kind.ships' | translate">
-                    <span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true">@for (d of icons.hangar; track $index) { <path [attr.d]="d" /> }</svg>{{ 'hq.bestand.deck.kind.ships' | translate }}</span>
-                    <div class="row">
-                      @for (s of shownShips(); track s.id) {
-                        <a class="pad" [routerLink]="shipLink(s).commands" [queryParams]="shipLink(s).queryParams"><b>{{ shipName(s) }}</b><small>{{ shipWhere(s) }}</small></a>
-                      }
+                      <button type="button" class="set add" (click)="addSet()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{{ 'hq.bestand.deck.addSet' | translate }}</button>
                     </div>
                   </section>
                 }
                 @if (tab() === 'alles' && (!kind() || kind() === 'sammlung') && shownBlueprints().length) {
                   <section class="lane" [attr.aria-label]="'hq.bestand.deck.kind.sammlung' | translate">
-                    <span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true">@for (d of icons.sammlung; track $index) { <path [attr.d]="d" /> }</svg>{{ 'hq.bestand.deck.kind.sammlung' | translate }}</span>
+                    <span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true">@for (d of icons.sammlung; track $index) { <path [attr.d]="d" /> }</svg>{{ 'hq.bestand.deck.kind.sammlung' | translate }}<b>{{ shownBlueprints().length }}</b></span>
                     <div class="row">
                       @for (b of shownBlueprints(); track b.id) {
                         <a class="lock" [routerLink]="['/codex/blueprint', b.id]"><b>{{ b.name }}</b><small>{{ 'hq.bestand.blueprint' | translate }}</small></a>
+                      }
+                    </div>
+                  </section>
+                }
+                @if (openKinds().length) {
+                  <!-- What the stock does not hold yet, as one quiet row instead of blank space (#552). -->
+                  <section class="lane" [attr.aria-label]="'hq.bestand.deck.open.title' | translate">
+                    <span class="lbl">{{ 'hq.bestand.deck.open.title' | translate }}</span>
+                    <div class="slots">
+                      @for (k of openKinds(); track k) {
+                        <button type="button" class="slot" (click)="addKind(k)">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">@for (d of kindIcon(k); track $index) { <path [attr.d]="d" /> }</svg>
+                          <span><b>{{ 'hq.bestand.deck.kind.' + k | translate }}</b><small>{{ 'hq.bestand.deck.open.' + k | translate }}</small></span>
+                          <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                        </button>
                       }
                     </div>
                   </section>
@@ -453,7 +476,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
               </div>
             }
           </div>
-          <sc-hq-stock-log class="log" [summary]="filterSummary()" [hits]="shownCrates().length" [lines]="logLines()" (wishOne)="wishLog([$event])" (reorder)="wishLog($event)" />
+          <sc-hq-stock-log class="log" [class.slim]="!logLines().length" [summary]="filterSummary()" [hits]="shownCrates().length" [lines]="logLines()" (wishOne)="wishLog([$event])" (reorder)="wishLog($event)" />
         </div>
       } @else {
         <div class="grid" [class.pads]="tab() === 'hangar'" [class.lockers]="tab() === 'sammlung'" role="list" [attr.aria-label]="'hq.bestand.tab.' + tab() | translate">
@@ -466,16 +489,11 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
                 </button>
               </div>
             } @else if (c.kind === 'ship') {
-              <div class="tile item ship" role="listitem" [class.focus]="focusKey() === c.ship.shipClassName.toLowerCase()">
-                <a class="nm tile-link" [routerLink]="shipLink(c.ship).commands" [queryParams]="shipLink(c.ship).queryParams">{{ shipName(c.ship) }}</a>
-                <span class="qty mono">×{{ c.ship.qty ?? 1 }}</span>
-                <small class="where">
-                  {{ shipWhere(c.ship) }}
-                  @if (variantCount(c.ship); as n) { · {{ 'hq.bestand.deck.variants' | translate: { n } }} }
-                  @if (hangar.isFlagship(c.ship.shipClassName)) { · {{ 'hangar.flagship.mark' | translate }} }
-                  @if (destroyedAt(c.ship.shipClassName); as at) { · {{ 'hq.stock.destroyed' | translate: { at: (at | scDate: 'datetime') } }} }
-                </small>
-                <ng-container *ngTemplateOutlet="wishRow; context: { $implicit: shipTarget(c.ship) }" />
+              @let lead = $index === 1 && view().page === 0 && hangar.isFlagship(c.ship.shipClassName);
+              <div class="cell ship" role="listitem" [class.lead]="lead">
+                <sc-hq-ship-bay [ship]="c.ship" [lead]="lead" [lit]="focusKey() === c.ship.shipClassName.toLowerCase()">
+                  <ng-container *ngTemplateOutlet="wishRow; context: { $implicit: shipTarget(c.ship) }" />
+                </sc-hq-ship-bay>
               </div>
             } @else if (c.kind === 'bp') {
               <div class="tile item bp" role="listitem" [class.focus]="focusKey() === c.id.toLowerCase()">
@@ -580,7 +598,6 @@ export class HqStockComponent implements OnInit {
   readonly inv = inject(HqInventoryService);
   private readonly live = inject(HqLiveService);
   private readonly ownership = inject(HqOwnershipService);
-  private readonly shellBeta = inject(BetaService).isEnabled('shell');
   private readonly wish = inject(WishlistStore);
   private readonly stockWish = inject(StockWishService);
   protected readonly shipWishes = inject(SearchWishlistService);
@@ -601,7 +618,7 @@ export class HqStockComponent implements OnInit {
 
   protected readonly tabs = HQ_STOCK_TABS;
   protected readonly icons = PATH_ICONS;
-  protected readonly laneIcon = PATH_ICONS.inventar;
+  protected readonly kindIcon = (k: DeckKind): readonly string[] => KIND_ICONS[k];
   protected readonly wishIcon = PATH_ICONS.wish;
   protected readonly cartIcon = WISH_CART_ICON;
   protected readonly origins = ORIGINS;
@@ -825,6 +842,14 @@ export class HqStockComponent implements OnInit {
     () => this.isDeckTab() && !this.shownCrates().length && !this.showSets() && !(this.tab() === 'alles' && !this.kind() && (this.ships().length || this.blueprints().length)) && !(this.kind() === 'ships' && this.shownShips().length) && !(this.kind() === 'sammlung' && this.shownBlueprints().length) && !this.alts(),
   );
 
+  /** The kinds without an entry, on the unfiltered "Alles" of a stock that holds anything at all. */
+  protected readonly openKinds = computed<readonly DeckKind[]>(() => {
+    if (this.tab() !== 'alles' || this.anyFilter() || this.query().text || this.deckEmpty() || !this.inv.loaded()) return [];
+    return OPEN_KINDS.filter((k) => !this.kindCount(k));
+  });
+  /** With containers below them the ships keep two rows; asked for alone, they all show. */
+  protected readonly fleetRows = computed(() => (this.kind() === 'ships' ? Infinity : this.crates().length ? 2 : 3));
+
   private readonly codex = inject(CodexService);
   /** Codex hits of the search text (third tier, I14); each can go onto the wishlist. */
   protected readonly codexHits = signal<readonly { key: string; kind: string; className: string; name: string }[]>([]);
@@ -974,9 +999,9 @@ export class HqStockComponent implements OnInit {
     const w = el?.clientWidth || 900;
     const top = el?.getBoundingClientRect().top ?? 300;
     const clear = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sc-fab-clear-block')) || 72;
-    const cols = Math.max(1, Math.floor((w - 100 + GAP) / (CRATE_W + GAP)));
+    const cols = Math.max(1, Math.floor((w + GAP) / (CRATE_W + GAP)));
     const rows = window.innerWidth < 1024 ? PHONE_ROWS : Math.max(2, Math.floor((window.innerHeight - top - clear - 60) / (CRATE_H + GAP)));
-    const next = this.isDeckTab() ? cols * rows : Math.max(6, Math.floor((w + 10) / 182) * rows);
+    const next = this.isDeckTab() ? cols * rows : this.tab() === 'hangar' ? SHIPS_PER_PAGE : Math.max(6, Math.floor((w + 10) / 182) * rows);
     if (next !== this.capacity()) this.capacity.set(next);
   }
 
@@ -1119,21 +1144,19 @@ export class HqStockComponent implements OnInit {
   }
 
   protected shipName(s: HangarShip): string {
-    return s.customName || humanizeClassName(s.shipClassName);
+    return shipNameOf(s);
   }
 
-  protected shipWhere(s: HangarShip): string {
-    const st = this.inv.shipStorage().find((x) => x.ship_ref === s.id || x.ship_ref === s.shipClassName);
-    const parts: string[] = [];
-    if (st?.location) parts.push(placeInfo(st.location).name);
-    if (s.origin) parts.push(this.tr.instant('hq.bestand.deck.origin.' + s.origin));
-    const r = this.shipRole(s);
-    if (r) parts.push(this.tr.instant('hq.bestand.deck.role.' + r));
-    return parts.join(' · ');
+  /** The first four pieces of a set, for its row of silhouettes. */
+  protected gearOf(s: HangarRoleLoadout): { kind: string; className: string }[] {
+    return s.items.filter((i) => !!i.className).slice(0, 4).map((i) => ({ kind: i.kind ?? 'item', className: i.className! }));
   }
 
-  protected variantCount(s: HangarShip): number {
-    return this.ownership.configsForShip(s.id).length;
+  protected addKind(k: DeckKind): void {
+    if (k === 'ships') void this.addShip();
+    else if (k === 'sets') void this.addSet();
+    else if (k === 'sammlung') this.bpPicking.set(true);
+    else this.popup.set({ mode: 'add' });
   }
 
   protected avgOf(c: Parameters<typeof averageLabel>[0] & Parameters<typeof rangeLabel>[0]): string | null {
@@ -1177,7 +1200,7 @@ export class HqStockComponent implements OnInit {
     if (ok) this.bpPicking.set(false);
   }
 
-  private async addShip(): Promise<void> {
+  protected async addShip(): Promise<void> {
     const name = await this.confirm.prompt({ titleKey: 'hq.bestand.addShip', inputLabelKey: 'hq.bestand.addShipLabel', inputMaxLength: 80 });
     const n = name?.trim();
     if (!n) return;
@@ -1255,14 +1278,6 @@ export class HqStockComponent implements OnInit {
   protected async setAmount(c: DeckCrate, qty: number): Promise<void> {
     const done = await this.inv.setAmount({ location: c.location, name: c.name }, qty);
     this.errorKey.set(done ? null : (this.inv.error() ?? 'errors.generic'));
-  }
-
-  protected shipLink(s: HangarShip): HqLink {
-    return ownShipLink(s, this.ownership.configsForShip(s.id), this.shellBeta());
-  }
-
-  protected destroyedAt(shipClassName: string): string | null {
-    return lastDestroyedAt(this.live.events(), shipClassName, Date.now());
   }
 
   protected shipTarget(s: HangarShip): StockWishTarget {

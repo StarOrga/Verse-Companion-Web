@@ -3,7 +3,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { averageLabel, rangeLabel } from '../data/hq-quality';
 import type { ScrapState } from '../data/scrap-info';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { SilThumbComponent } from '../../shared/sil-thumb/sil-thumb.component';
 import type { DeckCrate } from './hq-stock-deck';
+import { parseStockRef } from './hq-stock-ref';
 
 /** Colour band of a quality mark (frachtdeck3 `.d14-crate .q`): grey below 500 … bright from 950. */
 export function qualityTone(q: number | null): 'unknown' | 'low' | 'mid' | 'high' | 'top' {
@@ -24,7 +26,7 @@ export function qualityTone(q: number | null): 'unknown' | 'low' | 'mid' | 'high
 @Component({
   selector: 'sc-hq-crate',
   standalone: true,
-  imports: [TranslatePipe, ScTooltipDirective],
+  imports: [TranslatePipe, ScTooltipDirective, SilThumbComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="crate" [class.box]="crate().unit !== 'scu'" [attr.data-tone]="tone()"
@@ -39,6 +41,7 @@ export function qualityTone(q: number | null): 'unknown' | 'low' | 'mid' | 'high
         <i class="rh" aria-hidden="true" [style.--rf.%]="reservedShare()"></i>
         <em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" /></svg>{{ amount(crate().reserved) }}</em>
       }
+      @if (silhouette(); as sil) { <i class="sil" aria-hidden="true"><sc-sil-thumb [kind]="sil.kind" [className]="sil.className" /></i> }
       <b class="nm">{{ crate().name }}</b>
       <span class="s mono">{{ amountText() }}@if (range(); as r) { · {{ r }}}</span>
       @if (showPlace()) { <small class="pl">{{ placeLabel() }}</small> }
@@ -69,6 +72,8 @@ export function qualityTone(q: number | null): 'unknown' | 'low' | 'mid' | 'high
       .qs { position: absolute; inset: 0 0 auto; height: 4px; background: var(--qc); }
       .q { position: absolute; left: 8px; top: 8px; padding: 1px 7px; border-radius: 4px; background: var(--qc); color: var(--sc-bg-0); font: 700 0.8125rem / 1.2 var(--sc-font-display, inherit); }
       .crate[data-tone='unknown'] .q { color: var(--sc-fg-1); font-weight: 500; }
+      /* The outline of the thing itself, behind the words of its box. */
+      .sil { position: absolute; right: 8px; bottom: 8px; width: 56px; height: 40px; color: var(--sc-accent); opacity: .45; pointer-events: none; }
       .rh { position: absolute; left: 0; top: 4px; bottom: 0; width: var(--rf); background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--sc-accent) 22%, transparent) 6px 9px); border-right: 1px dashed color-mix(in srgb, var(--sc-accent) 60%, transparent); pointer-events: none; }
       em { position: absolute; right: 7px; top: 9px; display: inline-flex; align-items: center; gap: 3px; color: var(--sc-accent); font-style: normal; font-size: 0.8125rem; }
       em svg, .scr svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -107,6 +112,12 @@ export class HqCrateComponent {
 
   protected readonly avg = computed(() => averageLabel(this.crate()));
   protected readonly range = computed(() => (this.crate().unit === 'scu' && this.crate().min !== this.crate().max ? rangeLabel(this.crate()) : null));
+  /** Counted pieces only; a material has no outline. */
+  protected readonly silhouette = computed(() => {
+    const c = this.crate();
+    const ref = c.unit === 'scu' ? null : parseStockRef(c.className);
+    return ref ? { kind: ref.kind ?? (c.kind === 'weapons' ? 'weapon' : 'item'), className: ref.className } : null;
+  });
   protected readonly tone = computed(() => qualityTone(this.crate().avg));
   protected readonly reservedShare = computed(() => {
     const c = this.crate();

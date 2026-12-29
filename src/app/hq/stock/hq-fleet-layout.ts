@@ -22,7 +22,7 @@ const FEW = 3;
  */
 export function fleetLayout(ships: number, cols: number, rows: number): FleetLayout {
   if (ships <= 0) return { shown: 0, spans: [], tall: false, tail: null };
-  if (cols >= WIDE_COLS && ships <= FEW) {
+  if ((cols >= WIDE_COLS && ships <= FEW) || (cols === 3 && ships === 1)) {
     const add = ships < cols;
     const spans = Array.from({ length: ships }, () => 1);
     for (let free = cols - ships - (add ? 1 : 0), i = 0; free > 0; free--, i = (i + 1) % ships) spans[i]++;
