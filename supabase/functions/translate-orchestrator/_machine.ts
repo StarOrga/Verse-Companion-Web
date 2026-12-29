@@ -260,7 +260,6 @@ export async function tickAll(deps: Deps, opts: TickOptions = {}): Promise<TickR
   // of another request is under way) must not hold the slot while other work waits.
   const ready = (job: Job) => runVerdict(job.stats, nowMs()).kind !== 'busy' && intentVerdict(job, nowMs()) !== 'wait';
   // A full run is the admin's own order: it is estimated (which costs nothing) even while the pipeline is off.
-  // `translation_tick_due()` in SQL (the gate of the 10-minute cron) reads the same rule: keep the two in step.
   const paused = (job: Job) => !settings.enabled && ((job.status === 'estimating' && job.mode !== 'full') || job.status === 'queued');
 
   // The jobs of one upload share their created_at, so the list order is arbitrary. A publish goes
