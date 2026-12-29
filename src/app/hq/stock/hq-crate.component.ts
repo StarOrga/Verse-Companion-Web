@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { averageLabel, rangeLabel } from '../data/hq-quality';
 import type { ScrapState } from '../data/scrap-info';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { SilThumbComponent } from '../../shared/sil-thumb/sil-thumb.component';
+import { SilThumbsService } from '../../shared/sil-thumb/sil-thumbs.service';
 import type { DeckCrate } from './hq-stock-deck';
 import { parseStockRef } from './hq-stock-ref';
 
@@ -112,11 +113,21 @@ export class HqCrateComponent {
 
   protected readonly avg = computed(() => averageLabel(this.crate()));
   protected readonly range = computed(() => (this.crate().unit === 'scu' && this.crate().min !== this.crate().max ? rangeLabel(this.crate()) : null));
+  private readonly sils = inject(SilThumbsService);
   /** Counted pieces only; a material has no outline. */
-  protected readonly silhouette = computed(() => {
+  private readonly piece = computed(() => {
     const c = this.crate();
     const ref = c.unit === 'scu' ? null : parseStockRef(c.className);
     return ref ? { kind: ref.kind ?? (c.kind === 'weapons' ? 'weapon' : 'item'), className: ref.className } : null;
+  });
+  /** Drawn only where the build has an outline: a stand-in icon would name the wrong thing. */
+  protected readonly silhouette = computed(() => {
+    const p = this.piece();
+    return p && this.sils.thumbOf(p.kind, p.className) ? p : null;
+  });
+  private readonly askOutline = effect(() => {
+    const p = this.piece();
+    if (p) this.sils.request([p]);
   });
   protected readonly tone = computed(() => qualityTone(this.crate().avg));
   protected readonly reservedShare = computed(() => {

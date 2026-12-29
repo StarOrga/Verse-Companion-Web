@@ -134,6 +134,7 @@ export const HQ_STOCK_STYLES = `${HQ_PLATE_STYLES}
       /* Sets: a plate with the outlines of what is in it. */
       .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); gap: var(--sc-space-3, 12px); }
       .cards .set { flex-flow: row wrap; align-items: center; gap: var(--sc-space-3, 12px) var(--sc-space-5, 24px); width: auto; min-height: 96px; box-sizing: border-box; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); overflow: hidden; }
+      .cards .set.plate { background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 9%, transparent), transparent 90px), var(--sc-bg-0); }
       .what { flex: 1 1 160px; min-width: 0; }
       .what small { display: block; }
       .cards .set b { color: var(--sc-fg-0); font: 600 1rem / 1.25 var(--sc-font-display, inherit); overflow-wrap: anywhere; }

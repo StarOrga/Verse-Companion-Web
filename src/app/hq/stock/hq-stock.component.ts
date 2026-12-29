@@ -42,7 +42,6 @@ import {
   HQ_STOCK_SUB_PARAM,
   HQ_STOCK_TABS,
   HQ_STOCK_TAB_PARAM,
-  type HqLink,
   type HqPageLink,
   type HqStockTab,
   hqListLink,
@@ -50,7 +49,6 @@ import {
   hqSet,
   hqStockLink,
   hqStockTabOf,
-  ownShipLink,
 } from '../hq-routes';
 import { NachschubEdgeService } from '../nachschub/nachschub-edge.service';
 import { NachschubTargetPicker, type NachschubTargetIntent } from '../nachschub/nachschub-target-picker';
