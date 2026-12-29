@@ -56,9 +56,12 @@ import { placeInfo } from './hq-stock-places';
       :host { display: block; min-width: 0; min-height: 0; container-type: inline-size; }
       .bay { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 100%; min-height: inherit; overflow: hidden; isolation: isolate; transition: border-color 200ms ease, box-shadow 200ms ease; }
       /* The picture fills the bay; the edges of the store image fade into the plate instead of ending in a frame. */
-      .art { position: absolute; inset: 0; z-index: -1; --sc-img-w: 100%; --sc-img-h: 100%; --sc-img-fit: cover; --sc-img-max-h: 100%; transform: scale(1.01); transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+      .art { position: absolute; inset: 0; z-index: -1; --sc-img-w: 100%; --sc-img-h: 100%; --sc-img-fit: cover; --sc-img-max-h: 100cqh; container-type: size; transform: scale(1.01); transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+      /* A drawing is never cropped: it stands whole above the words. */
+      .art.drawn { inset: var(--sc-space-3, 12px) var(--sc-space-4, 16px) 60px; }
+      :host(.lead) .art.drawn { inset: var(--sc-space-4, 16px) var(--sc-space-5, 24px) 84px; }
       /* The foot: a slope of dark, so name and facts keep their contrast on a bright picture. */
-      .foot { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--sc-space-6, 32px) var(--sc-space-3, 12px) var(--sc-space-3, 12px);
+      .foot { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--sc-space-6, 32px) var(--sc-space-3, 12px) var(--sc-space-2, 8px);
         background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--_deep) 78%, transparent) 42%, color-mix(in srgb, var(--_deep) 94%, transparent)); }
       .over { color: var(--sc-accent); font: 600 0.8125rem / 1.2 var(--sc-font-display); letter-spacing: 0.14em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .nm { color: var(--sc-fg-0); font: 600 1rem / 1.25 var(--sc-font-display); letter-spacing: 0.01em; text-decoration: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }

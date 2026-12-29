@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild } from '@angular/core';
 import { humanizeClassName } from '../../codex/codex-format';
 import { CodexCategoryIconComponent } from '../../codex/codex-category-icon.component';
 import { ShipTileArtComponent } from '../../codex/ship-blueprint/ship-tile-art.component';
@@ -14,7 +14,7 @@ import { UpcomingShipsService, heroArtOrder } from '../../codex/upcoming-ships.s
   standalone: true,
   imports: [ShipTileArtComponent, CodexCategoryIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'aria-hidden': 'true' },
+  host: { 'aria-hidden': 'true', '[class.drawn]': 'drawn()' },
   template: `<sc-ship-tile-art [shipId]="shipClass()" [candidates]="candidates()"><sc-codex-icon class="glyph" kind="ship" /></sc-ship-tile-art>`,
   styles: [
     `
@@ -28,6 +28,9 @@ export class HqShipArtComponent {
   /** A large box: the wide store render first instead of the thumbnail. */
   readonly large = input(false);
   private readonly feed = inject(UpcomingShipsService);
+  private readonly art = viewChild(ShipTileArtComponent);
+  /** The blueprint drawing stands in (no photo yet, or none at all): a host that bleeds photos gives it room instead. */
+  protected readonly drawn = computed(() => !!this.art()?.drawing() && !this.art()?.loaded());
   protected readonly candidates = computed(() => {
     const full = humanizeClassName(this.shipClass());
     // The store names a ship without its maker's code ("RSI Polaris" is "Polaris"), and an edition the store does not

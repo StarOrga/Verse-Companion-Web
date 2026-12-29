@@ -9,6 +9,10 @@ export const HQ_STOCK_STYLES = `${HQ_PLATE_STYLES}
         :host(.framed) { padding-bottom: 0; }
         :host(.framed) > * { flex-shrink: 0; }
         :host(.framed) > .main, :host(.framed) > .grid, :host(.framed) > sc-hq-spots { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+        /* What scrolls on fades out at the foot of the region instead of being cut; the room below is only kept when
+           the pager or shared entries stand in it. ds-ok: edge fade, as on the phone's chip rows. */
+        :host(.framed) > .main, :host(.framed) > .grid { padding-bottom: 28px; mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+        :host(.framed) > .foot:not(:has(.pager, .shared)) { display: none; }
       }
       /* In the HQ page frame (beta) on a narrow column: the Lager segments scroll in one row, the place button and the
          actions share the next row, so the first item is no longer below the fold (case hq-redesign §5). */
@@ -210,6 +214,8 @@ export const HQ_STOCK_STYLES = `${HQ_PLATE_STYLES}
       .tile .qty { position: absolute; top: 8px; right: 12px; font: 700 1rem var(--sc-font-display, inherit); color: var(--sc-accent); pointer-events: none; }
       .tile .where { color: var(--sc-fg-2); font-size: 0.8125rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
       .hint { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 34px; color: var(--sc-fg-2); font-size: 0.8125rem; }
+      /* On a ship picture the wish stands in the corner; with words beside it, it is a row of its own. */
+      .cell.ship .hint:not(:has(> span)) { position: absolute; right: 4px; bottom: 4px; min-height: 0; }
       .nach svg { width: 18px; height: 18px; }
       .tile.focus { border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent), 0 0 20px color-mix(in srgb, var(--sc-accent) 40%, transparent); animation: tile-focus 4s ease-in forwards; }
       @keyframes tile-focus { 70% { box-shadow: 0 0 0 1px var(--sc-accent), 0 0 20px color-mix(in srgb, var(--sc-accent) 40%, transparent); } 100% { box-shadow: none; border-color: var(--sc-border); } }
