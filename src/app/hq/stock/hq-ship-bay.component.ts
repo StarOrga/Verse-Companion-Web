@@ -29,7 +29,7 @@ import { placeInfo } from './hq-stock-places';
   host: { '[class.lead]': 'lead()' },
   template: `
     <div class="bay plate" [class.lit]="lit()">
-      <sc-hq-ship-art class="art" [shipClass]="ship().shipClassName" [large]="lead()" />
+      <sc-hq-ship-art class="art" [shipClass]="ship().shipClassName" [photo]="true" [large]="lead() || wide()" />
       <span class="marks">
         @if (flagship()) {
           <span class="mark flag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" /></svg>{{ 'hangar.flagship.mark' | translate }}</span>
@@ -64,7 +64,8 @@ import { placeInfo } from './hq-stock-places';
       .foot { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--sc-space-6, 32px) var(--sc-space-3, 12px) var(--sc-space-2, 8px);
         background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--_deep) 78%, transparent) 42%, color-mix(in srgb, var(--_deep) 94%, transparent)); }
       .over { color: var(--sc-accent); font: 600 0.8125rem / 1.2 var(--sc-font-display); letter-spacing: 0.14em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .nm { color: var(--sc-fg-0); font: 600 1rem / 1.25 var(--sc-font-display); letter-spacing: 0.01em; text-decoration: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+      /* min-height: the whole card is this link, the touch minimum of a bare link would only push the facts away. */
+      .nm { min-height: 0; color: var(--sc-fg-0); font: 600 1rem / 1.25 var(--sc-font-display); letter-spacing: 0.01em; text-decoration: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
       .nm::after { content: ''; position: absolute; inset: -100cqh 0 0; }
       .where { display: flex; flex-wrap: wrap; gap: 0 var(--sc-space-3, 12px); color: var(--sc-fg-1); font-size: 0.8125rem; line-height: 1.4; }
       .where:empty { display: none; }
@@ -96,6 +97,8 @@ export class HqShipBayComponent {
   readonly ship = input.required<HangarShip>();
   /** The large card: more picture, the wide store render, a bigger name. */
   readonly lead = input(false);
+  /** A card two columns wide takes the wide render too. */
+  readonly wide = input(false);
   /** Lit because a link named it (`?focus=`). */
   readonly lit = input(false);
 

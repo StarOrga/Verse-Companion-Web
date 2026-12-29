@@ -35,7 +35,7 @@ const GAP = 12;
     </header>
     <ul class="fleet" [class.tall]="layout().tall" [class.two]="cols() === 2" [style.--cols]="cols()">
       @for (s of shown(); track s.id) {
-        <li [style.grid-column-end]="'span ' + (plain() ? 1 : layout().spans[$index])" [class.lead]="!plain() && $first"><sc-hq-ship-bay [ship]="s" [lead]="!plain() && $first" /></li>
+        <li [style.grid-column-end]="'span ' + (plain() ? 1 : layout().spans[$index])" [class.lead]="!plain() && $first"><sc-hq-ship-bay [ship]="s" [lead]="!plain() && $first" [wide]="!plain() && layout().spans[$index] > 1" /></li>
       }
       @if (!plain()) {
         @switch (layout().tail) {

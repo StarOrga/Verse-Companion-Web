@@ -132,12 +132,14 @@ export const HQ_STOCK_STYLES = `${HQ_PLATE_STYLES}
       /* #337: every container is one size (CRATE_W × CRATE_H − GAP), long content clamps inside it instead of growing it. */
       sc-hq-crate { flex: 0 0 auto; width: 150px; height: 104px; }
       /* Sets: a plate with the outlines of what is in it. */
-      .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: var(--sc-space-3, 12px); }
-      .cards .set { width: auto; min-height: 128px; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); overflow: hidden; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); gap: var(--sc-space-3, 12px); }
+      .cards .set { flex-flow: row wrap; align-items: center; gap: var(--sc-space-3, 12px) var(--sc-space-5, 24px); width: auto; min-height: 96px; box-sizing: border-box; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); overflow: hidden; }
+      .what { flex: 1 1 160px; min-width: 0; }
+      .what small { display: block; }
       .cards .set b { color: var(--sc-fg-0); font: 600 1rem / 1.25 var(--sc-font-display, inherit); overflow-wrap: anywhere; }
-      .cards .set.add { flex-direction: row; align-items: center; gap: var(--sc-space-2, 8px); border-color: color-mix(in srgb, var(--sc-accent) 40%, transparent); background: color-mix(in srgb, var(--sc-accent) 4%, transparent); color: var(--sc-fg-1); font-size: 0.875rem; }
+      .cards .set.add { justify-content: center; gap: var(--sc-space-2, 8px); border-color: color-mix(in srgb, var(--sc-accent) 40%, transparent); background: color-mix(in srgb, var(--sc-accent) 4%, transparent); color: var(--sc-fg-1); font-size: 0.875rem; }
       .set.add svg { width: 20px; height: 20px; color: var(--sc-accent); }
-      .gear { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sc-space-3, 12px); margin-top: auto; height: 44px; color: color-mix(in srgb, var(--sc-accent) 75%, var(--sc-fg-1)); }
+      .gear { flex: 1 1 180px; max-width: 280px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sc-space-3, 12px); height: 44px; color: color-mix(in srgb, var(--sc-accent) 75%, var(--sc-fg-1)); }
       .gear i { display: block; min-width: 0; height: 44px; }
       /* Kinds the stock does not hold yet: quiet invitations, one row. */
       .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); gap: var(--sc-space-3, 12px); }

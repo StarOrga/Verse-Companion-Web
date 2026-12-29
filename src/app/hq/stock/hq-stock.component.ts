@@ -426,7 +426,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
                     <div class="cards">
                       @for (s of sets(); track s.id) {
                         <a class="set plate" [routerLink]="setLink(s.id)">
-                          <b>{{ s.name }}</b><small>{{ 'hangar.roles.' + s.role | translate }} · {{ 'hq.bestand.deck.setItems' | translate: { n: s.items.length } }}</small>
+                          <span class="what"><b>{{ s.name }}</b><small>{{ 'hangar.roles.' + s.role | translate }} · {{ 'hq.bestand.deck.setItems' | translate: { n: s.items.length } }}</small></span>
                           <span class="gear" aria-hidden="true">
                             @for (g of gearOf(s); track $index) { <i><sc-sil-thumb [kind]="g.kind" [className]="g.className" /></i> }
                           </span>
