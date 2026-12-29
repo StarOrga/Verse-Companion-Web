@@ -1,7 +1,51 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.328.2",
+  "current": "0.328.4",
   "releases": [
+    {
+      "version": "0.328.4",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.91.1: notices when the RSI Launcher has updated the game while the uploader is open, also when only the build number changed. It waits until the game files are complete.",
+              "area": "uploader"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.91.1: an interrupted upload of a replaced game build is cleared on your PC and no longer offered to resume. Nothing is deleted on the server.",
+              "area": "uploader"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.91.1: one status light at the top right instead of two.",
+              "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.328.3",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Languages: the last three missing texts are translated in all 13 languages: \"Go there\" and \"Back to the topic\" in the feedback panel and the jump point label on the star chart.",
+              "topic": "Languages"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.328.2",
       "date": "2026-12-29",
