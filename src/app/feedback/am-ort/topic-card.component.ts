@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -18,10 +18,10 @@ import { UserFeedbackService } from '../user-feedback.service';
 import { AuthorFeedbackMessage, rowUserStatus } from '../user-feedback.types';
 import { pinTone } from './dock-pins';
 import { feedbackErrorKey } from './dock-errors';
-import { FeedbackDockService } from './feedback-dock.service';
+import { CardNote, FeedbackDockService } from './feedback-dock.service';
 import { FeedbackStatusPathComponent } from './feedback-status-path.component';
 import { PanelIconComponent } from './panel-icons.component';
-import { PanelTopic, isOwnCut, topicLink } from './panel-topics';
+import { PanelTopic, isOwnCut } from './panel-topics';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicPageComponent, TopicSincePipe, topicAuthor, topicKindKey } from './topic-text';
 
@@ -55,17 +55,21 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     role: 'article',
     '[attr.aria-label]': 'label()',
     '[class.is-large]': 'dock.large()',
+    '[class.is-spot]': 'atSpot()',
     '[class.is-backdrop]': 'backdrop()',
     '[class.is-ask]': "topic().state === 'waiting'",
     '[class.is-writing]': '!!form() || !!question()',
   },
   template: `
     @let t = topic();
-    <div class="pic" #pic>
+    <div class="pic" #pic [class.is-off]="atSpot() && !t.before">
+      <!-- At its pin the page itself is the picture; only a comparison says more. -->
+      @if (!atSpot() || t.before) {
       <sc-topic-picture [image]="t.image" [before]="t.before" [spot]="t.spot" [tone]="tone()" [zoom]="dock.large() ? 1.6 : 2.2"
                         [room]="backdrop() ? picHeight() : null" [whole]="ownCut()"
                         [mark]="t.state === 'waiting' ? 'ring' : 'drop'" [caption]="t.state === 'review'" />
-      @if (t.image || dock.large()) {
+      }
+      @if (!atSpot() && (t.image || dock.large())) {
         <button type="button" class="grow" (click)="dock.toggleLarge()"
                 [attr.aria-label]="(dock.large() ? 'feedbackDock.panel.shrink' : 'feedbackDock.panel.grow') | translate"
                 [scTooltip]="(dock.large() ? 'feedbackDock.panel.shrink' : 'feedbackDock.panel.grow') | translate" scTooltipTier="label">
@@ -76,7 +80,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     <div class="body">
       <div class="meta">
         <!-- #516: the way back sits in the meta line, it no longer takes a row of its own below the text. -->
-        @if (t.station !== 'turn') {
+        @if (t.station !== 'turn' && !atSpot()) {
           @let back = 'feedbackDock.panel.toList' | translate;
           <button type="button" scAction tier="tertiary" class="back" (click)="dock.detailId.set(null)"
                   [attr.aria-label]="back" [scTooltip]="back" scTooltipTier="label"><sc-panel-icon name="prev" /></button>
@@ -223,16 +227,18 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
               }
             }
           }
-          @if (t.station === 'turn' && dock.behind().length) {
+          @if (t.station === 'turn' && !atSpot() && dock.behind().length) {
             <button type="button" class="quiet" (click)="dock.nextCard()">{{ 'feedbackDock.panel.later' | translate }}<sc-panel-icon name="next" /></button>
           }
         </div>
       }
     </div>
 
-    <!-- #549: the way to the place the topic is about, right under its title; the card stays open meanwhile. -->
+    <!-- #549: the way to the place the topic is about, right under its title. In the bubble at its pin (#554) the reader is there. -->
     <ng-template #way>
-      @if (link(); as l) {
+      @if (atSpot()) {
+        <span class="lost" role="status">@if (dock.lostSpot() === topic().id) { {{ 'feedbackDock.pin.gone' | translate }} }</span>
+      } @else if (link(); as l) {
         <div class="way">
           <a class="page" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"
              [scTooltip]="'feedbackDock.panel.toSpot' | translate">
@@ -263,7 +269,8 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     .way { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; font-size: max(13px, var(--sc-fs-floor)); }
     .page { display: inline-flex; align-items: center; gap: 4px; min-width: 0; border-radius: 4px; color: var(--sc-accent); text-decoration: none; white-space: nowrap; --icon: 16px; }
     .page b { font-weight: 600; }
-    .lost { color: var(--sc-fg-2); }
+    .lost { flex: none; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .lost:empty { display: none; }
     .page sc-topic-page { overflow: hidden; text-overflow: ellipsis; }
     .page:hover :is(b, sc-topic-page) { text-decoration: underline; text-underline-offset: 4px; }
     .txt { flex: 0 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; }
@@ -309,6 +316,13 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     :host(.is-backdrop) .body { position: relative; z-index: 1; background: var(--card-scrim); }
     :host(.is-backdrop) .body::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 48px; pointer-events: none;
       background: linear-gradient(to bottom, transparent, var(--card-scrim)); }
+    /* In the bubble at its pin (#554): the bubble is the frame, a long text scrolls and leaves the step in view. */
+    :host(.is-spot) { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    :host(.is-spot) .pic { flex: none; height: 160px; }
+    :host(.is-spot) .pic.is-off { display: none; }
+    :host(.is-spot) .txt { max-height: 40vh; max-height: 40dvh; }
+    /* The bubble's own controls stand at the end of this line. */
+    :host(.is-spot) .meta { min-height: 32px; padding-right: 72px; }
     /* Large: the picture takes the stage, the text stands beside it. */
     :host(.is-large) { flex-direction: row; }
     :host(.is-large) .body { flex: 0 0 336px; box-sizing: border-box; padding: 20px; border-left: 1px solid var(--sc-dock-line); }
@@ -342,14 +356,16 @@ export class TopicCardComponent {
   private readonly auth = inject(AuthService);
 
   readonly topic = input.required<PanelTopic>();
+  /** The card stands in the bubble at its own pin (#554): without picture, link and stack controls. */
+  readonly atSpot = input(false);
 
   protected readonly reasons = DECLINE_REASONS;
   protected readonly reasonKey = declineReasonLabelKey;
   private readonly topicId = computed(() => this.topic().id);
   /** The open note form; another topic starts without one. */
-  readonly form = linkedSignal<string, 'decline' | 'reopen' | 'comment' | 'answer' | null>({ source: this.topicId, computation: () => null });
-  protected readonly text = linkedSignal({ source: this.topicId, computation: () => '' });
-  protected readonly reason = linkedSignal<string, DeclineReasonId | null>({ source: this.topicId, computation: () => null });
+  readonly form = linkedSignal<string, 'decline' | 'reopen' | 'comment' | 'answer' | null>({ source: this.topicId, computation: (id) => this.noteOf(id)?.form ?? null });
+  protected readonly text = linkedSignal({ source: this.topicId, computation: (id) => this.noteOf(id)?.text ?? '' });
+  protected readonly reason = linkedSignal<string, DeclineReasonId | null>({ source: this.topicId, computation: (id) => this.noteOf(id)?.reason ?? null });
   protected readonly answering = signal<string | null>(null);
   private readonly replyScopes = new Map<string, string>();
   private readonly reopenScopes = new Map<string, string>();
@@ -359,7 +375,7 @@ export class TopicCardComponent {
   protected readonly label = computed(() => `${this.translate.instant(this.kindKey())}: ${this.topic().title}`);
   /** Who filed the topic (feedback #485); only board topics carry it. */
   protected readonly author = computed(() => topicAuthor(this.topic().row, this.auth.user()?.id ?? null));
-  protected readonly link = computed(() => topicLink(this.topic().route));
+  protected readonly link = computed(() => this.dock.linkOf(this.topic()));
   /** "eingereicht vor …" only when the line's time is another moment than the filing (#516). */
   protected readonly filedApart = computed(() => {
     const t = this.topic();
@@ -372,7 +388,7 @@ export class TopicCardComponent {
    */
   readonly backdrop = computed(() => {
     const t = this.topic();
-    return !!t.image && !t.before && !this.ownCut() && !this.dock.large();
+    return !!t.image && !t.before && !this.ownCut() && !this.dock.large() && !this.atSpot();
   });
   protected readonly ownCut = computed(() => isOwnCut(this.topic()));
   /** Height of the picture band above the text: the spot is centred there. */
@@ -436,13 +452,28 @@ export class TopicCardComponent {
     afterNextRender(() => {
       read();
       watch?.observe(this.picBox().nativeElement);
+      // Taken over: opened again later, the card starts without it.
+      if (this.form() && this.noteOf(this.topicId()) && [this.text(), this.reason()]) this.dock.note.set(null);
     });
     inject(DestroyRef).onDestroy(() => watch?.disconnect());
   }
 
-  /** A plain click goes to the page and points the spot out there, this card stays open; every other click is the browser's. */
+  /** A plain click goes to the page and opens this topic at its pin there (#554); every other click is the browser's. */
   protected visit(ev: MouseEvent): void {
-    if (isPlainLeftClick(ev)) this.dock.goToSpot(this.topic().id);
+    if (!isPlainLeftClick(ev)) return;
+    this.handOver();
+    this.dock.goToSpot(this.topic().id);
+  }
+
+  /** The topic opens in its other place: a note being written goes along (a composer keeps its own text). */
+  handOver(): void {
+    const form = this.form();
+    this.dock.note.set(form && { topicId: this.topicId(), form, text: this.text(), reason: this.reason() });
+  }
+
+  private noteOf(id: string): CardNote | null {
+    const note = untracked(this.dock.note);
+    return note?.topicId === id ? note : null;
   }
 
   protected open(form: 'decline' | 'reopen' | 'comment' | 'answer'): void {

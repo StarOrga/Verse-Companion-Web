@@ -78,6 +78,7 @@ export function spotOf(el: Element, label: string, win: Window, beta?: FeedbackS
     label,
     rect: rectOf(el),
     viewport: { w: win.innerWidth, h: win.innerHeight },
+    ...(win.scrollY > 0 ? { scroll: Math.round(win.scrollY) } : {}),
     ...(beta ? { beta: { ...beta } } : {}),
   };
 }

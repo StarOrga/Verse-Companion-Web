@@ -43,6 +43,8 @@ export interface FeedbackSpot {
   rect: FeedbackRect;
   /** The viewport the rect was measured in. */
   viewport: { w: number; h: number };
+  /** How far the page was scrolled at report time (px), absent at its top: the way back to a spot whose element is gone (#554). */
+  scroll?: number;
   /** The author's β switches at report time, so the review capture shows the same view (#464). */
   beta?: FeedbackBeta;
   /**
@@ -163,6 +165,7 @@ export function normalizeSpot(spot: FeedbackSpot | null | undefined): FeedbackSp
     label: clip((spot.label ?? '').replace(/\s+/g, ' ').trim(), FEEDBACK_CONTEXT_LIMITS.label),
     rect: { x: n(spot.rect?.x), y: n(spot.rect?.y), w: n(spot.rect?.w), h: n(spot.rect?.h) },
     viewport: { w: n(spot.viewport?.w), h: n(spot.viewport?.h) },
+    ...(n(spot.scroll) > 0 ? { scroll: n(spot.scroll) } : {}),
     ...normalizeBeta(spot.beta),
   };
 }

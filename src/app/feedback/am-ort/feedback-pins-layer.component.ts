@@ -14,14 +14,20 @@ import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { USER_EVENTS } from '../../core/fragment-scroll';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { ViewportModeService } from '../../core/viewport-mode';
 import type { FeedbackSpot } from '../feedback-context';
 import { DockPin, DockPinTone, pinTone } from './dock-pins';
 import { FeedbackDockService } from './feedback-dock.service';
 import { besideOthers, locateSpot, pinPoint, pinSize, pinViewport, placePin, rectOf } from './pin-placement';
-import { SPOT_FLASH_MS, SPOT_WAIT_MS, SpotJump, bringIntoView, coversSpot, inView, visibleBox } from './spot-jump';
+import { SPOT_FLASH_MS, SPOT_PATIENCE_MS, SPOT_WAIT_MS, SpotJump, bringIntoPlace, goNear, inPlace, isTall, visibleBox } from './spot-jump';
+import { TopicBubbleComponent } from './topic-bubble.component';
 
 /** A spot that will not come into view (a closed drawer) is not pulled at forever. */
 const MAX_PULLS = 5;
+/** A scroll position is reached step by step while a long page fills in. */
+const MAX_PULLS_TALL = 40;
+/** Share of a phone's height the bubble's sheet may take; the spot is scrolled above it. */
+const PHONE_SHEET_SHARE = 0.55;
 
 interface AnchoredPin {
   pin: DockPin;
@@ -40,7 +46,8 @@ interface TopPin {
 /**
  * The pins on the page (A7, A8, A9) — drawn only while the dock is open. In the
  * pins view the page steps back behind them and they stand larger; „Hingehen“
- * on a card lands here too: its spot scrolls into view and blinks, its pin pulses.
+ * on a card and a page tile land here: the spot scrolls into view and blinks, its
+ * pin pulses, and from a card its topic opens in the bubble beside it (#554).
  *
  * An anchored pin sits on its element's top-right corner and follows it on
  * scroll and resize (fixed positioning, re-measured once per frame while
@@ -50,7 +57,7 @@ interface TopPin {
 @Component({
   selector: 'sc-feedback-pins-layer',
   standalone: true,
-  imports: [TranslatePipe, ScTooltipDirective, NgTemplateOutlet],
+  imports: [TranslatePipe, ScTooltipDirective, NgTemplateOutlet, TopicBubbleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pinsView()) { <div class="dim" animate.enter="dim-in" aria-hidden="true"></div> }
@@ -81,6 +88,8 @@ interface TopPin {
         </div>
       }
     }
+
+    @if (bubble(); as b) { <sc-topic-bubble [topic]="b.topic" [spot]="b.spot" [pin]="b.pin" /> }
 
     <!-- A pin carries no number (#486): the filter chips of the panel count the topics; a question keeps its „!“. -->
     <ng-template #glyph let-p>
@@ -135,8 +144,9 @@ interface TopPin {
 })
 export class FeedbackPinsLayerComponent {
   private readonly dock = inject(FeedbackDockService);
+  private readonly phone = inject(ViewportModeService).phone;
 
-  /** A pin was opened: the dock brings its topic's card up. */
+  /** A pin was opened: the dock brings its topic up. */
   readonly pinOpen = output<DockPin>();
 
   readonly visible = computed(() => this.dock.shownPins().length > 0);
@@ -149,6 +159,21 @@ export class FeedbackPinsLayerComponent {
     this.tick();
     const el = locateSpot(this.flashing(), document);
     return el && visibleBox(rectOf(el), pinViewport(document), 4);
+  });
+  /** The topic whose spot is still looked for: it is neither gone nor is its bubble shown at the wrong place. */
+  private readonly looking = signal<string | null>(null);
+  /** The open topic's bubble: the visible part of its spot and its pin, both null when it hangs in the strip at the page top. */
+  protected readonly bubble = computed(() => {
+    this.tick();
+    const topic = this.dock.spotTopic();
+    if (!topic || this.looking() === topic.id) return null;
+    const where = placePin(topic.spot, document);
+    if (where.kind === 'top') return { topic, spot: null, pin: null };
+    const vp = pinViewport(document);
+    const size = pinSize(true);
+    const rect = rectOf(where.el);
+    const own = this.anchored().find((a) => a.pin.topicId === topic.id) ?? pinPoint(rect, vp, size);
+    return { topic, spot: visibleBox(rect, vp), pin: { x: own.x, y: own.y, ...size } };
   });
   /** Something to place: pins, or a spot a jump is looking for (a finished topic has no pin). */
   private readonly live = computed(() => this.visible() || !!this.dock.arrivedJump());
@@ -167,6 +192,7 @@ export class FeedbackPinsLayerComponent {
       const tone = pinTone(pin.state);
       const where = placePin(pin.spot, document);
       if (where.kind === 'top') {
+        if (where.reason === 'gone' && pin.topicId === this.looking()) return;
         top.push({ pin, tone, reason: where.reason });
         return;
       }
@@ -219,8 +245,8 @@ export class FeedbackPinsLayerComponent {
   }
 
   /**
-   * „Hingehen“ on a card (#549): once its page is there, wait (bounded) for the spot, scroll to it and
-   * point it out. While it is pointed out a page still growing above it is scrolled after, until the
+   * „Hingehen“ on a card (#549) or a page tile (#554): once its page is there, wait (bounded) for the spot, scroll to
+   * it and point it out; one that does not come leads as near as its record allows. While it is pointed out a page still growing above it is scrolled after, until the
    * reader moves on their own. Leaving the page ends the jump in the dock service, and with it all of this.
    */
   private followJumps(zone: NgZone): void {
@@ -229,6 +255,7 @@ export class FeedbackPinsLayerComponent {
     let hold = false;
     let pulls = 0;
     let timer = 0;
+    let patience = 0;
     // Outside the zone: a pending wait must not hold the app's stability back.
     const later = (run: () => void, ms: number) => zone.runOutsideAngular(() => window.setTimeout(run, ms));
     const letGo = () => {
@@ -237,24 +264,36 @@ export class FeedbackPinsLayerComponent {
     };
     const reset = () => {
       clearTimeout(timer);
+      clearTimeout(patience);
       letGo();
+      this.looking.set(null);
       this.hit.set(null);
       this.flashing.set(null);
       settled = false;
       pulls = 0;
     };
+    // On a phone the bubble is a sheet above the bar: the spot goes above it.
+    const clear = (jump: SpotJump) => (jump.bubble && this.phone() ? Math.round(document.documentElement.clientHeight * PHONE_SHEET_SHARE) : 0);
     const settle = (jump: SpotJump, el: Element | null) => {
       settled = true;
       clearTimeout(timer);
-      timer = later(() => this.dock.endJump(), SPOT_FLASH_MS);
+      clearTimeout(patience);
+      this.looking.set(null);
       this.hit.set(`topic:${jump.topicId}`);
-      if (!el) {
-        if (jump.spot) this.dock.lostSpot.set(jump.topicId);
+      const end = () => this.dock.endJump();
+      timer = later(() => {
+        // A long page still filling in has not reached the author's scroll position yet: it stays on the way.
+        const at = hold && locateSpot(jump.spot, document);
+        if (at && isTall(at, jump.spot!, document) && !inPlace(at, jump.spot!, document)) timer = later(end, SPOT_WAIT_MS - SPOT_FLASH_MS);
+        else end();
+      }, SPOT_FLASH_MS);
+      if (!el || !jump.spot) {
+        if (!jump.spot) return;
+        this.dock.lostSpot.set(jump.topicId);
+        goNear(jump.spot, document);
         return;
       }
-      if (!inView(el, document)) bringIntoView(el, document);
-      const panel = document.querySelector('sc-feedback-panel');
-      if (panel && coversSpot(rectOf(panel), rectOf(el), pinViewport(document))) this.dock.stepAside();
+      if (!inPlace(el, jump.spot, document, clear(jump))) bringIntoPlace(el, jump.spot, document, clear(jump));
       this.flashing.set(jump.spot);
       hold = true;
       for (const ev of USER_EVENTS) window.addEventListener(ev, letGo, { passive: true });
@@ -267,19 +306,24 @@ export class FeedbackPinsLayerComponent {
           reset();
           active = jump;
           if (jump) timer = later(() => settle(jump, locateSpot(jump.spot, document)), jump.spot ? SPOT_WAIT_MS : 0);
+          if (jump?.spot) {
+            this.looking.set(jump.topicId);
+            patience = later(() => this.looking.set(null), SPOT_PATIENCE_MS);
+          }
         }
         if (!jump?.spot) return;
         const el = locateSpot(jump.spot, document);
         if (!el) return;
         if (!settled) settle(jump, el);
-        else if (hold && pulls < MAX_PULLS && !inView(el, document)) {
+        else if (hold && pulls < (isTall(el, jump.spot, document) ? MAX_PULLS_TALL : MAX_PULLS) && !inPlace(el, jump.spot, document, clear(jump))) {
           pulls++;
-          bringIntoView(el, document);
+          bringIntoPlace(el, jump.spot, document, clear(jump));
         }
       });
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(timer);
+      clearTimeout(patience);
       letGo();
     });
   }
