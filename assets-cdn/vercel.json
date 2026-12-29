@@ -3,5 +3,7 @@
   "framework": null,
   "regions": ["fra1"],
   "git": { "deploymentEnabled": false },
-  "rewrites": [{ "source": "/:key*", "destination": "/api/object?key=:key*" }]
+  "rewrites": [
+    { "source": "/:key*", "missing": [{ "type": "query", "key": "key" }], "destination": "/api/object?key=:key*" }
+  ]
 }

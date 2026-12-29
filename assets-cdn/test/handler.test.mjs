@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { configFrom, signedGet } from '../lib/b2.js';
-import { requestedKey, serve } from '../lib/handler.js';
+import { readLimiter, requestedKey, serve } from '../lib/handler.js';
 
 const ENV = { B2_S3_ENDPOINT: 'https://s3.eu-central-003.backblazeb2.com', B2_BUCKET: 'bucket', B2_KEY_ID: 'id', B2_APPLICATION_KEY: 'secret' };
 const SHA = 'a'.repeat(64);
@@ -113,6 +113,24 @@ describe('when B2 does not deliver', () => {
     const { res, calls } = await ask(url(HULL), undefined, {}, { ...ENV, B2_KEY_ID: '' });
     assert.equal(res.status, 503);
     assert.equal(calls.length, 0);
+  });
+});
+
+describe('reads per address', () => {
+  const read = async (mayRead, ip, day = '2026-12-29') => {
+    let asked = 0;
+    const res = await serve(new Request(url(HULL), { headers: { 'x-real-ip': ip } }), {
+      env: ENV, mayRead, now: () => new Date(`${day}T10:00:00Z`), fetchImpl: async () => { asked++; return new Response('x'); },
+    });
+    return [res.status, asked];
+  };
+  it('stops one address without a read, lets others through and starts again the next day', async () => {
+    const mayRead = readLimiter(2);
+    assert.deepEqual(await read(mayRead, '1.1.1.1'), [200, 1]);
+    assert.deepEqual(await read(mayRead, '1.1.1.1'), [200, 1]);
+    assert.deepEqual(await read(mayRead, '1.1.1.1'), [429, 0]);
+    assert.deepEqual(await read(mayRead, '2.2.2.2'), [200, 1]);
+    assert.deepEqual(await read(mayRead, '1.1.1.1', '2026-12-30'), [200, 1]);
   });
 });
 

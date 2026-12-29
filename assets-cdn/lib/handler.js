@@ -19,6 +19,29 @@ const YEAR = 31_536_000;
 /** How long the CDN may answer with an old copy while it asks again (or while B2 refuses). */
 const STALE_SECONDS = 30 * 86_400;
 const MISSING_CDN_SECONDS = 300;
+/**
+ * Reads one address may cause per UTC day. What the CDN holds does not come here, so a visitor who opens
+ * everything the site shows stays far below it. Kept in memory: each instance counts for itself, so this slows a
+ * single source down and is no exact limit. The firewall rules in README.md come before it.
+ */
+export const READS_PER_ADDRESS = 500;
+const MAX_ADDRESSES = 20_000;
+
+export function readLimiter(limit = READS_PER_ADDRESS) {
+  let day = '';
+  let counts = new Map();
+  return (address, now) => {
+    const today = now.toISOString().slice(0, 10);
+    if (today !== day || counts.size > MAX_ADDRESSES) {
+      day = today;
+      counts = new Map();
+    }
+    const n = (counts.get(address) ?? 0) + 1;
+    counts.set(address, n);
+    return n <= limit;
+  };
+}
+const sharedLimiter = readLimiter();
 
 function text(status, body, headers = {}) {
   return new Response(body, { status, headers: { ...CORS, 'content-type': 'text/plain', 'cache-control': 'no-store', ...headers } });
@@ -42,13 +65,15 @@ export function requestedKey(url) {
   return keyFor(key) === key ? key : null;
 }
 
-export async function serve(request, { env = process.env, fetchImpl = fetch, now = () => new Date() } = {}) {
+export async function serve(request, { env = process.env, fetchImpl = fetch, now = () => new Date(), mayRead = sharedLimiter } = {}) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'method not allowed');
   const key = requestedKey(request.url);
   if (!key) return text(404, 'not found');
   const cfg = configFrom(env);
   if (!cfg) return unavailable('not-configured');
+  // Set by Vercel itself; a value the visitor sends is overwritten there.
+  if (!mayRead(request.headers.get('x-real-ip') ?? 'unknown', now())) return text(429, 'too many requests', { 'retry-after': '3600' });
 
   const signed = signedGet(cfg, key, now());
   const controller = new AbortController();
