@@ -8902,6 +8902,7 @@
     "chart": {
       "aria": "Mapa gwiezdna twoich miejsc",
       "systems": "Układ gwiezdny",
+      "gate": "Punkt skoku: {{system}}",
       "stop": "Przystanek {{n}}",
       "places": "Twoje miejsca",
       "all": "Pokaż wszystkie miejsca",

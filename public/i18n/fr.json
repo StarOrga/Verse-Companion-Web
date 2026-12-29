@@ -8902,6 +8902,7 @@
     "chart": {
       "aria": "Carte stellaire de tes lieux",
       "systems": "Système stellaire",
+      "gate": "Point de saut vers {{system}}",
       "stop": "Étape {{n}}",
       "places": "Tes lieux",
       "all": "Afficher tous les lieux",

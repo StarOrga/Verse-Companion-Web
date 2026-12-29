@@ -8902,6 +8902,7 @@
     "chart": {
       "aria": "你的地點星圖",
       "systems": "恆星系",
+      "gate": "{{system}}跳躍點",
       "stop": "第 {{n}} 站",
       "places": "你的地點",
       "all": "顯示所有地點",

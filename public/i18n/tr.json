@@ -8902,6 +8902,7 @@
     "chart": {
       "aria": "Yerlerinin yıldız haritası",
       "systems": "Yıldız sistemi",
+      "gate": "{{system}} atlama noktası",
       "stop": "Durak {{n}}",
       "places": "Yerlerin",
       "all": "Tüm yerleri göster",

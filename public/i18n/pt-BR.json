@@ -8902,6 +8902,7 @@
     "chart": {
       "aria": "Mapa estelar dos seus locais",
       "systems": "Sistema estelar",
+      "gate": "Ponto de salto para {{system}}",
       "stop": "Parada {{n}}",
       "places": "Seus locais",
       "all": "Mostrar todos os locais",
