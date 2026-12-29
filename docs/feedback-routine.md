@@ -397,7 +397,16 @@ For each admitted `open` row (process independently, most-recent context wins):
    safe; never process an item you did not successfully claim.
 2. **Understand.** Read `body` (markdown) **and the topic's thread** (all
    `admin_feedback_messages` for this id, oldest first — the admin may have
-   already answered a prior question). **Check `complex`** while you are there:
+   already answered a prior question). **Then read where it was written**, before
+   you look for any code: `route`, `view`, `device` (its `beta` switches and
+   `isPhone`) and `spot`. One route can show very different screens: `view =
+   'hq=chart · storage=deck'` on `/hq/storage` means the star chart view of the
+   HQ with the overview, not the classic page or the table, and `device.beta` /
+   `spot.beta` say whether the old or the new version of the area was on. Change
+   the component that THIS mode and THESE switches render, open the page in the
+   same state to look at it, and name the mode in the reply. An empty `view` on
+   a topic filed before #552 means "not recorded", not "no mode": look at the
+   attached screenshot. **Check `complex`** while you are there:
    a `true` means this item is worked one effort step above the default (see
    "Complex topics" above), and that has to be decided
    *before* the implementing agent is spawned, not after. Having read it, **write the topic's title**
@@ -641,6 +650,11 @@ and worktrees, and retries what is unresolved
 | `triaged`        | routine release gate; `true` for every admin row, `false` on a fresh user topic and again after its author answered, until an admin releases it |
 | `decision_note`  | the admin's explanation on a `declined` user topic — **author-visible** (only while the topic is declined) |
 | `status_before_author_question` | admin-only memo: the status a topic had when an admin asked its author something, restored by the answer |
+| `route`          | path + query of the page the topic is about; no origin, no fragment |
+| `view`           | the modes the page was in: `hq=chart · storage=deck` (`key=value`, joined with ` · `), `holo` / `classic` for a Codex ship page. Published by the component that owns the mode (`src/app/core/page-modes.service.ts`); `null` = a page without modes, or a topic from before #552 |
+| `device`         | `browser`, `viewport`, `isPhone` and `beta` = all β switches (`verse`, `codex`, `shell`, `feedback`) as they stood for the author |
+| `app_version`    | `<version>+<commit>` the author had on screen |
+| `spot`           | the element the topic is pinned to: `selector`, `label`, `rect`, `viewport`, `beta`; `null` = the page as a whole |
 | `summary`        | the routine's one-line title for the topic (migration `20260906140000`, ≤ 120 chars) — written on the claim, `null` until then; the board falls back to the body. **Admin-only**, not in `my_feedback` — see "The topic's title" |
 | `review_reply_pending` | `true` from the `shipped` UPDATE until the ✅/⏳ review reply is actually posted (migration `20260913131500`); query (f) picks these up first thing in a working run — see `feedback-routine/continuation.md` |
 | `complex`        | admin opt-in (migration `20260907220000`, feedback `423e5130`): work this topic **one effort step above the default**. `not null default false`; ticked in the admin new-topic composer, pinned to `false` for `source = 'user'` inserts by `admin_feedback_normalize_user_insert`. Never written by the routine — see "Complex topics" |

@@ -10,6 +10,8 @@ export interface DbHealth {
   db_bytes: number;
   failed_jobs: { job: string; at: string; message: string | null }[];
   live_builds: { id: string; channel: string; patch: string; finalized_at: string }[];
+  /** Builds whose upload is running or was left behind; absent before migration 20261229150000. */
+  open_uploads?: { id: string; channel: string; patch: string; started_at: string }[];
 }
 
 export interface HealthFinding {
@@ -19,9 +21,14 @@ export interface HealthFinding {
 }
 
 const MB = 1024 * 1024;
-/** The free plan stops writes at 500 MB. */
+/**
+ * The free plan's database quota. Reaching it does NOT stop writes: it is billed as the daily average over the
+ * billing period, summed over all projects of the organization, and above it Supabase may refuse every request
+ * (402). Read-only mode is a different limit: 95 % of the disk (DB_DISK_GB).
+ */
 export const DB_LIMIT_MB = 500;
 export const DB_WARN_MB = 400;
+export const DB_DISK_GB = 2;
 
 /** A build publishes for a few minutes; younger ones are still at it, older ones were reported in their time. */
 export const PUBLISH_GRACE_MS = 2 * 3600_000;
@@ -31,13 +38,17 @@ export function databaseFindings(h: DbHealth): HealthFinding[] {
   const out: HealthFinding[] = [];
   const mb = Math.round(h.db_bytes / MB);
   if (mb >= DB_WARN_MB) {
+    const uploads = (h.open_uploads ?? []).map((u) => `${u.patch} ${u.channel} (seit ${u.started_at})`);
+    const cause = uploads.length
+      ? ' Wahrscheinliche Ursache: ein noch nicht abgeschlossener Daten-Upload belegt zusätzlich Platz, bis er fertig ist.'
+      : '';
     out.push({
       ref: 'db-size',
-      line: `Datenbank bei ${mb} von ${DB_LIMIT_MB} MB`,
+      line: `Datenbank bei ${mb} von ${DB_LIMIT_MB} MB${uploads.length ? `, Upload nicht abgeschlossen: ${uploads.join(', ')}` : ''}`,
       body: buildItemBody({
         title: `Datenbank ist zu ${Math.round((mb / DB_LIMIT_MB) * 100)} % voll`,
-        problem: `Ab ${DB_LIMIT_MB} MB nimmt Supabase keine Änderungen mehr an, dann schlagen auch Anmeldung und Speichern fehl.`,
-        numbers: [`Größe: ${mb} MB von ${DB_LIMIT_MB} MB`, `Warnschwelle: ${DB_WARN_MB} MB`, 'Aufräumen: .claude/deep-knowledge/storage.md'],
+        problem: `Speichern geht auch über ${DB_LIMIT_MB} MB weiter. Es zählt der Tagesdurchschnitt im Abrechnungszeitraum über alle Projekte der Organisation; liegt er darüber, kann Supabase alle Anfragen ablehnen (Fehler 402). Nur lesbar wird die Datenbank erst bei 95 % der ${DB_DISK_GB} GB Festplatte.${cause}`,
+        numbers: [`Größe: ${mb} MB von ${DB_LIMIT_MB} MB`, `Warnschwelle: ${DB_WARN_MB} MB`, ...(uploads.length ? [`Nicht abgeschlossene Uploads: ${uploads.join(', ')}`] : []), 'Aufräumen: .claude/deep-knowledge/storage.md'],
       }),
     });
   }

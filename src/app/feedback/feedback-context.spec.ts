@@ -22,6 +22,15 @@ describe('feedback context', () => {
     expect(routeOf('verse')).toBe('/verse');
   });
 
+  it('keeps the known β switches on the spot and on the device, and nothing else (#552)', () => {
+    const beta = { shell: true, codex: false, other: true, verse: 'yes' } as never;
+    const spot = { selector: '#a', label: 'a', rect: { x: 0, y: 0, w: 1, h: 1 }, viewport: { w: 1, h: 1 }, beta, view: 'hq=chart' };
+    expect(normalizeSpot(spot)?.beta).toEqual({ shell: true, codex: false });
+    expect(normalizeSpot(spot)).not.toHaveProperty('view');
+    const ctx = buildFeedbackContext({ url: '/hq/storage', view: 'hq=chart · storage=deck', viewport: { w: 1920, h: 955 }, isPhone: false, beta });
+    expect(contextColumns(ctx)).toMatchObject({ route: '/hq/storage', view: 'hq=chart · storage=deck', device: { beta: { shell: true, codex: false } }, spot: null });
+  });
+
   it('names the browser with its major version, most specific first', () => {
     expect(browserOf(CHROME)).toBe('Chrome 131');
     expect(browserOf(EDGE)).toBe('Edge 131');

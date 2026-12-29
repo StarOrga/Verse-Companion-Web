@@ -76,6 +76,7 @@ Cloud project: **`hcnqhvzlavdycidqyaai`** (region `eu-central-1`, free tier, org
 | `20261228140600_codex_strings_old_desktop_sync.sql` | Signed-in reads of the view `codex_entity_strings` answer empty instead of 403, so released desktop apps stop re-syncing; signed-out reads still fail |
 | `20261228140700_registration_keeps_role.sql` | `profiles_role_write_guard()`: the role of an approved account changes through `set_user_role()` only, so "Registrieren" cannot demote an existing account |
 | `20261228140800_reset_empties_duel_numbers.sql` | `reset_my_account()` also empties the duel numbers taken today |
+| `20261229150000_codex_keep_two_builds.sql` | Retention keeps two builds instead of three (`prune_codex_builds` default and the 03:30 job; current build and patch-diff baseline still stay), nightly `VACUUM FULL` for `codex_missions` (04:46) and `codex_silhouette_skips` (04:59), `db_health()` also returns `open_uploads` (#550, see `storage.md`) |
 
 ### RLS summary
 

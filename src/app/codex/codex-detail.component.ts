@@ -3,6 +3,7 @@ import { PATH_ICONS } from '../shared/item-path/path-icons';
 import { SilThumbsService } from '../shared/sil-thumb/sil-thumbs.service';
 import { SILHOUETTE_HOLD_MS, arrivalThumbOf, uprightThumb } from './ship-arrival/arrival-thumb';
 import { StarTriggerService } from '../verse/starmap/star-trigger.service';
+import { PageModesService } from '../core/page-modes.service';
 import { PageCornerService, type PageShare, type PageViewToggle } from '../shell/corners/page-corner.service';
 import { CodexOwnStationsComponent } from './detail/codex-own-stations.component';
 import { CodexHoloShareComponent } from './holo/codex-holo-share.component';
@@ -3468,6 +3469,8 @@ export class CodexDetailComponent implements OnInit {
       });
     });
     this.destroyRef.onDestroy(() => corner.release(viewReg, shareReg));
+    // Ships say it in the address (`viewForUrl`); an item's view is remembered in the browser only (#552).
+    inject(PageModesService).publish('item', () => (this.detail() && this.kind() !== 'ship' ? (this.viewIsHolo() ? 'holo' : 'classic') : null), this.destroyRef);
     // Classic ship view: the search bar stays put on scroll so the sticky KPI
     // strip can hang under it (instead of the bar sliding away, the strip
     // jumping to the very top).

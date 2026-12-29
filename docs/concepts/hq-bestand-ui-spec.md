@@ -9,6 +9,19 @@ Living spec of the HQ page "Lager" (`/hq#inventar`, component `src/app/hq/stock/
 Source: concept `docs/concepts/20261108-2135-hq-bestand/` (design `frachtdeck3`, round 3; brief `briefs/implement.md`,
 filter bar `briefs/f7-filter-rows.md`). Change this file together with the page.
 
+## Ships, sets and open kinds (2026-12-29, feedback #552)
+
+- **Ships are pictures.** `hq-ship-bay.component.ts` is the one card for an own ship: the store photo fills it (the
+  blueprint drawing, whole, where the store has none), name and facts on a foot of dark, the whole card is the link.
+  It replaces the hatched pads of "Alles" and of the Hangar tab.
+- **"Alles" starts with the fleet** (`hq-stock-fleet.component.ts`): the flagship as the large card, the others around it,
+  the mix of roles as links into the Hangar. `hq-fleet-layout.ts` picks the spans so the last row is always full; three
+  rows (two with containers below), then "All n ships". The Schiffe chip shows all, a search shows equal cards.
+- **A lane carries its name above it**, so every lane starts at the left edge of the page. Sets show the outlines of their
+  first four pieces; a counted container shows its own outline where the build has one.
+- **Kinds the stock does not hold** stand as one row of invitations ("Noch frei") on the unfiltered "Alles" only.
+- **The Ladeprotokoll without a line** is one line below the list; with lines it keeps its column at the right.
+
 ## Frame
 
 - Tabs **Alles · Inventar · Hangar · Sammlungen**, as real anchors (`hqStockLink({ tab })` →

@@ -4,6 +4,33 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.329.2] - 2026-12-29
+
+### Changed
+- Storage in the HQ (beta): the ships open the page as large pictures with the flagship up front, the Hangar tab uses the same picture cards, sets show their pieces, and empty kinds and an empty load log no longer leave blank space.
+
+### Fixed
+- Feedback: every new topic now records the mode of the page (for example star chart or classic view) and the beta switches, whichever way it is sent.
+
+## [0.329.1] - 2026-12-29
+
+### Fixed
+- Data Uploader 0.91.2: a patch upload needs far less room in the database. The game texts of each language move to file storage as soon as that language is complete, instead of waiting there until the end.
+- The database keeps two game versions per channel instead of three, plus the previous patch for the comparison, and two more tables give their free space back every night.
+- The warning about a full database now names the real limits and an unfinished upload as the likely cause.
+
+## [0.329.0] - 2026-12-29
+
+### Added
+- Preparation for smarter answers of the Companion in the desktop app: it can hand questions it cannot answer itself to Verse Companion on the web. Switched off for now, nothing visible changes.
+
+## [0.328.4] - 2026-12-29
+
+### Fixed
+- Data Uploader 0.91.1: notices when the RSI Launcher has updated the game while the uploader is open, also when only the build number changed. It waits until the game files are complete.
+- Data Uploader 0.91.1: an interrupted upload of a replaced game build is cleared on your PC and no longer offered to resume. Nothing is deleted on the server.
+- Data Uploader 0.91.1: one status light at the top right instead of two.
+
 ## [0.328.3] - 2026-12-29
 
 ### Fixed

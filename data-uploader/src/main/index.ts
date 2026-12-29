@@ -79,6 +79,7 @@ import {
   getCachedSnapshot,
   runSync,
 } from './session.js';
+import { installRootOf, pauseIfGameMovedOn, registerInstallWatch } from './install-watch.js';
 import { holdForRunningInstall, holdingForInstall } from './install-guard.js';
 import * as uploadJob from './upload-session.js';
 import * as resources from './resources.js';
@@ -973,6 +974,7 @@ ipcMain.on('sc:update:check-silent', () => checkForUpdatesSilently());
 // build - or an upload run is in flight (the catalog upload is no activeJob, and
 // between pipeline steps no child runs while the run is still going), the
 // request stays standing and installs once the work ended or was paused.
+registerInstallWatch({ hub, jobsRunning: () => activeJobs.size > 0 });
 setWorkBusyProbe(() => activeJobs.size > 0 || uploadJob.isRunInFlight());
 // The renderer forgets its own run flags when it is reloaded (render-process-gone
 // below) while main keeps working; its auto-run asks here first so a reloaded UI
@@ -1051,17 +1053,6 @@ function reportJobLog(
 /** Output dirs of every job running right now — the purge's keep-list. */
 function liveJobOutDirs(): string[] {
   return [...activeJobs.values()].map((j) => j.outDir).filter((d): d is string => !!d);
-}
-
-/**
- * The install root behind an extract dir (`<root>/.sc-companion-extracts/<run>`),
- * as a 0- or 1-element list to hand the purge as an extra root. Keeps the
- * current install in scope even when discovery finds nothing.
- */
-function installRootOf(outDir: string | undefined | null): string[] {
-  if (!outDir) return [];
-  const root = dirname(dirname(outDir));
-  return root && root !== '.' ? [root] : [];
 }
 
 /**
@@ -1309,6 +1300,7 @@ ipcMain.handle('sc:skin:ensureTools', async (event) => {
 });
 
 ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<SkinExportFinal> => {
+  if (await pauseIfGameMovedOn(hub)) return { ok: false, error: 'paused' };
   const jobId = `skin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   // Parallelism follows the limits, also while the build runs.
   // Which extra 3D package kinds to build is the operator's persisted choice
@@ -1480,6 +1472,7 @@ ipcMain.handle(
 ipcMain.handle(
   'sc:silhouette:start',
   async (event, req: SilhouetteBuildRequest): Promise<SilhouetteBuildFinal> => {
+    if (await pauseIfGameMovedOn(hub)) return { ok: false, error: 'paused' };
     const jobId = `silhouette-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const stall = watchJobStall('silhouette', jobId);
     // Conversions at once follow the limits, also while the build runs.

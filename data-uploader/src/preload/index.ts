@@ -3,6 +3,7 @@ import type { DiscoveredChannel } from '../lib/discovery.js';
 import type { PerformanceProfile, ProfileId, ETA } from '../lib/performance.js';
 import type { UploadPayload, UploadResult } from '../lib/uploader.js';
 import type { UploadJobState, JobNat, RehydrateResult } from '../lib/upload-job.js';
+import type { JobInstallFit } from '../lib/resume-compat.js';
 import type { JobView } from '../main/upload-session.js';
 import type { ResourceView } from '../main/resources.js';
 import type { PresetId, ResourceLimits, ResourceSample } from '../lib/resource-limits.js';
@@ -257,6 +258,8 @@ export const api = {
   discover: (): Promise<DiscoveredChannel[]> => ipcRenderer.invoke('sc:discover'),
   discoverManual: (path: string): Promise<DiscoveredChannel | null> =>
     ipcRenderer.invoke('sc:discoverManual', path),
+  /** Read known installs again (version, build, launcher still writing) without the full search. */
+  probeInstalls: (paths: string[]): Promise<DiscoveredChannel[]> => ipcRenderer.invoke('sc:install:probe', paths),
   /** Remember the install the operator chose — probed first on every later launch. */
   rememberInstall: (installPath: string): Promise<boolean> =>
     ipcRenderer.invoke('sc:rememberInstall', installPath),
@@ -321,6 +324,9 @@ export const api = {
      * manifest — the renderer's own copy does not survive a restart.
      */
     rehydrate: (): Promise<RehydrateResult> => ipcRenderer.invoke('sc:upload:rehydrate'),
+    /** Compare the job with the installed game build; a superseded one is cleared locally. */
+    checkInstall: (resuming: boolean): Promise<{ fit: JobInstallFit; jobBuild?: string; installedBuild?: string }> =>
+      ipcRenderer.invoke('sc:upload:checkInstall', resuming),
     cancel: (): Promise<JobView> => ipcRenderer.invoke('sc:upload:cancel'),
     finish: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('sc:upload:finish'),
     /** Mark the run failed but KEEP it resumable (unlike `finish`, which deletes it). */
