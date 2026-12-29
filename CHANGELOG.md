@@ -4,7 +4,7 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.327.1] - 2026-12-29
+## [0.328.2] - 2026-12-29
 
 ### Changed
 - Translations: while nothing is being translated the pipeline now checks in once an hour instead of every 10 minutes, which cuts the database log volume. Running jobs and passes are checked every 10 minutes as before. (Takes effect once the migration is applied.)
