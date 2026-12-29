@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ResolvedEntity, pickLocalized, toLang } from '../codex.service';
-import { cleanLocaleValue, humanizeClassName } from '../codex-format';
+import { cleanLocaleValue, formatNumber, humanizeClassName } from '../codex-format';
 import { ArmorRatingRow, SET_RANK_PROFILES, SetRankAxis, SetRankProfileId, rankSet } from './set-rating';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
@@ -119,7 +119,7 @@ import { ScActionDirective } from '../../shared/action/sc-action.directive';
                 </span>
                 <span class="bar-value">
                   @if (a.percentile != null) {
-                    {{ a.percentile }}%
+                    {{ pct(a.percentile) }}%
                   } @else {
                     <span
                       class="gap-dash"
@@ -309,6 +309,11 @@ export class CodexSetRankCardComponent {
         return { key: a.key, x, y };
       });
   });
+
+  /** A mean over the parts has one decimal; it takes the UI language's separator. */
+  pct(percentile: number): string {
+    return formatNumber(percentile, this.lang(), 1);
+  }
 
   medianPolygon(n: number): string {
     if (n === 0) return '';

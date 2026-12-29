@@ -6,6 +6,7 @@ import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { fakeSupabase } from '../../testing/fake-supabase';
+import { bucketKeys } from '../data/hq-stats.service';
 import { HqLiveService } from '../now/hq-live.service';
 import { HqLiveStore } from '../now/hq-live.store';
 import { buildPlaces } from './hq-chart-places';
@@ -84,8 +85,9 @@ describe('star chart view: Stats', () => {
   }
 
   it('the aUEC result leads, the eight other figures stand beside it, each opens its table', async () => {
-    const series = [{ bucket: '2026-12-01', value: -50 }, { bucket: '2026-12-08', value: 150 }];
-    const f = await mount({ auec: { earned: 200, spent: 100, net: 100, series }, missions: { total: 2, series: [] } });
+    const [before, now] = bucketKeys('30d', 'week').slice(-2);
+    const series = [{ bucket: before, value: -50 }, { bucket: now, value: 150 }];
+    const f = await mount({ bucket: 'week', auec: { earned: 200, spent: 100, net: 100, series }, missions: { total: 2, series: [] } });
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('.lead .big')?.textContent).toBe('+100');
     expect(el.querySelectorAll('.list .row')).toHaveLength(8);
@@ -107,10 +109,11 @@ describe('star chart view: Stats', () => {
 });
 
 describe('star chart view: Now', () => {
-  function mount(state: Record<string, unknown> | null) {
+  function mount(state: Record<string, unknown> | null, before: (c: HqChartNowComponent) => void = () => undefined) {
     const live = { state: signal(state), stateUpdatedAt: signal(null), events: signal([]), loaded: signal(true), error: signal(null), hasMore: signal(false), toast: signal(null), connected: signal(true), refresh: () => undefined, loadMore: async () => undefined, undo: () => undefined, undoable: () => false, dismissToast: () => undefined };
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService(), fakeSupabase().provider, { provide: HqLiveService, useValue: live }] });
     const f = TestBed.createComponent(HqChartNowComponent);
+    before(f.componentInstance);
     f.detectChanges();
     return f.nativeElement as HTMLElement;
   }
@@ -119,6 +122,18 @@ describe('star chart view: Now', () => {
     const el = mount({ location: { name: 'Stanton4_NewBabbage', system: 'Stanton' } });
     expect(el.querySelector('.where')?.textContent).toContain('New Babbage');
     expect(el.querySelectorAll('[tier="primary"]').length).toBeLessThanOrEqual(1);
+  });
+
+  it('only a stop the chart has a place for can be pressed', () => {
+    const spot = joined.places.find((p) => p.name === 'Lorville')!;
+    TestBed.overrideProvider(HqPlacesService, { useValue: { byKey: signal(new Map([[spot.key, spot]])), selected: signal(null), current: signal(null), clock: signal(0), game: signal(null), heardAt: signal(0), places: signal([spot]), stops: signal([]), select: () => undefined, load: () => undefined, shown: signal(null) } });
+    const rail = signal([
+      { key: 'gone', place: 'Area18', steps: [], state: 'done', shared: null },
+      { key: spot.key, place: 'Lorville', steps: [], state: 'now', shared: null },
+      { key: null, place: null, steps: [], state: 'todo', shared: null },
+    ]);
+    const el = mount({ location: { name: 'Lorville', system: 'Stanton' } }, (c) => Object.defineProperty(c, 'rail', { value: rail }));
+    expect([...el.querySelectorAll<HTMLButtonElement>('.stop')].map((b) => b.disabled)).toEqual([true, false, true]);
   });
 
   it('without the app it says what to do', () => {

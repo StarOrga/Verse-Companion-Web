@@ -39,6 +39,12 @@ describe('findStock', () => {
     expect(g.hits[g.hits.length - 1].tier).toBe('unknown');
   });
 
+  it('SCU fractions that add up exactly need no further stop and count as covered', () => {
+    const parts = [0.7, 0.1, 0.05].map((qty, i): StockRow => ({ location: ['Area18', 'Lorville', 'New Babbage'][i], name: 'Gold', qty, unit: 'scu' }));
+    expect(findStock(parts, q({ want: 0.8, sort: 'most' }))[0].hits.map((h) => h.take)).toEqual([0.7, 0.1, 0]);
+    expect(findStock(parts.slice(0, 2), q({ want: 0.8, sort: 'most' }))[0].covered).toBe(true);
+  });
+
   it('sorts by amount, largest first', () => {
     const [g] = findStock(rows, q({ sort: 'most' }));
     expect(g.hits.map((h) => h.qty)).toEqual([50, 20, 10, 5]);

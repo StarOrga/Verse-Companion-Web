@@ -1,3 +1,5 @@
+import { computePowerSheet } from '../codex-power';
+import { NOMAD_SHIP_STATS, nomadOccupants } from '../testing/nomad-power.fixture';
 import { provideNoShipBlueprints } from '../ship-blueprint/ship-blueprint.testing';
 import { ComponentFixture, TestBed, fakeAsync, flush, flushMicrotasks, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -778,6 +780,37 @@ describe('CodexHoloStageComponent one panel (concept glas3)', () => {
     expect(c.inspectorTarget()?.slot.className).toBe('AEGS_Thruster');
     c.onPartSwap({ id: 'y', portName: 'hp_thruster', itemClass: 'AEGS_Thruster', swappable: false });
     expect(swaps).toEqual([]);
+  });
+
+  it('the Werk side is read under the pilot\'s pins too: an unchanged loadout shows no difference', async () => {
+    const f = await setup({ primaryModuleSections: sections });
+    const occupants = nomadOccupants();
+    const input = { occupants, shipStats: NOMAD_SHIP_STATS, schemaVersion: 3 };
+    f.componentRef.setInput('occupants', occupants);
+    f.componentRef.setInput('factoryOccupants', occupants);
+    f.componentRef.setInput('shipStats', NOMAD_SHIP_STATS);
+    f.componentRef.setInput('schemaVersion', 3);
+    const row = computePowerSheet(input).groups.find((g) => g.key.startsWith('cooler') && g.allocated > 1)!;
+    const sheet = computePowerSheet({ ...input, levels: { [row.key]: row.allocated - 1 } });
+    expect(sheet.coolant.percent, 'the pin moves the cooling load').not.toBe(computePowerSheet(input).coolant.percent);
+    f.componentInstance.onSheetChange(sheet);
+    const sides = (f.componentInstance as unknown as { signatureSides: () => { current: { coolingLoad: number }; factory: { coolingLoad: number } } }).signatureSides();
+    expect(sides.current.coolingLoad).toBe(sheet.coolant.percent);
+    expect(sides.factory.coolingLoad).toBe(sides.current.coolingLoad);
+  });
+
+  it('a swap icon answers for its own part, whatever was inspected before', async () => {
+    const f = await setup({ primaryModuleSections: sections });
+    const c = f.componentInstance;
+    const swaps: (string[] | undefined)[] = [];
+    c.swapRequested.subscribe((t) => swaps.push(t.rawPorts));
+    const loose = { id: 'y', portName: 'hp_thruster', itemClass: 'AEGS_Thruster', swappable: false };
+    const gun = { id: 'z', portName: 'hp_gun', itemClass: 'G', swappable: true };
+    c.onPartSelected(loose);
+    c.onPartSwap(gun);
+    c.onPartSwap(loose);
+    c.onPortSwap('hp_cool');
+    expect(swaps).toEqual([['hp_gun'], ['hp_cool']]);
   });
 
   it('the callout swap icon acts on the selected part', async () => {

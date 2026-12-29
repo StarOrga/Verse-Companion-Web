@@ -1,4 +1,5 @@
 import { Injectable, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
+import { accountScope } from '../../core/account-scope';
 import { AuthService } from '../../auth/auth.service';
 import { humanizeClassName } from '../../codex/codex-format';
 import { AnalyticsService } from '../../core/analytics.service';
@@ -141,6 +142,18 @@ export class NachschubService {
   private readonly injector = inject(Injector);
 
   constructor() {
+    // Another account's stock is not loaded yet: read as 0 it would become the baseline and close every line on arrival.
+    accountScope(() => {
+      this.stockOk = false;
+      this.stockLoad = null;
+      this.legacyReconciled = false;
+      if (this.loadedFor !== null && this.loadedFor === this.auth.user()?.id) return; // already loading for the new one
+      this.packages.set([]);
+      this.loadedFor = null;
+      this.loaded.set(false);
+      this.inFlight = null;
+      this.error.set(null);
+    });
     // Tell the Einsatz service which Nachschübe exist (only once the list is loaded), so an Einsatz of a deleted one
     // is gone for every consumer (Start tile, live ticks, counts). Rows are only hidden, never deleted from here: an
     // empty read (e.g. an expired session answered as anon) must never cost the reader data.
@@ -214,12 +227,16 @@ export class NachschubService {
       return Promise.resolve();
     }
     if (this.loadedFor === uid) return this.inFlight ?? Promise.resolve();
+    if (this.loadedFor !== null) {
+      this.packages.set([]);
+      this.loaded.set(false);
+    }
     this.loadedFor = uid;
     this.inFlight = (async () => {
       try {
         if (!(await this.fetchPackages(uid, true)) && this.loadedFor === uid) this.loadedFor = null;
       } finally {
-        this.inFlight = null;
+        if (this.loadedFor === uid || this.loadedFor === null) this.inFlight = null;
       }
     })();
     return this.inFlight;
@@ -269,19 +286,22 @@ export class NachschubService {
    */
   ensureStock(): Promise<boolean> {
     if (this.stockOk) return Promise.resolve(true);
-    this.stockLoad ??= (async () => {
-      try {
-        await Promise.all([this.inventory.load(), this.hangar.loadAll()]);
-        this.stockOk = this.inventory.loaded() && !this.inventory.error() && !this.hangar.error();
-        return this.stockOk;
-      } catch (err) {
-        logWarn('nachschub', 'stock load failed', err);
-        return false;
-      } finally {
-        this.stockLoad = null;
-      }
-    })();
-    return this.stockLoad;
+    return (this.stockLoad ??= this.loadStock());
+  }
+
+  private async loadStock(): Promise<boolean> {
+    const uid = this.auth.user()?.id;
+    try {
+      await Promise.all([this.inventory.load({ reuse: true }), this.hangar.loadAll({ reuse: true })]);
+      if (this.auth.user()?.id !== uid) return false;
+      this.stockOk = this.inventory.loaded() && !this.inventory.error() && !this.hangar.error();
+      return this.stockOk;
+    } catch (err) {
+      logWarn('nachschub', 'stock load failed', err);
+      return false;
+    } finally {
+      if (this.auth.user()?.id === uid) this.stockLoad = null;
+    }
   }
 
   // ------------------------------------------------------------------------------------------------ reading

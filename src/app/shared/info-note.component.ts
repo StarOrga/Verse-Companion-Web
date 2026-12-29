@@ -34,6 +34,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input, signal }
   `,
   host: {
     '(document:click)': 'onDocumentClick($event)',
+    '(keydown.escape)': 'onEscape($event)',
     '(document:keydown.escape)': 'close()',
   },
   styles: [`
@@ -83,6 +84,14 @@ export class InfoNoteComponent {
 
   close(): void {
     this.open.set(false);
+  }
+
+  /** The first Escape belongs to the open note: a dialog around it (the patch file) stays. */
+  onEscape(event: Event): void {
+    if (!this.open()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.close();
   }
 
   /**

@@ -63,20 +63,17 @@
 //     is untouched — it is a balance, not a column.
 // F4  Coolant — the in-game cooling USAGE (#352: "100% Kühlleistung gegeben
 //     und man nutzt wie viel? 130% ist 30% zu wenig"):
-//        share(item) = allocated(column) / demand(column), capped at 1
-//                      (0 when the column is cut or has no channel; 1 for an
-//                      idle column and for the power plants)
-//        used    = Σ_items ( coolant.consume × count × share )
-//        total   = Σ_items ( coolant.generate × count × share )
+//        assigned(item) = segments × allocated(column) / demand(column)
+//                      (0 when the column is cut or has no channel; full for
+//                      an idle column and for the power plants)
+//        used    = Σ coolant users' assigned × band modifier + reactor load
+//        total   = Σ online coolers' coolant.generate × band modifier
 //        percent = round(used / total × 100)   — > 100 % = not enough cooling
-//     Both sides follow the allocation the same way the EM model does (#967):
-//     a consumer run at half its segments draws half its coolant, a cooler run
-//     at 2 of 3 segments puts out 2/3 of its stated `coolant.generate`. The
-//     data carries one figure per resource state at FULL draw and no curve, so
-//     the linear share is the model, not a game constant. The power plants'
-//     own coolant draw stays at its stated value (the data gives no load curve
-//     for it). With every column at full demand this equals the plain
-//     Σ consume / Σ generate of the installed items.
+//     The cooling model of codex-em-model.ts (#1316) does the sum. The band
+//     modifier is the item's own `powerRanges` step (Bracer: 1 segment → 0.70,
+//     2 → 0.85, 3 → 1.0); only a cooler without ranges in the data follows its
+//     segments linearly, and one below its minimum is off. The loadout card of
+//     a cooler prints the same product (P7 of codex-power-effects.ts).
 // F5  Signatures
 //        EM/IR = the EM model at the current allocation (codex-em-model.ts,
 //        #967): item = nominal × assigned / full segments, reactor follows load
@@ -553,6 +550,8 @@ export interface PowerSheet {
   preset: PowerPreset;
   /** cut COLUMNS — a cooler unit is cut under its own `cooler<n>` key (F1d). */
   cutGroups: ReadonlySet<PowerColumnKey>;
+  /** the pins it was dealt with (F1c), so another loadout can be read under the same dock state. */
+  levels?: PowerLevels | null;
   /** Σ generated segments (F3), null when nothing generates. */
   budgetTotal: number | null;
   /** Σ allocated segments over all groups — never greater than `budgetTotal`. */
@@ -991,7 +990,7 @@ export function computePowerSheet(input: PowerSheetInput): PowerSheet {
   for (const g of groups) {
     columnShare.set(g.key, poweredColumns.has(g.key) ? (g.demand > 0 ? Math.min(1, g.allocated / g.demand) : 1) : -1);
   }
-  // F4 — every draw weighted by its column's share of the allocation. Without
+  // F4 — every item gets its column's share of the allocation. Without
   // a reactor budget there is no allocation to weigh by: the stated full-draw
   // figures stand (cut columns still drop out).
   const shareOf = (key: PowerColumnKey | null): number => {
@@ -1098,6 +1097,7 @@ export function computePowerSheet(input: PowerSheetInput): PowerSheet {
     mode,
     preset,
     cutGroups,
+    levels,
     budgetTotal,
     budgetUsed,
     budgetMinimum,
@@ -1297,9 +1297,10 @@ export function isDockPosition(v: unknown): v is DockPosition {
 }
 
 /** The occupants as EM-model items (#967): role from the power group, full
- * segments = whole segments + standard units / (4/3). */
+ * segments = whole segments + standard units / (4/3). Reserve shield generators
+ * are off the grid here as in the dock (`withReserveShields`). */
 export function emModelItems(occupants: readonly SummaryOccupant[]): EmModelItem[] {
-  return occupants
+  return withReserveShields(occupants)
     .filter((o) => !!o.payload)
     .map((o) => occupantDraw(o))
     .filter((d) => !d.missing)
@@ -1353,8 +1354,10 @@ export function withPowerSignature(
   occupants: readonly SummaryOccupant[],
   shipStats: Record<string, Record<string, unknown>> | null | undefined,
   schemaVersion: number | null | undefined,
+  /** The default deal of these occupants when the caller already has it. */
+  power?: PowerSheet,
 ): KpiSheet {
-  const facts = computePowerSheet({ occupants, shipStats, schemaVersion }).facts;
+  const facts = (power ?? computePowerSheet({ occupants, shipStats, schemaVersion })).facts;
   const ir = facts.find((f) => f.key === 'ir')?.value ?? null;
   const em = facts.find((f) => f.key === 'em')?.value ?? null;
   // #967 — idle / maximum / quantum from the EM model (codex-em-model.ts).

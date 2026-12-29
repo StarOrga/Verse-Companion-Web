@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { toErrorKey } from '../../core/describe-error';
 import { humanizeClassName } from '../../codex/codex-format';
+import { BlueprintNamesService } from '../../codex/blueprint-name';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import type { StepKind } from '../../shared/step/sc-step.component';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
@@ -399,7 +400,10 @@ type Step = 1 | 2;
       @if (placeNameOf(l); as pn) {
         <span class="why">{{ 'hq.flow.placeIs' | translate: { place: pn } }}</span>
       }
-      @if (isUnplaced(l)) {
+      @if (sourcesFailed(l)) {
+        <span class="why warn" role="status">{{ 'hq.flow.sourcesFailed' | translate }}</span>
+        <button type="button" scAction tier="secondary" [attr.aria-label]="'hq.flow.sourcesRetry' | translate: { name: l.name }" (click)="retrySources()">{{ 'errors.retry' | translate }}</button>
+      } @else if (isUnplaced(l)) {
         <span class="why warn">{{ 'hq.flow.noMerchant' | translate }}</span>
       }
       @if (isUnplaced(l) || hasOwnPlace(l)) {
@@ -553,7 +557,14 @@ export class HqNachschubFlowComponent {
   private readonly removed = signal<ReadonlySet<string>>(new Set());
 
   private readonly wish = computed(() => this.svc.freeWishPositions());
-  protected readonly groups = computed(() => groupWish(this.wish()));
+  private readonly blueprintNames = inject(BlueprintNamesService);
+  /** A blueprint group without a stored blueprint name (only its material is wished) carries the catalogue name, never the class name. */
+  protected readonly groups = computed(() =>
+    groupWish(this.wish()).map((g) => {
+      const cls = g.blueprint?.name?.trim() ? null : groupBlueprintClass(g);
+      return cls ? { ...g, title: this.blueprintNames.nameOf(cls) } : g;
+    }),
+  );
   protected readonly pieces = computed(() => pickedPieces(this.picks()));
   protected readonly craft = inject(HqCraftableService);
   /** Step 1's groups as shown: with the switch "Nur aus meinem Lager baubar" only the blueprints the stock covers. */
@@ -688,6 +699,15 @@ export class HqNachschubFlowComponent {
 
   private preselected = false;
 
+  /**
+   * The classes to look up. Equal by content: the lines are rebuilt with every answer, and a failed answer must not
+   * start the next read by itself.
+   */
+  private readonly wantedSources = computed(
+    () => [...new Set(this.proposalLines().filter((l) => l.className && !isBlueprintLine(l)).map((l) => l.className as string))].sort(),
+    { equal: (a, b) => a.length === b.length && a.every((c, i) => c === b[i]) },
+  );
+
   /** The steps each Einsatz name was asked for, so an unchanged Einsatz is not asked again. */
   private readonly nameSig = new Map<string, string>();
 
@@ -696,6 +716,12 @@ export class HqNachschubFlowComponent {
   }
 
   constructor() {
+    // The names of the blueprints material is wished for or already planned for.
+    effect(() => {
+      const cls = [...this.wish(), ...this.existing()].map((r) => r.forClassName ?? '').filter(Boolean);
+      const nameless = this.wish().filter((r) => r.kind === 'blueprint' && !r.name?.trim()).map((r) => r.className);
+      untracked(() => void this.blueprintNames.request([...cls, ...nameless]));
+    });
     // Switch on: the material need of every wished blueprint is looked up once.
     effect(() => {
       if (!this.craft.onlyCraftable()) return;
@@ -725,7 +751,7 @@ export class HqNachschubFlowComponent {
     });
     // Where the picked lines can be bought (the shop lookup is shared with the old Planen).
     effect(() => {
-      const wanted = this.proposalLines().filter((l) => l.className && !isBlueprintLine(l)).map((l) => l.className as string);
+      const wanted = this.wantedSources();
       untracked(() => this.sourcesSvc.ensure(wanted));
     });
     // A new Nachschub reached its Einsätze without a name (the cart opens there): propose one, once.
@@ -770,7 +796,7 @@ export class HqNachschubFlowComponent {
 
   protected bpName(forClassName: string): string {
     const g = this.groups().find((x) => x.id === `bp:${forClassName.toLowerCase()}`);
-    return g?.title ?? humanizeClassName(forClassName);
+    return g?.title ?? this.blueprintNames.nameOf(forClassName);
   }
 
   protected share(g: FlowGroup): number {
@@ -879,7 +905,16 @@ export class HqNachschubFlowComponent {
     this.leftOut.update((x) => new Set([...x].filter((k) => k !== l.key)));
   }
 
-  /** A line that would be bought but has no merchant and no place of the reader's own. */
+  /** The shops or the recipe of the line could not be read; the reader's own place still counts. */
+  protected sourcesFailed(l: ProposalLine): boolean {
+    return !this.hasOwnPlace(l) && !!l.className && this.sourcesSvc.sources().get(l.className)?.state === 'failed';
+  }
+
+  /** Asks again for every line whose sources failed. */
+  protected retrySources(): void {
+    this.sourcesSvc.ensure(this.wantedSources());
+  }
+
   protected isUnplaced(l: ProposalLine): boolean {
     return this.unplaced().has(l.key);
   }
@@ -1067,7 +1102,7 @@ export class HqNachschubFlowComponent {
       const picks: WishPick[] = [...this.picks()].map(([key, qty]) => ({ key, qty }));
       const name = clampName(this.name(), NACHSCHUB_NAME_MAX);
       // The proposal reads the wishlist: taking the picks empties it. Hold the Einsaetze and their lines BEFORE the write.
-      const plan: EinsatzPlan = { drafts: this.drafts(), lines: this.proposalLines(), names: this.names() };
+      const plan: EinsatzPlan = { drafts: this.drafts(), lines: this.proposalLines(), names: this.names(), events: this.eventDraftList() };
       let result: NachschubResult;
       let id: string | undefined;
       if (this.mode() === 'new') {
@@ -1096,7 +1131,7 @@ export class HqNachschubFlowComponent {
         return;
       }
       await this.writeEinsaetze(id, plan);
-      this.writeEventEinsaetze(id);
+      this.writeEventEinsaetze(id, plan.events);
       this.done.emit(result);
     } finally {
       this.busy.set(false);
@@ -1104,9 +1139,9 @@ export class HqNachschubFlowComponent {
   }
 
   /** One Einsatz per chosen event: a single event step carrying the area instead of a place. */
-  private writeEventEinsaetze(id: string): void {
+  private writeEventEinsaetze(id: string, drafts: EinsatzPlan['events']): void {
     const lines = this.svc.linesOf(id);
-    for (const d of this.eventDraftList()) {
+    for (const d of drafts) {
       this.einsatz.create({
         title: clampName(d.label, EINSATZ_NAME_MAX),
         packageId: id,
@@ -1153,4 +1188,5 @@ interface EinsatzPlan {
   readonly drafts: readonly DraftEinsatz[];
   readonly lines: readonly ProposalLine[];
   readonly names: ReadonlyMap<string, string>;
+  readonly events: ReturnType<typeof eventDrafts>;
 }

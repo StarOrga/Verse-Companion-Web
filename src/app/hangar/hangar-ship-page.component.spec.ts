@@ -23,7 +23,13 @@ describe('HangarShipPageComponent (/hq/hangar/:id)', () => {
     TestBed.resetTestingModule();
   });
 
-  async function run(opts: { id: string; ships: unknown[]; configs: unknown[]; shell: boolean | null; query?: Record<string, string> }, analytics = { flags: signal<Record<string, boolean>>({}), flagsPending: signal(false) }) {
+  /** Like the real index: what it read once stays until it is told to read again (`saved` = variants saved since). */
+  const ownership = (opts: { configs: unknown[]; saved?: unknown[] }) => {
+    let known = opts.configs;
+    return { ensureLoaded: async () => undefined, invalidate: () => (known = [...known, ...(opts.saved ?? [])]), configsForShip: () => known };
+  };
+
+  async function run(opts: { id: string; ships: unknown[]; configs: unknown[]; saved?: unknown[]; shell: boolean | null; query?: Record<string, string> }, analytics = { flags: signal<Record<string, boolean>>({}), flagsPending: signal(false) }) {
     if (opts.shell !== null) localStorage.setItem('sc.beta', JSON.stringify({ shell: opts.shell }));
     TestBed.configureTestingModule({
       imports: [HangarShipPageComponent],
@@ -39,7 +45,7 @@ describe('HangarShipPageComponent (/hq/hangar/:id)', () => {
         { provide: AnalyticsService, useValue: { ...analytics, track: () => undefined } },
         { provide: AuthService, useValue: { user: signal({ id: 'u' }) } },
         { provide: HangarService, useValue: { ships: signal(opts.ships), loadAll: async () => undefined } },
-        { provide: HqOwnershipService, useValue: { ensureLoaded: async () => undefined, configsForShip: () => opts.configs } },
+        { provide: HqOwnershipService, useValue: ownership(opts) },
       ],
     });
     TestBed.overrideComponent(HangarShipPageComponent, {
@@ -86,6 +92,13 @@ describe('HangarShipPageComponent (/hq/hangar/:id)', () => {
         id: 's1', ships: [gladius], configs: [{ id: 'c0', isActive: false }, { id: 'c1', isActive: true }], shell: true, query: { v: 'foreign' },
       });
       expect(nav).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { v: 'c1' }, replaceUrl: true }));
+    });
+
+    it('opens a variant that was saved after the index was read', async () => {
+      const { nav } = await run({
+        id: 's1', ships: [gladius], configs: [{ id: 'c1', isActive: true }], saved: [{ id: 'c2', isActive: false }], shell: true, query: { v: 'c2' },
+      });
+      expect(nav).not.toHaveBeenCalled();
     });
 
     it('does not bounce through /codex while the shell flag is still loading', async () => {

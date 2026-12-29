@@ -6,7 +6,8 @@
  *  2. Storage    `empty` (nothing owned yet), else `stale` (a count is older than the stale limit), else `unplaced`
  *                (entries without a place)
  *  3. `plan`     an Operation with positions has no Einsätze yet
- *  4. `clear`    nothing to do: a calm state without a primary action
+ *  4. `failed`   storage or planning could not be read: nothing is claimed about them
+ *  5. `clear`    nothing to do: a calm state without a primary action
  *
  * Never a second candidate: the first source that has something wins, the others stay in their columns.
  */
@@ -17,6 +18,7 @@ export type HqNextStep =
   | { readonly kind: 'stale'; readonly days: number }
   | { readonly kind: 'unplaced'; readonly count: number }
   | { readonly kind: 'plan'; readonly id: string; readonly name: string }
+  | { readonly kind: 'failed' }
   | { readonly kind: 'clear' };
 
 export type HqNextStepKind = HqNextStep['kind'];
@@ -32,6 +34,8 @@ export interface HqNextStepInput {
   readonly contracts: readonly string[];
   /** Storage and planning have answered (loaded or failed): before that nothing but Now may be claimed. */
   readonly settled: boolean;
+  /** Storage or planning failed to load. */
+  readonly failed: boolean;
   /** Nothing owned yet: no ship and no stock entry. */
   readonly storageEmpty: boolean;
   /** Age in whole days of the oldest stale count; 0 = no count is stale. */
@@ -51,7 +55,7 @@ export function hqNextStep(i: HqNextStepInput): HqNextStep {
   if (i.staleDays > 0) return { kind: 'stale', days: i.staleDays };
   if (i.unplaced > 0) return { kind: 'unplaced', count: i.unplaced };
   if (i.operationWithoutEinsaetze) return { kind: 'plan', ...i.operationWithoutEinsaetze };
-  return { kind: 'clear' };
+  return { kind: i.failed ? 'failed' : 'clear' };
 }
 
 /** What the stale step offers as its one primary action. */

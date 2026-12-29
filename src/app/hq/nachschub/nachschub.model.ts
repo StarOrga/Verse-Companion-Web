@@ -473,25 +473,6 @@ export function gameStatus(className: string, catalogue: ReadonlySet<string>): '
   return catalogue.has(className) ? 'inGame' : 'notInGame';
 }
 
-/** An announced ship wish (keyed by its folded name) that the catalogue now carries, to be turned into a live wish. */
-export interface AnnouncedFollow {
-  readonly foldedName: string;
-  readonly shipClassName: string;
-}
-
-/**
- * An announced ship's wish follows it live: when the catalogue gets a ship whose folded name equals the wish key,
- * the wish becomes a normal ship wish (class name known). `catalogShips` maps folded name -> class name.
- */
-export function followAnnounced(wishedAnnouncedFolded: readonly string[], catalogShips: ReadonlyMap<string, string>): readonly AnnouncedFollow[] {
-  const out: AnnouncedFollow[] = [];
-  for (const f of wishedAnnouncedFolded) {
-    const cls = catalogShips.get(f);
-    if (cls) out.push({ foldedName: f, shipClassName: cls });
-  }
-  return out;
-}
-
 /** What "Ingame-Bestand zuruecksetzen" (wipe) removes: everything the game wrote, never what the player typed. */
 export function ingameSources(): readonly string[] {
   return ['log', 'search', 'community', 'ocr'];

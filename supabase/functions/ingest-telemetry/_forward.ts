@@ -206,36 +206,7 @@ export function mapEvent(ctx: WireContext, ev: Record<string, unknown>, log?: St
 }
 
 // ---- per-IP rate limit (replaces the telemetry_events count) -----------------
-// Per isolate, sliding window. Honest limit: not distributed (several warm
-// isolates each count on their own); the HMAC check is the real gate and
-// PostHog's own ingest limits sit behind it. Same approach as ship-link.
+// Per isolate, see _shared/rate-limiter.ts; the HMAC check is the real gate and PostHog's own ingest limits sit behind it.
 
 export const RATE_LIMIT_PER_IP = 1000; // events / window / ip
 export const RATE_WINDOW_MS = 10 * 60 * 1000;
-const MAX_TRACKED_IPS = 5000;
-
-export class RateLimiter {
-  private hits = new Map<string, { at: number; n: number }[]>();
-  private limit: number;
-  private windowMs: number;
-  constructor(limit = RATE_LIMIT_PER_IP, windowMs = RATE_WINDOW_MS) {
-    this.limit = limit;
-    this.windowMs = windowMs;
-  }
-
-  /** Counts `n` events for `key`; false = over the limit (nothing counted). */
-  take(key: string, n: number, now = Date.now()): boolean {
-    const recent = (this.hits.get(key) ?? []).filter((h) => now - h.at < this.windowMs);
-    const used = recent.reduce((s, h) => s + h.n, 0);
-    if (used + n > this.limit) {
-      this.hits.set(key, recent);
-      return false;
-    }
-    recent.push({ at: now, n });
-    this.hits.set(key, recent);
-    if (this.hits.size > MAX_TRACKED_IPS) {
-      for (const [k, v] of this.hits) if (!v.some((h) => now - h.at < this.windowMs)) this.hits.delete(k);
-    }
-    return true;
-  }
-}

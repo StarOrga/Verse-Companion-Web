@@ -1,3 +1,4 @@
+import { inTimezone } from '../../testing/timezone';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
@@ -1581,6 +1582,40 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
     expect(cmp.overlayOpen(), 'the stream hides behind the sheet').toBe(true);
   });
 
+  it('Tab stays in an open sheet: its end leads back to its first button', async () => {
+    const { fixture, cmp, el } = await mountPage(false);
+    const leave = (sheet: string) => el.querySelector<HTMLElement>(`${sheet} + .cdk-focus-trap-anchor`)?.focus();
+    cmp.openFilters();
+    fixture.detectChanges();
+    leave('.sheet.filters');
+    expect(document.activeElement).toBe(el.querySelector('.sheet.filters .sh-btn'));
+    cmp.closeFilters();
+
+    cmp.openTopic('r1');
+    fixture.detectChanges();
+    leave('.sheet.topic');
+    expect(document.activeElement).toBe(el.querySelector('.sheet.topic .sh-btn'));
+  });
+
+  it('a closed sheet hands the focus back once the page behind it is visible again', async () => {
+    const { fixture, cmp, el } = await mountPage(false);
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const opener = el.querySelector<HTMLButtonElement>('.tb-btn.filter')!;
+    // As in the app: a transition holds the old, hidden state in the moment of the render.
+    opener.style.transition = 'all 0.01ms';
+    opener.focus();
+    opener.click();
+    fixture.detectChanges();
+    await frame();
+    expect(document.activeElement).toBe(el.querySelector('.sheet.filters .sh-btn'));
+    cmp.closeFilters();
+    // The app renders a frame later (event coalescing); until then the page is still hidden.
+    await frame();
+    fixture.detectChanges();
+    await frame();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('β on at 1280px: the list stays left, the opened topic docks right', async () => {
     const { fixture, cmp, el } = await mountPage(true);
     expect(cmp.twoPane()).toBe(true);
@@ -1659,6 +1694,25 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
     expect(cmp.twoPane()).toBe(false);
     expect(el.querySelector('.page.two-pane')).toBeNull();
   });
+});
+
+describe('AdminFeedbackComponent — day headings over a clock change', () => {
+  afterEach(() => void vi.useRealTimers());
+
+  for (const [name, now] of [
+    ['the 23-hour day in spring', [2027, 2, 29]],
+    ['the 25-hour day in autumn', [2026, 9, 26]],
+  ] as const) {
+    it(`calls ${name} yesterday on the day after it`, async () => {
+      const { cmp } = await mount(fixtureTables());
+      const [y, m, d] = now;
+      await inTimezone('Europe/Berlin', () => {
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date(y, m, d, 10) });
+        expect(cmp.dayLabel(new Date(y, m, d).getTime())).toBe('adminFeedback.dateGroup.today');
+        expect(cmp.dayLabel(new Date(y, m, d - 1).getTime())).toBe('adminFeedback.dateGroup.yesterday');
+      });
+    });
+  }
 });
 
 describe('AdminFeedbackComponent — opened from the "Feedback am Ort" sheet (#474)', () => {

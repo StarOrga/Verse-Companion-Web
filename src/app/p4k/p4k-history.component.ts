@@ -618,17 +618,23 @@ export function leadingBundleIds(bundles: readonly P4kBundleRow[]): Set<string> 
   return new Set([...best.values()].map((b) => b.id));
 }
 
-/** The state changes that make `lead` the active upload of its patch + channel. */
+/**
+ * The state changes that make `lead` the active upload of its patch + channel, in the order they are sent.
+ * The database allows one active upload per build (`p4k_bundles_active_unique`), so one of the same build
+ * steps back before `lead` is enabled; the others after it, so a failure never leaves the patch without any.
+ */
 export function leadingChanges(bundles: readonly P4kBundleRow[], lead: P4kBundleRow, reason: string): BundleStateChange[] {
-  const changes: BundleStateChange[] = [];
-  if (lead.disabled && lead.superseded_at === null) changes.push({ id: lead.id, disabled: false, reason: null });
-  for (const b of bundles) {
-    if (b.id === lead.id || b.disabled) continue;
-    if (b.patch_version === lead.patch_version && b.channel === lead.channel) {
-      changes.push({ id: b.id, disabled: true, reason });
-    }
-  }
-  return changes;
+  const others = bundles.filter(
+    (b) => b.id !== lead.id && !b.disabled && b.patch_version === lead.patch_version && b.channel === lead.channel,
+  );
+  const stepBack = (b: P4kBundleRow): BundleStateChange => ({ id: b.id, disabled: true, reason });
+  const enable: BundleStateChange[] =
+    lead.disabled && lead.superseded_at === null ? [{ id: lead.id, disabled: false, reason: null }] : [];
+  return [
+    ...others.filter((b) => b.build_number === lead.build_number).map(stepBack),
+    ...enable,
+    ...others.filter((b) => b.build_number !== lead.build_number).map(stepBack),
+  ];
 }
 
 export function patchStateOf(g: PatchGroup): 'on' | 'off' | 'history' {

@@ -17,7 +17,9 @@
 // scale weapon damage): their modifiers multiply. A stock item is NOT crafted —
 // the page applies a modifier only where the pilot set a quality.
 
+import { humanizeClassName } from './codex-format';
 import { toFiniteNumber } from '../hangar/loadout-stats';
+import { CodexBlueprintIngredient, tractorBeamKey } from './codex.types';
 import type { SummaryOccupant } from './ship-summary-panels';
 
 /** Lowest / highest quality the recipes use (all 1 632 records: 0 … 1000). */
@@ -60,6 +62,8 @@ export interface CraftIngredient {
   /** SCU for a resource, a count for an item. */
   quantity: number | null;
   unit: 'scu' | 'count';
+  /** quality floor on CIG's 0–1000 scale, when the recipe states one. */
+  minQuality?: number;
 }
 
 export interface CraftSlot {
@@ -127,7 +131,8 @@ function parseIngredient(o: unknown): CraftIngredient | null {
   }
   if (o['_Type_'] === 'CraftingCost_Item') {
     const className = resourceName(o['entityClass']);
-    return className ? { className, quantity: toFiniteNumber(o['quantity']), unit: 'count' } : null;
+    const minQuality = toFiniteNumber(o['minQuality']) ?? undefined;
+    return className ? { className, quantity: toFiniteNumber(o['quantity']), unit: 'count', minQuality } : null;
   }
   return null;
 }
@@ -159,6 +164,44 @@ export function parseCraftRecipe(payload: unknown): CraftRecipe | null {
     outputClassName: typeof out0 === 'string' ? out0 : null,
     slots,
   };
+}
+
+/** The readable name of an item a recipe takes: `Harvestable_Mineral_1H_Hadanite` → `Hadanite`. */
+export function itemMaterialName(className: string): string {
+  return humanizeClassName(className.replace(/^Harvestable_Mineral_\w\w_/, ''));
+}
+
+/**
+ * The ingredient rows of a blueprint, completed from its own recipe
+ * (`payload.raw`). `codex_blueprint_ingredients` holds the resources, in SCU;
+ * a cost paid in ITEMS (23 pieces of Hadanite) never became a row there, so the
+ * page listed a recipe without it. Those are added after the rows, and every
+ * row carries its unit. Without a readable recipe the rows stay as they are.
+ */
+export function withItemIngredients(rows: readonly CodexBlueprintIngredient[], blueprintClassName: string, payload: unknown): CodexBlueprintIngredient[] {
+  const pieces = (parseCraftRecipe(payload)?.slots ?? []).flatMap((slot) =>
+    slot.ingredients.filter((i) => i.unit === 'count' && i.quantity != null).map((i) => ({ slot: slot.name, ...i })),
+  );
+  if (pieces.length === 0) return [...rows];
+  const names = new Set(pieces.map((p) => p.className.toLowerCase()));
+  const known = new Set(rows.map((r) => r.ingredientClassName?.toLowerCase()));
+  let index = rows.reduce((max, r) => Math.max(max, r.ingredientIndex), -1);
+  return [
+    ...rows.map((r) => (names.has(r.ingredientClassName?.toLowerCase() ?? '') ? { ...r, unit: 'count' as const } : r)),
+    ...pieces
+      .filter((p) => !known.has(p.className.toLowerCase()))
+      .map((p) => ({
+        blueprintClassName,
+        ingredientIndex: ++index,
+        ingredientClassName: p.className,
+        quantity: p.quantity!,
+        unit: 'count' as const,
+        minQuality: p.minQuality ?? null,
+        role: p.slot || 'primary',
+        nameLocalized: itemMaterialName(p.className),
+        entityKind: null,
+      })),
+  ];
 }
 
 /** One range's modifier at `quality`, clamped to the range. */
@@ -241,6 +284,14 @@ function scaleDamage(ammo: unknown, m: number): unknown {
   return next;
 }
 
+/** What a crafted tractor beam changes, and the beam field each stat lands on. */
+const TRACTOR_FIELDS: readonly (readonly [CraftStat, string])[] = [
+  ['Weapon_Tractor_Force', 'maxForce'],
+  ['Weapon_Tractor_MaxDist', 'maxDistance'],
+  ['Weapon_Tractor_FullStrengthDist', 'fullStrengthDistance'],
+  ['Weapon_Tractor_MaxVolume', 'maxVolume'],
+];
+
 /**
  * The occupant as a crafted item of the given multipliers. Each stat lands on
  * the field the rest of the page already reads, so the KPI band, the analysis
@@ -258,6 +309,11 @@ export function applyCraftMultipliers(o: SummaryOccupant, mult: ReadonlyMap<Craf
     const wp = { ...(payload['weaponParams'] as Obj) };
     scaleKeys(wp, ['fireRate'], get('Weapon_FireRate'));
     payload = { ...payload, weaponParams: wp };
+  }
+  if (isObj(payload) && isObj(payload['weaponParams'])) {
+    const wp = { ...(payload['weaponParams'] as Obj) };
+    const scaled = TRACTOR_FIELDS.filter(([stat, field]) => get(stat) !== 1 && scaleKeys(wp, [tractorBeamKey(field)], get(stat)));
+    if (scaled.length > 0) payload = { ...payload, weaponParams: wp };
   }
   payload = scaleStats(payload, 'health', ['Health', 'MaxHealth'], get('Health_MaxHealth'));
   payload = scaleStats(payload, 'shieldgenerator', ['MaxShieldHealth'], get('Shield_MaxHealth'));

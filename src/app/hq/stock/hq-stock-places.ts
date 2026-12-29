@@ -42,6 +42,14 @@ const SYSTEMS: Readonly<Record<string, string>> = { stanton: 'Stanton', pyro: 'P
 
 const fold = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/** Letters and digits of every script: a place named in Cyrillic or Chinese must not fold away to nothing. */
+export const foldAny = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || s.trim();
+
+/** "Stanton3_Area18", "Area 18" and "Area18" are one place; a saved spot keeps its own identity. */
+export function placeKey(location: string): string {
+  return spotPlaceOf(location) ? location : foldAny(placeInfo(location).name);
+}
+
 /** System and body of a stored location string, from the catalogue or the class-name prefix. */
 export function placeInfo(location: string): PlaceInfo {
   const spot = spotPlaceOf(location);
@@ -75,23 +83,25 @@ export interface PlaceGroup {
  * stored id so the filter matches the rows. Systems in catalogue order, unknown last; places by amount, then name.
  */
 export function groupPlaces(known: readonly string[], amounts: ReadonlyMap<string, number>, search = ''): PlaceGroup[] {
-  const byFold = new Map<string, PlaceInfo>();
   // A spot keys by its own id: it may share a name with a catalogue place and must not replace it.
-  const keyOf = (i: PlaceInfo): string => (spotPlaceOf(i.id) ? i.id : fold(i.name));
+  const byFold = new Map<string, PlaceInfo>();
+  // One place written in two ways is one entry: it stands for all of them, so it counts all of them.
+  const sums = new Map<string, number>();
+  for (const [loc, n] of amounts) sums.set(placeKey(loc), (sums.get(placeKey(loc)) ?? 0) + n);
   for (const [system, body, place] of CATALOGUE) byFold.set(fold(place), { id: place, name: place, system, body });
   for (const loc of known) {
     const info = placeInfo(loc);
-    byFold.set(keyOf(info), info);
+    byFold.set(placeKey(loc), info);
   }
-  const needle = fold(search);
+  const needle = search.trim() ? foldAny(search) : '';
   const systems = new Map<string | null, Map<string | null, (PlaceInfo & { amount: number })[]>>();
-  for (const info of byFold.values()) {
-    if (needle && !fold(`${info.name}${info.body ?? ''}${info.system ?? ''}`).includes(needle)) continue;
+  for (const [key, info] of byFold) {
+    if (needle && !foldAny(`${info.name}${info.body ?? ''}${info.system ?? ''}`).includes(needle)) continue;
     const s = systems.get(info.system) ?? new Map();
     systems.set(info.system, s);
     const list = s.get(info.body) ?? [];
     s.set(info.body, list);
-    list.push({ ...info, amount: amounts.get(info.id) ?? 0 });
+    list.push({ ...info, amount: sums.get(key) ?? 0 });
   }
   const order = (s: string | null): number => {
     const i = CATALOGUE.findIndex(([sys]) => sys === s);

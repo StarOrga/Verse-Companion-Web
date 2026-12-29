@@ -426,7 +426,10 @@ describe('CodexSwapPickerComponent', () => {
       typeLabel: 'Laser Repeater',
       archetype: 'Repeater',
       damageChannels: ['energy'],
-      stats: { 'codex.equipped.dps': { value: 100, format: 'perSec' } },
+      stats: {
+        'codex.equipped.dps': { value: 100, format: 'perSec' },
+        'codex.equipped.sustainedDps': { value: 80, format: 'perSec' },
+      },
       equipped: true,
     };
     const better: SwapCandidate = {
@@ -435,10 +438,28 @@ describe('CodexSwapPickerComponent', () => {
       name: 'Omnisky IX Cannon',
       archetype: 'Cannon',
       equipped: false,
-      stats: { 'codex.equipped.dps': { value: 150, format: 'perSec' } },
+      stats: {
+        'codex.equipped.dps': { value: 90, format: 'perSec' },
+        'codex.equipped.sustainedDps': { value: 90, format: 'perSec' },
+      },
     };
     cmp.candidates.set([base, better]);
   }
+
+  it('draws the Δ Dauer column from the sustained DPS, not from the burst DPS, and sorts by it', async () => {
+    const el = await open();
+    const cmp = fixture.componentInstance;
+    withDps(cmp);
+    cmp.scope.set('allSize');
+    fixture.detectChanges();
+    // Bursts 100 → 90, sustains 80 → 90: a gain.
+    expect(cmp.displayColumns().map((c) => c.key)).toContain(cmp.DELTA_KEY);
+    expect([...el.querySelectorAll('td .cell.d')].map((n) => n.textContent)).toContain('+10');
+    cmp.onSortPick(cmp.DELTA_KEY, 'asc');
+    expect(cmp.rows().map((r) => r.className)).toEqual([INSTALLED, FACTORY]);
+    cmp.onSortPick(cmp.DELTA_KEY, 'desc');
+    expect(cmp.rows().map((r) => r.className)).toEqual([FACTORY, INSTALLED]);
+  });
 
   it('colours the Δ Dauer cell up/down/plain by the delta sign', async () => {
     await open();

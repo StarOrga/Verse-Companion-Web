@@ -9,7 +9,9 @@ import {
   DestroyRef,
   ElementRef,
   HostListener,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -39,6 +41,7 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
 import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { ScLaneDirective } from '../../shell/lane/phone-lane';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   AdminAsk,
   AnswerOptions,
@@ -108,7 +111,7 @@ import { PanelNavigationService } from '../../feedback/panel-navigation.service'
 import { FeedbackComposerSeedService } from '../../feedback/feedback-composer-seed.service';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ScDateRelativePipe } from '../../core/locale/sc-relative-date.pipe';
-import { formatScDate } from '../../core/locale/date-format';
+import { formatScDate, relativeDayBucket } from '../../core/locale/date-format';
 import { LocaleService } from '../../core/locale/locale.service';
 import { FeedbackLiveService } from './feedback-live.service';
 import { type FeedbackSender, isAutomatic, replySenderOf, senderFilterKey, senderNameKey, senderOf, senderTitleKey } from './feedback-sender';
@@ -217,7 +220,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
   selector: 'sc-admin-feedback',
   standalone: true,
   imports: [
-    ScLaneDirective,
+    ScLaneDirective, CdkTrapFocus,
     ScDatePipe,
     ScDateRelativePipe,
     NgTemplateOutlet,
@@ -817,7 +820,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
           [class.in-pane]="twoPane()"
           [attr.data-pane]="twoPane() ? 'thread' : null"
           [attr.role]="twoPane() ? 'region' : 'dialog'"
-          [attr.aria-modal]="twoPane() ? null : 'true'"
+          [attr.aria-modal]="twoPane() ? null : 'true'" [cdkTrapFocus]="!twoPane()"
           [attr.aria-label]="cardTitle(m, 96)"
           [attr.inert]="declineTopicRow() ? '' : null">
           <header class="sh-head">
@@ -1025,11 +1028,10 @@ type AvatarTone = 'adm' | 'col' | 'usr';
 
       <!-- ============================================================ -->
       <!-- FILTER SHEET: three questions, each answered by a wrapping row of
-           chips (≥ 48 px). Stacked full-width rows spent the whole horizontal
-           axis on one option and pushed the later ones out of the sheet's
-           scroll port — feedback 04013a4c saw a half-cut "Nutzer-Feedback". -->
+           chips (≥ 48 px). Stacked full-width rows pushed the later options out
+           of the sheet's scroll port (feedback 04013a4c). -->
       @if (filtersOpen()) {
-        <div class="sheet filters" role="dialog" aria-modal="true" [attr.aria-label]="'adminFeedback.filters.title' | translate">
+        <div class="sheet filters" role="dialog" aria-modal="true" cdkTrapFocus [attr.aria-label]="'adminFeedback.filters.title' | translate">
           <header class="sh-head">
             <button type="button" class="sh-btn" (click)="closeFilters()" [attr.aria-label]="'adminFeedback.filters.done' | translate" [scTooltip]="'adminFeedback.filters.done' | translate">←</button>
             <span class="sh-title">{{ 'adminFeedback.filters.title' | translate }}</span>
@@ -1083,7 +1085,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       <!-- DECLINE SHEET: "nicht umsetzen" with the mandatory explanation the
            author gets to read (feedback 5920cf8c, d5a779da). -->
       @if (declineTopicRow(); as m) {
-        <div class="sheet decline" role="dialog" aria-modal="true" [attr.aria-label]="'adminFeedback.decline.mark' | translate">
+        <div class="sheet decline" role="dialog" aria-modal="true" cdkTrapFocus [attr.aria-label]="'adminFeedback.decline.mark' | translate">
           <header class="sh-head">
             <button type="button" class="sh-btn" (click)="cancelDeclineForm()" [attr.aria-label]="'adminFeedback.decline.cancel' | translate" [scTooltip]="'adminFeedback.decline.cancel' | translate">←</button>
             <span class="sh-title">{{ 'adminFeedback.decline.mark' | translate }}</span>
@@ -1818,11 +1820,8 @@ export class AdminFeedbackComponent implements OnInit {
 
   /** Day heading: Today / Yesterday for the two most recent days, else a localized date. */
   dayLabel(dayStart: number): string {
-    const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-    const today = startOf(new Date());
-    const DAY_MS = 86_400_000;
-    if (dayStart === today) return this.translate.instant('adminFeedback.dateGroup.today');
-    if (dayStart === today - DAY_MS) return this.translate.instant('adminFeedback.dateGroup.yesterday');
+    const bucket = relativeDayBucket(dayStart);
+    if (bucket === 'today' || bucket === 'yesterday') return this.translate.instant(`adminFeedback.dateGroup.${bucket}`);
     return formatScDate(new Date(dayStart), { language: this.locale.language(), region: this.locale.region() });
   }
 
@@ -2177,9 +2176,7 @@ export class AdminFeedbackComponent implements OnInit {
 
   /**
    * Escape closes the top-most sheet — and stops there. The FAB shell listens
-   * for Escape on the document to step the panel down (maximized → docked →
-   * minimized); with a sheet open that key belongs to the sheet, and since this
-   * host sits inside the panel its listener runs first.
+   * for Escape on the document to step the panel down; this host sits inside it.
    */
   @HostListener('keydown.escape', ['$event'])
   onEscape(ev: Event): void {
@@ -2194,6 +2191,7 @@ export class AdminFeedbackComponent implements OnInit {
 
   /** Where the keyboard was before a sheet opened — it goes back there on close. */
   private readonly _returnFocus: HTMLElement[] = [];
+  private readonly injector = inject(Injector);
 
   /** Put the keyboard into the sheet that just opened (the TOP sheet's back button). */
   private focusSheet(): void {
@@ -2205,10 +2203,10 @@ export class AdminFeedbackComponent implements OnInit {
     });
   }
 
-  /** Hand the keyboard back to whatever opened the sheet that just closed. */
+  /** Hand the keyboard back to whatever opened the closed sheet, once the page behind it is visible again (its transition starts hidden). */
   private returnFocus(): void {
     const el = this._returnFocus.pop();
-    if (el && el.isConnected) requestAnimationFrame(() => el.focus());
+    if (el && el.isConnected) afterNextRender(() => requestAnimationFrame(() => el.focus()), { injector: this.injector });
   }
 
   /**

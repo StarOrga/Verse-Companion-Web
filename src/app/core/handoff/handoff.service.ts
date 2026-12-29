@@ -3,6 +3,7 @@ import { readErrorBody } from '../edge-error';
 import { toErrorKey } from '../describe-error';
 import { logWarn } from '../log';
 import { safeRedirectTarget } from '../safe-redirect.util';
+import { accountScope } from '../account-scope';
 import { SupabaseClientProvider } from '../supabase.client';
 
 /**
@@ -101,6 +102,13 @@ export class HandoffService implements OnDestroy {
   private readonly _device = signal<string | null>(null);
   private readonly _current = signal<HandoffCreated | null>(null);
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** An open code signs a phone in as the account that asked for it: never show it to the next one. */
+  private readonly account = accountScope(() => {
+    this.stopWatching();
+    this._current.set(null);
+    this._device.set(null);
+    this._status.set('idle');
+  });
 
   readonly status = this._status.asReadonly();
   /** Coarse label of the connected phone ("Android - Chrome"). */
@@ -112,9 +120,11 @@ export class HandoffService implements OnDestroy {
   async create(targetPath?: string): Promise<HandoffCreated> {
     const path = handoffTargetPath(targetPath ?? currentPath());
     this.stopWatching();
+    const stillMine = this.account.capture();
     const { data, error } = await this.sb.realClient.functions.invoke('handoff-create', {
       body: { target_path: path },
     });
+    if (!stillMine()) throw new Error('handoff-create: the account changed');
     if (error || !data?.code || !data?.id) {
       this._status.set('error');
       throw error ?? new Error('handoff-create: empty answer');

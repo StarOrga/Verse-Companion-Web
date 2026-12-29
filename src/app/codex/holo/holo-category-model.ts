@@ -22,6 +22,7 @@
 
 import { countermeasureStats, damagePerSecond } from '../codex-equipped-stats';
 import { mountShotDamage } from '../codex-weapon-ballistics';
+import { applyPowerToOccupants } from '../codex-power-effects';
 import { countermeasureKind, decoysToOutshine, isCountermeasureLauncher } from '../codex-countermeasure';
 import {
   DefensivePanel,
@@ -43,6 +44,7 @@ import {
   computePowerSheet,
   occupantDraw,
   withPowerSignature,
+  withReserveShields,
 } from '../codex-power';
 import { scaledSignature } from '../codex-em-model';
 import { RANK_MIN_GROUP, RankShipInput, median, percentileOf } from '../codex-rank';
@@ -535,7 +537,8 @@ function groupShare(sheet: PowerSheet, group: string): number {
 /**
  * (f) EM by source at the allocation of `sheet`: generator / shields / weapons /
  * coolers / rest, each already scaled by the hull armour's EM factor. Their sum
- * equals the power sheet's EM fact up to rounding (thrusters are left out in both).
+ * equals the power sheet's EM fact up to rounding (thrusters are left out in both,
+ * reserve shield generators emit nothing in both).
  */
 export function emBySource(occupants: readonly SummaryOccupant[], sheet: PowerSheet): EmSourcePart[] {
   const armor = armorSignalMultipliers(findArmorPayload(occupants));
@@ -544,7 +547,7 @@ export function emBySource(occupants: readonly SummaryOccupant[], sheet: PowerSh
   let load = 0;
   let capacity = 0;
   let plantEm = 0;
-  for (const o of occupants) {
+  for (const o of withReserveShields(occupants)) {
     if (!o.payload) continue;
     const d = occupantDraw(o);
     if (d.missing) continue;
@@ -812,8 +815,16 @@ export interface HoloCategoryInput {
 
 export function buildHoloCategoryModels(input: HoloCategoryInput): HoloCategoryModel {
   const { occupants, ship, cohort = null } = input;
+  const energy = buildEnergy({
+    occupants,
+    shipStats: ship?.stats ?? null,
+    schemaVersion: input.schemaVersion,
+    ...input.energy,
+  });
+  // What the parts deliver under that deal: the cohort's sheets are built the same way.
+  const powered = applyPowerToOccupants(occupants, energy.sheet);
   const sheet = withPowerSignature(
-    computeKpiSheet(occupants, ship),
+    computeKpiSheet(powered, ship),
     occupants,
     ship?.stats ?? null,
     input.schemaVersion,
@@ -821,16 +832,9 @@ export function buildHoloCategoryModels(input: HoloCategoryInput): HoloCategoryM
   const leadKey = (id: HoloCategoryId): KpiKey => input.leadKeys?.[id] ?? HOLO_LEAD_KEY[id];
   const lead = (id: HoloCategoryId): HoloLead => buildLead(leadKey(id), sheet[leadKey(id)], cohort);
 
-  const energy = buildEnergy({
-    occupants,
-    shipStats: ship?.stats ?? null,
-    schemaVersion: input.schemaVersion,
-    ...input.energy,
-  });
-
-  const offensive = buildOffensive(occupants, sheet);
+  const offensive = buildOffensive(powered, sheet);
   const medianSustained = median(cohortValues(cohort, 'sustainedDps'));
-  const defensive = buildDefensive(occupants, ship, medianSustained);
+  const defensive = buildDefensive(powered, ship, medianSustained);
   const movement = buildMovement(ship, sheet);
 
   const cs = crossSectionAxes(ship?.stats);

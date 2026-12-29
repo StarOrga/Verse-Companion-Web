@@ -31,3 +31,15 @@ export function authErrorKey(err: unknown, op = 'auth'): string {
   if (typeof code === 'string' && AUTH_CODE_KEYS[code]) return AUTH_CODE_KEYS[code];
   return describeError(err).key;
 }
+
+/**
+ * What a password-link request may show: a rate limit, and a request that never reached the server (offline, a
+ * dropped connection), because then no mail is on its way. Null for everything else: any answer about the address
+ * itself reads like a success, or the form would tell who has an account.
+ */
+export function resetErrorKey(err: { status?: number } | null, op: string): string | null {
+  if (!err) return null;
+  if (err.status === 429) return authErrorKey(err, op);
+  // auth-js reports a failed fetch with status 0; a gateway's 5xx did get an answer and stays quiet.
+  return !err.status && ['network', 'offline', 'timeout'].includes(describeError(err).kind) ? authErrorKey(err, op) : null;
+}

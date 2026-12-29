@@ -36,16 +36,19 @@ import { DOCK_HOST_CLASS, DOCK_WIDTH_STYLE } from '../shared/dock-width';
         <span vhSub> {{ 'starscape.subtitleAppPre' | translate }}<a class="app-link" routerLink="/apps/starscape">{{ 'starscape.subtitleAppLink' | translate }}</a>{{ 'starscape.subtitleAppPost' | translate }}</span>
         <sc-starscape-view-cycle vhActions />
         @if (connected()) {
-          <span vhActions class="conn"><span class="dot" aria-hidden="true"></span>{{ 'verse.gallery.connected' | translate }}</span>
-          <span vhActions class="share">
-            <button type="button" scAction tier="secondary" (click)="shareGallery()">
-              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
-                <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
-              </svg>
-              <span>{{ 'verse.gallery.share' | translate }}</span>
-            </button>
-          </span>
+          <!-- Two roots in one block are not projected by their own attribute (NG8011). -->
+          <ng-container ngProjectAs="[vhActions]">
+            <span class="conn"><span class="dot" aria-hidden="true"></span>{{ 'verse.gallery.connected' | translate }}</span>
+            <span class="share">
+              <button type="button" scAction tier="secondary" (click)="shareGallery()">
+                <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                  <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+                </svg>
+                <span>{{ 'verse.gallery.share' | translate }}</span>
+              </button>
+            </span>
+          </ng-container>
         }
       </sc-verse-header>
 

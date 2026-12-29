@@ -1,11 +1,12 @@
 import { EventHqService } from '../events/event-hq.service';
 import { HqLiveService } from '../now/hq-live.service';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, input } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
 import { ScSegmentedComponent, ScSegmentOption } from '../../shared/segmented-control.component';
 import type { HqStats, HqStatsRange } from '../data/hq-db.types';
+import { loadPerAccount } from '../../core/account-scope';
 import { HQ_STATS_RANGES, HqStatsService } from '../data/hq-stats.service';
 import { HqAppLaunchComponent } from '../hq-app-launch.component';
 import { HqLogbookComponent } from './hq-logbook.component';
@@ -148,7 +149,7 @@ export interface HqTile {
               </thead>
               <tbody>
                 @for (b of d.buckets; track b; let i = $index) {
-                  @if (d.series[i] > 0 || (d.series2 && d.series2[i] > 0)) {
+                  @if (d.series[i] || d.series2?.[i]) {
                     <tr>
                       <td>{{ b }}</td>
                       <td class="num">{{ fmt(d.series[i]) }}</td>
@@ -227,7 +228,7 @@ export interface HqTile {
     `,
   ],
 })
-export class HqStatsComponent implements OnInit {
+export class HqStatsComponent {
   /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
   readonly headless = input(false);
   readonly svc = inject(HqStatsService);
@@ -253,9 +254,11 @@ export class HqStatsComponent implements OnInit {
 
   protected readonly events = inject(EventHqService);
 
-  ngOnInit(): void {
-    this.events.ensure();
-    if (this.auth.user()) void this.svc.load();
+  constructor() {
+    loadPerAccount(() => {
+      this.events.ensure();
+      void this.svc.load();
+    });
   }
 
   setRange(v: string): void {

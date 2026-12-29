@@ -52,7 +52,10 @@ describe('ShellComponent condensed header', () => {
   let fixture: ComponentFixture<ShellComponent>;
   let el: HTMLElement;
 
-  function setup(admin: boolean) {
+  const isAdmin = signal(false);
+
+  // The module stands before the test: @defer dependencies resolve asynchronously, which a fakeAsync test cannot await.
+  beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       providers: [
@@ -66,7 +69,7 @@ describe('ShellComponent condensed header', () => {
           provide: AuthService,
           useValue: { ready: () => false, realUser: () => null, user: signal(null), signOut: () => Promise.resolve() },
         },
-        { provide: RoleService, useValue: { isAdmin: signal(admin), isCollaborator: signal(false) } },
+        { provide: RoleService, useValue: { isAdmin, isCollaborator: signal(false) } },
         { provide: ProfileService, useValue: { username: signal('Jerry') } },
         {
           provide: ImpersonationService,
@@ -88,6 +91,11 @@ describe('ShellComponent condensed header', () => {
       },
       add: { imports: [QuickSearchStub, VerseStatusChipStub, FeedbackFabStub, UserFeedbackFabStub, FooterStub, AccountNoticeStub] },
     });
+    await TestBed.compileComponents();
+  });
+
+  function setup(admin: boolean) {
+    isAdmin.set(admin);
     fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
     el = fixture.nativeElement;
@@ -95,6 +103,18 @@ describe('ShellComponent condensed header', () => {
 
   const button = () => el.querySelector<HTMLButtonElement>('.admin-more-btn')!;
   const items = () => Array.from(el.querySelectorAll<HTMLAnchorElement>('.admin-dropdown .dropdown-item'));
+
+  describe('in a narrow window', () => {
+    useViewport(830);
+
+    it('wraps the actions instead of pushing the account button off a narrow window', () => {
+      setup(true);
+      // What the real search field, status chip and touch sizes add beside the stubs.
+      el.querySelector<HTMLElement>('sc-quick-search')!.setAttribute('style', 'display: block; width: 400px; flex: none');
+      const topbar = el.querySelector('.topbar')!;
+      expect(el.querySelector('.avatar-btn')!.getBoundingClientRect().right).toBeLessThanOrEqual(topbar.getBoundingClientRect().right);
+    });
+  });
 
   it('a plain viewer gets no admin menu at all', () => {
     setup(false);

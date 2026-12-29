@@ -221,6 +221,7 @@ export class StarmapMoreComponent {
     const p = this.current();
     if (!p || !this.badgeOn()) return;
     this.sharing.set(true);
+    this.sgStatus.set(null);
     const badge = { rank: this.tier(), patch: p.patchLine, stars: Math.min(STARS_PER_PATCH, p.starCount), sun: p.sun };
     const url = `${location.origin}/badge/kartograph?${new URLSearchParams(badgeQuery(badge)).toString()}`;
     try {
@@ -229,12 +230,15 @@ export class StarmapMoreComponent {
         constellation: wallpaperConstellations(st, p)[0],
       });
       const channel = await shareImage(blob, `sc-kartograph-${badge.rank}.png`, badgeCaption(this.t, badge).title, url);
-      if (channel) this.analytics.track('verse:starscape_share', { image_id: `kartograph-${badge.rank}-${badge.patch}`, channel });
+      if (channel && channel !== 'failed') this.analytics.track('verse:starscape_share', { image_id: `kartograph-${badge.rank}-${badge.patch}`, channel });
       if (channel === 'copy') {
         this.sgStatus.set('starmap.gallery.copied');
+      } else if (channel === 'failed') {
+        this.sgStatus.set('starmap.gallery.copyFailed');
       }
     } catch (err) {
       logWarn('starmap', 'badge share failed', err);
+      this.sgStatus.set('starmap.export.failed');
     } finally {
       this.sharing.set(false);
     }

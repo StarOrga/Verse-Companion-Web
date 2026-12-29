@@ -44,6 +44,7 @@ import {
   type PortRow,
   type KeybindData,
 } from '../lib/catalog-map.js';
+import { refusalOf } from '../lib/http-refusal.js';
 import { collapseErrorBody } from '../lib/error-body.js';
 import { isCarryTable, planCarry, rowsToSend } from '../lib/catalog-carry.js';
 
@@ -180,6 +181,8 @@ export interface CatalogUploadResult {
   error?: string;
   /** Coarse failure class, so the renderer writes a sentence instead of dumping `error`. */
   errorCode?: CatalogErrorCode;
+  /** The server refused it for good (`lib/http-refusal`): trying again ends the same way. */
+  refused?: true;
   /** Publish phase that failed (`codex_ships`, `finalize`, …) — names WHERE it stopped. */
   errorPhase?: string;
   /**
@@ -964,6 +967,6 @@ export async function uploadCatalog(
     if (isInterrupt(err)) throw err;
     const error = err instanceof Error ? err.message : String(err);
     log.error(`[catalog] promotion failed in phase '${livePhase}': ${error}`);
-    return { ok: false, error, errorCode: classifyCatalogError(err), errorPhase: livePhase };
+    return { ok: false, error, errorCode: classifyCatalogError(err), errorPhase: livePhase, ...refusalOf(err) };
   }
 }

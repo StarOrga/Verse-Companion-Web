@@ -160,6 +160,17 @@ describe('PwaInstallService', () => {
     expect(svc.prompt()).toBeNull();
   });
 
+  it('offers the menu entry again after the app was removed, but no card', () => {
+    seed(9, { installed: true });
+    const svc = make();
+    expect(svc.manualAvailable()).toBe(false);
+    beforeInstall();
+    expect(svc.manualAvailable()).toBe(true);
+    svc.arm('success');
+    advance(10_000);
+    expect(svc.prompt()).toBeNull();
+  });
+
   it('appinstalled marks it installed for good and hides the card', () => {
     seed(1);
     const svc = make();

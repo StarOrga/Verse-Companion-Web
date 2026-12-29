@@ -92,14 +92,18 @@ export async function registerRelease({ baseUrl, serviceKey, product, version, t
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({ product, channel: 'alpha', release_id: row.id, updated_at: new Date().toISOString() }),
     });
+    const [ptr] = await call(`desktop_channels?product=eq.${enc(product)}&channel=eq.alpha&select=release_id`);
+    if (ptr?.release_id !== row.id) throw new Error('alpha pointer read-back does not match the new row');
   } catch (err) {
-    // No pointer, no live release: drop the orphan row so a re-run can register.
-    await call(`desktop_releases?id=eq.${row.id}`, { method: 'DELETE' }).catch(() => {});
+    // The caller gets no state file for its own rollback, so undo here: a pointer that did land goes back,
+    // and the row goes, or a re-run is refused as "already registered".
+    try {
+      await rollbackRelease({ baseUrl, serviceKey, product, releaseId: row.id, previousAlphaReleaseId, fetchImpl });
+    } catch (undo) {
+      throw new Error(`${err.message}; the rollback failed too (${undo.message}), row ${row.id} is left behind`, { cause: err });
+    }
     throw err;
   }
-
-  const [ptr] = await call(`desktop_channels?product=eq.${enc(product)}&channel=eq.alpha&select=release_id`);
-  if (ptr?.release_id !== row.id) throw new Error('alpha pointer read-back does not match the new row');
   onRegistered?.({ product, version, releaseId: row.id, previousAlphaReleaseId });
   return row.id;
 }

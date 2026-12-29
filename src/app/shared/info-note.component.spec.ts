@@ -45,6 +45,22 @@ describe('InfoNoteComponent — the folded-away explanation', () => {
     expect(pop().hidden).toBe(true);
   });
 
+  it('keeps an Escape that closes the note away from the dialog around it', () => {
+    const escape = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    const around = vi.fn();
+    root().addEventListener('keydown', around);
+    button().click();
+    fixture.detectChanges();
+
+    button().dispatchEvent(escape());
+    fixture.detectChanges();
+    expect(pop().hidden).toBe(true);
+    expect(around).not.toHaveBeenCalled();
+
+    button().dispatchEvent(escape());
+    expect(around, 'a closed note leaves the key to the dialog').toHaveBeenCalledTimes(1);
+  });
+
   it('closes on Escape and on a click outside, and stays open on a click inside', () => {
     button().click();
     fixture.detectChanges();

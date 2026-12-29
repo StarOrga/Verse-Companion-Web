@@ -19,6 +19,12 @@
   },
   "bannerImport": { "message": "Import ships" },
   "bannerPreparing": { "message": "Preparing…" },
+  "bannerReady": {
+    "message": "Ship list read: $COUNT$. Open it in Verse Companion now to confirm the import.",
+    "placeholders": { "count": { "content": "$1", "example": "12" } }
+  },
+  "bannerOpen": { "message": "Open in Verse Companion" },
+  "bannerReadFailed": { "message": "Your ship list could not be read. Reload the page or try again." },
   "bannerNotNow": { "message": "Not now" },
   "bannerPrivacyToggle": { "message": "What exactly is read?" },
   "bannerPrivacyIntro": {

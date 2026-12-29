@@ -55,13 +55,19 @@ export class P4kService {
   readonly includeHistory = signal(true);
   readonly includeDisabled = signal(false);
 
-  async listBundles(): Promise<void> {
+  private listSeq = 0;
+
+  /** `keepError`: the reload after a failed write, whose reason has to stay on screen. */
+  async listBundles(keepError = false): Promise<void> {
+    const seq = ++this.listSeq;
     this.busy.set(true);
-    this.errorMsg.set(null);
+    if (!keepError) this.errorMsg.set(null);
     const { data, error } = await this.sb.client.rpc('list_p4k_bundles_for_collaborator', {
       include_history: this.includeHistory(),
       include_disabled: this.includeDisabled(),
     });
+    // A toggle since then asked for another list: this late answer must not replace it.
+    if (seq !== this.listSeq) return;
     if (error) {
       this.errorMsg.set(toErrorKey('p4k', 'list bundles', error));
     } else {
@@ -95,6 +101,7 @@ export class P4kService {
     if (changes.length === 0) return;
     this.busy.set(true);
     this.errorMsg.set(null);
+    let failed = false;
     for (const c of changes) {
       const { error } = await this.sb.client.rpc('set_bundle_disabled', {
         bundle_id: c.id,
@@ -103,10 +110,11 @@ export class P4kService {
       });
       if (error) {
         this.errorMsg.set(toErrorKey('p4k', 'set disabled', error, { bundleId: c.id }));
+        failed = true;
         break;
       }
     }
-    await this.listBundles();
+    await this.listBundles(failed);
     this.busy.set(false);
   }
 

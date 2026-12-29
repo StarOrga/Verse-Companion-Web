@@ -824,7 +824,9 @@ export function writeRankScopePref(scope: RankScope): void {
 // v4: a cohort with a failed payload chunk is never cached (holodeck polish 2026-10-08) —
 // a v3 entry may hold such a half-fleet.
 // v6: emIdle / emMax / emQuantum from the EM model (#967), the old emMax is emLoad.
-const COHORT_CACHE_PREFIX = 'scc-codex-rank:v6';
+// v7: the sheets run under the dock's default deal like the page's own (reserve shields, power
+// bands), and the guns two levels below the hull (manned turrets) count.
+const COHORT_CACHE_PREFIX = 'scc-codex-rank:v7';
 
 export function cohortCacheKey(buildId: string, scope: RankScope, discriminator = ''): string {
   return `${COHORT_CACHE_PREFIX}:${buildId}:${scope}${discriminator ? `:${discriminator}` : ''}`;

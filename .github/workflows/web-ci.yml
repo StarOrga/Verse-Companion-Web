@@ -60,7 +60,9 @@ jobs:
           # every tracked file, but the Vercel preview build catches a docs-only
           # PR there.
           # supabase/migrations/: prebuild and the gate tests read the file names.
-          WEB_RE='^(src/|public/|scripts/|cloudflare/assets-worker/|supabase/migrations/|supabase/functions/ingest-skins/|\.claude/hooks/|package\.json$|package-lock\.json$|angular\.json$|tsconfig[^/]*\.json$|ngsw-config\.json$|vercel\.json$|\.nvmrc$|eslint\.config\.[cm]?js$|CHANGELOG\.md$|\.github/workflows/web-ci\.yml$)'
+          # supabase/functions/_shared/ and browser-extension/: src/ imports from them
+          # (scripts/web-ci-paths.test.mjs guards that none is missing).
+          WEB_RE='^(src/|public/|scripts/|cloudflare/assets-worker/|supabase/migrations/|supabase/functions/ingest-skins/|supabase/functions/_shared/|supabase/functions/api/openapi\.ts$|docs/api/|browser-extension/|data-uploader/src/i18n/|\.claude/hooks/|package\.json$|package-lock\.json$|angular\.json$|tsconfig[^/]*\.json$|ngsw-config\.json$|vercel\.json$|\.nvmrc$|eslint\.config\.[cm]?js$|CHANGELOG\.md$|\.github/workflows/(web-ci|edge-functions-deploy)\.yml$)'
           # No `grep -q`: with pipefail an early grep exit SIGPIPEs git diff (141)
           # and a real match would read as "false".
           if git diff --name-only "$BASE" HEAD | grep -E "$WEB_RE" > /dev/null; then WEB=true; else WEB=false; fi

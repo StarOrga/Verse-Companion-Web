@@ -70,6 +70,11 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 
         <p class="footnote">{{ 'share.view.footnote' | translate }}</p>
         <a scAction tier="secondary" routerLink="/about">{{ 'share.view.aboutCta' | translate }}</a>
+      } @else if (error(); as key) {
+        <div class="sc-card state" role="alert">
+          <p>{{ key | translate }}</p>
+          <button type="button" scAction tier="secondary" (click)="load()">{{ 'errors.retry' | translate }}</button>
+        </div>
       } @else {
         <div class="sc-card state">
           <h1 class="state__title">{{ 'share.view.unavailable.title' | translate }}</h1>
@@ -149,6 +154,8 @@ export class SharedLoadoutComponent implements OnInit {
 
   readonly view = signal<SharedLoadoutView | null>(null);
   readonly loading = signal(true);
+  /** The call failed, which says nothing about the link. */
+  readonly error = signal<string | null>(null);
 
   readonly items = computed<RoleLoadoutItem[]>(() => {
     const v = this.view();
@@ -160,7 +167,11 @@ export class SharedLoadoutComponent implements OnInit {
     return v?.owner_handle ?? v?.owner_name ?? '—';
   });
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
+    void this.load();
+  }
+
+  async load(): Promise<void> {
     const token = this.route.snapshot.paramMap.get('token') ?? '';
     // A malformed token cannot match anything; refusing it here keeps a
     // mistyped URL from being a round trip, and the shape check mirrors the
@@ -169,7 +180,10 @@ export class SharedLoadoutComponent implements OnInit {
       this.loading.set(false);
       return;
     }
+    this.loading.set(true);
+    this.error.set(null);
     this.view.set(await this.shares.getShared(token.trim()));
+    this.error.set(this.shares.error());
     this.loading.set(false);
   }
 

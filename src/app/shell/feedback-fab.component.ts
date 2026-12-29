@@ -22,6 +22,7 @@ import { FeedbackSpotService } from '../feedback/feedback-spot.service';
 import { draftScopes } from '../feedback/feedback-draft.types';
 import { AdminFeedbackComponent } from '../admin/feedback/admin-feedback.component';
 import { RoutineStatusDirective } from '../admin/feedback/routine-status.directive';
+import { DeferErrorComponent } from '../shared/defer-error/defer-error.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 
 /**
@@ -38,7 +39,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 @Component({
   selector: 'sc-feedback-fab',
   standalone: true,
-  imports: [TranslatePipe, AdminFeedbackComponent, RoutineStatusDirective, ScTooltipDirective],
+  imports: [TranslatePipe, AdminFeedbackComponent, DeferErrorComponent, RoutineStatusDirective, ScTooltipDirective],
   // The feedback launcher and its panel are the one thing on screen *because*
   // the user is writing a report, so a page screenshot taken from inside it
   // leaves this whole subtree out (admin feedback 312a4acc, see
@@ -124,7 +125,14 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
               <!-- The board knows only "docked" and "large": maximized here is
                    large, the docked window is not — the board's quick filters
                    and search cap follow that one flag (admin feedback a4f30011). -->
-              <sc-admin-feedback [embedded]="true" [large]="maximized()" />
+              <!-- @defer: the board is 210 kB of admin code; it loads with the first opening, not with the shell. -->
+              @defer (on immediate) {
+                <sc-admin-feedback [embedded]="true" [large]="maximized()" />
+              } @loading (after 200ms) {
+                <p class="panel-wait" role="status">{{ 'common.loading' | translate }}</p>
+              } @error {
+                <sc-defer-error source="shell.adminFeedback" messageKey="common.deferError.panel" />
+              }
             </div>
           </div>
         }
@@ -314,6 +322,8 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
       flex-direction: column;
       overflow: hidden;
     }
+    .panel-wait { margin: auto; color: var(--sc-fg-2); }
+    .panel-body sc-defer-error { margin: auto; }
     .panel-body sc-admin-feedback {
       display: flex;
       flex-direction: column;

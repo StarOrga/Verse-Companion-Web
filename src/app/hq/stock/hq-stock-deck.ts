@@ -4,6 +4,7 @@ import { type QualityAggregate, type QualityRow, aggregateQuality } from '../dat
 import type { HqGatherStop } from '../data/hq-db.types';
 import type { NachschubLineInput } from '../nachschub/nachschub.model';
 import { type StockCategory, categoryOf } from './hq-stock-model';
+import { placeKey } from './hq-stock-places';
 import { materialOf, parseStockRef } from './hq-stock-ref';
 
 /**
@@ -89,7 +90,7 @@ export function crateMatches(c: DeckCrate, f: DeckFilter, scrapYes: (c: DeckCrat
   if (skip !== 'kind' && skip !== 'sub' && f.kind && f.kind !== 'sets' && c.kind !== f.kind) return false;
   if (f.kind === 'sets' && skip !== 'kind' && skip !== 'sub') return false;
   if (skip !== 'sub' && f.sub && c.sub !== f.sub) return false;
-  if (skip !== 'place' && f.place && c.location !== f.place) return false;
+  if (skip !== 'place' && f.place && c.location !== f.place && placeKey(c.location) !== placeKey(f.place)) return false;
   if (f.reserved && !(c.reserved > 0)) return false;
   if (f.friend && ![...c.anyReservations, ...c.stacks.flatMap((s) => s.reservations)].some((r) => r.friendId === f.friend)) return false;
   if (f.scrap && !scrapYes(c)) return false;

@@ -1,6 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
+import { logWarn } from '../core/log';
 import { cleanLocaleValue, humanizeBlueprintName } from './codex-format';
 import { CodexService, ResolvedEntity, pickLocalized } from './codex.service';
 import type { Lang, LocalizedText } from './codex.types';
@@ -64,6 +65,30 @@ export class BlueprintNamesService {
   private readonly codex = inject(CodexService);
   private readonly translate = inject(TranslateService);
 
+  private readonly known = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly asked = new Set<string>();
+
+  /** The name of a blueprint asked for with {@link request}; the readable class name (without `BP_CRAFT_`) until it is known. Reads a signal. */
+  nameOf(className: string): string {
+    return this.known().get(className.trim().toLowerCase()) ?? humanizeBlueprintName(className);
+  }
+
+  /** Look up the names of blueprints not asked for yet, for {@link nameOf}. Safe to call repeatedly; a failed read is asked again next time. */
+  async request(classNames: readonly string[]): Promise<void> {
+    const fresh = [...new Set(classNames.map((c) => c.trim()).filter(Boolean))].filter((c) => !this.asked.has(c.toLowerCase()));
+    if (!fresh.length) return;
+    fresh.forEach((c) => this.asked.add(c.toLowerCase()));
+    try {
+      const build = await this.codex.loadCurrentBuild();
+      if (!build) throw new Error('no current build');
+      const found = await this.namesOf(fresh, build.id);
+      this.known.update((m) => new Map([...m, ...found]));
+    } catch (err) {
+      fresh.forEach((c) => this.asked.delete(c.toLowerCase()));
+      logWarn('codex', 'blueprint names unavailable', err);
+    }
+  }
+
   /** Lower-cased class name → shown name, one entry per asked class (unknown ones get the humanized class name). */
   async namesOf(classNames: readonly string[], buildId: string, lang?: Lang): Promise<Map<string, string>> {
     const l = lang ?? blueprintLang(this.translate.getCurrentLang());
@@ -88,7 +113,12 @@ export class BlueprintNamesService {
     const resolved = new Map<string, ResolvedEntity>();
     const outList = [...outputs];
     for (let i = 0; i < outList.length; i += CHUNK) {
-      for (const [k, v] of await this.codex.resolveEntities(outList.slice(i, i + CHUNK))) resolved.set(k, v);
+      try {
+        for (const [k, v] of await this.codex.resolveEntities(outList.slice(i, i + CHUNK))) resolved.set(k, v);
+      } catch (err) {
+        // Their names fall back to the class name; the blueprints that have a name of their own keep it.
+        logWarn('codex', 'blueprint output names failed', err);
+      }
     }
     const out = new Map<string, string>();
     for (const c of asked) {

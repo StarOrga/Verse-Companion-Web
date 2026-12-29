@@ -263,6 +263,19 @@ describe('StarscapeComponent', () => {
     f.destroy();
   });
 
+  it('asks for the failed page again instead of shrinking the wall to its first one', () => {
+    const svc = serviceStub([wallpaper('a'), wallpaper('b')]);
+    svc.error.set('errors.network');
+    const f = setup(svc);
+    svc.load.mockClear();
+    f.componentInstance.reload();
+    expect(svc.load).toHaveBeenLastCalledWith(false);
+    svc.wallpapers.set([]);
+    f.componentInstance.reload();
+    expect(svc.load).toHaveBeenLastCalledWith(true);
+    f.destroy();
+  });
+
   it('keeps a broken preview visible as a stated failure with a retry', () => {
     const f = setup();
     const c = f.componentInstance;

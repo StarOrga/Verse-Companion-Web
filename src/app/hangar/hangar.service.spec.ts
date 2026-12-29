@@ -1,6 +1,7 @@
 import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
+import { REUSE_MS } from '../core/deadline';
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../core/analytics.service';
 import { chainArgs, fakeSupabase, FakeCall, FakeResult } from '../testing/fake-supabase';
@@ -72,6 +73,113 @@ describe('HangarService writes and loads', () => {
 
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
+
+  it('another account in the same tab sees no ship of the one before, not even from a late answer', async () => {
+    let open: () => void = () => undefined;
+    let wait: Promise<void> | null = null;
+    const fake = fakeSupabase({
+      answer: async (call) => {
+        await wait;
+        return { data: call.target === 'hangar_ships' ? [shipRow()] : call.target === 'hangar_role_loadouts' ? [setRow()] : null };
+      },
+    });
+    const user = signal<{ id: string } | null>({ id: 'u1' });
+    TestBed.configureTestingModule({ providers: [HangarService, fake.provider, { provide: AuthService, useValue: { user } }, { provide: AnalyticsService, useValue: { track: vi.fn() } }] });
+    const svc = TestBed.inject(HangarService);
+    TestBed.tick();
+    await svc.loadAll();
+    expect([svc.ships().length, svc.roleLoadouts().length]).toEqual([1, 1]);
+
+    wait = new Promise<void>((r) => (open = r));
+    const late = svc.loadAll();
+    user.set({ id: 'u2' });
+    TestBed.tick();
+    expect([svc.ships().length, svc.roleLoadouts().length, svc.loading()]).toEqual([0, 0, false]);
+    open();
+    await late;
+    expect(svc.ships().length).toBe(0);
+  });
+
+  it('drops the hangar of the account before on an account switch, also one still loading', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let gated = false;
+    const { svc } = setup(async (c) => {
+      if (c.target !== 'hangar_ships') return { data: [] };
+      if (gated) await gate;
+      return { data: [shipRow()] };
+    });
+    const user = TestBed.inject(AuthService).user as unknown as WritableSignal<{ id: string } | null>;
+    await svc.loadAll();
+    expect(svc.ships().length).toBe(1);
+
+    gated = true;
+    const late = svc.loadAll();
+    user.set({ id: 'u2' });
+    TestBed.tick();
+    expect(svc.ships()).toEqual([]);
+    release();
+    await late;
+    expect(svc.ships()).toEqual([]);
+    expect(svc.loading()).toBe(false);
+  });
+
+  it('says that a share link is the reader\'s own instead of asking for another try', async () => {
+    const { svc } = setup(() => ({ error: { code: '22023', message: 'cannot adopt your own share link' } }));
+    expect(await svc.adoptSharedLoadout('tok')).toBeNull();
+    expect(svc.error()).toBe('hangar.errors.adoptOwn');
+  });
+
+  describe('refreshFollowedLoadout', () => {
+    const row = (follows_owner: boolean) => ({
+      id: 'cfg-1', hangar_ship_id: 'ship-1', name: 'Kurier', role: 'cargo', loadout: [], is_active: true, follows_owner,
+      source_config_id: null, owner_user_id: 'u2', forked_at: null, created_at: '2026-09-01', updated_at: '2026-09-01',
+    });
+    const answers = (rpc: object, read: object = { data: row(true) }) => {
+      TestBed.resetTestingModule(); // several answers per spec
+      return setup((c) => (c.target === 'hangar_follow_snapshot' ? rpc : read)).svc.refreshFollowedLoadout('cfg-1');
+    };
+    const snapshot = { data: { ownerName: 'Kestrel', ownerUserId: 'u2', ownerUpdatedAt: '2026-09-02', channel: 'LIVE', patchVersion: '4.10' } };
+
+    it('hands back the pulled config with its owner', async () => {
+      expect(await answers(snapshot)).toMatchObject({ kind: 'updated', config: { id: 'cfg-1', ownerName: 'Kestrel' } });
+    });
+
+    it('tells updates that have stopped, a copy that became the own one and a removed copy apart', async () => {
+      expect(await answers({ data: null })).toEqual({ kind: 'stopped' });
+      expect(await answers({ data: null }, { data: row(false) })).toMatchObject({ kind: 'own', config: { followsOwner: false } });
+      expect(await answers({ error: { code: 'P0002', message: 'config not found' } })).toEqual({ kind: 'gone' });
+    });
+
+    it('throws a failed pull instead of passing it off as "nothing new"', async () => {
+      const down = { code: '57014', message: 'canceling statement due to statement timeout' };
+      await expect(answers({ error: down })).rejects.toMatchObject(down);
+      await expect(answers(snapshot, { error: down })).rejects.toMatchObject(down);
+    });
+  });
+
+  describe('addShip', () => {
+    const wrote = (c: FakeCall) => c.chain.some(([m]) => m === 'insert');
+
+    it('writes the copies in the one insert', async () => {
+      const { svc, calls } = setup(() => ({ data: shipRow({ qty: 2 }) }));
+
+      const ship = await svc.addShip('aegs_gladius', 'owned', { qty: 2 });
+
+      expect(chainArgs(only(calls, 'hangar_ships'), 'insert')).toEqual([
+        { user_id: 'u1', ship_class_name: 'aegs_gladius', status: 'owned', qty: 2 },
+      ]);
+      expect(ship?.qty).toBe(2);
+    });
+
+    it('reads the row when a duplicate is not in the cache', async () => {
+      const { svc } = setup((c) => (wrote(c) ? { error: { code: '23505', message: 'duplicate key' } } : { data: shipRow() }));
+
+      expect((await svc.addShip('aegs_gladius'))?.id).toBe('ship-1');
+      expect(svc.shipByClassName('aegs_gladius')?.id).toBe('ship-1');
+      expect(svc.error()).toBeNull();
+    });
+  });
 
   describe('createConfig', () => {
     it('inserts the config for the signed-in user and returns the mapped row', async () => {
@@ -385,6 +493,31 @@ describe('HangarService writes and loads', () => {
 
       expect(calls.filter((c) => c.target === 'hangar_ships').length).toBe(1);
       expect(calls.filter((c) => c.target === 'hangar_role_loadouts').length).toBe(1);
+    });
+
+    it('takes a read made moments ago with reuse, but not after an error, a while or for another account', async () => {
+      let fail = false;
+      const { svc, calls } = setup((call) => (fail && call.target === 'hangar_ships' ? { error: failure } : answerAll(call)));
+      const reads = () => calls.filter((c) => c.target === 'hangar_ships').length;
+      await svc.loadAll({ reuse: true });
+      await svc.loadAll({ reuse: true });
+      expect(reads()).toBe(1);
+
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + REUSE_MS + 1);
+      await svc.loadAll({ reuse: true });
+      clock.mockRestore();
+      expect(reads()).toBe(2);
+
+      fail = true;
+      await svc.loadAll();
+      await svc.loadAll({ reuse: true });
+      expect(reads()).toBe(4);
+
+      fail = false;
+      await svc.loadAll();
+      (TestBed.inject(AuthService).user as unknown as WritableSignal<{ id: string } | null>).set({ id: 'u2' });
+      await svc.loadAll({ reuse: true });
+      expect(reads()).toBe(6);
     });
 
     it('queries again once the first load has settled', async () => {

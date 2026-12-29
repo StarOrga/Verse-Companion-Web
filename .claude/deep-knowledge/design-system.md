@@ -132,9 +132,6 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
 - The web owns four experimental catalog entries (`web.actions`, `web.token-aliases`, `web.admin-layout`,
   `core.brand.marks`) plus `components.tabs`. Page header, page frame, popup, section rail, share button, toasts
   and skeleton are web-only and **not yet registered** — candidates for `web.*` entries (STYLEGUIDE section 16).
-- Known undefined tokens in use: `--sc-fg` (45×) and `--sc-radius` (10×, renders square corners). Both are
-  listed in the STYLEGUIDE appendix with a suggested fix; neither is defined yet because defining them would
-  change pixels.
 - Shared since the last revision of this file: one `sc-page-header` on Codex, Hangar, admin and legal pages;
   fragment landing and Back/Forward scroll restore (`core/fragment-scroll.ts`); `closeBeside` info popups.
 

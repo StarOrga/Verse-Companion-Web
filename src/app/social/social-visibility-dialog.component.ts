@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScPopupComponent } from '../shared/popup/sc-popup.component';
@@ -8,18 +8,17 @@ import { FriendsService } from './friends.service';
 import { edgeLabel } from './friends.types';
 import { SocialService } from './social.service';
 import {
-  SocialVisibility,
   VISIBILITY_FACETS,
   VisibilityFacet,
-  VisibilityOverride,
   effectiveVisibility,
+  overrideFor,
 } from './social.types';
 
 /**
  * What friends see (C21, R4): the general switches and a per-friend override,
  * in a popup on the Social page. Every change saves at once (no save button);
- * "inherit" means the friend follows the general setting. All four are on by
- * default (D9).
+ * "inherit" means the friend follows the general setting. All are on by
+ * default (D9) except `play`, the raw play values of the duel (#1414).
  */
 @Component({
   selector: 'sc-social-visibility-dialog',
@@ -33,7 +32,7 @@ import {
         @if (social.error(); as key) {
           <div class="flash error" role="alert">{{ key | translate }}</div>
         }
-        @if (social.loadError(); as key) {
+        @if (social.loadErrors().visibility; as key) {
           <div class="flash error" role="alert">
             {{ key | translate }}
             <button type="button" scAction (click)="reload()">{{ 'errors.retry' | translate }}</button>
@@ -51,12 +50,13 @@ import {
                 </span>
                 <button type="button" class="switch" role="switch" [class.on]="g[f]" [attr.aria-checked]="g[f]"
                         [attr.aria-label]="'social.visibility.facet.' + f | translate"
-                        [disabled]="social.busy()" (click)="setGeneral(f, !g[f])">
+                        (click)="setGeneral(f, !g[f])">
                   <span class="knob"></span>
                 </button>
               </li>
             }
           </ul>
+          <p class="hint">{{ 'social.visibility.duelNote' | translate }}</p>
 
           <h4>{{ 'social.visibility.perFriend' | translate }}</h4>
           <p class="hint">{{ 'social.visibility.perFriendHint' | translate }}</p>
@@ -65,7 +65,7 @@ import {
           } @else {
             <sc-select [options]="friendOptions()" [value]="friendId()" [allowEmpty]="false"
                        [ariaLabel]="'social.visibility.perFriend' | translate"
-                       (valueChange)="friendId.set($event)" />
+                       (valueChange)="picked.set($event)" />
             @if (friendId(); as fid) {
               <ul class="facets">
                 @for (f of facets; track f) {
@@ -87,7 +87,7 @@ import {
               </p>
             }
           }
-        } @else if (!social.loadError()) {
+        } @else if (!social.loadErrors().visibility) {
           <p class="hint">{{ 'social.visibility.loading' | translate }}</p>
         }
       </div>
@@ -126,6 +126,8 @@ export class SocialVisibilityDialogComponent implements OnInit {
   readonly social = inject(SocialService);
   private readonly friends = inject(FriendsService);
 
+  /** Preselects a friend in the per-friend part (opened from the duel with them). */
+  readonly friend = input<string | null>(null);
   readonly closed = output<void>();
   readonly facets = VISIBILITY_FACETS;
 
@@ -136,7 +138,8 @@ export class SocialVisibilityDialogComponent implements OnInit {
   ];
 
   readonly general = computed(() => this.social.visibility()?.general ?? null);
-  readonly friendId = signal<string | null>(null);
+  readonly picked = signal<string | null>(null);
+  readonly friendId = computed(() => this.picked() ?? this.friend() ?? this.friendOptions()[0]?.value ?? null);
 
   readonly friendOptions = computed<ScSelectOption[]>(() =>
     this.friends.graph().friends.map((f) => ({ value: f.user_id, labelKey: '', label: edgeLabel(f) }) as ScSelectOption),
@@ -144,44 +147,31 @@ export class SocialVisibilityDialogComponent implements OnInit {
 
   ngOnInit(): void {
     void this.social.loadVisibility();
-    this.friendId.set(this.friendOptions()[0]?.value ?? null);
+    // The friend page opens this popup without the list of friends.
+    if (this.friends.friendCount() === 0) void this.friends.load();
   }
 
   reload(): void {
     void this.social.loadVisibility();
   }
 
-  private overrideOf(friendId: string): VisibilityOverride {
-    const row = this.social.visibility()?.overrides.find((o) => o.user_id === friendId);
-    return {
-      hangar: row?.hangar ?? null,
-      flagship: row?.flagship ?? null,
-      presence: row?.presence ?? null,
-      stats: row?.stats ?? null,
-    };
-  }
-
   overrideValue(friendId: string, facet: VisibilityFacet): string {
-    const v = this.overrideOf(friendId)[facet];
+    const v = overrideFor(this.social.visibility(), friendId)[facet];
     return v === null ? 'inherit' : v ? 'on' : 'off';
   }
 
   shownFacets(friendId: string): VisibilityFacet[] {
     const g = this.general();
     if (!g) return [];
-    const eff = effectiveVisibility(g, this.overrideOf(friendId));
+    const eff = effectiveVisibility(g, overrideFor(this.social.visibility(), friendId));
     return VISIBILITY_FACETS.filter((f) => eff[f]);
   }
 
-  async setGeneral(facet: VisibilityFacet, on: boolean): Promise<void> {
-    const g = this.general();
-    if (!g) return;
-    const next: SocialVisibility = { ...g, [facet]: on };
-    await this.social.setVisibility(next);
+  setGeneral(facet: VisibilityFacet, on: boolean): void {
+    void this.social.setVisibility(facet, on);
   }
 
-  async setOverride(friendId: string, facet: VisibilityFacet, choice: string): Promise<void> {
-    const next: VisibilityOverride = { ...this.overrideOf(friendId), [facet]: choice === 'inherit' ? null : choice === 'on' };
-    await this.social.setFriendVisibility(friendId, next);
+  setOverride(friendId: string, facet: VisibilityFacet, choice: string): void {
+    void this.social.setFriendVisibility(friendId, facet, choice === 'inherit' ? null : choice === 'on');
   }
 }

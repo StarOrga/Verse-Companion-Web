@@ -80,9 +80,11 @@
     "deferError": {
       "message": "无法加载 3D 视图。",
       "deckPlan": "无法加载甲板平面图。",
-      "reload": "重新加载"
+      "reload": "重新加载",
+      "panel": "无法加载此窗口。"
     },
-    "infoAbout": "关于{{label}}的更多信息"
+    "infoAbout": "关于{{label}}的更多信息",
+    "loading": "正在加载 …"
   },
   "date": {
     "relative": {
@@ -197,7 +199,8 @@
       "emailInvalid": "此邮箱地址无效。",
       "linkExpired": "链接已过期或已被使用。请重新申请一个。",
       "missingFields": "请输入邮箱和密码。"
-    }
+    },
+    "sessionEnded": "你的会话已过期或已在别处结束。请登录，从上次的位置继续。"
   },
   "nav": {
     "codex": "Codex",
@@ -255,110 +258,6 @@
     "enterFailedDismiss": "关闭"
   },
   "codex": {
-    "row": {
-      "actions": "行操作"
-    },
-    "commodities": {
-      "eyebrow": "资料库 · 工具",
-      "title": "商品价格",
-      "subtitle": "每种可交易商品的最便宜购买地点和最佳出售地点，每个价格都标注其时效。",
-      "filtersAria": "筛选和排序表格",
-      "search": "商品",
-      "searchPlaceholder": "按名称搜索",
-      "system": "星系",
-      "allSystems": "所有星系",
-      "sortBy": "排序方式",
-      "dirToAsc": "升序排列",
-      "dirToDesc": "降序排列",
-      "freshOnly": "仅新近价格（最近 {{h}} 小时）",
-      "sort": {
-        "name": "名称",
-        "buy": "最便宜买入",
-        "sell": "最佳卖出",
-        "age": "最新价格"
-      },
-      "col": {
-        "name": "商品",
-        "buy": "买入地点",
-        "sell": "卖出地点"
-      },
-      "count": "{{n}} 种商品",
-      "noBuy": "无处可买",
-      "noSell": "无处可卖",
-      "noFreshBuy": "无最新买入价",
-      "noFreshSell": "无最新卖出价",
-      "missingSome": "有 {{n}} 种商品无法加载，表中缺少它们的价格。",
-      "age": {
-        "min": "{{n}} 分钟前",
-        "h": "{{n}} 小时前",
-        "d": "{{n}} 天前",
-        "unknown": "无日期"
-      },
-      "loading": "正在读取价格 …",
-      "loadingN": "正在读取价格 … {{done}} / {{of}} 种商品",
-      "error": "无法读取价格。",
-      "emptyTitle": "没有匹配的商品",
-      "emptyBody": "没有符合这些筛选条件的价格。请选择其他星系，或同时显示较旧的价格。",
-      "reset": "重置筛选",
-      "partial": "此价格来源尚未提供星系：星系筛选已关闭，地点只显示终端名称。",
-      "source": "价格：UEX Corp 社区数据，每 10 分钟通过我们的代理读取。",
-      "toRoutes": "查找贸易路线",
-      "outlier": {
-        "tag": "异常值？",
-        "tip": "与已报告价格的中位数相差很大"
-      }
-    },
-    "materials": {
-      "eyebrow": "材料",
-      "subtitle": "{{group}} · 来自精炼参考的数值",
-      "valueTitle": "价值",
-      "meaningRefined": "每 SCU 售价（精炼后）",
-      "meaningRaw": "每 SCU 售价（原料）",
-      "meaningProduct": "精炼后作为{{product}}出售：该产品每 SCU 的价格",
-      "bestSell": "最佳出售地点：{{terminal}}",
-      "bestSellAt": "最佳出售地点：",
-      "priceError": "无法加载实时价格；按列表价格计算。",
-      "bestTitle": "最佳精炼厂",
-      "bonus": "产出加成",
-      "bestRule": "在全部 {{n}} 座精炼厂中，对该材料产出加成最高的空间站。",
-      "noBonus": "没有精炼厂为该材料提供加成。",
-      "noRefine": "以原料出售，无需精炼。",
-      "bpTitle": "需要它的蓝图",
-      "bpLoading": "正在加载蓝图 …",
-      "bpError": "无法加载蓝图。",
-      "bpNone": "当前游戏版本中没有蓝图需要该材料。",
-      "bpShowAll": "显示全部 {{n}} 个",
-      "noLocations": "发现地点暂不可用。",
-      "notFoundTitle": "未找到材料",
-      "notFoundBody": "该材料不在精炼参考中。",
-      "toReference": "前往精炼参考"
-    },
-    "shops": {
-      "eyebrow": "法典 · 商店",
-      "unnamed": "商店",
-      "loading": "正在读取商店 …",
-      "error": "无法读取该商店。",
-      "notFoundTitle": "未找到商店",
-      "notFoundBody": "UEX 中没有此编号的商店或终端。",
-      "toTable": "前往商品价格",
-      "commoditiesError": "无法读取商品价格。",
-      "offersError": "无法读取该商店的物品。",
-      "secCommodities": "商品",
-      "secItems": "物品",
-      "secVehicles": "飞船",
-      "colCommodity": "商品",
-      "colItem": "物品",
-      "colVehicle": "飞船",
-      "colBuy": "你买入",
-      "colSell": "你卖出",
-      "stockBuy": "库存 {{n}} SCU",
-      "stockSell": "收购 {{n}} SCU",
-      "notSold": "不出售",
-      "notBought": "不收购",
-      "emptyTitle": "没有价格",
-      "emptyBody": "UEX 未列出该商店买卖的任何东西。",
-      "source": "价格：UEX Corp 社区数据，经由我们的代理读取。仅在 UEX 报告注明时显示库存。"
-    },
     "detailShell": {
       "tabsAria": "章节",
       "panelAria": "数值与信息",
@@ -841,7 +740,8 @@
       "places": "{{count}} 个地点",
       "more": "另有 {{count}} 个",
       "price": "{{price}} aUEC",
-      "openPlan": "在计划中查看"
+      "openPlan": "在计划中查看",
+      "error": "无法加载商店。"
     },
     "itemGroup": {
       "food": "食品与饮料",
@@ -1153,7 +1053,6 @@
         "previewOpen": "打开详情页",
         "viewAkte": "档案",
         "view3dUnavailable": "该舰船暂无 3D 模型。",
-        "viewNeedsModel": "这艘舰船还没有 3D 模型。在模型上线之前，只能使用档案视图。",
         "viewsAria": "视图",
         "filtersAria": "在全息桌上显示部件",
         "filterParts": "部件",
@@ -1165,7 +1064,8 @@
         "deckRest": "其他",
         "statShort": {
           "projectileSpeed": "弹速"
-        }
+        },
+        "viewNeedsModel": "此舰船暂无 3D 模型。模型到位之前，仅可使用档案视图。"
       },
       "strip": {
         "einsatz": "任务",
@@ -1278,6 +1178,13 @@
         "revokeConfirm": {
           "title": "停止分享此链接？",
           "body": "任何人都无法再通过此链接创建该装载配置的副本。已经在跟随它的接收者仍保持连接。"
+        },
+        "refreshed": {
+          "updated": "你已是最新版本。",
+          "own": "此配置现在归你所有，不再更新。",
+          "stopped": "不会再收到更改：原件已被删除或不再与你共享。你的副本保持原样。",
+          "gone": "此配置已不在你的机库中。",
+          "failed": "刷新失败。你的副本未更改。"
         }
       },
       "components": {
@@ -1456,7 +1363,6 @@
         "deckEvery": "所有甲板",
         "deckCount": "{{n}} 层甲板",
         "deckEveryOnly3d": "同时显示所有甲板仅限 3D 视图——简易视图始终只显示一层甲板。",
-        "deckNoPlan": "这些房间还没有平面图。",
         "gap": "已定位 {{located}} / {{total}} SCU",
         "gapHint": "并非这艘舰船的每个货物网格在游戏数据中都有定位。缺口会保持可见，而不是悄悄补进总数。",
         "groupsAria": "在全息桌上显示内部元素",
@@ -1598,16 +1504,17 @@
           "airlock": "气闸门",
           "ramp": "坡道门",
           "cell": "牢房门"
-        }
+        },
+        "deckNoPlan": "这些房间暂无平面图。"
       },
       "col": {
-        "focusSr": "此任务的主要列",
-        "quietSr": "对此任务较次要",
+        "focusSr": "本次出动的主要列",
+        "quietSr": "本次出动中为次要",
         "empty": "此列没有数值",
         "gapsOne": "缺少 {{n}} 个数值",
         "gapsMany": "缺少 {{n}} 个数值",
-        "betterSr": "优于出厂状态",
-        "worseSr": "不如出厂状态",
+        "betterSr": "优于出厂配置",
+        "worseSr": "不如出厂配置",
         "was": "原为 {{was}}",
         "saved": "已保存：{{v}}",
         "topic": {
@@ -1633,18 +1540,18 @@
           "salvageRange": "光束射程",
           "salvageScu": "打捞货舱",
           "ore": "矿石",
-          "projectileSpeed": "弹速",
+          "projectileSpeed": "弹丸速度",
           "shieldGenerators": "护盾发生器",
-          "coolant": "冷却用量"
+          "coolant": "已用冷却"
         },
         "gap": {
-          "noCooling": "游戏数据没有给出这些冷却器的冷却输出。"
+          "noCooling": "游戏数据未给出这些冷却器的冷却输出。"
         }
       },
       "energy": {
         "title": "能量",
-        "used": "已用 {{used}} / {{total}} 格",
-        "generator": "发生器",
+        "used": "已使用 {{used}} / {{total}} 格",
+        "generator": "发电机",
         "generatorUnknown": "发电机未知",
         "segmentsUsed": "已用格数",
         "manual": "手动",
@@ -1653,33 +1560,33 @@
         "less": "{{group}}：减少一格",
         "more": "{{group}}：增加一格",
         "changes": "变化内容",
-        "emFrom": "EM 被探测距离",
-        "irFrom": "IR 被探测距离",
+        "emFrom": "EM 被探测距离自",
+        "irFrom": "IR 被探测距离自",
         "reset": "重置",
         "coolingNote": "冷却 {{used}} / {{total}} · 余量 {{reserve}} %"
       },
       "head": {
-        "rankAria": "同级 100 名中的第 {{n}} 名",
-        "rankNone": "无同级排名",
-        "thin": "此级别只有 {{n}} 艘舰船，数量太少，无法排名",
-        "betterThan": "优于同级的 {{n}} %",
-        "quieterThan": "比同级的 {{n}} % 更隐蔽",
-        "median": "同级中位数",
-        "firstReveals": "最先暴露你",
-        "emKm": "EM 被探测距离",
-        "irKm": "IR 被探测距离",
+        "rankAria": "同级中排名 {{n}}/100",
+        "rankNone": "无级别排名",
+        "thin": "此级别仅有 {{n}} 艘舰船，数量太少无法排名",
+        "betterThan": "优于同级 {{n}} % 的舰船",
+        "quieterThan": "比同级 {{n}} % 的舰船更安静",
+        "median": "级别中位数",
+        "firstReveals": "最先暴露你的是",
+        "emKm": "EM 被探测距离自",
+        "irKm": "IR 被探测距离自",
         "csKm": "截面",
-        "maxSpeed": "最大速度"
+        "maxSpeed": "最高速度"
       },
       "part": {
         "grade": "等级 {{grade}}",
-        "share": "{{total}} 的 {{pct}} %",
+        "share": "占 {{total}} 的 {{pct}} %",
         "shareOnly": "{{pct}} %",
         "of": {
           "shieldHp": "{{n}} 护盾 HP",
-          "driveSpeed": "量子速度 {{n}} km/s",
+          "driveSpeed": "{{n}} km/s 量子速度",
           "plantEm": "{{n}} EM（发电机）",
-          "coolerRate": "冷却速率 {{n}}",
+          "coolerRate": "{{n}} 冷却速率",
           "radarEm": "{{n}} EM（雷达）"
         }
       },
@@ -1699,29 +1606,29 @@
           "energyPool": "能量"
         },
         "damage": {
-          "physical": "子弹与碰撞",
+          "physical": "实弹与撞击",
           "energy": "能量武器",
           "distortion": "畸变"
         },
         "emSource": {
-          "generator": "发生器",
+          "generator": "发电机",
           "shields": "护盾",
           "weapons": "武器",
           "coolers": "冷却器",
           "rest": "其余"
         },
         "offensive": {
-          "title": "全火力能打多久？又是什么限制了我？",
+          "title": "我能全力开火多久，又是什么让我停下？",
           "phaseUntil": "至 {{sec}} 秒",
-          "phaseOpen": "之后为持续",
-          "classMedian": "同级中位数（持续）",
-          "takeaway": "全火力 {{sec}} 秒，之后受{{limiter}}限制；随后持续 {{sustained}}/秒（同级 {{median}}/秒）",
-          "takeawayNoClass": "全火力 {{sec}} 秒，之后受{{limiter}}限制；随后持续 {{sustained}}/秒",
-          "takeawayPartial": "全火力 {{sec}} 秒，之后受{{limiter}}限制",
-          "takeawayOpen": "没有任何限制，全程 {{sustained}}/秒",
-          "incomplete": "不完整：并非每件武器都有射击循环。",
-          "noTimeline": "未安装武器，没有射击时间线。",
-          "alpha": "Alpha",
+          "phaseOpen": "之后持续开火",
+          "classMedian": "级别中位数（持续）",
+          "takeaway": "全力开火 {{sec}} 秒，之后受{{limiter}}限制；此后持续 {{sustained}}/s（级别 {{median}}/s）",
+          "takeawayNoClass": "全力开火 {{sec}} 秒，之后受{{limiter}}限制；此后持续 {{sustained}}/s",
+          "takeawayPartial": "全力开火 {{sec}} 秒，之后受{{limiter}}限制",
+          "takeawayOpen": "没有任何限制，全程 {{sustained}}/s",
+          "incomplete": "数据不完整：并非所有武器都有射击周期数据。",
+          "noTimeline": "未装备武器，没有射击时间线。",
+          "alpha": "单发伤害",
           "burst": "爆发",
           "sustained": "持续",
           "missiles": "导弹",
@@ -1729,19 +1636,19 @@
         },
         "defensive": {
           "title": "伤害路径",
-          "shieldDown": "护盾被击破用时（同级中位火力）",
+          "shieldDown": "护盾被击破所需时间（按级别中位数火力）",
           "regenDelay": "护盾受击后 / 被击破后的停顿",
-          "regenFull": "护盾重新充满用时",
-          "armor": "装甲（HP）"
+          "regenFull": "护盾完全恢复所需时间",
+          "armor": "护甲（HP）"
         },
         "movement": {
           "title": "速度与机动性",
           "scm": "SCM",
-          "boost": "加速",
-          "max": "最大速度",
+          "boost": "加力",
+          "max": "最高速度",
           "pitch": "俯仰",
           "yaw": "偏航",
-          "roll": "滚转",
+          "roll": "横滚",
           "quantumSpeed": "量子速度",
           "quantumRange": "量子航程",
           "acceleration": "加速度"
@@ -1752,10 +1659,10 @@
           "em": "电磁",
           "crossSection": "截面",
           "lowerBetter": "距离越短越好。",
-          "emSources": "EM 信号的来源",
+          "emSources": "EM 信号来自哪里",
           "cooling": "冷却负载",
-          "decoys": "盖过你信号所需的诱饵：IR {{ir}}、EM {{em}}、截面 {{cs}}",
-          "decoysNone": "没有诱饵数据。"
+          "decoys": "盖过你信号所需的诱饵：IR {{ir}}，EM {{em}}，截面 {{cs}}",
+          "decoysNone": "暂无诱饵数据。"
         }
       }
     },
@@ -1961,7 +1868,6 @@
       "profileLabel": "评估方案",
       "scopeLabel": "对比范围",
       "verdict": "{{pct}}%——相对 {{n}} 艘舰船{{band}}。",
-      "verdictPlace": "第 {{rank}} / {{n}} 名 — {{band}} · 平均 {{pct}} %",
       "percentile": "百分位",
       "percentileTooltip": "仅作描述，不作评判：该数值表示这艘舰船在对比范围中的位置，而不是好坏。50% 即正中间。",
       "lensNote": "排名不受任务视角影响——它保留自己的三种评估方案。",
@@ -2063,7 +1969,8 @@
       "noMiningData": "采矿与打捞产出：无数据",
       "rimNote": "越靠外越接近组内最佳值（95%），更强的值止于此。平方根刻度：小数值仍可见，圆环标示 33% 和 67%。",
       "betterThan": "优于 {{n}}%",
-      "rimLabel": "刻度"
+      "rimLabel": "刻度",
+      "verdictPlace": "第 {{rank}} 名，共 {{n}} 名 · {{band}} · 平均 {{pct}} %"
     },
     "detail": {
       "manufacturer": "制造商",
@@ -2177,29 +2084,10 @@
       "whereToBuyPrice": "价格",
       "whereToBuyTerminal": "终端",
       "whereToBuyLocation": "位置",
-      "whereToBuyStale": "已超过 30 天，价格可能已过时",
-      "whereToBuyAgeHint": "UEX 上次更新",
       "whereToBuyAttribution": "价格来自 UEX Corp——由社区维护，可能与实时服务器不一致。与 Cloud Imperium Games 无关联。",
-      "buySources": {
-        "title": "其他来源",
-        "rsi": "RSI 众筹商店",
-        "rsiHint": "在 RSI 网站用现实货币购买，仅限 RSI 在售期间。",
-        "wikelo": "可在游戏内通过 Wikelo 解锁",
-        "wikeloHint": "Wikelo Emporium 的兑换合约“{{contract}}”，奖励：",
-        "guideShow": "显示指南",
-        "guideHide": "隐藏指南",
-        "guidePrereq": "请先完成合约“{{contract}}”，Wikelo 才会提供兑换合约。",
-        "guideRank": "在 Wikelo 处达到等级“{{rank}}”（通过他的小型合约获得声望）。",
-        "guideAccept": "在 Wikelo Emporium 接受合约“{{contract}}”。",
-        "guideNeeds": "收集并上交以下 {{count}} 项：",
-        "guideDeliver": "只有接受合约的玩家才能获得奖励“{{reward}}”。",
-        "guideSource": "以补丁 {{version}} 为准。Wikelo 的合约会随补丁变化，请在游戏内核对。",
-        "sourceLink": "来源：Star Citizen Wiki"
-      },
       "moduleOrderHint": "可配置模块排在最前——武器及其挂架、炮塔、弹药、吊舱、护盾、发电机、量子驱动器、雷达、冷却器、生命维持。所有固定部件排在下方。点击任意模块可查看完整数值表。",
       "loadoutEmptyWeaponMount": "武器挂架——此提取数据中无默认武器",
       "chipCrew": "{{n}} 名船员",
-      "chipSize": "尺寸 S{{size}}",
       "chipNoCargo": "无货舱",
       "actionCompare": "对比",
       "actionCopyLink": "复制链接",
@@ -2224,13 +2112,9 @@
       "stageMannedTurret": "载人炮塔",
       "stageTractorBeam": "牵引光束",
       "stageTractorBeams": "牵引光束",
-      "stageWeapon": "武器",
-      "stageWeapons": "武器",
-      "chipCargoGap": "货舱 · ？",
       "linkCopied": "链接已复制",
       "columnLoadout": "装载配置",
       "columnAnalysis": "分析",
-      "fixedHardpoints": "固定挂点",
       "draftLabel": "草稿",
       "draftChanged": "{{n}} 个槽位已更改",
       "draftChangedPlural": "{{n}} 个槽位已更改",
@@ -2241,7 +2125,30 @@
       "notFoundPage": {
         "title": "未找到条目",
         "body": "此条目不在当前版本中，可能已被重命名或移除。"
-      }
+      },
+      "whereToBuyStale": "超过 30 天，价格可能已过时",
+      "whereToBuyAgeHint": "UEX 上的最后更新时间",
+      "buySources": {
+        "title": "其他获取途径",
+        "rsi": "RSI Pledge 商店",
+        "rsiHint": "在 RSI 网站用真实货币购买，仅限 RSI 上架该舰船期间。",
+        "wikelo": "可在游戏内通过 Wikelo 解锁",
+        "wikeloHint": "Wikelo Emporium 的兑换合约“{{contract}}”，奖励：",
+        "guideShow": "显示指南",
+        "guideHide": "隐藏指南",
+        "guidePrereq": "先完成合约“{{contract}}”，Wikelo 才会提供他的兑换合约。",
+        "guideRank": "在 Wikelo 处达到“{{rank}}”等级（通过他的小型合约积累声望）。",
+        "guideAccept": "在 Wikelo Emporium 接受合约“{{contract}}”。",
+        "guideNeeds": "收集并上交以下 {{count}} 项：",
+        "guideDeliver": "只有接受合约的玩家能获得奖励“{{reward}}”。",
+        "guideSource": "截至补丁 {{version}}。Wikelo 会随补丁更改合约，请在游戏内核对。",
+        "sourceLink": "来源：Star Citizen Wiki"
+      },
+      "chipSize": "尺寸 S{{size}}",
+      "stageWeapon": "武器",
+      "stageWeapons": "武器",
+      "chipCargoGap": "货舱 · ?",
+      "fixedHardpoints": "固定挂点"
     },
     "energy": {
       "title": "电力",
@@ -2313,7 +2220,6 @@
         "readiness": "战斗就绪"
       },
       "coolingValue": "{{used}} / {{total}}",
-      "coolingOver": "> {{pct}} %",
       "coolingPercent": "{{pct}} %",
       "readiness": {
         "ok": "可切换到战斗——反应堆和冷却器可按最低需求支撑所有系统",
@@ -2336,10 +2242,10 @@
         "noReactorData": "此版本中没有反应堆数据——在数据提取包含它之前，电力预算保持为空。",
         "reExtractPending": "此目录版本尚无电力数值——无论是各模块还是预算。它们将随下次目录上传（提取数据结构版本 3）提供。",
         "noChannelInMode": "在此飞行模式下，该组没有通道。",
-        "coolersOff": "所有冷却器都已关闭：热量无处散发，舰船会过热。",
         "noCoolingData": "此版本中没有冷却器数据——冷却负载保持为空。",
         "noCoolantDraw": "游戏数据未说明部件消耗多少冷却剂——冷却负载保持为空。",
-        "noSignatureData": "此次提取中没有信号数据——等待重新提取。"
+        "noSignatureData": "此次提取中没有信号数据——等待重新提取。",
+        "coolersOff": "所有冷却器均已关闭：热量无处可散，舰船会过热。"
       },
       "unit": {
         "segments": "段"
@@ -2350,7 +2256,8 @@
         "crossSection": "截面"
       },
       "coolingHeadroom": "{{pct}} % 余量",
-      "coolingDeficit": "缺少 {{pct}} %"
+      "coolingDeficit": "缺少 {{pct}} %",
+      "coolingOver": "> {{pct}} %"
     },
     "swap": {
       "open": "更换部件",
@@ -2399,61 +2306,6 @@
       "handling": "操控",
       "general": "常规"
     },
-    "extraStats": {
-      "channel": "伤害类型",
-      "armor": {
-        "title": "防护与携带容量",
-        "hint": "防护：该部件能挡下的伤害比例。阈值：不超过此值的伤害完全无法穿透。",
-        "protection": "防护",
-        "threshold": "阈值",
-        "capacity": "携带容量"
-      },
-      "shield": {
-        "title": "护盾抗性",
-        "hint": "抗性：护盾忽略的伤害比例（负值表示承受更多）。吸收：由护盾 HP 代替船体承受的比例。两个数值表示随护盾状态变化的范围。",
-        "resistance": "抗性",
-        "absorption": "吸收"
-      },
-      "fireModes": {
-        "title": "射击模式",
-        "charged": "蓄力",
-        "shots": "每次连发 {{n}} 发",
-        "pellets": "每发 {{n}} 颗弹丸",
-        "cooldown": "冷却 {{s}} 秒",
-        "spinUp": "预热 {{s}} 秒",
-        "heat": "每发产生 {{n}} 热量"
-      },
-      "fireMode": {
-        "single": "单发",
-        "burst": "点射",
-        "rapid": "连射"
-      },
-      "mining": {
-        "laserTitle": "采矿激光",
-        "moduleTitle": "采矿模块",
-        "hint": "带符号的百分比表示岩石或激光的数值按该比例变化。",
-        "beamPower": "激光功率",
-        "optimalRangeM": "最佳射程",
-        "maxRangeM": "最大射程",
-        "extractionPower": "提取功率",
-        "extractionOptimalRangeM": "最佳提取距离",
-        "extractionMaxRangeM": "最大提取距离",
-        "throttleMinimum": "最低节流",
-        "throttleLerpSpeed": "节流速度",
-        "laserInstability": "激光不稳定性",
-        "optimalChargeWindowSize": "最佳充能窗口大小",
-        "optimalChargeWindowRate": "最佳充能速率",
-        "catastrophicChargeWindowRate": "临界充能速率",
-        "resistance": "岩石抗性",
-        "shatterDamage": "碎裂伤害",
-        "clusterFactor": "簇集系数",
-        "filter": "过滤（惰性物质）"
-      },
-      "module": {
-        "charges": "次数",
-        "lifetime": "持续时间"
-      }
-    },
     "damage": {
       "physical": "物理",
       "energy": "能量",
@@ -2472,12 +2324,13 @@
       "property": "属性",
       "close": "关闭",
       "noCommon": "此组合的条目没有可比较的数值。",
-      "best": "最佳数值",
-      "worst": "最弱数值",
-      "lowerBetterHint": "越低越好",
-      "limit": "已达到 {{max}} 个上限，再固定一个会替换最早的那个。",
       "diffOnly": "仅显示差异",
-      "mixedKind": "仅限同类对比：对比栏中已有 {{kind}} 条目。请清空后再对比其他内容。"
+      "mixedKind": "仅限同类对比：对比栏中已有 {{kind}} 条目。请清空后再对比其他内容。",
+      "best": "最佳值",
+      "worst": "最弱值",
+      "lowerBetterHint": "越低越好",
+      "limit": "已达 {{max}} 个上限，再固定一个将替换最早的一个。",
+      "loadFailed": "未加载：{{names}}。"
     },
     "portCategory": {
       "weapons": "武器",
@@ -2595,7 +2448,6 @@
         "gatling": "加特林",
         "gun": "机炮",
         "gunturret": "炮塔",
-        "jumpdrive": "跳跃模块",
         "jumpmodule": "跳跃模块",
         "laser": "激光",
         "lasercannon": "激光加农炮",
@@ -2637,7 +2489,8 @@
         "upper": "上部",
         "utility": "通用",
         "weapon": "武器",
-        "wing": "机翼"
+        "wing": "机翼",
+        "jumpdrive": "跳跃模块"
       }
     },
     "hardpointMap": {
@@ -2738,7 +2591,6 @@
       "irSignature": "IR 信号",
       "derivedHint": "推导值，由其他已提取的数据计算得出。",
       "noStats": "当前提取数据中没有此武器的数值。",
-      "unarmedTurret": "未装武器：此炮塔的武器槽在游戏中出厂时为空。",
       "armamentMissing": "在此次提取中，{{count}} 个武器挂载点没有原装武器——游戏将默认武器配置存放在单独的记录中，我们的 P4K 提取器尚无法解析。",
       "missileCount": "导弹",
       "missileSize": "导弹尺寸",
@@ -2764,11 +2616,12 @@
       "jumpTuningDecay": "调谐衰减",
       "jumpFuelFactor": "燃料消耗系数",
       "jumpDriveNoStats": "此跃迁模块自身的数值不在本次提取的数据中。",
-      "coolingFull": "能量格全满时",
-      "aimAssistFull": "能量格全满时的辅助瞄准",
-      "fireTime": "停顿前射击时间",
+      "unarmedTurret": "未装备武器：此炮塔的武器槽在游戏中出厂即为空。",
+      "coolingFull": "满能量点时",
+      "aimAssistFull": "满能量点时的瞄准辅助",
+      "fireTime": "连续开火时间",
       "pauseTime": "停顿",
-      "fullCharge": "充满需时"
+      "fullCharge": "充满用时"
     },
     "shipLink": {
       "add": "添加订购链接",
@@ -2804,19 +2657,19 @@
       "coolers": "冷却器",
       "lifeSupport": "生命维持",
       "structure": "机体与固定系统",
-      "fixedSystems": "固定系统",
       "systems": "推进与系统",
       "fixedTag": "不可配置",
       "countermeasures": "反制措施",
       "shieldsNote": "此区块中的每个舱位都是可更换的护盾发生器，包括出厂时为空的舱位。护盾控制模块属于固定系统：它不是独立的护盾，在游戏中无法更换。",
       "countermeasuresNote": "发射器在游戏中无法更换，因此此区块仅供参考。诱饵会引开热追踪导弹，噪声（箔条）会干扰雷达制导导弹。所需数量请查看发射器的信息页（ⓘ）：它会将每次发射的信号与舰船自身的信号进行对比。",
       "infoLabel": "关于此区块",
-      "splitRows": "单独显示",
-      "groupRows": "分组",
-      "splitRowsHint": "将每个挂点单独列为一行，方便逐个更换",
-      "groupRowsHint": "将相同的挂点重新合并为一行",
       "unfold": "显示",
-      "foldAway": "隐藏"
+      "foldAway": "隐藏",
+      "fixedSystems": "固定系统",
+      "splitRows": "逐个显示",
+      "groupRows": "合并",
+      "splitRowsHint": "每个挂点单独一行，便于逐个更换",
+      "groupRowsHint": "将相同挂点重新合并为一行"
     },
     "module": {
       "peekChange": "展开以更改",
@@ -2832,7 +2685,6 @@
         "passive": "被动 · 未接入电网",
         "pool": "池"
       },
-      "shieldNote": "全部 {{count}} 个都是护盾发生器，每个都可单独更换；相同的在此合并为一行。",
       "shieldPassiveNote": "被动的不消耗电力，但仍完全计入护盾池——不过它依附于主动的：如果主动的失效，备用也随之失效。",
       "peek": {
         "sustainedDpsTotal": "总持续 DPS",
@@ -2840,7 +2692,8 @@
         "missileTotal": "全齐射",
         "budget": "反应堆预算",
         "coolingTotal": "总冷却"
-      }
+      },
+      "shieldNote": "这 {{count}} 个都是护盾发生器，可单独更换，相同的在此合并为一行。"
     },
     "summary": {
       "alphaDamage": "单发伤害（所有武器）",
@@ -3005,9 +2858,9 @@
         "source": {
           "pilot": "飞行员（{{count}} 件武器）",
           "remoteTurrets": "遥控炮塔（{{count}}）",
-          "mannedTurrets": "载人炮塔（{{count}}）",
+          "mannedTurrets": "有人炮塔（{{count}}）",
           "missiles": "导弹（{{count}}）",
-          "salvoOnce": "一次齐射，一次性伤害"
+          "salvoOnce": "单次齐射，一次性伤害"
         }
       },
       "defensive": {
@@ -3136,11 +2989,6 @@
     "stat": {
       "health": "生命值",
       "distortionCapacity": "畸变容量",
-      "powerOutput": "功率输出",
-      "powerDraw": "能耗",
-      "coolingRate": "冷却速率",
-      "alphaDamage": "单发伤害",
-      "burstDps": "爆发 DPS",
       "maxShieldHealth": "最大护盾值",
       "maxShieldRegen": "最大护盾回复",
       "scmSpeed": "SCM 速度",
@@ -3217,7 +3065,12 @@
       "inFlightHeat": "飞行中热量",
       "rampDownHeat": "关闭时热量",
       "preRampUpHeat": "启动前热量",
-      "postRampDownHeat": "关闭后热量"
+      "postRampDownHeat": "关闭后热量",
+      "powerOutput": "功率输出",
+      "powerDraw": "功率消耗",
+      "coolingRate": "冷却速率",
+      "alphaDamage": "每发伤害",
+      "burstDps": "爆发 DPS"
     },
     "setRank": {
       "profile": {
@@ -3610,38 +3463,139 @@
       "shareCopied": "链接已复制——打开它的人会看到此方案。",
       "shareFailed": "无法复制链接。"
     },
+    "commodities": {
+      "eyebrow": "资料库 · 工具",
+      "title": "商品价格",
+      "subtitle": "每种可交易商品的最便宜购买地点和最佳出售地点，每个价格都标注其时效。",
+      "filtersAria": "筛选和排序表格",
+      "search": "商品",
+      "searchPlaceholder": "按名称搜索",
+      "system": "星系",
+      "allSystems": "所有星系",
+      "sortBy": "排序方式",
+      "freshOnly": "仅新近价格（最近 {{h}} 小时）",
+      "sort": {
+        "name": "名称",
+        "buy": "最便宜买入",
+        "sell": "最佳卖出",
+        "age": "最新价格"
+      },
+      "col": {
+        "name": "商品",
+        "buy": "买入地点",
+        "sell": "卖出地点"
+      },
+      "count": "{{n}} 种商品",
+      "noBuy": "无处可买",
+      "noSell": "无处可卖",
+      "age": {
+        "min": "{{n}} 分钟前",
+        "h": "{{n}} 小时前",
+        "d": "{{n}} 天前",
+        "unknown": "无日期"
+      },
+      "loading": "正在读取价格 …",
+      "loadingN": "正在读取价格 … {{done}} / {{of}} 种商品",
+      "error": "无法读取价格。",
+      "emptyTitle": "没有匹配的商品",
+      "emptyBody": "没有符合这些筛选条件的价格。请选择其他星系，或同时显示较旧的价格。",
+      "reset": "重置筛选",
+      "partial": "此价格来源尚未提供星系：星系筛选已关闭，地点只显示终端名称。",
+      "source": "价格：UEX Corp 社区数据，每 10 分钟通过我们的代理读取。",
+      "missingSome": "有 {{n}} 种商品无法加载，表中缺少它们的价格。",
+      "noFreshBuy": "无最新买入价",
+      "noFreshSell": "无最新卖出价",
+      "toRoutes": "查找贸易路线",
+      "dirToAsc": "升序排序",
+      "dirToDesc": "降序排序",
+      "outlier": {
+        "tag": "异常值？",
+        "tip": "与已上报价格的中位数偏差很大"
+      }
+    },
+    "shops": {
+      "eyebrow": "法典 · 商店",
+      "unnamed": "商店",
+      "loading": "正在读取商店 …",
+      "error": "无法读取该商店。",
+      "notFoundTitle": "未找到商店",
+      "notFoundBody": "UEX 中没有此编号的商店或终端。",
+      "toTable": "前往商品价格",
+      "commoditiesError": "无法读取商品价格。",
+      "offersError": "无法读取该商店的物品。",
+      "secCommodities": "商品",
+      "secItems": "物品",
+      "secVehicles": "飞船",
+      "colCommodity": "商品",
+      "colItem": "物品",
+      "colVehicle": "飞船",
+      "colBuy": "你买入",
+      "colSell": "你卖出",
+      "stockBuy": "库存 {{n}} SCU",
+      "stockSell": "收购 {{n}} SCU",
+      "notSold": "不出售",
+      "notBought": "不收购",
+      "emptyTitle": "没有价格",
+      "emptyBody": "UEX 未列出该商店买卖的任何东西。",
+      "source": "价格：UEX Corp 社区数据，经由我们的代理读取。仅在 UEX 报告注明时显示库存。"
+    },
     "craft": {
+      "chipLabel": "Q",
+      "min": "最小",
+      "max": "最大",
+      "apply": "应用",
+      "chipStock": "库存",
+      "stat": {
+        "tractorRange": "范围",
+        "damage": "伤害",
+        "fireRate": "射速",
+        "health": "耐久度",
+        "shieldHp": "护盾 HP",
+        "coolant": "冷却",
+        "power": "发电量",
+        "radarMin": "瞄准辅助起始距离",
+        "radarMax": "瞄准辅助最远距离",
+        "quantumSpeed": "量子速度",
+        "quantumFuel": "量子燃料消耗",
+        "tractorForce": "牵引力",
+        "tractorFull": "全力作用距离",
+        "tractorVolume": "最大体积",
+        "other": "其他属性"
+      },
       "eyebrow": "制作",
       "quality": "品质",
       "appliesTo": "适用于 {{n}} 个相同部件",
       "presets": "快速选择",
-      "min": "最小",
-      "max": "最大",
-      "loading": "正在加载配方…",
+      "loading": "正在加载配方 …",
       "effect": "对部件的影响",
-      "apply": "应用",
       "stock": "出厂状态",
       "cancel": "取消",
-      "open": "设置制作品质",
-      "chipStock": "库存",
-      "chipLabel": "Q",
-      "stat": {
-        "damage": "伤害",
-        "fireRate": "射速",
-        "health": "耐久",
-        "shieldHp": "护盾 HP",
-        "coolant": "冷却",
-        "power": "发电量",
-        "radarMin": "辅助瞄准起始",
-        "radarMax": "辅助瞄准截止",
-        "quantumSpeed": "量子速度",
-        "quantumFuel": "量子燃料消耗",
-        "tractorForce": "牵引力",
-        "tractorRange": "范围",
-        "tractorFull": "满牵引力上限",
-        "tractorVolume": "最大体积",
-        "other": "其他属性"
-      }
+      "open": "设置制作品质"
+    },
+    "materials": {
+      "eyebrow": "材料",
+      "subtitle": "{{group}} · 来自精炼参考的数值",
+      "valueTitle": "价值",
+      "meaningRefined": "每 SCU 售价（精炼后）",
+      "meaningRaw": "每 SCU 售价（原料）",
+      "meaningProduct": "精炼后作为{{product}}出售：该产品每 SCU 的价格",
+      "bestSell": "最佳出售地点：{{terminal}}",
+      "priceError": "无法加载实时价格；按列表价格计算。",
+      "bestTitle": "最佳精炼厂",
+      "bonus": "产出加成",
+      "bestRule": "在全部 {{n}} 座精炼厂中，对该材料产出加成最高的空间站。",
+      "noBonus": "没有精炼厂为该材料提供加成。",
+      "noRefine": "以原料出售，无需精炼。",
+      "bpTitle": "需要它的蓝图",
+      "bpLoading": "正在加载蓝图 …",
+      "bpError": "无法加载蓝图。",
+      "bpNone": "当前游戏版本中没有蓝图需要该材料。",
+      "bpShowAll": "显示全部 {{n}} 个",
+      "noLocations": "发现地点暂不可用。",
+      "notFoundTitle": "未找到材料",
+      "notFoundBody": "该材料不在精炼参考中。",
+      "toReference": "前往精炼参考",
+      "bestSellAt": "最佳出售地点："
     },
     "tradeRoutes": {
       "eyebrow": "法典 · 工具",
@@ -3719,8 +3673,66 @@
       "placeTip": "来自价格数据的出发地，按星系分组",
       "shipGroup": {
         "hangar": "机库",
-        "wish": "愿望单"
+        "wish": "愿望清单"
       }
+    },
+    "extraStats": {
+      "channel": "伤害类型",
+      "armor": {
+        "title": "防护与携带容量",
+        "protection": "防护",
+        "threshold": "阈值",
+        "capacity": "携带容量",
+        "hint": "防护：该部件挡下的伤害占比。阈值：不超过此值的伤害完全无法穿透。"
+      },
+      "shield": {
+        "title": "护盾抗性",
+        "resistance": "抗性",
+        "absorption": "吸收",
+        "hint": "抗性：护盾忽略的伤害占比（负值表示受到更多伤害）。吸收：由护盾 HP 而非船体承受的占比。两个数值表示随护盾状态变化的范围。"
+      },
+      "fireModes": {
+        "title": "射击模式",
+        "charged": "蓄力",
+        "shots": "每次连发 {{n}} 发",
+        "pellets": "每发 {{n}} 个弹丸",
+        "cooldown": "冷却时间 {{s}} 秒",
+        "spinUp": "预热 {{s}} 秒",
+        "heat": "每发热量 {{n}}"
+      },
+      "fireMode": {
+        "single": "单发",
+        "burst": "点射",
+        "rapid": "连射"
+      },
+      "mining": {
+        "laserTitle": "采矿激光",
+        "moduleTitle": "采矿模块",
+        "beamPower": "激光功率",
+        "optimalRangeM": "最佳射程",
+        "maxRangeM": "最大射程",
+        "extractionPower": "提取功率",
+        "extractionOptimalRangeM": "最佳提取距离",
+        "extractionMaxRangeM": "最大提取距离",
+        "throttleMinimum": "最低节流",
+        "throttleLerpSpeed": "节流速度",
+        "laserInstability": "激光不稳定性",
+        "optimalChargeWindowSize": "最佳充能窗口大小",
+        "optimalChargeWindowRate": "最佳充能速率",
+        "catastrophicChargeWindowRate": "临界充能速率",
+        "resistance": "岩石抗性",
+        "shatterDamage": "碎裂伤害",
+        "clusterFactor": "簇集系数",
+        "filter": "过滤（惰性物质）",
+        "hint": "带符号的百分比会按该比例改变岩石或激光的对应数值。"
+      },
+      "module": {
+        "charges": "次数",
+        "lifetime": "持续时间"
+      }
+    },
+    "row": {
+      "actions": "行操作"
     }
   },
   "blueprint": {
@@ -3766,7 +3778,6 @@
       "tier": "层级",
       "craftTime": "制作时间",
       "dismantleTime": "拆解时间",
-      "dismantleYield": "拆解产出",
       "outputQty": "产出数量",
       "ingredients": "材料",
       "noIngredients": "未记录任何材料。",
@@ -3780,7 +3791,8 @@
       "missionsMore": "另有 {{count}} 个",
       "toMission": "前往任务",
       "primary": "主要",
-      "unitScu": "SCU"
+      "unitScu": "SCU",
+      "dismantleYield": "拆解产出"
     }
   },
   "fps": {
@@ -3907,7 +3919,6 @@
       "title": "游戏内活动",
       "upcomingTitle": "即将登陆 Verse",
       "aria": "进行中和即将到来的游戏内活动",
-      "imageOpen": "以原始尺寸打开{{name}}的官方图片",
       "runningUntil": "进行中 · 截至 {{date}}",
       "endsToday": "进行中 · 今天结束",
       "endedOn": "已结束 · {{date}}",
@@ -3923,14 +3934,15 @@
         "free-fly": "免费试玩"
       },
       "soon": "即将开始",
+      "startsOn": "{{date}}起",
+      "countdownDays": "天",
+      "countdownDay": "天",
+      "countdownAria": "{{n}}天后开始",
       "dismiss": "在新活动出现前隐藏游戏内活动",
       "subRunning": "{{n}} 个进行中",
       "subUpcoming": "{{n}} 个即将开始",
       "progressAria": "活动已过去 {{pct}} %",
-      "startsOn": "{{date}}起",
-      "countdownDays": "天",
-      "countdownDay": "天",
-      "countdownAria": "{{n}}天后开始"
+      "imageOpen": "全尺寸打开 {{name}} 的官方图片"
     },
     "favorite": {
       "save": "收藏",
@@ -4341,9 +4353,9 @@
       "wishedUpdated": "你愿望清单中有 {{count}} 艘舰船状态已变更",
       "more": "还有 {{count}} 个",
       "open": "打开即将推出的舰船",
+      "dismiss": "忽略通知",
       "tagPatch": "Alpha {{patch}} 新增",
-      "tagAdded": "新近公布",
-      "dismiss": "忽略通知"
+      "tagAdded": "新近公布"
     },
     "stage": {
       "read": "阅读",
@@ -4384,12 +4396,12 @@
       "label": {
         "ingame": "游戏内",
         "reward": "奖励",
-        "store": "众筹商店"
+        "store": "Pledge 商店"
       },
       "hint": {
         "ingame": "需要在游戏中完成一些内容——请在活动期间登录。",
         "reward": "这里有免费物品——获取方式见文章。",
-        "store": "RSI 众筹商店中的商品，需付费购买，并非免费。"
+        "store": "RSI Pledge 商店中的商品，为付费 Pledge 物品，并非免费。"
       }
     }
   },
@@ -4570,7 +4582,6 @@
   },
   "settings": {
     "title": "设置",
-    "subtitle": "账户、语言、外观和隐私，集中在一处。",
     "toc": {
       "label": "分区"
     },
@@ -4700,10 +4711,10 @@
       },
       "itemArt": {
         "label": "搜索与物品页面中的图片",
-        "renders": "原始图片",
+        "renders": "原版图片",
         "icons": "图标",
-        "descRenders": "物品、武器和组件如有 3D 模型彩图则显示彩图，否则显示图标。",
-        "descIcons": "物品、武器和组件一律显示图标。舰船仍显示图片。"
+        "descRenders": "有 3D 模型的物品、武器和组件显示其彩色图片，否则显示图标。",
+        "descIcons": "物品、武器和组件一律显示图标。舰船保留图片。"
       }
     },
     "feedbackFab": {
@@ -4753,20 +4764,19 @@
         "notFound": "此账号已不存在。",
         "invalidBody": "请求无效，请刷新页面。"
       }
+    },
+    "subtitle": "账号、语言、外观和隐私集中在一处。",
+    "rsiHandle": {
+      "title": "RSI 昵称",
+      "hint": "让 VC 应用将活动进度匹配到正确的游戏账号。可选；清空该栏即可移除。",
+      "placeholder": "你的昵称",
+      "saved": "RSI 昵称已保存。",
+      "removed": "RSI 昵称已移除。",
+      "errInvalid": "RSI 昵称无效。3–60 个字符：字母、数字、_ 和 -。",
+      "errLoad": "无法加载你的 RSI 昵称。"
     }
   },
   "admin": {
-    "sections": {
-      "label": "本页的分区"
-    },
-    "role": {
-      "confirmTitle": "更改角色？",
-      "confirm": "将 {{email}} 设为{{role}}？其访问权限会立即改变。",
-      "confirmSelf": "将你自己的账户设为{{role}}？你可能会失去对此页面的访问权限。",
-      "confirmAction": "更改角色",
-      "done": "{{email}} 现在是{{role}}。"
-    },
-    "retry": "重试",
     "title": "用户管理",
     "subtitle": "只有管理员可以更改角色。最后一名管理员无法被降级，请先提升另一名管理员。",
     "lastAdmin": "最后一名管理员",
@@ -4783,7 +4793,8 @@
       "status": {
         "allowlisted": "{{email}} 已加入白名单。",
         "approved_existing": "{{email}} 已有账号，已批准。",
-        "invited": "{{email}} 已加入白名单并已邀请。"
+        "invited": "{{email}} 已加入白名单并已邀请。",
+        "role_kept": "{{email}} 已有账号。角色仍为 {{role}}；你可以在人员列表中更改。"
       },
       "unknownError": "注册失败。",
       "err": {
@@ -4835,14 +4846,14 @@
       "reports": "举报"
     },
     "actions": {
-      "lockedLastAdmin": "最后一位管理员：请先任命另一位",
-      "lockedProtected": "受保护的创始人账户",
-      "more": "{{name}}的更多操作",
       "promoteCollab": "→ 协作者",
       "promoteAdmin": "→ 管理员",
       "demoteViewer": "→ 查看者",
       "delete": "删除",
-      "leaveSelf": "退出"
+      "leaveSelf": "退出",
+      "lockedLastAdmin": "最后一名管理员：请先提升另一人",
+      "lockedProtected": "受保护的创始人账号",
+      "more": "{{name}} 的更多操作"
     },
     "errorTitle": "操作失败",
     "loading": "正在加载用户…",
@@ -4864,7 +4875,6 @@
       }
     },
     "tokens": {
-      "retry": "重试",
       "navLink": "集成",
       "docsLink": "API 文档 ↗",
       "title": "集成",
@@ -4911,7 +4921,12 @@
         "templateCustom": "自定义选择",
         "leastPrivilege": "只授予客户端所需的权限。令牌之后不会增加作用域——请新建一个。",
         "expiryLabel": "到期",
-        "neverWarning": "无到期的令牌在你撤销前一直有效。建议设定有效期并定期轮换。"
+        "neverWarning": "无到期的令牌在你撤销前一直有效。建议设定有效期并定期轮换。",
+        "error": {
+          "duplicateName": "你已经用过这个名称，可能是用于某个已撤销的令牌。请换一个。",
+          "expiryNotApplied": "服务器未应用有效期，因此令牌已被撤销。请在下次服务器更新后重试。",
+          "expiryNotAppliedActive": "服务器未应用有效期，且令牌无法撤销。它在列表中：请在那里撤销。"
+        }
       },
       "scopeDescriptions": {
         "news:read": "读取 /v1/news",
@@ -4934,6 +4949,7 @@
       },
       "revokeTitle": "撤销令牌？",
       "eyebrow": "API 令牌",
+      "retry": "重试",
       "thirdPartyHint": "API 只提供 Verse Companion 自有的数据。价格、贸易路线等社区数据请直接从其来源（UEX 等）获取——参见 API 文档。",
       "expired": "已过期",
       "expiry": {
@@ -4973,7 +4989,6 @@
       "noMatches": "没有符合筛选条件的项目。"
     },
     "requests": {
-      "loading": "正在加载请求…",
       "title": "访问申请",
       "subtitle": "来自落地页的申请。接受后会像“+”后面的邀请表单一样注册该邮箱，并发送一封邀请邮件，邮件链接直接通向让对方自行设置密码的页面。我们从不代为设定密码。",
       "empty": "暂无待处理的申请。",
@@ -4985,7 +5000,8 @@
       "declined": "已拒绝 {{email}} 的申请。",
       "allowlisted": "已在允许列表中",
       "joined": "已有账号",
-      "declineTitle": "拒绝申请？"
+      "declineTitle": "拒绝申请？",
+      "loading": "正在加载请求 …"
     },
     "reports": {
       "title": "可疑账号",
@@ -5168,7 +5184,6 @@
       },
       "jobErrors": {
         "unknown": "翻译任务出现未知错误。",
-        "manual": "已在流水线之外手动结束。",
         "base_build_missing": "缺少对比用的 Build。",
         "conflict": "该任务已被并行修改，请重新加载。",
         "english_missing": "缺少英文源文本。",
@@ -5182,7 +5197,6 @@
         "results_missing": "缺少结果。",
         "r2_not_configured": "存储 (R2) 尚未配置。",
         "internal": "翻译流水线发生内部错误。",
-        "transient": "数据库暂时无法访问。请一分钟后重试。",
         "worker_limit": "该任务连续多次超出 Worker 的 CPU 或内存限制，已被停止。",
         "no_live_build": "当前没有 LIVE Build。",
         "source_not_permitted": "此来源的许可尚未明确。",
@@ -5191,9 +5205,12 @@
         "phase_unknown": "该任务处于未知步骤。",
         "job_cleanup_pending": "上一个任务仍在清理中，请一分钟后重试。",
         "resubmit_limit": "创建批次多次未收到响应。任务已停止，以免同一批次被重复计费。请在 Anthropic 控制台中检查是否有孤立的批次。",
+        "manual": "在流程之外手动结束。",
+        "transient": "数据库暂时无法访问，请一分钟后重试。",
         "disabled": "Claude API 翻译已关闭。",
         "month_cap": "已达到月度上限：运行已停止。",
-        "bad_params": "请求无效。"
+        "bad_params": "请求无效。",
+        "answer_truncated": "文本对于单个步骤太长，回复被截断。费用已入账。请重新运行；如果仍在此处停止，请在文件中翻译该语言。"
       },
       "glossary": {
         "title": "术语表",
@@ -5280,15 +5297,15 @@
         "row": {
           "deck": "你的卡组 · {{count}} 张待处理",
           "clear": "你的卡组 · 已全部处理",
-          "legacyOne": "你的牌组 · 学习运行后有 1 张卡片",
-          "legacy": "你的牌组 · 学习运行后有 {{count}} 张卡片",
           "ki": "AI 处理 {{count}} 条",
           "unsure": "{{count}} 条不确定",
           "kiSummary": "AI 已决定 {{count}} 条",
           "waitingOne": "1 条等你处理",
           "auto": "{{count}} 条自动",
           "autoHint": "检查并撤销自动决定的文本",
-          "waiting": "{{count}} 条等你处理"
+          "waiting": "{{count}} 条等你处理",
+          "legacyOne": "你的牌组 · 学习流程后有 1 张卡片",
+          "legacy": "你的牌组 · 学习流程后有 {{count}} 张卡片"
         },
         "stats": {
           "place": "第 {{place}} 名",
@@ -5415,7 +5432,6 @@
           "source": "英文“{{en}}”",
           "unsure": "不确定",
           "meaning": "德语含义",
-          "target": "{{lang}}",
           "meaningPending": "德语含义即将提供",
           "wrong": "看起来不对",
           "ok": "没问题",
@@ -5427,13 +5443,11 @@
           "acceptAllTextOne": "{{lang}} 剩余的 1 条 AI 决定将从下次学习运行起生效。此操作不得分，且无法撤销。",
           "acceptAllText": "{{lang}} 剩余的 {{count}} 条 AI 决定将从下次学习运行起生效。此操作不得分，且无法撤销。",
           "emptyTitle": "{{lang}} 没有需要检查的内容",
-          "empty": "此语言的所有 AI 决定都已检查或接受。新的决定会随下次学习运行到来。"
+          "empty": "此语言的所有 AI 决定都已检查或接受。新的决定会随下次学习运行到来。",
+          "target": "译为 {{lang}}"
         },
         "finish": {
           "title": "{{lang}} 已全部处理",
-          "titleWaiting": "{{lang}} 的牌组暂时为空",
-          "legacyOne": "1 张旧卡片正在等待下次学习运行：卡片会重新准备，之后进入你的牌组或由 AI 决定。",
-          "legacy": "{{count}} 张旧卡片正在等待下次学习运行：卡片会重新准备，之后进入你的牌组或由 AI 决定。",
           "sum": "{{cards}} · 已统一 {{texts}}",
           "points": "积分",
           "split": "{{cards}} 得 {{base}}，完成每日目标奖励 {{bonus}}",
@@ -5442,7 +5456,10 @@
           "restOne": "它会根据你的答案重新检查剩余约 1 张卡片。",
           "rest": "它会根据你的答案重新检查剩余约 {{count}} 张卡片。",
           "pair": "“{{en}}” → {{text}}",
-          "rule": "书写方式：{{label}}"
+          "rule": "书写方式：{{label}}",
+          "titleWaiting": "{{lang}} 的牌组暂时已空",
+          "legacyOne": "1 张较早的卡片在等待下一次学习流程：它会被重新整理，之后进入你的牌组或由 AI 决定。",
+          "legacy": "{{count}} 张较早的卡片在等待下一次学习流程：它们会被重新整理，之后进入你的牌组或由 AI 决定。"
         },
         "langNames": {
           "de": "德语",
@@ -5477,7 +5494,6 @@
         "importTitle": "导入 {{name}} 的种子数据？",
         "importText": "{{lang}} 语言包将在后台检查并纳入翻译基础。CIG 的行保持不变。",
         "importLocked": "仅在许可明确后才可操作（已授权或已允许）。",
-        "importRunning": "导入正在后台运行（见下方“后台任务”）。",
         "importStarted": "{{name}}：导入已开始。导入在后台运行，进度请在“后台任务”中查看。",
         "synced": "同步完成：已检查 {{checked}} 个，已启动 {{changed}} 个导入，{{errors}} 个错误。",
         "learn": "学习",
@@ -5536,7 +5552,8 @@
             "manual": "已导入，但每日同步不检查此来源（已停用或许可证不再明确）。新版本不会自动到来。",
             "locked": "因许可证未明确，从未导入。"
           }
-        }
+        },
+        "importRunning": "导入正在后台运行（见下方“后台任务”）。"
       },
       "passes": {
         "title": "后台任务",
@@ -5672,7 +5689,18 @@
         "toIngame": "在 Ingame 中打开",
         "glossaryShared": "术语表适用于所有产品：游戏术语在游戏和我们的应用中保持一致。"
       }
-    }
+    },
+    "sections": {
+      "label": "本页分区"
+    },
+    "role": {
+      "confirmTitle": "更改角色？",
+      "confirm": "将 {{email}} 设为 {{role}}？其访问权限立即改变。",
+      "confirmSelf": "将你自己的账号设为 {{role}}？你可能会失去此页面的访问权限。",
+      "confirmAction": "更改角色",
+      "done": "{{email}} 现在是 {{role}}。"
+    },
+    "retry": "重试"
   },
   "desktop": {
     "title": "数据上传",
@@ -5731,25 +5759,28 @@
     }
   },
   "desktopConnect": {
-    "titleConnect": "连接 Starscape",
-    "titleConnecting": "正在连接…",
-    "titleConnected": "已连接",
-    "titleFailed": "连接失败",
     "authorizing": "正在检查你的会话…",
     "loginRequired": "请先登录，之后会自动返回此处。",
     "redirecting": "已授权。正在向应用发送令牌…",
     "handedOverHint": "应用正在接管你的登录，你可以关闭此窗口。如果未能连接，请在应用中重新发起连接。",
-    "connected": "Starscape 已连接到你的账户。可以关闭此窗口。",
-    "start": "请从 Starscape 的托盘菜单开始登录，应用会自动打开此页面。",
     "errorMissingParams": "缺少回调或 state 参数。",
     "errorBadCallback": "回调 URL 不是预期端口范围内的 127.0.0.1 回环地址。",
     "errorNoToken": "会话中没有访问令牌。",
     "retry": "重试",
+    "titleConnect": "连接 Starscape",
+    "titleConnecting": "正在连接…",
+    "titleConnected": "已连接",
+    "titleFailed": "连接失败",
+    "connected": "Starscape 已连接到你的账号。你可以关闭此窗口。",
+    "start": "请从 Starscape 托盘菜单开始登录，应用会自行打开此页面。",
     "done": {
       "csrf": "此次登录不属于当前的 Starscape 会话。请从托盘菜单重新开始。",
-      "noToken": "Starscape 没有收到登录信息。请从托盘菜单重新开始。",
-      "failed": "未能将登录信息交给 Starscape。请从托盘菜单重新开始。"
-    }
+      "noToken": "Starscape 未收到登录信息。请从托盘菜单重新开始。",
+      "failed": "无法将登录信息交给 Starscape。请从托盘菜单重新开始。"
+    },
+    "titleConfirm": "连接 Starscape？",
+    "confirmInfo": "仅当你本人在 Starscape 中发起了登录时才确认（端口 {{port}}）。",
+    "confirm": "连接"
   },
   "desktopAuth": {
     "titleConnect": "连接 Verse Data Uploader",
@@ -5840,7 +5871,7 @@
       "summary": {
         "title": "简要说明",
         "noAds": "没有广告，没有广告网络。",
-        "signIn": "登录方式恰好有两种：邮箱地址加密码，或你的 Google 账号。Google 方式为可选，并且会向 Google 发送数据。",
+        "signIn": "登录方式恰好有三种：邮箱地址加密码、你的 Google 账号，或你的 Discord 账号。Google 和 Discord 方式为可选，并且会向其发送数据。",
         "noTracking": "没有广告追踪器。通过 PostHog（欧盟）进行的产品分析仅在你允许时才运行——默认关闭。我们自己的服务器上报错误和运行时间，不含任何个人信息。",
         "minimal": "仅收集功能所需的数据——不会出售，也不会用于营销共享。",
         "euHosting": "应用数据存储在欧盟（Supabase，区域 eu-central-1 / 法兰克福）。"
@@ -5852,12 +5883,13 @@
       },
       "account": {
         "title": "账号与应用数据",
-        "p1": "只有个人功能（机库、配置、设置、反馈）才需要账号。新闻、Codex 和发布说明无需账号即可使用。登录方式恰好有两种：邮箱地址加密码，或“使用 Google 继续”按钮。应用不使用其他方式——没有魔法链接、短信验证码或其他社交登录——也没有注册表单：账号通过管理员发送到你邮箱的邀请创建。",
+        "p1": "只有个人功能（机库、配置、设置、反馈）才需要账号。新闻、Codex 和发布说明无需账号即可使用。登录方式恰好有三种：邮箱地址加密码、“使用 Google 继续”按钮，或“使用 Discord 继续”按钮。应用不使用其他方式——没有魔法链接、短信验证码或其他社交登录——也没有注册表单：账号通过管理员发送到你邮箱的邀请创建。",
         "p2": "为了登录，我们的后端服务商 Supabase 会在欧盟区域 eu-central-1（法兰克福）保存一条关于你的认证记录：你的邮箱地址；使用密码登录时的加盐密码哈希（绝不保存明文密码）；已关联的登录方式；以及邀请、创建和最近登录等时间戳。",
         "p3": "此外还有一条个人资料记录，包含应用为你所需的内容：显示名称（创建时自动取邮箱地址 @ 之前的部分）、你自选的用户名、语言和游戏渠道偏好、可选的 RSI 昵称和旗舰，以及你的角色（查看者、协作者、管理员）和账号是否已获批准。角色和批准状态决定你能看到和做什么。",
         "p4": "你创建的功能数据（机库舰船、配置、舰船链接、已保存的草稿、设置）存储在你的账号下，仅你可读——由数据库中的行级安全强制执行。例外：你发送的反馈对维护者可见，发送者为你的账号，以便他们回复；以及你向好友展示的内容（见“好友与可见性”）。",
         "p5": "账号仅限受邀使用。未获批准的注册无法越过登录页面，并且可连同其数据一起被删除。",
-        "p6": "如果你连接 VC app 并在其中开启实时同步，你当前的游戏状态（例如位置、舰船和任务）会存储在你的账号下。如果你还在应用中开放了游戏数据，则会额外添加燃料、护盾、余额和玩家名称等数值；这些数值只会存储最新状态。如果你在线备份遥测记录，应用会先在你的电脑上加密：我们无法读取。游戏数据和记录均为可选项，仅你的账号可访问，并会随账号一起删除。"
+        "p6": "如果你连接 VC app 并在其中开启实时同步，你当前的游戏状态（例如位置、舰船和任务）会存储在你的账号下。如果你还在应用中开放了游戏数据，则会额外添加燃料、护盾、余额和玩家名称等数值；这些数值只会存储最新状态。如果你在线备份遥测记录，应用会先在你的电脑上加密：我们无法读取。游戏数据和记录均为可选项，仅你的账号可访问，并会随账号一起删除。",
+        "p7": "申请访问权限时，我们会随申请短暂保存你 IP 地址的哈希值（而非地址本身），以防有人用大量申请淹没表单；最迟两小时后删除。"
       },
       "google": {
         "title": "使用 Google 登录",
@@ -5866,6 +5898,14 @@
         "p3": "除登录本身外，没有任何数据回流到 Google——没有机库、Codex 或使用数据。Google 自身如何处理登录数据，取决于 Google 自己的隐私政策：",
         "policyLink": "Google 隐私政策（policies.google.com/privacy）",
         "p4": "此方式的法律依据是你的同意（GDPR 第 6 条第 1 款 a 项）：每次登录时你都可以重新决定是否使用。如果你想解除现有的 Google 关联，请通过网站声明中的联系方式联系维护者。"
+      },
+      "discord": {
+        "title": "使用 Discord 登录",
+        "p1": "Discord 方式为可选——使用邮箱和密码无需 Discord 即可进入账号。点击“使用 Discord 继续”时，应用会将你转到 Discord 的登录页面（discord.com）。Discord 由此得知你正在登录 Verse Companion，以及每次页面访问都会带有的技术数据（IP 地址、浏览器、时间）。服务提供方为 Discord Netherlands B.V.（荷兰）或 Discord Inc.（美国）。",
+        "p2": "登录成功后，Discord 会向我们返回数据，由 Supabase 存储在你账号的认证记录中：你的 Discord 账号标识、邮箱地址、你在 Discord 登记的姓名，以及你的 Discord 头像 URL。其中几乎没有内容会被显示——你的姓名会出现在账号菜单中，且仅在你尚未设置自己的用户名时；应用根本不会加载你的头像，只显示首字母作为缩写。",
+        "p3": "除登录本身外，没有任何数据回流到 Discord——没有机库、Codex 或使用数据。Discord 自身如何处理登录数据，取决于 Discord 自己的隐私政策：",
+        "policyLink": "Discord 隐私政策（discord.com/privacy）",
+        "p4": "此方式的法律依据是你的同意（GDPR 第 6 条第 1 款 a 项）：每次登录时你都可以重新决定是否使用。如果你想解除现有的 Discord 关联，请通过网站声明中的联系方式联系维护者。"
       },
       "local": {
         "title": "Cookie、本地存储与会话",
@@ -5879,7 +5919,7 @@
           "preferences": "“偏好”类别——便利性状态，例如新闻筛选、已收藏文章、已收藏舰船以及最近打开的搜索页面。仅在你允许时写入；撤回同意会立即删除这些条目。",
           "statistics": "“统计”类别——匿名产品分析（PostHog）的状态。仅在你允许时创建；撤回同意会立即删除。"
         },
-        "p2": "在 Google 登录期间，会话存储中会短暂多出一个条目（sc.oauth-redirect-qs），以便你返回后回到来源页面。它最迟会在标签页关闭时消失。",
+        "p2": "在使用 Google 或 Discord 登录期间，会话存储中会短暂多出一个条目（sc.oauth-redirect-qs），以便你返回后回到来源页面。它最迟会在标签页关闭时消失。",
         "p3": "如果你明确授权我们的某个桌面工具（Verse Data Uploader、Starscape），浏览器会将你会话的访问令牌交给在你本机（127.0.0.1）上本地运行的程序——不会交给第三方，也绝不会通过地址栏传递。",
         "p4": "作为可安装的 Web 应用（PWA），Service Worker 会在你的设备上缓存静态资源，以加快加载并支持离线使用——此缓存不含个人数据，可通过卸载应用或清除网站数据来移除。"
       },
@@ -5889,6 +5929,7 @@
         "supabase": "Supabase（数据库、身份验证、文件存储）——欧盟区域 eu-central-1（法兰克福）；受我们委托处理你的账号和应用数据。",
         "vercel": "Vercel Inc.（托管、CDN）——提供静态应用的分发。",
         "google": "Google 登录（Google Ireland Limited / Google LLC）——仅当你主动选择使用 Google 登录时；详情见“使用 Google 登录”一节。",
+        "discord": "Discord 登录（Discord Netherlands B.V. / Discord Inc.）——仅当你主动选择使用 Discord 登录时；详情见“使用 Discord 登录”一节。",
         "posthog": "PostHog（产品分析和错误诊断）——欧盟云；请求经由本站自己的地址（/ingest）发送。仅在你同意后才会采集使用事件、页面加载时间、无效点击和热力图以及错误。发生错误的会话会被录制以供回放，所有输入均被遮盖。如果你已登录，PostHog 会看到一个化名 ID（你账号 ID 的加盐哈希）和你的角色（查看者、协作者或管理员）——绝不会看到你的邮箱地址或姓名。",
         "posthogServer": "PostHog（服务器端）——我们自己的服务器函数向 PostHog（欧盟云）上报错误和运行时间，不含 IP 地址、用户 ID 或内容。这不取决于你的同意，因为不涉及个人数据。桌面应用以同样方式转发崩溃报告（以及在你于应用中允许时的使用次数）——仅关联一个预先哈希的安装标识符，绝不关联你的账号。",
         "fonts": "Google Fonts——字体文件从 Google 服务器加载；Google 可能会看到你的 IP 地址。",
@@ -5905,7 +5946,9 @@
         "title": "好友与可见性",
         "p1": "好友是你通过请求或个人邀请链接建立联系的账号；邀请链接会过期，你也可以撤销它。成为好友期间，你的好友默认可以看到你的机库、你的旗舰、你是否在线，以及社交页面上的对比数据（例如你使用 Verse Companion 的频率）。你可以在社交页面的可见性弹窗中，对所有人或某一位好友单独关闭其中每一项。",
         "p2": "为此，user_presence 表会为每个账号存储你最近一次访问的时间，以及最近 30 天的活跃掩码（每天是否活跃）——不包含浏览历史。“在线”指最近几分钟内被看到过。",
-        "p3": "分组（例如组织或小队）是你自己的私有列表：成员既看不到该分组，也看不到其名称。行动、配置和舰船变体仅对你明确与之分享的人可见。结束好友关系后，所有可见性会立即终止。"
+        "p3": "分组（例如组织或小队）是你自己的私有列表：成员既看不到该分组，也看不到其名称。行动、配置和舰船变体仅对你明确与之分享的人可见。结束好友关系后，所有可见性会立即终止。",
+        "p4": "在社交页面上，你可以与好友进行对决。为此，我们根据你的 VC 应用通过实时同步上传的游戏事件，以及你在 Verse Companion 中保存的内容计算数值：已完成合约、成功率、销售、精炼订单、每个游玩日被击倒次数和损失舰船数、目的地数量、Kartograph 等级、已完成的任务和已获得的蓝图。好友永远看不到单个事件、时间或地点。我们每天将这些数值的状态保存到你的账号下一次；下一次会覆盖上一次，并随账号一起删除。对决结果不会保存。",
+        "p5": "你的游玩数值中的数字（成功率、销售、精炼、被击倒次数、损失舰船、目的地、蓝图）默认隐藏。只有当你们双方都向对方展示时，好友才能看到。但它们始终计入积分。因此即使数字隐藏，积分也会显示谁领先；1 : 1 时则说明你们相差不超过 5 %，好友可以据此估算你的数字，数值较小时甚至能直接推算出来。如果不希望如此，请在可见性弹窗中关闭对比数字，可对所有人或某一位好友关闭。之后将没有对决。"
       }
     },
     "imprint": {
@@ -6093,7 +6136,12 @@
       "confirm": "导入 {{count}} 艘飞船",
       "importing": "导入中…",
       "done": "已导入 {{count}} 艘飞船。",
-      "close": "关闭"
+      "close": "关闭",
+      "failed": "未保存",
+      "errSave": "未保存：{{count}}。请重试，已保存的内容不会重复添加。",
+      "retry": "重试（{{count}}）",
+      "finishWithout": "不含这些直接完成",
+      "raise": "机库中：{{have}}，将增加到 {{qty}}"
     },
     "slots": {
       "primary": "主武器",
@@ -6135,7 +6183,8 @@
       "loadError": "无法加载分享的装配"
     },
     "errors": {
-      "adoptFailed": "无法创建该分享装配的副本。"
+      "adoptFailed": "无法创建该分享装配的副本。",
+      "adoptOwn": "这是你自己的链接。该配装已在你的机库中。"
     }
   },
   "quickSearch": {
@@ -6160,13 +6209,6 @@
       "since": "自你上次访问({{date}})以来",
       "firstVisit": "首次访问，回顾最近 7 天"
     },
-    "seen": {
-      "m": "已 {{n}} 分钟",
-      "h": "已 {{n}} 小时",
-      "d": "已 {{n}} 天",
-      "tipFirst": "首次出现：{{first}}",
-      "tipBoth": "首次出现：{{first}}；最近出现：{{last}}"
-    },
     "level": {
       "ok": "正常",
       "warn": "警告",
@@ -6185,15 +6227,10 @@
       "quotaPct": "最紧张的免费配额",
       "newErrors": "个新的错误组",
       "servicesDown": "异常",
-      "servicesOk": "服务正常",
       "activeUsers": "今日活跃用户",
       "aiCostUsd": "本月",
-      "desktopInstalls": "活跃安装数"
-    },
-    "budget": {
-      "left": "预算 {{limit}} · 剩余 {{remaining}}",
-      "over": "预算 {{limit}} · 超出 {{remaining}}",
-      "forecastOver": "预测超出预算"
+      "desktopInstalls": "活跃安装数",
+      "servicesOk": "服务正常"
     },
     "forecast": "预测 {{value}}",
     "barLabel": "已用 {{pct}}%，本月已过 {{month}}%",
@@ -6218,14 +6255,14 @@
       "desktopCalm": "最近 7 天没有桌面端数据。"
     },
     "link": {
-      "claudeBilling": "Claude 额度余额 ↗",
       "billing": "账单 ↗",
       "errorTracking": "在 PostHog 中查看错误 ↗",
       "serviceHealth": "在 PostHog 中查看服务 ↗",
       "webAnalytics": "在 PostHog 中查看使用情况 ↗",
       "dashboards": "仪表盘 ↗",
       "llmObservability": "在 PostHog 中查看成本 ↗",
-      "desktopEvents": "在 PostHog 中查看桌面端 ↗"
+      "desktopEvents": "在 PostHog 中查看桌面端 ↗",
+      "claudeBilling": "Claude 账户余额 ↗"
     },
     "service": {
       "claude": "Claude API",
@@ -6235,31 +6272,21 @@
       "uex": "UEX",
       "rsi": "RSI",
       "readme": "readme.io"
+    },
+    "seen": {
+      "m": "已持续 {{n}} 分钟",
+      "h": "已持续 {{n}} 小时",
+      "d": "已持续 {{n}} 天",
+      "tipFirst": "首次出现：{{first}}",
+      "tipBoth": "首次出现：{{first}}；最后出现：{{last}}"
+    },
+    "budget": {
+      "left": "预算 {{limit}} · 剩余 {{remaining}}",
+      "over": "预算 {{limit}} · 超出 {{remaining}}",
+      "forecastOver": "预测超出预算"
     }
   },
   "adminFeedback": {
-    "amOrt": {
-      "retry": "重新加载",
-      "empty": "目前没有等待你处理的内容。",
-      "noAssessment": "例行任务尚未评估此主题。",
-      "decline": "拒绝",
-      "release": "批准",
-      "options": "回答选项",
-      "dismissQuestion": "舍弃",
-      "before": "之前",
-      "after": "现已上线",
-      "compare": "之前 / 现已上线对比",
-      "compareValue": "之前 {{n}} %",
-      "imageLoading": "正在加载图片…",
-      "noImage": "未截取图片",
-      "imageFailed": "无法加载图片",
-      "noImages": "此次审核未截取前后对比图片。",
-      "noImagesNoSpot": "没有前后对比图片：提交该主题时未指定位置。",
-      "reopenPlaceholder": "应该有什么不同？例行任务会读取此内容。",
-      "reopenSend": "退回例行任务",
-      "reopen": "↩ 返工",
-      "heartbeatLabel": "例行任务：{{state}}"
-    },
     "title": "反馈看板",
     "deployLag": "部署待完成",
     "deployLagHint": "已合并，但生产环境尚未包含此更改。Vercel 部署完成后即会出现。",
@@ -6300,11 +6327,11 @@
     "search": {
       "label": "搜索反馈",
       "placeholder": "搜索…主题、整个讨论串或 #编号",
-      "placeholderShort": "搜索或编号",
       "clear": "清除搜索",
       "results": "{{count}} 条结果 · 按相关度排序",
       "empty": "没有找到与“{{query}}”相关的结果。",
-      "inThread": "在讨论串中"
+      "inThread": "在讨论串中",
+      "placeholderShort": "搜索或 #编号"
     },
     "dateGroup": {
       "today": "今天",
@@ -6556,7 +6583,6 @@
       "declined": "未实现",
       "rejected": "已驳回",
       "loop": "跟进修改",
-      "confirming": "正在发布 · 稍后确认",
       "pathLabel": "状态：{{station}}",
       "step": {
         "contract": "已提交 · 待发布",
@@ -6566,7 +6592,8 @@
         "delivered": "已交付 · 待验收",
         "accepted": "已验收 · 完成"
       },
-      "answered": "已回答 · 等待例行任务"
+      "answered": "已回答 · 等待例行任务",
+      "confirming": "正在发布 · 稍后确认"
     },
     "kind": {
       "ai": "AI"
@@ -6577,13 +6604,13 @@
       "viewer": "用户"
     },
     "sheet": {
-      "pickTopic": "在左侧选择一个主题，即可在此查看其历史并回答。",
       "close": "返回列表",
       "showOneMore": "再显示 1 条（中间还有 {{count}} 条）",
       "hideBetween": "隐藏中间的消息",
       "readMore": "显示更多",
       "readLess": "显示更少",
-      "options": "一键回答"
+      "options": "一键回答",
+      "pickTopic": "在左侧选择一个主题，即可在此阅读其历史并回复。"
     },
     "filters": {
       "title": "筛选",
@@ -6612,6 +6639,28 @@
       "title": "PostHog 守卫（自动创建）",
       "serviceName": "服务守卫",
       "serviceTitle": "服务守卫（自动创建，每小时检查一次服务）"
+    },
+    "amOrt": {
+      "retry": "重新加载",
+      "empty": "目前没有需要你处理的事项。",
+      "noAssessment": "例行任务尚未评估此主题。",
+      "decline": "拒绝",
+      "release": "放行",
+      "options": "回答选项",
+      "dismissQuestion": "丢弃",
+      "before": "之前",
+      "after": "当前线上",
+      "compare": "之前 / 当前线上对比",
+      "compareValue": "之前 {{n}} %",
+      "imageLoading": "正在加载图片 …",
+      "noImage": "未截取图片",
+      "imageFailed": "无法加载图片",
+      "noImages": "此次验收未截取前后对比图片。",
+      "noImagesNoSpot": "没有前后对比图片：该主题提交时未指定位置。",
+      "reopenPlaceholder": "应该有什么不同？例行任务会读取这里。",
+      "reopenSend": "退回给例行任务",
+      "reopen": "↩ 返工",
+      "heartbeatLabel": "例行任务：{{state}}"
     }
   },
   "feedbackFab": {
@@ -6740,7 +6789,6 @@
     },
     "install": {
       "title": "机库导入——浏览器扩展",
-      "lead": "读取你的 RSI 机库页面并传送舰船列表。",
       "subtitle": "Verse Companion 无法自行读取 robertsspaceindustries.com：浏览器禁止一个网站读取另一个网站。一个小型浏览器扩展可以读取你当前打开的机库页面，并将舰船列表传递到这里的机库。",
       "detected": {
         "title": "已检测到扩展",
@@ -6798,7 +6846,8 @@
         "text": "你的机库页面也接受 Hangar Transfer Format 格式的 JSON 导出文件，你可以自行生成。审核界面和规则都相同。",
         "cta": "前往我的机库"
       },
-      "disclaimer": "Verse Companion 是非官方的粉丝项目，与 Cloud Imperium 集团旗下公司没有任何关联。该扩展未获得 RSI 的认可。"
+      "disclaimer": "Verse Companion 是非官方的粉丝项目，与 Cloud Imperium 集团旗下公司没有任何关联。该扩展未获得 RSI 的认可。",
+      "lead": "读取你的 RSI 机库页面并转交舰船列表。"
     },
     "importPage": {
       "title": "从你的 RSI 机库导入舰船",
@@ -6821,7 +6870,8 @@
       "done": {
         "title": "已导入 {{count}} 艘舰船",
         "text": "扩展已获知当前状态，因此在你的机库再次发生真正的变化之前，它不会再提示。",
-        "hangarLink": "打开我的机库"
+        "hangarLink": "打开我的机库",
+        "textPartly": "部分舰船无法保存。下次访问 RSI 机库时，扩展程序会再次提供导入。"
       }
     },
     "hangarHint": "不想折腾文件？浏览器扩展可以直接从你的 RSI 机库导入 →"
@@ -7004,9 +7054,9 @@
     "reset": "重置标注",
     "finish": "完成",
     "tool": {
-      "pen": "自由绘制",
       "rect": "矩形",
       "arrow": "箭头",
+      "pen": "自由绘制",
       "eraser": "橡皮擦（仅标注）"
     },
     "color": {
@@ -7266,420 +7316,14 @@
       }
     },
     "workOrder": {
-      "invalid": "此工单不完整。请检查名称、船员和数量。",
-      "tooLarge": "这些金额过大，无法精确计算。请检查销售额和成本。",
-      "limit": "已达上限：最多 200 个工单，每个工单最多 30 种材料、20 名船员和 30 项成本。",
-      "stale": "此工单已在另一个标签页或设备上被更改。你现在看到的是当前版本；你的更改未保存。",
-      "gone": "此工单已被删除。你的更改未保存。",
-      "notAFriend": "只能与拥有账户的好友共享。",
-      "notInCrew": "只能与此工单船员中的好友共享。",
-      "notSold": "工单售出后才能确认付款。"
-    }
-  },
-  "mining": {
-    "kind": {
-      "ship": "飞船",
-      "roc": "ROC",
-      "fps": "徒步",
-      "salvage": "打捞"
-    },
-    "status": {
-      "refining": "精炼中",
-      "ready": "就绪",
-      "collected": "已领取",
-      "sold": "已售出",
-      "paid": "已付款"
-    },
-    "advance": {
-      "ready": "领取",
-      "sold": "记录销售",
-      "paid": "向所有人付款"
-    },
-    "role": {
-      "pilot": "飞行员",
-      "miner": "采矿员",
-      "turret": "炮塔",
-      "scout": "侦察员",
-      "hauler": "运输员",
-      "refiner": "精炼员",
-      "salvager": "打捞员"
-    },
-    "split": {
-      "equal": "平均",
-      "role": "按角色",
-      "custom": "自定义份额",
-      "hint": {
-        "equal": "每名船员分得相同的利润份额。先报销支出。",
-        "role": "按角色划分份额：飞行员 1.25 · 采矿员、打捞员、炮塔 1 · 侦察员、运输员 0.75 · 精炼员 0.5。先报销支出。",
-        "custom": "由你设定每个人的份额（例如船主为 2）。先报销支出。"
-      }
-    },
-    "tier": {
-      "1": "高",
-      "2": "中",
-      "3": "低"
-    },
-    "tierCost": {
-      "1": "便宜",
-      "2": "中等",
-      "3": "昂贵"
-    },
-    "tierSpeed": {
-      "1": "快",
-      "2": "中等",
-      "3": "慢"
-    },
-    "unit": {
-      "scu": "SCU",
-      "cscu": "cSCU",
-      "min": "分钟"
-    },
-    "timer": {
-      "left": "剩余 {{h}} 小时 {{m}} 分钟",
-      "done": "已完成，可以领取"
-    },
-    "material": {
-      "note": {
-        "quantanium": "开采后会衰变，请尽快送往精炼厂",
-        "inert": "没有销售价值，但会占用货舱空间",
-        "cmRaw": "未加工的结构打捞料：精炼厂会将其变为 Construction Materials，并按其价格出售"
-      }
-    },
-    "crew": {
-      "you": "你",
-      "guest": "访客",
-      "roleOf": "{{name}}的角色",
-      "shares": "份额",
-      "sharesLess": "减少一份",
-      "sharesMore": "增加一份",
-      "remove": "将{{name}}移出船员",
-      "pickFriend": "选择好友…",
-      "addFriend": "添加好友",
-      "guestPlaceholder": "没有账户的访客（名称）",
-      "addGuest": "添加访客",
-      "noFriends": "还没有好友，请添加访客",
-      "friend": "好友",
-      "guestHint": "访客只需要一个名称，和其他人一样有角色和份额，但永远看不到工单。"
-    },
-    "list": {
-      "title": "船员工单",
-      "subtitle": "与船员一起采矿和打捞：收获、精炼计时、支出，以及每个人分得多少。",
-      "reference": "精炼厂与材料",
-      "new": "新建工单",
-      "kpiAria": "概览",
-      "kpi": {
-        "open": "未完成",
-        "refining": "精炼中",
-        "nextReady": "下一个将在 {{h}} 小时 {{m}} 分钟后就绪",
-        "owed": "待付款",
-        "owedHint": "付给船员，来自已售出的工单"
-      },
-      "filterAria": "筛选工单",
-      "filter": {
-        "open": "未完成",
-        "done": "已付款",
-        "all": "全部"
-      },
-      "empty": "没有未完成的工单",
-      "emptyBody": "出航后创建工单：填写船员、收获和精炼厂，分配会自动算好。",
-      "crewCount": "{{n}} 名船员",
-      "net": "利润",
-      "netEstimate": "利润（估算）",
-      "emptyDone": "还没有付款记录",
-      "loading": "正在加载工单…",
-      "loadError": "无法加载船员工单。"
-    },
-    "edit": {
-      "title": "新建船员工单",
-      "subtitle": "一个工单 = 一次精炼或一次销售。之后都可以更改。",
-      "sec": {
-        "kind": "类型",
-        "crew": "船员",
-        "lines": "收获",
-        "refinery": "精炼厂",
-        "split": "成本与分配"
-      },
-      "kindHint": {
-        "ship": "舰船采矿：矿石送往精炼厂；你填写空间站、方法和时长。",
-        "roc": "ROC 采矿：宝石直接出售，数量以 cSCU 计。",
-        "fps": "手持采矿：宝石直接出售，数量以 cSCU 计。",
-        "salvage": "打捞：RMC 和 Construction Materials 直接出售。未加工的结构打捞料也可以送去精炼。"
-      },
-      "name": "名称",
-      "namePlaceholder": "例如 Quantanium · Aberdeen",
-      "material": "材料",
-      "qty": "数量",
-      "addLine": "添加材料",
-      "removeLine": "移除此行",
-      "refinery": "空间站",
-      "method": "方法",
-      "compareMethods": "比较方法",
-      "timer": "时长",
-      "timerHint": "请从精炼厂终端抄录费用和时长。不改动则采用估算值。保存后开始计时。",
-      "expenses": "支出",
-      "expenseLabel": "用途（例如燃料）",
-      "expenseAmount": "金额",
-      "claimant": "付款人",
-      "paidBy": "由{{name}}支付",
-      "addExpense": "添加支出",
-      "removeExpense": "移除支出",
-      "splitMode": "分配",
-      "cancel": "取消",
-      "save": "创建工单",
-      "titleEdit": "编辑船员工单",
-      "saveEdit": "保存更改",
-      "einsatz": "出动",
-      "einsatzNone": "无出动",
-      "einsatzLoading": "正在加载任务 …",
-      "einsatzLinked": "已关联任务（未加载）",
-      "saveShort": "创建",
-      "saveEditShort": "保存",
-      "pricesLoading": "实时价格仍在加载。在此之前，即使现在保存，估算也会使用列表价格。",
-      "einsatzHint": "可选：将工单关联到你的一次出动。",
-      "fee": "精炼费用",
-      "useEstimate": "使用估算值：{{value}} {{unit}}",
-      "followsEstimate": "已预填粗略估算值（仅供参考）；以终端数值为准。一旦输入，就保留你的数值。",
-      "followsOwn": "已根据你最近 {{n}} 个使用此方法的工单预填（每 SCU 的中间值）；以终端数值为准。一旦输入，就保留你的数值。",
-      "useOwnEstimate": "使用你最近 {{n}} 个采用此方法的订单的数值：{{value}} {{unit}}",
-      "rawNeedsRefinery": "这种原料未经加工没有人收购：没有精炼步骤时按 0 aUEC 计算。",
-      "refineStep": {
-        "label": "精炼步骤",
-        "off": "直接出售",
-        "on": "经由精炼厂",
-        "empty": "此订单中没有任何条目进入精炼厂。请添加结构打捞的原料，或切换为“直接出售”。",
-        "hint": {
-          "off": "不经精炼：领取、出售、付款。如果先加工未加工的结构打捞料，请切换。",
-          "on": "未加工的结构打捞料送往精炼厂：空间站、方法、费用和时长与采矿相同。RMC 和 Construction Materials 仍直接出售。"
-        }
-      }
-    },
-    "payout": {
-      "gross": "销售",
-      "grossEstimate": "销售（估算）",
-      "fee": "精炼费用",
-      "expenses": "支出",
-      "net": "可分配利润",
-      "caption": "每名船员的付款",
-      "col": {
-        "member": "船员",
-        "role": "定位",
-        "share": "份额",
-        "amount": "利润份额",
-        "reimburse": "已报销",
-        "total": "付款",
-        "paid": "已付款"
-      },
-      "self": "你自己",
-      "paidIn": "已缴入",
-      "markPaidIn": "将 {{name}} 标记为已缴入",
-      "markPaid": "将{{name}}标记为已付款",
-      "shortfall": "缺口",
-      "paysIn": "补交 {{amount}} aUEC",
-      "carries": "承担 {{amount}} aUEC",
-      "lossPart": "亏损 {{amount}}"
-    },
-    "detail": {
-      "subtitle": "{{n}} 名船员 · 创建于 {{date}}",
-      "delete": "删除工单",
-      "deleteTitle": "删除“{{name}}”？",
-      "deleteBody": "工单、付款列表以及与好友的所有共享都将被删除。此操作无法撤销。",
-      "copy": "复制付款信息",
-      "copied": "已复制",
-      "stepsAria": "工单状态",
-      "started": "已开始",
-      "timerAria": "精炼计时",
-      "ofTotal": "共 {{min}} 分钟",
-      "refineDone": "精炼完成，材料已领取。",
-      "raw": "未加工",
-      "refined": "精炼",
-      "value": "价值（aUEC）",
-      "sum": "总计",
-      "prices": "价格和加成见精炼参考",
-      "payout": "付款",
-      "owed": "仍未完成：{{n}} 名船员在等待付款。",
-      "owedIn": "未结：船员中 {{n}} 人待缴入。",
-      "soldTitle": "记录销售",
-      "soldBody": "这次销售收入多少？已预填估算值。",
-      "soldInvalid": "请输入 aUEC 整数（例如 12,000,000）。",
-      "editSale": "编辑售价",
-      "soldInput": "销售额（aUEC）",
-      "missingTitle": "未找到工单",
-      "missingBody": "此工单不存在（或已不存在），或者没有与你共享。",
-      "backToList": "前往船员工单",
-      "waitTimer": "精炼计时结束后才可操作",
-      "edit": "编辑",
-      "einsatz": "出动："
-    },
-    "ref": {
-      "yield": "产量",
-      "cost": "成本",
-      "speed": "速度",
-      "eyebrow": "Codex · 采矿与打捞",
-      "title": "精炼厂与材料",
-      "subtitle": "矿石精炼后产出多少、哪种方法划算、哪个空间站有加成。",
-      "toOrders": "前往船员工单",
-      "newOrder": "新建船员工单",
-      "priceError": "目前无法获取实时价格：采用列表价格。",
-      "calc": {
-        "title": "产量计算器",
-        "raw": "原矿",
-        "bonus": "空间站加成",
-        "value": "精炼后售价",
-        "formula": "精炼后 = 未加工 × {{base}} % ×（1 + 空间站加成）× 方法系数，四舍五入。费用和时长以终端显示为准。"
-      },
-      "tabsAria": "分区",
-      "tab": {
-        "materials": "材料",
-        "methods": "方法",
-        "refineries": "空间站",
-        "sources": "数据来源"
-      },
-      "groupAria": "材料组",
-      "group": {
-        "all": "全部",
-        "ore": "矿石",
-        "gem": "宝石",
-        "salvage": "打捞"
-      },
-      "from": "开采方式",
-      "price": "价格 / SCU",
-      "best": "最佳空间站加成",
-      "noBonus": "无空间站加成",
-      "noRefine": "未加工出售",
-      "midpoint": "范围中点",
-      "factor": "系数",
-      "methodsHint": "九种方法，三种取舍：产量越高，花费的时间或金钱越多。系数 = 基础回收率 × 方法等级。",
-      "contested": "来源不一致",
-      "noFees": "费用和时长只按等级显示：没有任何来源给出与真实精炼报告相符的数字。以终端报价为准。",
-      "system": {
-        "stanton": "Stanton",
-        "pyro": "Pyro",
-        "nyx": "Nyx"
-      },
-      "sourcesHint": "这里没有任何内容来自游戏文件。价格实时获取并标明时效，其余均来自带日期的人工维护列表。Data Uploader 提供游戏数据后将取代该列表。",
-      "trust": {
-        "live": "实时",
-        "names": "游戏内名称",
-        "sourced": "社区，有日期",
-        "formula": "公式",
-        "unverified": "粗略参考",
-        "decision": "应用默认值"
-      },
-      "topic": {
-        "livePrices": "销售价格",
-        "materialNames": "材料名称",
-        "materialPrices": "备用价格",
-        "methodNames": "方法名称",
-        "methodTiers": "方法等级",
-        "yieldFormula": "产量公式",
-        "methodFees": "费用和时长",
-        "stationBonuses": "空间站加成",
-        "roleWeights": "角色权重"
-      },
-      "fetchedAt": "获取于 {{at}}",
-      "attr": {
-        "uex": "数据：UEX Corp（社区报告，可能与正式服务器不符）",
-        "wiki": "Star Citizen Wiki (CC BY-SA 4.0)"
-      }
-    },
-    "hq": {
-      "all": "全部船员工单",
-      "loadError": "船员工单暂时无法访问。",
-      "empty": "还没有船员工单。",
-      "emptyBody": "采矿或打捞之后：填写船员、收获和精炼厂，分成会自动算好。",
-      "aria": "进行中的船员工单",
-      "figure": {
-        "value": "价值 ≈ {{amount}} aUEC",
-        "owed": "仍欠船员 {{amount}} aUEC"
-      },
-      "more": "列表中还有 {{n}} 个",
-      "einsatz": {
-        "aria": "此任务的船员工单",
-        "sold": "售出 {{amount}} aUEC",
-        "estimate": "预计 {{amount}} aUEC"
-      },
-      "now": {
-        "title": "精炼进行中",
-        "loadError": "船员工单的精炼计时器暂时无法访问。"
-      },
-      "stats": {
-        "toList": "前往船员工单",
-        "loadError": "船员工单暂时无法访问。",
-        "none": "此期间没有已支付的船员工单。",
-        "toCrew": "已支付给船员",
-        "own": "你的利润份额",
-        "ownLoss": "承担亏损 {{amount}} aUEC",
-        "count": "已支付工单"
-      }
-    },
-    "refNote": "{{date}} 的列表：",
-    "price": {
-      "reference": "列表价格",
-      "loading": "正在加载实时价格 …",
-      "live": "实时价格",
-      "liveMin": "实时价格，{{n}} 分钟前",
-      "liveH": "实时价格，{{n}} 小时前",
-      "liveD": "实时价格，{{n}} 天前"
-    },
-    "shortfall": {
-      "title": "销售额不足以覆盖成本时",
-      "reimburse": "按比例报销，无利润份额",
-      "split": "按相同权重分担亏损",
-      "explain": {
-        "reimburse": "如果销售额不足以覆盖成本，则在资金范围内按比例向每个人报销支出。此时没有利润份额，也无人需要补交。",
-        "split": "如果销售额不足以覆盖成本，则全额报销每个人的支出，亏损按与利润相同的权重分担。结果低于零的人将自己的部分付给你。"
-      },
-      "applied": {
-        "reimburse": "销售额不足以覆盖成本：缺少 {{amount}} aUEC。支出按比例报销；没有利润份额。",
-        "split": "销售额不足以覆盖成本：缺少 {{amount}} aUEC。支出全额报销，亏损按权重分担：显示“补交”的人将该金额付给你。"
-      },
-      "ruleIs": "缺口：{{rule}}。"
-    },
-    "share": {
-      "title": "共享对象",
-      "hint": "船员中的好友可以看到工单和自己的份额，但不能编辑。勾选即共享，再次点击则取消。",
-      "noFriends": "船员中还没有拥有账户的好友。请通过“编辑”添加好友来共享工单。",
-      "notShared": "看不到工单",
-      "sees": "可以看到工单",
-      "received": "已于 {{date}} 确认收款",
-      "notReceived": "尚未确认收款",
-      "guest": "没有账户的访客，永远看不到工单"
-    },
-    "shared": {
-      "title": "与我共享",
-      "hint": "好友将你加入船员并与你共享的工单。只读；你可以看到自己的份额。",
-      "loadError": "无法加载与你共享的工单。",
-      "from": "来自 {{name}}",
-      "subtitle": "由{{name}}共享 · {{n}} 名船员",
-      "yourPayout": "你的付款",
-      "youPayIn": "你需补交 {{amount}} aUEC",
-      "payInHint": "销售额未能覆盖成本；你承担的亏损部分付给{{name}}。",
-      "myShare": "你的份额",
-      "costs": "成本",
-      "units": "{{n}} 份",
-      "paidYes": "已标记为已付款",
-      "paidInYes": "已标记为已缴入",
-      "paidInNo": "尚未标记为已缴入",
-      "paidNo": "尚未标记为已付款",
-      "asOf": "以{{name}}于 {{date}} 保存的内容为准。",
-      "receivedConfirm": "确认收款",
-      "receivedUndo": "撤回确认",
-      "receivedAt": "你已于 {{date}} 确认收款。",
-      "receivedLater": "工单售出后，你可以在此确认收款。"
-    }
-  },
-  "miningData": {
-    "source": {
-      "materialNames": "名称与游戏内显示一致（Star Citizen Wiki，游戏数据 4.10.3），并与价格列表核对。",
-      "materialPrices": "备用价格 = UEX Corp 每 SCU 的平均销售价格（社区报告，可能与正式服务器不符）。始终优先采用实时价格。",
-      "methodNames": "九种精炼方法，使用游戏内名称。",
-      "methodTiers": "等级依据 Star Citizen Wiki（CC BY-SA 4.0）和 UEX Corp；据 Wiki 所述，游戏内的提示有误。",
-      "yieldFormula": "社区公式，经过四舍五入；与 UEX Corp 的三份真实精炼报告相符。并非游戏数据。",
-      "methodFees": "没有可靠来源：费用仅为粗略参考。以终端费用为准。",
-      "methodTimes": "没有可靠来源：时长仅为粗略参考。以终端时长为准。",
-      "stationBonuses": "UEX Corp 的月度数值（社区报告，2026 年 10 月 16 日至 11 月 19 日）。Stanton 已用第二来源核对，Pyro 和 Nyx 只有一个来源。",
-      "roleWeights": "本应用的固定权重，对所有人相同。并非游戏数据。",
-      "livePrices": "某个终端的最高销售价格，通过我们的价格代理取自 UEX Corp（社区报告），并标明时效。"
+      "invalid": "此订单不完整。请检查名称、船员和金额。",
+      "tooLarge": "这些金额过大，无法精确计算。请检查销售额和费用。",
+      "limit": "已达上限：200 个订单，每个订单 30 种材料、20 名船员和 30 项费用。",
+      "stale": "此订单期间已在另一个标签页或设备上被更改。现在显示的是当前版本，你的更改未保存。",
+      "gone": "此订单期间已被删除。你的更改未保存。",
+      "notAFriend": "只能与拥有账号的好友分享。",
+      "notInCrew": "只能与此订单船员中的好友分享。",
+      "notSold": "订单售出后才能确认付款。"
     }
   },
   "pageHeader": {
@@ -7811,12 +7455,12 @@
         "placeholder": "搜索物品、舰船或材料",
         "searching": "搜索中……",
         "none": "未找到任何内容。",
-        "noneCraftable": "搜索结果中没有你的库存能够制作的蓝图。",
         "results": "搜索结果",
         "onList": "在你的愿望中",
         "add": "加入愿望",
         "addAria": "将“{{name}}”加入你的愿望",
-        "addFailed": "无法加入你的愿望。请重试。"
+        "addFailed": "无法加入你的愿望。请重试。",
+        "noneCraftable": "没有任何结果是你的库存能够制作的蓝图。"
       },
       "craft": {
         "aria": "制作 {{name}} 需要什么",
@@ -7828,7 +7472,9 @@
         "noRecipe": "该配方的材料暂时未知。",
         "source": "应用会自动将蓝图和材料同步到你的收藏和库存；在此之前，以那里列出的为准。",
         "loading": "正在加载配方……"
-      }
+      },
+      "sourcesFailed": "无法加载商人和蓝图。",
+      "sourcesRetry": "重新加载 {{name}} 的商人和蓝图"
     },
     "panel": {
       "plain": {
@@ -7890,7 +7536,6 @@
       "catchUpAll": "全部补齐",
       "catchUpOne": "将“{{name}}”加入愿望",
       "addItem": "手动添加条目",
-      "addItemShort": "登记",
       "addShip": "添加舰船",
       "addShipLabel": "舰船名称",
       "addBlueprint": "添加蓝图",
@@ -7919,14 +7564,6 @@
         "owned": "已在收藏中",
         "add": "添加",
         "addAria": "将“{{name}}”添加到收藏"
-      },
-      "craftable": {
-        "switch": "仅显示可用我的库存制作的",
-        "loading": "正在将你的库存与蓝图的材料需求进行比对 …",
-        "emptyStock": "你的库存为空，因此无法满足任何蓝图。",
-        "none": "你的库存无法满足任何蓝图的材料。材料需求未知的蓝图永远不算作可制作。",
-        "noneWish": "你愿望清单上的蓝图都无法用你的库存制作。",
-        "results": "可用你的库存制作的蓝图"
       },
       "deck": {
         "modeAria": "视图",
@@ -7964,7 +7601,6 @@
           "other": "其他"
         },
         "placeAria": "地点",
-        "spotsGroup": "已保存的地点",
         "allPlaces": "所有地点",
         "placeSearch": "查找地点…",
         "otherPlaces": "其他地点",
@@ -8051,12 +7687,6 @@
         "more": "全部 {{n}} 项更改",
         "less": "收起",
         "reorder": "补货（{{n}}）",
-        "logKind": {
-          "in": "已存入",
-          "out": "已取出",
-          "reserve": "已预留"
-        },
-        "logMove": "已从{{from}}移至{{to}}",
         "logEmpty": "暂无更改。",
         "variants": "{{n}} 个变体",
         "inSpace": "太空中",
@@ -8098,7 +7728,8 @@
           "handoutMessage": "{{n}} 将离开你的仓库。",
           "newOne": "新建预留",
           "saveEdit": "保存",
-          "editFor": "{{name}} 的预留"
+          "editFor": "{{name}} 的预留",
+          "partial": "已预留：{{n}}/{{total}}。"
         },
         "deleteTitle": "删除条目？",
         "deleteMessage": "{{n}} 个条目将从仓库中移除。",
@@ -8113,93 +7744,110 @@
           "scrap": "拆解",
           "actions": "操作"
         },
-        "variantsOne": "1 个变体"
+        "variantsOne": "1 个变体",
+        "spotsGroup": "已保存的地点",
+        "logKind": {
+          "in": "已入库",
+          "out": "已取出",
+          "reserve": "已预留"
+        },
+        "logMove": "从 {{from}} 移至 {{to}}"
       },
+      "craftable": {
+        "switch": "仅显示可用我的库存制作的",
+        "loading": "正在将你的库存与蓝图的材料需求进行比对 …",
+        "emptyStock": "你的库存为空，因此无法满足任何蓝图。",
+        "none": "你的库存无法满足任何蓝图的材料。材料需求未知的蓝图永远不算作可制作。",
+        "noneWish": "你愿望清单上的蓝图都无法用你的库存制作。",
+        "results": "可用你的库存制作的蓝图"
+      },
+      "addItemShort": "添加",
       "here": {
         "none": "无位置",
         "title": "我的位置",
         "field": "查找地点",
         "clear": "无位置",
-        "appWins": "应用会报告你所在的地点。手动设置的地点在应用再次报告之前一直有效。",
-        "tipNone": "无位置：在此设置后，搜索会按飞行分钟数排序。",
-        "tipApp": "来自应用的实时信息：{{place}}",
-        "tipManual": "由你设置：{{place}}。在你更改之前一直有效。"
+        "appWins": "应用会上报你的地点。手动设置的地点会一直保留，直到应用再次上报。",
+        "tipNone": "无位置：在此设置后，搜索将按飞行分钟数排序。",
+        "tipApp": "应用实时数据：{{place}}",
+        "tipManual": "由你设置：{{place}}。保留到你更改为止。"
       },
       "move": {
         "action": "移动",
-        "one": "移动{{name}}",
-        "title": "移至其他地点",
-        "from": "{{place}}有 {{qty}}",
+        "one": "移动 {{name}}",
+        "title": "移至另一地点",
+        "from": "{{place}} 有 {{qty}}",
         "to": "新地点",
         "pick": "选择地点",
         "spotLabel": "{{name}}（已保存的地点）",
         "amount": "数量",
         "of": "共 {{qty}} · 留空 = 全部",
         "go": "移动",
-        "merge": "{{place}}已有 {{have}}：数量将合并为 {{sum}}。",
-        "withReservations": "{{n}} 条预留会一并移动。",
-        "partKeepsReservations": "预留留在剩余部分；最多可移动 {{free}}。",
-        "partStays": "{{qty}} 留在{{place}}。",
-        "multi": "{{n}} 个条目移至{{place}}，每个都连同预留整体移动。",
-        "alreadyThere": "{{n}} 个已在{{place}}，保持不动。",
+        "merge": "{{place}} 已有 {{have}}：数量将合并为 {{sum}}。",
+        "withReservations": "{{n}} 项预留一并移动。",
+        "partKeepsReservations": "预留留在剩余部分；最多可自由移动 {{free}}。",
+        "partStays": "{{qty}} 留在 {{place}}。",
+        "multi": "{{n}} 个条目移至 {{place}}，各自整体移动并带上预留。",
+        "alreadyThere": "{{n}} 个已在 {{place}}，保持不动。",
         "multiMerge": "其中 {{n}} 个会并入那里已有的条目。",
         "block": {
-          "spotGone": "这个已保存的地点已不存在。请选择其他地点。",
+          "spotGone": "此已保存地点已不存在。请选择其他地点。",
           "noTarget": "请先选择地点。",
-          "samePlace": "它已经在这个地点。",
-          "amount": "请输入 0 到该条目现有数量之间的数值。",
-          "reserved": "只有 {{free}} 可用。要连同预留一起移动，请移动整个条目。",
-          "unit": "该地点以另一种单位存放此物品（件数与 SCU 不能混用）。",
-          "tooManyReservations": "两个条目合并后预留会超过 50 条。",
-          "tooManyQualities": "两个条目合并后品质堆叠会超过 20 个。"
-        }
+          "samePlace": "该条目已在此地点。",
+          "amount": "请输入介于 0 和条目持有量之间的数量。",
+          "reserved": "只有 {{free}} 可自由移动。移动整个条目即可带上预留。",
+          "unit": "该地点以另一种单位存放此物品（件与 SCU 不能混合）。",
+          "tooManyReservations": "两个条目合并后预留将超过 50 项。",
+          "tooManyQualities": "两个条目合并后品质堆叠将超过 20 组。"
+        },
+        "partial": "已移动：{{n}}/{{total}}。其余仍在原处。"
       },
       "lager": {
-        "newEntry": "新物品…",
+        "newEntry": "新物品 …",
         "aria": "搜索仓库",
         "item": "物品或地点",
         "ort": "地点",
         "qty": "数量（{{unit}}）",
-        "add": "存入",
+        "add": "入库",
         "out": "取出",
-        "addTip": "将 {{qty}} {{name}}存入{{place}}",
-        "outTip": "从{{place}}取出 {{qty}} {{name}}",
+        "addTip": "将 {{qty}} {{name}} 存入 {{place}}",
+        "outTip": "从 {{place}} 取出 {{qty}} {{name}}",
         "why": {
           "noItem": "请先输入物品",
-          "unknown": "未知物品：仅限你仓库中的名称。新物品请通过“添加物品”添加。",
-          "noPlace": "无地点：请填写地点栏，或在顶部设置你的位置",
-          "tooMuch": "{{place}}只有 {{have}}",
-          "nothingThere": "{{place}}没有{{name}}"
+          "unknown": "未知物品：只能使用仓库中已有的名称。新物品请通过“添加物品”添加。",
+          "noPlace": "没有地点：请填写地点栏，或在顶部设置你的位置",
+          "tooMuch": "{{place}} 仅有 {{have}}",
+          "nothingThere": "{{place}} 没有 {{name}}"
         },
         "from": {
-          "ort": "从{{place}}起算（搜索中的地点）",
-          "app": "从{{place}}起算（来自应用的实时位置）",
-          "manual": "从{{place}}起算（手动设置的位置）",
+          "ort": "从 {{place}} 起算（搜索中的地点）",
+          "app": "从 {{place}} 起算（应用实时位置）",
+          "manual": "从 {{place}} 起算（手动设置的位置）",
           "none": "无位置：地点按数量排序"
         },
         "filterAria": "数量搜索筛选",
-        "maxStops": "最多停靠次数",
+        "maxStops": "最多停靠",
         "balance": "权衡",
         "bal": {
-          "oneStop": "优先一站",
+          "oneStop": "优先一次停靠",
           "balanced": "均衡",
           "shortest": "最短路线"
         },
-        "results": "仓库搜索结果",
+        "results": "仓库结果",
         "total": "{{n}} 个地点共 {{qty}}",
         "min": "≈ {{n}} 分钟",
         "minSplit": "飞行 {{fly}} · 进场 {{appr}}",
-        "multi": "{{n}} 站 · 飞行 {{n}} 次",
-        "more": "还有 {{n}} 个",
-        "short": "仓库中只有 {{total}} / {{want}}",
-        "places": "{{name}}的地点",
+        "multi": "{{n}} 次停靠 · 需飞 {{n}} 次",
+        "more": "另外 {{n}} 个",
+        "short": "仓库中只有 {{total}}，需要 {{want}}",
+        "places": "{{name}} 的存放地点",
         "none": "仓库中没有匹配项。",
-        "editAria": "更改{{place}}的{{name}}",
-        "editHave": "{{place}}有 {{qty}}",
+        "editAria": "修改 {{place}} 的 {{name}}",
+        "editHave": "{{place}} 有 {{qty}}",
         "editAmount": "数量",
-        "addHere": "存入此处",
-        "doneAdd": "已将 {{qty}} {{name}}存入{{place}}",
-        "doneOut": "已从{{place}}取出 {{qty}} {{name}}"
+        "addHere": "存到此处",
+        "doneAdd": "已将 {{qty}} {{name}} 存入 {{place}}",
+        "doneOut": "已从 {{place}} 取出 {{qty}} {{name}}"
       }
     },
     "nachschub": {
@@ -8375,8 +8023,8 @@
       "delete": "删除",
       "created": "创建于 {{date}}",
       "deleteTitle": "删除此地点？",
-      "gonePlace": "已删除的地点",
-      "deleteMessage": "“{{name}}”将从你的所有设备中移除。"
+      "deleteMessage": "“{{name}}”将从你的所有设备中移除。",
+      "gonePlace": "已删除的地点"
     },
     "ops": {
       "title": "出动",
@@ -8444,114 +8092,118 @@
         "open": "打开规划"
       },
       "next": {
+        "now": {
+          "missionEnds": "任务剩余时间",
+          "at": "你在：{{place}} · {{system}}",
+          "atPlace": "你在：{{place}}",
+          "running": "Star Citizen 正在运行",
+          "ship": "舰船：{{ship}}",
+          "contract": "合约：{{name}}",
+          "more": "另外 {{n}} 个",
+          "go": "打开当前"
+        },
         "kicker": "下一步",
         "why": {
           "live": "实时 · 截至 {{time}}",
           "livePlain": "实时",
-          "off": "应用已关闭 · 上次在线 {{ago}}",
+          "off": "应用已关闭 · 最后在线 {{ago}}",
           "offPlain": "应用已关闭",
           "missing": "应用尚未连接",
-          "ready": "应用就绪 · 正在等待 Star Citizen"
-        },
-        "now": {
-          "at": "你在这里：{{place}} · {{system}}",
-          "atPlace": "你在这里：{{place}}",
-          "running": "Star Citizen 正在运行",
-          "ship": "舰船：{{ship}}",
-          "contract": "合约：{{name}}",
-          "more": "还有 {{n}} 个",
-          "go": "打开“现在”",
-          "missionEnds": "任务剩余时间"
+          "ready": "应用就绪 · 等待 Star Citizen"
         },
         "empty": {
           "title": "你的仓库还是空的",
           "sub": "先导入你的舰船：仓库、规划和统计都以此为基础。"
         },
         "stale": {
-          "title": "距上次库存清点已有",
+          "title": "库存数据已过去",
           "age": "{{n}} 天",
           "launch": "启动应用并重新清点",
-          "manual": "手动重新清点",
+          "manual": "手动清点",
           "sub": {
             "launch": "应用一运行就会重新清点你的仓库。",
-            "download": "你玩游戏时，应用会替你清点仓库。",
-            "manual": "你电脑上的应用会重新清点仓库。你可以在此手动更正。",
-            "ready": "Star Citizen 一运行，应用就会重新清点。在此之前可以手动更正。"
+            "download": "应用会在你游玩时为你清点仓库。",
+            "manual": "你电脑上的应用会重新清点仓库。你也可以在此手动修正。",
+            "ready": "Star Citizen 运行后应用会重新清点。在此之前可手动修正。"
           }
         },
         "unplaced": {
           "title": "{{n}} 个条目没有地点",
           "titleOne": "1 个条目没有地点",
-          "sub": "它们和其他条目一起在你的库存中。请在那里为每个条目指定地点，以便规划知道它在哪里。",
+          "sub": "它们与其他条目一起在库存中。请在那里为每个条目指定地点，规划才能知道它们在哪。",
           "go": "打开库存"
         },
         "plan": {
           "title": "“{{name}}”还没有出动"
         },
         "clear": {
-          "title": "一切就绪",
-          "sub": "仓库已清点，规划已是最新。"
+          "title": "全部完成",
+          "sub": "仓库已清点，规划为最新。"
+        },
+        "failed": {
+          "title": "部分内容无法加载",
+          "sub": "重新加载标记的区域，这里就会显示下一步。"
         }
       },
       "storage": {
+        "where": "存放地点",
         "ship": "艘舰船",
         "ships": "艘舰船",
-        "set": "个套装",
-        "sets": "个套装",
+        "set": "套装",
+        "sets": "套装",
         "item": "件物品",
         "items": "件物品",
-        "where": "存放地点",
-        "topPlace": "首要地点"
+        "topPlace": "最多物品的地点"
       },
       "plan": {
-        "einsaetze": "已完成 {{done}} / {{total}} 次出动"
+        "einsaetze": "出动完成 {{done}} / {{total}}"
       },
       "insights": {
         "period": "最近 {{days}} 天",
-        "empty": "最近 {{days}} 天还没有统计数据：你玩游戏时应用读取数据后，这里就会显示。",
+        "empty": "最近 {{days}} 天暂无统计：只要应用在你游玩时读取数据，就会逐渐填满。",
         "label": {
           "trend": "趋势",
           "record": "纪录",
           "gap": "间歇",
           "rate": "成功率",
-          "ship": "飞船",
+          "ship": "舰船",
           "place": "地点",
-          "cost": "成本",
+          "cost": "费用",
           "balance": "收支"
         },
-        "gap": "已有 {{n}} 天没有游戏时段",
-        "gapLast": "上一次：{{date}}，{{dur}}",
-        "missionsWeek": "上周 {{n}} 个任务",
-        "missionsWeekOne": "上周 1 个任务",
+        "gap": "已 {{n}} 天没有游玩",
+        "gapLast": "上一次：{{date}}，时长 {{dur}}",
+        "missionsWeek": "上周完成 {{n}} 个任务",
+        "missionsWeekOne": "上周完成 1 个任务",
         "missionsNone": "上周没有任务",
-        "moreThanBefore": "比前一周多 {{d}} 个（{{p}}）",
-        "fewerThanBefore": "比前一周少 {{d}} 个（{{p}}）",
+        "moreThanBefore": "比前一周多 {{d}}（{{p}}）",
+        "fewerThanBefore": "比前一周少 {{d}}（{{p}}）",
         "sameAsBefore": "与前一周相同",
         "noneBefore": "前一周没有",
-        "beforeCount": "前一周 {{p}} 个",
-        "auecWeek": "上周净收入 {{net}} aUEC",
+        "beforeCount": "前一周 {{p}}",
+        "auecWeek": "上周净赚 {{net}} aUEC",
         "auecBefore": "前一周：{{prev}} aUEC",
         "playWeek": "上周游玩 {{dur}}",
         "playBefore": "前一周：{{dur}}",
-        "playNoneBefore": "前一周没有",
+        "playNoneBefore": "前一周没有游玩",
         "bestWeek": "最佳一周：{{date}} 当周 {{n}} 个任务",
-        "bestDay": "最佳一天：{{date}} {{n}} 个任务",
+        "bestDay": "最佳一天：{{date}} 完成 {{n}} 个任务",
         "bestShare": "占你 {{days}} 天内 {{total}} 个任务的 {{pct}} %",
-        "longest": "最长时段：{{date}}，{{dur}}",
-        "longestAvg": "你的 {{n}} 个时段平均 {{dur}}",
-        "rate": "已完成 {{pct}} % 的合约",
-        "rateOf": "{{done}} / {{all}} · 失败 {{failed}}，放弃 {{abandoned}}",
-        "shop": "交易最多的地点：{{shop}}",
+        "longest": "最长一次游玩：{{date}}，时长 {{dur}}",
+        "longestAvg": "你的 {{n}} 次游玩平均时长 {{dur}}",
+        "rate": "合约完成率 {{pct}} %",
+        "rateOf": "{{all}} 个中完成 {{done}} 个 · 失败 {{failed}}，放弃 {{abandoned}}",
+        "shop": "交易最多的商店：{{shop}}",
         "shopOf": "30 天内 {{total}} 笔交易中的 {{n}} 笔",
         "jumpShip": "量子跳跃最多的舰船：{{ship}}",
         "jumpShipOf": "30 天内 {{total}} 次量子跳跃中的 {{n}} 次",
         "inventoryPlace": "打开库存停留最多的地点：{{place}}",
         "inventoryPlaceOf": "30 天内 {{total}} 次此类停留中的 {{n}} 次",
-        "fines": "罚款花费了你 {{amount}} aUEC",
-        "finesShare": "占你所赚 {{earned}} aUEC 的 {{pct}} %",
+        "fines": "罚款让你损失了 {{amount}} aUEC",
+        "finesShare": "占你赚得的 {{earned}} aUEC 的 {{pct}} %",
         "finesCount": "30 天内 {{n}} 次罚款",
         "finesCountOne": "30 天内 1 次罚款",
-        "balance": "30 天净收入 {{net}} aUEC",
+        "balance": "30 天净赚 {{net}} aUEC",
         "balanceOf": "收入 {{earned}}，支出 {{spent}}",
         "missionsMonth": "{{days}} 天内 {{n}} 个任务",
         "missionsMonthOne": "{{days}} 天内 1 个任务",
@@ -9052,8 +8704,6 @@
         "title": "向库存中添加物品",
         "item": "物品或原材料",
         "itemHint": "例如：Quantanium",
-        "spot": "已保存的地点",
-        "spotNone": "无地点",
         "locationHint": "例如：Area 18",
         "qty": "数量",
         "unit": "单位",
@@ -9069,7 +8719,9 @@
           "component": "组件",
           "weapon": "武器",
           "ammunition": "弹药"
-        }
+        },
+        "spot": "已保存的地点",
+        "spotNone": "不选地点"
       }
     },
     "app": {
@@ -9098,23 +8750,6 @@
         "done": "已分享。",
         "duplicate": "已经分享过了。",
         "setDone": "已分享给 {{n}} 位好友。"
-      },
-      "crew": {
-        "open": "船员席位与报名",
-        "hint": "为好友可以认领的席位命名。",
-        "slotLabel": "席位名称",
-        "removeSlot": "移除席位",
-        "addSlot": "添加席位",
-        "save": "保存席位",
-        "counts": "参加 {{yes}} · 可能 {{maybe}} · 不参加 {{no}}"
-      },
-      "shared": {
-        "title": "好友分享",
-        "by": "来自",
-        "readOnly": "仅查看",
-        "answer": "你的回复",
-        "slot": "船员席位",
-        "noSlot": "无席位"
       },
       "stock": {
         "adopt": "创建副本",
@@ -9264,23 +8899,6 @@
       "durH": "{{h}} 小时 {{m}} 分钟",
       "durM": "{{m}} 分钟"
     },
-    "frame": {
-      "inventar": {
-        "subtitle": "你拥有的：物品、套装和舰船，按地点排列。"
-      },
-      "planen": {
-        "subtitle": "你还需要的：愿望、补给，以及获取它们的行动。"
-      },
-      "jetzt": {
-        "subtitle": "正在进行的：你当前的行动和应用的实时数据。"
-      },
-      "statistik": {
-        "subtitle": "你完成的：数据和游戏时段日志。"
-      },
-      "spots": {
-        "subtitle": "你在桌面应用中保存的地点。"
-      }
-    },
     "chart": {
       "aria": "你的地点星图",
       "systems": "恒星系",
@@ -9312,6 +8930,23 @@
         "plan": "示意图"
       },
       "mapView": "路线显示方式"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "你拥有的东西：按地点列出的物品、套装和舰船。"
+      },
+      "planen": {
+        "subtitle": "你还缺什么：愿望、补给以及获取它们的出动。"
+      },
+      "jetzt": {
+        "subtitle": "正在进行的内容：你当前的行动和应用的实时数据。"
+      },
+      "statistik": {
+        "subtitle": "你的成果：数据和游玩记录。"
+      },
+      "spots": {
+        "subtitle": "来自桌面应用的已保存地点。"
+      }
     }
   },
   "verse": {
@@ -9691,7 +9326,8 @@
       "thumbAria": "补丁 {{patch}} 的星图壁纸",
       "download": "下载 4K",
       "share": "分享",
-      "copied": "链接已复制。"
+      "copied": "链接已复制。",
+      "copyFailed": "浏览器不允许复制。请重试。"
     },
     "badge": {
       "share": "分享徽章",
@@ -9711,8 +9347,8 @@
       "chipTip": "星图 {{patch}} · {{lit}}/{{total}} 颗星",
       "mine": "我的星图",
       "patchLive": "{{patch}} · Live",
-      "patchNext": "{{patch}} · 下一个补丁",
-      "patchOld": "{{patch}}"
+      "patchOld": "{{patch}}",
+      "patchNext": "{{patch}} · 下个补丁"
     },
     "tour": {
       "open": "星图如何运作",
@@ -9809,7 +9445,6 @@
       "ruleAria": "识别规则",
       "rule": "星图的形状来自该补丁最新的舰船。7 艘舰船中有一艘是正确答案。你只有一次机会：点击一艘舰船即可提交猜测，几秒内仍可撤销。猜对后会点亮一颗星，名称也会出现在星图中。",
       "optionAria": "猜测：{{name}}",
-      "mineAria": "你的猜测：{{name}}",
       "state": {
         "open": "未完成",
         "correct": "已识别",
@@ -9828,7 +9463,8 @@
         "unavailable": "这张星图目前还没有设定要识别的舰船。待 Codex 获得该补丁的游戏数据后会自动选定，届时你就可以在这里猜测了。"
       },
       "undoToast": "已提交猜测：{{name}}",
-      "openNext": "认出 {{patch}} 星座"
+      "mineAria": "你的猜测：{{name}}",
+      "openNext": "识别 {{patch}} 的星座"
     },
     "series": {
       "kind": "连续记录",
@@ -9972,7 +9608,8 @@
       "archive": "归档",
       "archiveTitle": "归档创意？",
       "archiveMessage": "“{{body}}”将从玩家列表中消失。"
-    }
+    },
+    "stale": "这是最后已知的状态，重新加载失败。"
   },
   "beta": {
     "aria": "新视图（β）",
@@ -9980,7 +9617,7 @@
       "verse": "Verse",
       "codex": "Codex 与 HQ",
       "shell": "页面框架",
-      "feedback": "现场反馈"
+      "feedback": "就地反馈"
     },
     "staffOnly": "仅限团队",
     "fab": {
@@ -10078,9 +9715,6 @@
     },
     "place": {
       "news": "新闻",
-      "refinery": "精炼厂与材料",
-      "commodities": "商品价格",
-      "crewOrders": "船员工单",
       "patches": "补丁",
       "gallery": "画廊",
       "hangar": "机库",
@@ -10095,6 +9729,9 @@
       "extension": "浏览器扩展",
       "download": "下载",
       "social": "社交",
+      "refinery": "精炼厂与材料",
+      "commodities": "商品价格",
+      "crewOrders": "船员工单",
       "tradeRoutes": "贸易路线"
     }
   },
@@ -10319,265 +9956,265 @@
       "einsatzNew": "已创建新出动“{{name}}”",
       "einsatzFull": "“{{op}}”的步骤数已达出动上限"
     },
-    "hints": {
-      "0": {
+    "hints": [
+      {
         "t": "“connie”可找到 Constellation",
         "q": "connie"
       },
-      "1": {
+      {
         "t": "“cutty”可找到 Cutlass 系列",
         "q": "cutty"
       },
-      "2": {
+      {
         "t": "“herc”可找到所有 Hercules",
         "q": "herc"
       },
-      "3": {
+      {
         "t": "“polly”可找到 Polaris",
         "q": "polly"
       },
-      "4": {
+      {
         "t": "“tali”可找到 Retaliator",
         "q": "tali"
       },
-      "5": {
+      {
         "t": "“hammie”可找到 Hammerhead",
         "q": "hammie"
       },
-      "6": {
+      {
         "t": "“msr”可找到 Mercury Star Runner",
         "q": "msr"
       },
-      "7": {
+      {
         "t": "“bmm”可找到 Merchantman",
         "q": "bmm"
       },
-      "8": {
+      {
         "t": "“qt”可找到量子驱动器",
         "q": "qt"
       },
-      "9": {
+      {
         "t": "“pp”可找到发电机",
         "q": "pp"
       },
-      "10": {
+      {
         "t": "“rep”可找到连发炮",
         "q": "rep"
       },
-      "11": {
+      {
         "t": "“dist”可找到畸变武器",
         "q": "dist"
       },
-      "12": {
+      {
         "t": "“k&w”可找到 Klaus & Werner",
         "q": "k&w"
       },
-      "13": {
+      {
         "t": "“krig”可找到 Kruger Intergalactic",
         "q": "krig"
       },
-      "14": {
+      {
         "t": "“p4”可找到 P4-AR",
         "q": "p4"
       },
-      "15": {
+      {
         "t": "“mil”可找到军用组件",
         "q": "mil"
       },
-      "16": {
+      {
         "t": "“size 3”筛选尺寸 3",
         "q": "size 3"
       },
-      "17": {
+      {
         "t": "“s2 qd”可找到尺寸 2 的量子驱动器",
         "q": "s2 qd"
       },
-      "18": {
+      {
         "t": "“grade a”只显示 A 级部件",
         "q": "grade a"
       },
-      "19": {
+      {
         "t": "“stealth cooler”可找到潜行冷却器",
         "q": "stealth cooler"
       },
-      "20": {
+      {
         "t": "“shield s1 mil”组合三个筛选条件",
         "q": "shield s1 mil"
       },
-      "21": {
+      {
         "t": "“1 crew”可找到单座舰船",
         "q": "1 crew"
       },
-      "22": {
+      {
         "t": "“freighter 100 scu”可找到大型货运舰",
         "q": "freighter 100 scu"
       },
-      "23": {
+      {
         "t": "“salvage”可找到打捞舰船",
         "q": "salvage"
       },
-      "24": {
+      {
         "t": "“bomber”可找到轰炸机和鱼雷艇",
         "q": "bomber"
       },
-      "25": {
+      {
         "t": "“gimbal s3”可找到万向节挂载",
         "q": "gimbal s3"
       },
-      "26": {
+      {
         "t": "“torpedo s9”可找到大型鱼雷",
         "q": "torpedo s9"
       },
-      "27": {
+      {
         "t": "“energy pistol”可找到激光手枪",
         "q": "energy pistol"
       },
-      "28": {
+      {
         "t": "输入你的舰船名称即可找到你的舰船"
       },
-      "29": {
+      {
         "t": "“nighthawk”可找到你的 Gladius"
       },
-      "30": {
+      {
         "t": "输入套装名称可找到你的 FPS 套装"
       },
-      "31": {
+      {
         "t": "输入配置名称可找到你的配置"
       },
-      "32": {
+      {
         "t": "“my ships”显示你的机库",
         "q": "my ships"
       },
-      "33": {
+      {
         "t": "“in hangar aegis”筛选你的机库",
         "q": "in hangar aegis"
       },
-      "34": {
+      {
         "t": "在词前加“inventory”只搜索你的库存"
       },
-      "35": {
+      {
         "t": "在词前加“wishes”或“wishlist”只搜索你的愿望。愿望中的物品始终排在最前"
       },
-      "36": {
+      {
         "t": "在机库中，“patrol”可找到你的配置"
       },
-      "37": {
+      {
         "t": "“in inventory s3”显示你库存中尺寸 3 的物品",
         "q": "in inventory s3"
       },
-      "38": {
+      {
         "t": "你自己的结果始终排在最前"
       },
-      "39": {
+      {
         "t": "在词前加“missing”，只搜索你的行动"
       },
-      "40": {
+      {
         "t": "搜索会记住你从哪里打开它"
       },
-      "41": {
+      {
         "t": "在舰船页面，它会显示适配的内容"
       },
-      "42": {
+      {
         "t": "带 ▾ 的标签可以切换"
       },
-      "43": {
+      {
         "t": "在输入框开头按 ⌫ 会删除最后一个标签"
       },
-      "44": {
+      {
         "t": "标签之外的近似精确匹配仍会显示"
       },
-      "45": {
+      {
         "t": "在武器页面：输入“s4”会显示替代品",
         "q": "s4"
       },
-      "46": {
+      {
         "t": "在库存中：输入“laser”会优先显示你的库存",
         "q": "laser"
       },
-      "47": {
+      {
         "t": "在出动规划中，它会显示获取途径"
       },
-      "48": {
+      {
         "t": "“fits”只显示适配的部件",
         "q": "fits"
       },
-      "49": {
+      {
         "t": "标签用于筛选，顺序则跟随页面"
       },
-      "50": {
+      {
         "t": "“bounty mission”可找到悬赏任务",
         "q": "bounty mission"
       },
-      "51": {
+      {
         "t": "“blueprint p4”会显示获取途径",
         "q": "blueprint p4"
       },
-      "52": {
+      {
         "t": "“hurston”可找到地点、任务和商店",
         "q": "hurston"
       },
-      "53": {
+      {
         "t": "“om-3”可找到 Orbital Marker 3",
         "q": "om-3"
       },
-      "54": {
+      {
         "t": "“cru-l1”可找到休息站",
         "q": "cru-l1"
       },
-      "55": {
+      {
         "t": "“4.3.2”会打开补丁说明",
         "q": "4.3.2"
       },
-      "56": {
+      {
         "t": "“new”会显示本次补丁带来的内容",
         "q": "new"
       },
-      "57": {
+      {
         "t": "“upcoming”会显示已公布的舰船",
         "q": "upcoming"
       },
-      "58": {
+      {
         "t": "“ammo s3”可找到匹配的弹药",
         "q": "ammo s3"
       },
-      "59": {
+      {
         "t": "“heavy armor”可找到重型护甲",
         "q": "heavy armor"
       },
-      "60": {
+      {
         "t": "“medpen”可找到治疗装备",
         "q": "medpen"
       },
-      "61": {
+      {
         "t": "“keybind quantum”会显示量子驱动器按键",
         "q": "keybind quantum"
       },
-      "62": {
+      {
         "t": "Ctrl K 可在任何地方打开搜索"
       },
-      "63": {
+      {
         "t": "“/”同样可以打开搜索"
       },
-      "64": {
+      {
         "t": "↑ ↓ 选择，↵ 打开"
       },
-      "65": {
+      {
         "t": "Ctrl ↵ 在新标签页中打开"
       },
-      "66": {
+      {
         "t": "→ 展开分组"
       },
-      "67": {
+      {
         "t": "Esc 关闭，你输入的文字会保留"
       },
-      "68": {
+      {
         "t": "也支持简写：“qd s2”",
         "q": "qd s2"
       },
-      "69": {
+      {
         "t": "拼写错误？搜索会询问“你是不是想找……”"
       }
-    },
+    ],
     "outside": {
       "none": "“{{chip}}”中没有名为“{{term}}”的内容。",
       "drop": "不使用“{{chip}}”，在全部范围内搜索（⌫）"
@@ -10617,15 +10254,13 @@
       "teamForbidden": "你在此群组中无权执行该操作。",
       "teamRateLimited": "错误的验证码过多，请 15 分钟后再试。",
       "accountSuspended": "你的账号已被封禁。",
-      "notApproved": "你的账号尚未通过审核。"
+      "notApproved": "你的账号尚未通过审核。",
+      "shipUnavailable": "目前无法将此飞船添加到你的机库。"
     },
     "compare": {
       "ships": "舰船",
       "sets": "套装",
       "einsaetze_planned": "计划中的出动",
-      "einsaetze_done": "已完成的出动",
-      "missions_30d": "任务（30 天）",
-      "kartograph_rank": "制图师等级",
       "active_days_30": "活跃天数（30 天）"
     },
     "group": {
@@ -10639,7 +10274,8 @@
         "hangar": "机库",
         "flagship": "旗舰",
         "presence": "在线状态",
-        "stats": "对比数据"
+        "stats": "对比数据",
+        "play": "游戏战绩"
       },
       "title": "好友可见内容",
       "general": "通用",
@@ -10648,7 +10284,8 @@
         "hangar": "你的舰船（包括愿望清单），不含备注和配置。",
         "flagship": "你在机库顶部置顶的舰船。",
         "presence": "你当前是否在线。绝不会显示具体时间。",
-        "stats": "舰船、套装、出动、活跃天数和制图师等级等数据。"
+        "stats": "舰船、套装、出动、活跃天数和制图师等级等数据。",
+        "play": "成功率、销售、精炼、被击倒次数、损失舰船、目的地和蓝图。只有你们双方都展示后才能看到数字。"
       },
       "perFriend": "按好友设置",
       "perFriendHint": "选择一位好友，决定他看到的内容是否与其他人不同。",
@@ -10659,7 +10296,8 @@
       "off": "关",
       "result": "该好友可见：",
       "nothing": "以上均不可见",
-      "eyebrow": "社交"
+      "eyebrow": "社交",
+      "duelNote": "游玩数值即使关闭也始终计入对决。积分会让好友知道某项数值上谁领先。1 : 1 时他知道你们相差不超过 5 %；数值较小时，这意味着数字相同。如果不希望如此，请关闭对比数字。"
     },
     "teams": {
       "title": "群组",
@@ -10710,11 +10348,19 @@
       "noFriends": "有了好友之后，你就可以在这里邀请他们加入出动。",
       "noneShared": "还没有好友与你共享出动。",
       "pickEinsatz": "出动",
+      "closedOption": "{{title}}（已结束）",
       "pickFriend": "好友",
       "invite": "邀请",
-      "invited": "已邀请好友。",
-      "already": "该好友已经是此次出动的一员。",
-      "slotsLabel": "船员席位，用逗号分隔（最多 {{max}} 个）",
+      "accessTitle": "谁可以查看",
+      "accessNone": "只有你。你还没有与任何人共享该出动。",
+      "accessGroup": "群组",
+      "revoke": "撤销",
+      "revokeFor": "撤销 {{name}} 的访问权限",
+      "revokeTitle": "要撤销访问权限吗？",
+      "slotsTitle": "船员席位（最多 {{max}} 个）",
+      "slotName": "席位 {{n}} 的名称",
+      "slotAdd": "添加席位",
+      "slotRemove": "移除席位",
       "slotsSave": "保存席位",
       "crew": "船员",
       "counts": "{{yes}} 人接受，{{maybe}} 人待定，{{no}} 人拒绝",
@@ -10723,8 +10369,17 @@
       "taken": "已占用",
       "you": "你",
       "take": "占用席位",
+      "release": "让出席位",
       "answer": "你的回复",
-      "from": "来自 {{name}}"
+      "from": "来自",
+      "steps": "步骤",
+      "closedNote": "此出动已完成。你无法再邀请任何人，但仍可撤销访问权限。",
+      "revokeFriend": "{{name}} 将无法再看到“{{title}}”，除非你也将此出动分享给 {{name}} 所在的群组。{{name}} 占用的船员位置将空出。",
+      "revokeGroup": "“{{name}}”中的所有人将无法再看到“{{title}}”，除非该出动也通过其他方式分享给了他们。他们的船员位置将空出。",
+      "audienceList": "私人好友列表",
+      "pickList": "选择好友列表",
+      "invitedName": "已邀请 {{name}}。",
+      "alreadyName": "{{name}} 已有权访问此任务。"
     },
     "rsvp": {
       "yes": "接受",
@@ -10775,20 +10430,14 @@
       "friendPageHint": "好友页面会显示他在你的哪些群组中，例如"
     },
     "comparePanel": {
-      "title": "对比",
-      "hint": "你们如何使用 Verse Companion，以及各自的游玩情况，与你对比。只会显示好友向你公开的内容。",
       "loading": "加载中……",
       "noFriends": "有了好友之后，你就可以在这里与他们对比。",
       "with": "对比对象",
-      "metric": "数值",
       "me": "你",
       "hidden": "未共享",
       "desktop": "桌面应用已连接",
       "yes": "是",
-      "no": "否",
-      "friendHides": "这位好友没有向你展示其对比数据。",
-      "webNote": "网站的使用频率不会被记录。“活跃天数”是最接近的真实数据。",
-      "tally": "你在 {{me}} 项领先,{{name}} 在 {{friend}} 项领先。"
+      "no": "否"
     },
     "friendPage": {
       "loading": "加载中…",
@@ -10833,6 +10482,74 @@
         "already_friends": "你和 {{name}} 已经是好友了。"
       },
       "toFriend": "{{name}} 的页面"
+    },
+    "duel": {
+      "title": "对决",
+      "lead": {
+        "me": "你领先",
+        "friend": "{{name}} 领先",
+        "level": "平局"
+      },
+      "few": "可比较的数据还不够",
+      "compared": "已比较 {{total}} 项中的 {{scored}} 项 · 最近 {{days}} 天",
+      "points": "得分：你 {{me}}，{{name}} {{friend}}",
+      "spoken": "{{metric}}：你 {{me}}，{{name}} {{friend}}。{{result}}。",
+      "fewer": "越少越好",
+      "missing": "此对决目前不可用。你们可能已不再是好友。",
+      "recent": "你的游戏数据最近才开始记录，还没有覆盖整个时段。",
+      "also": "此外，不计分（你 / {{name}}）",
+      "off": {
+        "byMe": "你没有向 {{name}} 展示对比数据，因此没有对决。",
+        "byFriend": "{{name}} 没有向你展示对比数据，因此没有对决。"
+      },
+      "hidden": {
+        "friend": "所有数据都计分。{{name}} 没有向你展示全部数字。",
+        "shareBack": "所有数据都计分。{{name}} 向你展示了游戏战绩。你也展示后，双方都能看到全部数字。"
+      },
+      "share": {
+        "button": "向 {{name}} 展示我的游戏战绩",
+        "title": "要向 {{name}} 展示你的游戏战绩吗？",
+        "confirm": "展示",
+        "message": "包括成功率、销售、精炼订单、被击倒次数、损失舰船、目的地和蓝图。你们双方都展示后即可看到彼此的数字。仅适用于 {{name}}，你可随时在“好友能看到什么”中关闭。"
+      },
+      "connect": {
+        "hint": "缺少你的游戏数据。请连接 VC 应用并在其中开启实时同步。之后的游戏内容从第二天起计入。",
+        "button": "连接应用"
+      },
+      "category": {
+        "contracts": "合约",
+        "trade": "贸易与工业",
+        "survival": "生存",
+        "exploration": "探索",
+        "crew": "船员与收藏"
+      },
+      "metric": {
+        "contracts_completed": "已完成的合约",
+        "success_rate": "成功率",
+        "sales": "销售收入（aUEC）",
+        "refinery": "精炼作业",
+        "downed_rate": "每游戏日倒地次数",
+        "ships_lost_rate": "每游戏日损失舰船",
+        "destinations": "不同的目的地",
+        "kartograph_rank": "制图师等级",
+        "einsaetze_done": "已完成的出动",
+        "blueprints": "获得的蓝图"
+      },
+      "status": {
+        "not_comparable": "无法比较",
+        "no_data": "无数据",
+        "below_minimum": "尚未计分"
+      },
+      "rules": {
+        "title": "分数如何计算？",
+        "points": "每项数据 2 分，较好的一方全得。相差不超过 5 % 时各得 1 分。",
+        "hidden": "你们没有互相展示的数字也会计入。",
+        "info": "舰船、套装、计划中的出动和活跃天数不计分。",
+        "window": "计入最近 {{days}} 个完整日，今天从明天起计入。Kartograph 等级和已完成任务从一开始累计。数字每天更新一次。",
+        "fewer": "被击倒次数和损失舰船数越少越好，按每个游玩日计算。这样少玩并不能取胜。",
+        "missing": "缺少数据不算输。该数值对双方都不计。双方都为 0 时也一样，被击倒次数和损失舰船除外。",
+        "minimum": "成功率要求双方各有 5 个已结束的合约，被击倒次数和损失舰船要求各有 3 个游玩日。比较达到 3 项数值起才有结果。"
+      }
     }
   },
   "itemPath": {
@@ -10965,7 +10682,8 @@
     },
     "slotsFullHint": "7 个行动槽位已全部占用。所选内容将加入现有行动。",
     "toExisting": "加入现有行动",
-    "open": "在 Codex 中打开“{{name}}”"
+    "open": "在 Codex 中打开“{{name}}”",
+    "qtyFailed": "新数量未保存，仍为原来的数量。"
   },
   "pathCtl": {
     "node": {
@@ -11171,39 +10889,477 @@
       "done": "知道了"
     }
   },
-  "collab": {
-    "eyebrow": "协作者",
-    "translations": {
-      "subtitle": "协助 AI 翻译：你所会语言的闪卡。"
+  "mining": {
+    "hq": {
+      "all": "全部船员工单",
+      "loadError": "船员工单暂时无法访问。",
+      "empty": "还没有船员工单。",
+      "emptyBody": "采矿或打捞之后：填写船员、收获和精炼厂，分成会自动算好。",
+      "aria": "进行中的船员工单",
+      "figure": {
+        "value": "价值 ≈ {{amount}} aUEC",
+        "owed": "仍欠船员 {{amount}} aUEC"
+      },
+      "more": "列表中还有 {{n}} 个",
+      "einsatz": {
+        "aria": "此任务的船员工单",
+        "sold": "售出 {{amount}} aUEC",
+        "estimate": "预计 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "精炼进行中",
+        "loadError": "船员工单的精炼计时器暂时无法访问。"
+      },
+      "stats": {
+        "toList": "前往船员工单",
+        "loadError": "船员工单暂时无法访问。",
+        "none": "此期间没有已支付的船员工单。",
+        "toCrew": "已支付给船员",
+        "own": "你的利润份额",
+        "ownLoss": "承担亏损 {{amount}} aUEC",
+        "count": "已支付工单"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "材料",
+        "methods": "方法",
+        "refineries": "空间站",
+        "sources": "数据来源"
+      },
+      "group": {
+        "all": "全部",
+        "ore": "矿石",
+        "gem": "宝石",
+        "salvage": "打捞"
+      },
+      "calc": {
+        "title": "产量计算器",
+        "raw": "原矿",
+        "bonus": "空间站加成",
+        "value": "精炼后售价",
+        "formula": "精炼产出 = 原料 × {{base}} % × (1 + 空间站加成) × 方法系数，四舍五入。费用和运行时间以终端报价为准。"
+      },
+      "yield": "产出",
+      "cost": "费用",
+      "speed": "速度",
+      "eyebrow": "Codex · 采矿与打捞",
+      "title": "精炼与材料",
+      "subtitle": "矿石精炼后能得多少、哪种方法划算、哪个空间站有加成。",
+      "toOrders": "前往船员工单",
+      "newOrder": "新建船员工单",
+      "priceError": "实时价格暂不可用：使用列表中的价格。",
+      "tabsAria": "分区",
+      "groupAria": "材料组",
+      "from": "开采方式",
+      "price": "价格 / SCU",
+      "best": "最佳空间站加成",
+      "noBonus": "无空间站加成",
+      "noRefine": "原料直接出售",
+      "midpoint": "范围中值",
+      "factor": "系数",
+      "methodsHint": "九种方法，三项权衡：产出越多，耗时或费用越高。系数 = 基础回收率 × 方法档位。",
+      "contested": "来源不一致",
+      "noFees": "费用和运行时间仅以档位显示：没有来源能给出与实际精炼报告相符的数字。以终端报价为准。",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro",
+        "nyx": "Nyx"
+      },
+      "sourcesHint": "这里的数据均非来自游戏文件。价格实时获取并标明时效，其余来自带日期的维护列表。一旦 Data Uploader 提供游戏数据，即以其替换。",
+      "trust": {
+        "live": "实时",
+        "names": "游戏内名称",
+        "sourced": "社区数据，有日期",
+        "formula": "公式",
+        "unverified": "粗略参考",
+        "decision": "应用默认"
+      },
+      "topic": {
+        "livePrices": "出售价格",
+        "materialNames": "材料名称",
+        "materialPrices": "备用价格",
+        "methodNames": "方法名称",
+        "methodTiers": "方法档位",
+        "yieldFormula": "产出公式",
+        "methodFees": "费用和运行时间",
+        "stationBonuses": "空间站加成",
+        "roleWeights": "角色权重"
+      },
+      "fetchedAt": "获取于 {{at}}",
+      "attr": {
+        "uex": "数据：UEX Corp（社区上报，可能与正式服务器不一致）",
+        "wiki": "Star Citizen Wiki（CC BY-SA 4.0）"
+      }
+    },
+    "price": {
+      "loading": "正在加载实时价格 …",
+      "reference": "列表价格",
+      "live": "实时价格",
+      "liveMin": "实时价格，{{n}} 分钟前",
+      "liveH": "实时价格，{{n}} 小时前",
+      "liveD": "实时价格，{{n}} 天前"
+    },
+    "edit": {
+      "einsatzLoading": "正在加载任务 …",
+      "einsatzLinked": "已关联任务（未加载）",
+      "saveShort": "创建",
+      "saveEditShort": "保存",
+      "refineStep": {
+        "label": "精炼步骤",
+        "off": "直接出售",
+        "on": "经由精炼厂",
+        "empty": "此订单中没有任何条目进入精炼厂。请添加结构打捞的原料，或切换为“直接出售”。",
+        "hint": {
+          "off": "不经精炼：领取、出售、支付。如需先处理结构打捞原料，请切换。",
+          "on": "结构打捞原料进入精炼厂：空间站、方法、费用和运行时间与采矿相同。RMC 和 Construction Materials 仍直接出售。"
+        }
+      },
+      "rawNeedsRefinery": "这种原料未经加工没有人收购：没有精炼步骤时按 0 aUEC 计算。",
+      "useOwnEstimate": "使用你最近 {{n}} 个采用此方法的订单的数值：{{value}} {{unit}}",
+      "title": "新建船员工单",
+      "subtitle": "一个订单 = 一次精炼作业或一次销售。之后一切都可更改。",
+      "sec": {
+        "kind": "类型",
+        "crew": "船员",
+        "lines": "收获",
+        "refinery": "精炼厂",
+        "split": "费用与分成"
+      },
+      "kindHint": {
+        "ship": "舰船采矿：矿石送往精炼厂，你需填写空间站、方法和运行时间。",
+        "roc": "ROC 采矿：宝石直接出售，数量以 cSCU 计。",
+        "fps": "徒步采矿：宝石直接出售，数量以 cSCU 计。",
+        "salvage": "打捞：RMC 和 Construction Materials 直接出售。结构打捞的原料也可按需经由精炼厂。"
+      },
+      "name": "名称",
+      "namePlaceholder": "例如 Quantanium · Aberdeen",
+      "material": "材料",
+      "qty": "数量",
+      "addLine": "添加材料",
+      "removeLine": "删除行",
+      "refinery": "空间站",
+      "method": "方法",
+      "compareMethods": "对比方法",
+      "timer": "运行时间",
+      "timerHint": "从精炼终端抄录费用和运行时间。不改动则按估算值计算。保存时开始计时。",
+      "expenses": "支出",
+      "expenseLabel": "用途（例如燃料）",
+      "expenseAmount": "金额",
+      "claimant": "支付人",
+      "paidBy": "由 {{name}} 支付",
+      "addExpense": "添加支出",
+      "removeExpense": "删除支出",
+      "splitMode": "分成方式",
+      "cancel": "取消",
+      "save": "创建订单",
+      "titleEdit": "编辑船员工单",
+      "saveEdit": "保存更改",
+      "einsatz": "任务",
+      "einsatzNone": "无任务",
+      "pricesLoading": "实时价格仍在加载。在此之前，估算使用列表中的价格，即使现在保存也是如此。",
+      "einsatzHint": "可选：将订单关联到你的某个任务。",
+      "fee": "精炼费用",
+      "useEstimate": "使用估算值：{{value}} {{unit}}",
+      "followsEstimate": "已按粗略估算预填（仅供参考）；以终端数值为准。一旦输入，你的数值将保留。",
+      "followsOwn": "已按你最近 {{n}} 个采用此方法的订单预填（每 SCU 的中间值）；以终端数值为准。一旦输入，你的数值将保留。"
+    },
+    "payout": {
+      "paidIn": "已缴入",
+      "markPaidIn": "将 {{name}} 标记为已缴入",
+      "gross": "销售额",
+      "grossEstimate": "销售额（估算）",
+      "fee": "精炼费用",
+      "expenses": "支出",
+      "net": "待分配利润",
+      "caption": "每位船员的分成",
+      "col": {
+        "member": "船员",
+        "role": "角色",
+        "share": "份额",
+        "amount": "利润分成",
+        "reimburse": "报销",
+        "total": "应付",
+        "paid": "已付"
+      },
+      "self": "你自己",
+      "markPaid": "将 {{name}} 标记为已支付",
+      "shortfall": "差额",
+      "paysIn": "缴入 {{amount}} aUEC",
+      "carries": "自行承担 {{amount}} aUEC",
+      "lossPart": "亏损 {{amount}}"
+    },
+    "shared": {
+      "paidInYes": "已标记为已缴入",
+      "paidInNo": "尚未标记为已缴入",
+      "title": "与我分享的",
+      "hint": "好友将你加入船员并与你分享的订单。仅可查看；你能看到自己的份额。",
+      "loadError": "无法加载与你分享的订单。",
+      "from": "来自 {{name}}",
+      "subtitle": "由 {{name}} 分享 · 船员 {{n}} 人",
+      "yourPayout": "你的分成",
+      "youPayIn": "你需缴入 {{amount}} aUEC",
+      "payInHint": "销售额不足以支付费用；你应分担的亏损交给 {{name}}。",
+      "myShare": "你的份额",
+      "costs": "费用",
+      "units": "{{n}} 份",
+      "paidYes": "已标记为已支付",
+      "paidNo": "尚未标记为已支付",
+      "asOf": "{{name}} 于 {{date}} 保存的状态。",
+      "receivedConfirm": "确认收款",
+      "receivedUndo": "撤回确认",
+      "receivedAt": "你已于 {{date}} 确认收款。",
+      "receivedLater": "订单售出后可在此确认收款。"
+    },
+    "detail": {
+      "owedIn": "未结：船员中 {{n}} 人待缴入。",
+      "editSale": "编辑售价",
+      "soldInvalid": "请输入 aUEC 整数（例如 12,000,000）。",
+      "subtitle": "船员 {{n}} 人 · 创建于 {{date}}",
+      "delete": "删除订单",
+      "deleteTitle": "删除“{{name}}”？",
+      "deleteBody": "订单、付款清单以及与好友的所有分享都将删除。此操作无法撤销。",
+      "copy": "复制分成清单",
+      "copied": "已复制",
+      "stepsAria": "订单状态",
+      "started": "已开始",
+      "timerAria": "精炼计时",
+      "ofTotal": "共 {{min}} 分钟",
+      "refineDone": "精炼完成，材料已领取。",
+      "raw": "原料",
+      "refined": "精炼后",
+      "value": "价值（aUEC）",
+      "sum": "合计",
+      "prices": "精炼参考中的价格和加成",
+      "payout": "分成",
+      "owed": "未结：船员中还有 {{n}} 人在等待分成。",
+      "soldTitle": "记录销售",
+      "soldBody": "这次销售收入多少？已预填估算值。",
+      "soldInput": "销售额（aUEC）",
+      "missingTitle": "未找到订单",
+      "missingBody": "此订单（已）不存在，或未与你分享。",
+      "backToList": "返回船员工单",
+      "waitTimer": "精炼计时结束后才可操作",
+      "edit": "编辑",
+      "einsatz": "任务："
+    },
+    "kind": {
+      "ship": "舰船",
+      "roc": "ROC",
+      "fps": "徒步",
+      "salvage": "打捞"
+    },
+    "status": {
+      "refining": "精炼中",
+      "ready": "可领取",
+      "collected": "已领取",
+      "sold": "已出售",
+      "paid": "已支付"
+    },
+    "advance": {
+      "ready": "领取",
+      "sold": "记录销售",
+      "paid": "支付给所有人"
+    },
+    "role": {
+      "pilot": "飞行员",
+      "miner": "矿工",
+      "turret": "炮塔",
+      "scout": "侦察",
+      "hauler": "运输",
+      "refiner": "精炼",
+      "salvager": "打捞员"
+    },
+    "split": {
+      "equal": "平均",
+      "role": "按角色",
+      "custom": "自定义份额",
+      "hint": {
+        "equal": "每位船员分得相同的利润份额。先报销支出。",
+        "role": "按角色分配：飞行员 1.25 · 矿工、打捞员、炮塔 1 · 侦察、运输 0.75 · 精炼 0.5。先报销支出。",
+        "custom": "由你设定每个人的份额（例如舰船拥有者为 2）。先报销支出。"
+      }
+    },
+    "tier": {
+      "1": "高",
+      "2": "中",
+      "3": "低"
+    },
+    "tierCost": {
+      "1": "便宜",
+      "2": "中等",
+      "3": "昂贵"
+    },
+    "tierSpeed": {
+      "1": "快",
+      "2": "中等",
+      "3": "慢"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "分钟"
+    },
+    "timer": {
+      "left": "剩余 {{h}} h {{m}} min",
+      "done": "完成，可领取"
+    },
+    "material": {
+      "note": {
+        "quantanium": "开采后会衰减，请尽快送往精炼厂",
+        "inert": "没有出售价值，但占用货舱空间",
+        "cmRaw": "结构打捞原料：精炼厂将其加工为 Construction Materials，并按其价格出售"
+      }
+    },
+    "crew": {
+      "you": "你",
+      "guest": "访客",
+      "roleOf": "{{name}} 的角色",
+      "shares": "份额",
+      "sharesLess": "减少一份",
+      "sharesMore": "增加一份",
+      "remove": "将 {{name}} 移出船员",
+      "pickFriend": "选择好友 …",
+      "addFriend": "添加好友",
+      "guestPlaceholder": "无账号的访客（姓名）",
+      "addGuest": "添加访客",
+      "noFriends": "还没有好友，可添加访客",
+      "friend": "好友",
+      "guestHint": "访客只需姓名，和其他人一样获得角色和份额，但本人看不到订单。"
+    },
+    "list": {
+      "title": "船员工单",
+      "subtitle": "与船员一起采矿和打捞：收获、精炼计时、支出以及各人应得多少。",
+      "reference": "精炼与材料",
+      "new": "新建订单",
+      "kpiAria": "概览",
+      "kpi": {
+        "open": "进行中",
+        "refining": "精炼中",
+        "nextReady": "下一个将在 {{h}} h {{m}} min 后完成",
+        "owed": "待支付",
+        "owedHint": "应付给船员，来自已售订单"
+      },
+      "filterAria": "筛选订单",
+      "filter": {
+        "open": "进行中",
+        "done": "已支付",
+        "all": "全部"
+      },
+      "empty": "没有进行中的订单",
+      "emptyBody": "行动结束后创建订单：船员、收获和精炼厂，分成会自动计算。",
+      "crewCount": "船员 {{n}} 人",
+      "net": "利润",
+      "netEstimate": "利润（估算）",
+      "emptyDone": "尚未支付任何订单",
+      "loading": "正在加载订单 …",
+      "loadError": "无法加载船员工单。"
+    },
+    "refNote": "{{date}} 的列表：",
+    "shortfall": {
+      "title": "当销售额不足以支付费用时",
+      "reimburse": "按比例报销，无利润分成",
+      "split": "按相同权重分摊亏损",
+      "explain": {
+        "reimburse": "如果销售额不足以支付费用，每个人在资金范围内按比例收回支出。此时没有利润分成，也无人需要缴款。",
+        "split": "如果销售额不足以支付费用，每个人的支出全额报销，亏损按与利润相同的权重分摊。结果为负的人需向你缴纳其份额。"
+      },
+      "applied": {
+        "reimburse": "销售额不足以支付费用：缺少 {{amount}} aUEC。支出按比例报销，没有利润分成。",
+        "split": "销售额不足以支付费用：缺少 {{amount}} aUEC。支出全额报销，亏损按权重分摊：显示“缴入”的人将该金额交给你。"
+      },
+      "ruleIs": "差额处理：{{rule}}。"
+    },
+    "share": {
+      "title": "分享给",
+      "hint": "船员中的好友只能看到订单和自己的份额，无法编辑。勾选即分享，再次点击即取消。",
+      "noFriends": "此船员中还没有拥有账号的好友。请通过“编辑”添加好友以分享订单。",
+      "notShared": "看不到订单",
+      "sees": "可查看订单",
+      "received": "已于 {{date}} 确认收款",
+      "notReceived": "尚未确认收款",
+      "guest": "无账号的访客，永远看不到订单"
     }
   },
   "feedbackDock": {
-    "label": "反馈面板",
+    "aimSpot": "指向某个位置 · 或按住 Ctrl+Alt 并点击该位置",
+    "panel": {
+      "comment": "评论",
+      "commentPlaceholder": "例程需要了解哪些情况？",
+      "commentSend": "发送评论",
+      "steps": "主题进度",
+      "filter": "筛选图钉",
+      "tab": {
+        "received": "已收到",
+        "in_progress": "处理中",
+        "turn": "轮到你",
+        "live": "已上线"
+      },
+      "short": {
+        "received": "新",
+        "in_progress": "处理",
+        "turn": "轮到你",
+        "live": "上线"
+      },
+      "question": "反问",
+      "accept": "没问题",
+      "reopen": "返工",
+      "reopenTopic": "重新打开",
+      "later": "稍后",
+      "toList": "返回列表",
+      "withdraw": "撤回",
+      "grow": "放大卡片",
+      "shrink": "缩小卡片",
+      "goTo": "前往该处",
+      "toSpot": "打开页面并显示其图钉",
+      "backToTopic": "返回主题",
+      "here": "本页面",
+      "noPage": "无位置",
+      "oneTopic": "1 个主题",
+      "topics": "{{count}} 个主题",
+      "more": "再显示 {{count}} 个",
+      "hintReceived": "尚未开始。",
+      "loading": "正在加载主题 …",
+      "empty": "这里暂时没有内容。",
+      "noPages": "没有任何页面有未关闭的主题。",
+      "pageFilter": "筛选页面",
+      "allPages": "显示所有页面",
+      "noPagesIn": "没有任何页面有“{{step}}”阶段的主题。",
+      "by": "来自 {{name}}",
+      "group": {
+        "only": "仅 {{name}}",
+        "all": "所有主题",
+        "next": "下次点击：{{what}}"
+      },
+      "byYou": "来自你",
+      "byNoAccount": "来自已删除的账号",
+      "filed": "提交于 {{when}}"
+    },
+    "label": "反馈栏",
     "title": "反馈",
     "report": "报告",
     "reportNow": "不指定位置直接报告 · Alt+Shift+F",
-    "aimSpot": "指向某个位置 · 或按住 Ctrl+Alt 并点击该位置",
-    "waiting": "{{count}} 个在等你",
-    "adminOnly": "（仅限管理员）",
+    "waiting": "{{count}} 项等你处理",
+    "adminOnly": "（仅管理员）",
     "minimize": "最小化反馈",
     "open": "打开反馈",
-    "openWaiting": "打开反馈 – {{count}} 个在等你",
+    "openWaiting": "打开反馈，{{count}} 项等你处理",
     "aim": {
       "hint": "点击相关的位置",
       "wholePage": "整个页面",
       "cancel": "取消",
-      "capturing": "正在截取页面…",
+      "capturing": "正在截取页面图片 …",
       "captureFailed": "这次没有页面图片："
     },
     "bubble": {
       "new": "新主题",
       "close": "关闭",
-      "discarded": "文本已舍弃",
-      "placeholder": "这里怎么了？将图片拖到此处，或按 Ctrl+V 粘贴",
+      "discarded": "文字已丢弃",
+      "placeholder": "这里出了什么问题？将图片拖到此处，或按 Ctrl+V 粘贴",
       "send": "发送",
-      "context": "关联到：{{spot}} · 页面、设备和版本会一并发送",
+      "context": "附加到：{{spot}} · 页面、设备和版本一并发送",
       "wholePage": "整个页面",
-      "ownAnswer": "写下你自己的回答…",
+      "ownAnswer": "自己写回答 …",
       "answer": "回答"
     },
     "ctx": {
@@ -11216,102 +11372,70 @@
       "spot": "位置"
     },
     "path": {
-      "label": "你的主题进展如何",
+      "label": "你的主题进度",
       "done": "（已完成）",
-      "waitDay": "通常一天内处理。",
+      "waitDay": "通常在一天内处理。",
       "waitDayShort": "通常一天内。",
-      "waitAnswer": "你回答后就会继续。通常一天内处理。",
-      "waitAnswerShort": "你回答后就会继续，通常一天内。",
+      "waitAnswer": "你回复后继续处理。通常在一天内处理。",
+      "waitAnswerShort": "你回复后继续处理，通常一天内。",
       "short": {
-        "received": "收到",
+        "received": "收件",
         "in_progress": "处理",
         "waiting": "你",
-        "live": "已上线",
+        "live": "上线",
         "declined": "否"
       }
     },
     "status": {
       "received": "已收到",
-      "in_progress": "进行中",
-      "waiting": "等待你处理",
-      "review": "审核",
-      "approval": "批准",
+      "in_progress": "处理中",
+      "waiting": "等你回复",
+      "review": "验收",
+      "approval": "放行",
       "live": "已上线",
-      "declined": "未采纳"
+      "declined": "未实施"
     },
     "pin": {
-      "untitled": "无文本",
-      "topGroup": "本页未指定位置的主题",
+      "untitled": "无文字",
+      "topGroup": "此页面上未指定位置的主题",
       "gone": "位置已不存在",
       "wholePage": "整个页面"
     },
     "point": "指向",
     "view": {
       "label": "视图",
-      "pins": "标记",
-      "pinsHint": "显示本页标记",
+      "pins": "图钉",
+      "pinsHint": "显示此页面上的图钉",
       "topics": "主题",
       "topicsHint": "显示所有主题",
-      "pages": "页",
+      "pages": "页面",
       "pagesHint": "显示所有页面",
       "close": "关闭"
     },
-    "panel": {
-      "steps": "主题的步骤",
-      "filter": "筛选标记",
-      "tab": {
-        "received": "已收到",
-        "in_progress": "进行中",
-        "turn": "轮到你了",
-        "live": "已上线"
-      },
-      "short": {
-        "received": "新",
-        "in_progress": "处理",
-        "turn": "轮到你了",
-        "live": "已上线"
-      },
-      "question": "提问",
-      "accept": "没问题",
-      "reopen": "返工",
-      "reopenTopic": "重新打开",
-      "later": "稍后",
-      "comment": "评论",
-      "commentPlaceholder": "例程需要了解哪些情况？",
-      "commentSend": "发送评论",
-      "toList": "返回列表",
-      "withdraw": "撤回",
-      "grow": "放大卡片",
-      "shrink": "缩小卡片",
-      "goTo": "前往该处",
-      "toSpot": "打开页面并闪烁显示该位置",
-      "backToTopic": "返回主题",
-      "here": "此页面",
-      "noPage": "无位置",
-      "oneTopic": "1 个主题",
-      "topics": "{{count}} 个主题",
-      "more": "再显示 {{count}} 个",
-      "hintReceived": "尚未开始。",
-      "loading": "正在加载主题…",
-      "empty": "这里目前没有内容。",
-      "noPages": "没有页面有未完成的主题。",
-      "pageFilter": "筛选页面",
-      "allPages": "显示所有页面",
-      "noPagesIn": "没有页面有处于“{{step}}”的主题。",
-      "by": "来自{{name}}",
-      "group": {
-        "only": "仅{{name}}",
-        "all": "所有主题",
-        "next": "下次点击：{{what}}"
-      },
-      "byYou": "来自你",
-      "byNoAccount": "来自已删除的账户",
-      "filed": "提交于{{when}}"
-    },
     "clipboard": {
-      "question": "附上剪贴板中的图片？",
-      "add": "附上",
-      "dismiss": "不附上"
+      "question": "要附加剪贴板中的图片吗？",
+      "add": "附加",
+      "dismiss": "不附加"
+    }
+  },
+  "miningData": {
+    "source": {
+      "materialNames": "与游戏中显示一致的名称（Star Citizen Wiki，游戏数据 4.10.3），已与价格表核对。",
+      "materialPrices": "备用价格 = UEX Corp 上每 SCU 的平均出售价格（社区上报，可能与正式服务器不一致）。实时价格始终优先。",
+      "methodNames": "九种精炼方法的游戏内名称。",
+      "methodTiers": "档位依据 Star Citizen Wiki（CC BY-SA 4.0）和 UEX Corp；据 Wiki 称，游戏内的提示是错误的。",
+      "yieldFormula": "社区公式，经四舍五入；与 UEX Corp 上三份真实精炼报告相符。并非游戏数据。",
+      "methodFees": "没有可靠来源：费用仅为粗略参考。以终端的费用为准。",
+      "methodTimes": "没有可靠来源：运行时间仅为粗略参考。以终端的运行时间为准。",
+      "stationBonuses": "来自 UEX Corp 的月度数值（社区上报，2026 年 10 月 16 日至 11 月 19 日）。Stanton 已与第二来源核对，Pyro 和 Nyx 仅有一个来源。",
+      "roleWeights": "本应用的固定权重，所有人相同。并非游戏数据。",
+      "livePrices": "终端上的最佳出售价格，通过我们的价格代理从 UEX Corp 获取（社区上报），附时效。"
+    }
+  },
+  "collab": {
+    "eyebrow": "协作者",
+    "translations": {
+      "subtitle": "帮助改进 AI 翻译：用你会的语言制作的抽认卡。"
     }
   }
 }

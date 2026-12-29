@@ -257,16 +257,18 @@ pub enum RefreshError {
     /// The auth server answered, and said no. A revoked, rotated-away, or
     /// otherwise dead token: the stored session is worthless and must go.
     Rejected,
-    /// No usable answer at all — offline, DNS, TLS, a 5xx, or a body we could
-    /// not parse. This says NOTHING about the token, so the session survives.
+    /// No usable answer at all — offline, DNS, TLS, a 5xx, a 408/429, or a
+    /// body we could not parse. This says NOTHING about the token, so the session survives.
     Unavailable,
 }
 
 /// Whether an HTTP status is the auth server rejecting the token, as opposed to
-/// failing to serve the request. 4xx is a verdict; 5xx is an outage. Anything
-/// else (1xx/3xx here) is not a verdict either, so it must not cost the session.
+/// failing to serve the request. 4xx is a verdict, except 408 (timed out) and 429
+/// (rate limited): there the server never looked at the token. 5xx is an outage.
+/// Anything else (1xx/3xx here) is not a verdict either, so it must not cost the
+/// session.
 fn status_is_rejection(status: u16) -> bool {
-    (400..500).contains(&status)
+    (400..500).contains(&status) && !matches!(status, 408 | 429)
 }
 
 /// Exchange a refresh token for a new session (GoTrue rotates the refresh token,
@@ -354,14 +356,14 @@ mod tests {
     }
 
     #[test]
-    fn only_a_4xx_is_the_auth_server_rejecting_the_token() {
+    fn only_a_4xx_verdict_is_the_auth_server_rejecting_the_token() {
         // A verdict: the token is dead and the store must be cleared.
-        for s in [400, 401, 403, 404, 422, 429, 499] {
+        for s in [400, 401, 403, 404, 422, 499] {
             assert!(status_is_rejection(s), "{s} should count as a rejection");
         }
-        // Not a verdict — an outage, a proxy, a redirect. Clearing the store
+        // Not a verdict — a rate limit, an outage, a proxy, a redirect. Clearing the store
         // here is what signed the user out over a hiccup.
-        for s in [500, 502, 503, 504, 301, 302, 100] {
+        for s in [408, 429, 500, 502, 503, 504, 301, 302, 100] {
             assert!(!status_is_rejection(s), "{s} must NOT cost the session");
         }
     }

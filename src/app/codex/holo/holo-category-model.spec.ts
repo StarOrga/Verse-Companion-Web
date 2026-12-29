@@ -1,8 +1,11 @@
 import { sustainedCycles } from '../codex-sustained-dps';
-import { NOMAD_SHIP_STATS, nomadOccupants } from '../testing/nomad-power.fixture';
-import type { RankShipInput } from '../codex-rank';
+import { computePowerSheet, withPowerSignature } from '../codex-power';
+import { NOMAD_SHIELD_ACTIVE, NOMAD_SHIP_STATS, fixtureOccupant, nomadOccupants } from '../testing/nomad-power.fixture';
+import { rankTargetShipInput, type RankShipInput } from '../codex-rank';
+import { defaultRankSheet, stockOccupants } from '../codex-stock-sheet';
+import { WEB_LOADOUT, WEB_SHIP, webAmmo, webPayloads } from '../testing/web-nomad.fixture';
 import type { SummaryOccupant } from '../ship-summary-panels';
-import { computeKpiSheet } from '../codex-loadout-stats';
+import { computeKpiSheet, type KpiSheet } from '../codex-loadout-stats';
 import {
   EM_SOURCES,
   buildEnergy,
@@ -13,6 +16,7 @@ import {
   classShare,
   decoysNeeded,
   effectiveHpByType,
+  emBySource,
   gunnerShare,
   holoWeapons,
   partShares,
@@ -350,5 +354,37 @@ describe('buildMovement — quantum range (Reisen lead)', () => {
     };
     const m = buildMovement(ship, computeKpiSheet([qd], ship));
     expect(m.quantumRange! / 1_000_000).toBeCloseTo(541, -1);
+  });
+});
+
+describe('reserve shield generators in the signature', () => {
+  const withShields = (count: number) => [
+    ...nomadOccupants().filter((o) => o.section !== 'shields'),
+    fixtureOccupant({ ...NOMAD_SHIELD_ACTIVE, count }),
+  ];
+  const sheetOf = (count: number) => computePowerSheet({ occupants: withShields(count), schemaVersion: 3 });
+
+  it('three fitted generators: the EM sources add up to the EM fact', () => {
+    const sheet = sheetOf(3);
+    const em = sheet.facts.find((f) => f.key === 'em')!.value!;
+    const sources = emBySource(withShields(3), sheet);
+    expect(Math.abs(sources.reduce((s, p) => s + p.value, 0) - em)).toBeLessThanOrEqual(EM_SOURCES.length);
+    expect(sources.find((p) => p.id === 'shields')!.value).toBe(emBySource(withShields(2), sheetOf(2)).find((p) => p.id === 'shields')!.value);
+  });
+
+  it('a third generator adds nothing to the maximum EM', () => {
+    const emMax = (count: number) => withPowerSignature({} as KpiSheet, withShields(count), null, 3).emMax;
+    expect(emMax(2)).toBeGreaterThan(0);
+    expect(emMax(3)).toBe(emMax(2));
+  });
+});
+
+describe('category heads against the ranking cohort', () => {
+  it('lead with the figures an untouched ship carries in its own cohort row', () => {
+    const occupants = stockOccupants(WEB_LOADOUT, webPayloads(), webAmmo());
+    const ship = rankTargetShipInput(WEB_SHIP);
+    const model = buildHoloCategoryModels({ occupants, ship, schemaVersion: 6 });
+    expect(model.sheet).toEqual(defaultRankSheet(occupants, ship, 6));
+    expect(model.defensive.detail.panel.shieldRegen).toBeLessThanOrEqual(820);
   });
 });

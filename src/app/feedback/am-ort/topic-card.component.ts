@@ -112,7 +112,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         } @else {
           <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
           <ng-container [ngTemplateOutlet]="way" />
-          @if (t.text) { <p [class.is-quote]="t.quote">{{ t.text }}</p> }
+          @if (noteHtml(); as html) { <div class="md" [innerHTML]="html"></div> } @else if (t.text) { <p [class.is-quote]="t.quote">{{ t.text }}</p> }
           @if (t.state === 'approval' && !t.row?.summary) { <p class="mute">{{ 'adminFeedback.amOrt.noAssessment' | translate }}</p> }
           @if (t.own; as own) { <sc-feedback-status-path [status]="ownStatus()" variant="short" /> }
         }
@@ -274,7 +274,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     blockquote { padding: 0; border: 0; font-size: 15px; color: var(--sc-fg-1); }
     blockquote::before, .is-quote::before { content: '„'; } blockquote::after, .is-quote::after { content: '“'; }
     .mute { color: var(--sc-fg-2); }
-    /* The routine's message is rendered markdown, so its elements carry no scope attribute. */
+    /* A message of the routine or the team is rendered markdown, so its elements carry no scope attribute. */
     .md { flex: none; color: var(--sc-fg-1); overflow-wrap: anywhere; }
     .md ::ng-deep :is(p, ul, ol) { margin: 0 0 8px; }
     .md ::ng-deep :is(ul, ol) { padding-left: 20px; }
@@ -389,6 +389,12 @@ export class TopicCardComponent {
   protected readonly askHtml = computed(() => {
     const body = this.ask()?.body;
     return body ? renderFeedbackBody(body).html : null;
+  });
+  /** Why the author's own topic was declined: written by the team, rendered like its messages. */
+  protected readonly noteHtml = computed(() => {
+    const t = this.topic();
+    const note = t.state === 'declined' ? t.own?.decision_note : null;
+    return note ? renderFeedbackBody(note).html : null;
   });
   protected readonly busy = computed(() => {
     const t = this.topic();

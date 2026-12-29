@@ -70,8 +70,8 @@ type LandingState = 'loading' | 'available' | 'unavailable' | 'error';
                         [scTooltip]="'hangar.shared.adoptHint' | translate">
                   {{ (adopting() ? 'hangar.shared.adopting' : 'hangar.shared.adopt') | translate }}
                 </button>
-                @if (adoptError()) {
-                  <p class="err" role="alert">{{ 'hangar.shared.adoptError' | translate }}</p>
+                @if (adoptError(); as err) {
+                  <p class="err" role="alert">{{ err | translate }}</p>
                 }
               } @else {
                 <a scAction tier="primary" class="adopt" [routerLink]="['/login']" [queryParams]="{ redirect: selfUrl() }">{{ 'hangar.shared.loginToAdopt' | translate }}</a>
@@ -132,7 +132,8 @@ export class HangarSharedLoadoutComponent implements OnInit {
   readonly state = signal<LandingState>('loading');
   readonly peek = signal<PeekedSharedLoadout | null>(null);
   readonly adopting = signal(false);
-  readonly adoptError = signal(false);
+  /** i18n key: why the loadout could not be taken over. */
+  readonly adoptError = signal<string | null>(null);
   /** `errors.*` key of a failed peek READ — the error state, never "unavailable". */
   readonly loadErrorKey = signal('errors.generic');
 
@@ -172,11 +173,11 @@ export class HangarSharedLoadoutComponent implements OnInit {
 
   /** Adopt → reload the hangar → the adopted config opens as the Holotable's draft (#646). */
   async adopt(p: PeekedSharedLoadout): Promise<void> {
-    this.adoptError.set(false);
+    this.adoptError.set(null);
     this.adopting.set(true);
     try {
       const ok = await this.adopter.adoptAndOpen(this.token().trim(), p.shipClassName);
-      if (!ok) this.adoptError.set(true);
+      if (!ok) this.adoptError.set(this.hangar.error() ?? 'hangar.shared.adoptError');
     } finally {
       this.adopting.set(false);
     }

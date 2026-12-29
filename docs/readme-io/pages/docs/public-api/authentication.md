@@ -19,7 +19,7 @@ Authorization: Bearer scc_live_<32 chars>
 | Length | prefix + 32 random characters |
 | Storage | SHA-256 hash only — the plaintext is never persisted |
 | Visibility | shown **once**, at creation |
-| Owner | the admin user who created it — the token stops working if that user loses the admin role |
+| Owner | the admin user who created it — the token stops working if that user loses the admin role or is suspended |
 | Lifetime | 7, 30, 90 (default) or 365 days, or no expiry as an explicit choice |
 | Scopes | fixed at creation; there is no route that widens a token |
 
@@ -139,7 +139,8 @@ It is a soft delete: the row is stamped with `revoked_at` and then filtered out
 of the listing, so the token is gone from your view but the record survives.
 Revoking an already-revoked or foreign token returns `404 not_found`.
 
-Token names are unique per owner; reusing one returns `409 duplicate_name`.
+Token names are unique per owner, revoked tokens included; reusing one returns
+`409 duplicate_name`.
 
 ## Expiry and rotation
 
@@ -157,7 +158,7 @@ token.
 | Identification | the 17-character prefix in listings and `/v1/whoami` |
 | Least privilege | read-only scopes, nothing ticked by default, scopes fixed at creation |
 | Lifetime | 90 days by default; `401 token_expired` afterwards |
-| Owner binding | a token stops working when its owner is no longer an admin |
+| Owner binding | a token stops working when its owner is no longer an admin or is suspended |
 | Revocation | immediate, no cache window |
 | Abuse limits | per-token sliding-window rate limit — see [Rate Limits](doc:rate-limits) |
 | Transport | HTTPS only; browser origins are restricted (`403 forbidden_origin`) — call from a server |

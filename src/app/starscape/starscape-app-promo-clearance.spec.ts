@@ -66,7 +66,7 @@ describe('Starscape promo vs. the feedback launcher', () => {
     sessionStorage.removeItem(SESSION_KEY);
   });
 
-  function launcher(): ComponentFixture<FeedbackFabComponent> {
+  async function launcher(): Promise<ComponentFixture<FeedbackFabComponent>> {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [FeedbackFabComponent],
@@ -76,6 +76,7 @@ describe('Starscape promo vs. the feedback launcher', () => {
       remove: { imports: [AdminFeedbackComponent] },
       add: { imports: [AdminFeedbackStub] },
     });
+    await TestBed.compileComponents(); // the panels are deferred imports
     const fixture = TestBed.createComponent(FeedbackFabComponent);
     fixture.detectChanges();
     return fixture;
@@ -98,8 +99,8 @@ describe('Starscape promo vs. the feedback launcher', () => {
     return fixture;
   }
 
-  it('is the launcher that owns the corner — the lane matches the real button', () => {
-    const fixture = launcher();
+  it('is the launcher that owns the corner — the lane matches the real button', async () => {
+    const fixture = await launcher();
     const root = fixture.nativeElement.querySelector('.fab-root') as HTMLElement;
     const disc = fixture.nativeElement.querySelector('.fab') as HTMLElement;
     expect(root).not.toBeNull();

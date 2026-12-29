@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { AuthService } from '../auth/auth.service';
 import { PatchStabilityVotesService } from './patch-stability-votes.service';
 import { ChannelBuildVotesService } from './channel-build-votes.service';
 import type { CommunityCorrection, StabilityVerdict } from './patch-stability';
@@ -23,6 +24,7 @@ const data = (extra: Partial<StabilityChipData> = {}): StabilityChipData => ({
 });
 
 describe('StabilityChipComponent', () => {
+  const user = signal<{ id: string } | null>({ id: 'a' });
   const votesLine = signal<string | null>(null);
   let correction: CommunityCorrection | null = null;
   let buildCorrection: CommunityCorrection | null = null;
@@ -39,6 +41,7 @@ describe('StabilityChipComponent', () => {
       providers: [
         provideRouter([]),
         provideTranslateService({}),
+        { provide: AuthService, useValue: { user } },
         { provide: PatchStabilityVotesService, useValue: { line: votesLine, correctionFor: () => correction, ensure: (l: string) => ensured.push(l) } },
         {
           provide: ChannelBuildVotesService,
@@ -61,6 +64,16 @@ describe('StabilityChipComponent', () => {
     f.detectChanges();
     return f.nativeElement as HTMLElement;
   }
+
+  it('asks for the votes again when the account changes', () => {
+    user.set({ id: 'a' });
+    render(data(), { live: true });
+    render(data({ build: { channel: 'ptu', version: '4.4.0' } }));
+    expect([ensured.length, buildCalls.filter((c) => c === 'ensure').length]).toEqual([1, 1]);
+    user.set({ id: 'b' });
+    TestBed.tick();
+    expect([ensured.length, buildCalls.filter((c) => c === 'ensure').length]).toEqual([2, 2]);
+  });
 
   it('shows indicator, word and percent, and links to the long form of the line', () => {
     const el = render(data());

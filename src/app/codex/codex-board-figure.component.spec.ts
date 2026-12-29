@@ -83,13 +83,14 @@ describe('CodexBoardFigureComponent', () => {
 // lights a part per tile and reads leader-line end points off the figure.
 // The real WebGL boot (three.js + the suit model) runs past the 15 s default when the full suite loads the machine.
 describe('CodexBoardFigureComponent — WebGL context loss', { timeout: 45_000 }, () => {
-  /** Waits for the 3D figure; false when ChromeHeadless has no engine. */
+  /** Waits for the 3D figure; false only when the browser has no WebGL. A slow boot is waited out, never taken for a missing engine. */
   async function booted(fixture: ComponentFixture<CodexBoardFigureComponent>): Promise<boolean> {
-    for (let i = 0; i < 100 && !fixture.componentInstance.ready(); i++) {
-      await new Promise((r) => setTimeout(r, 30));
-    }
+    const probe = document.createElement('canvas').getContext('webgl2');
+    if (!probe) return false;
+    probe.getExtension('WEBGL_lose_context')?.loseContext();
+    await vi.waitFor(() => expect(fixture.componentInstance.ready()).toBe(true), { timeout: 40_000 });
     fixture.detectChanges();
-    return fixture.componentInstance.ready();
+    return true;
   }
 
   function canvasOf(fixture: ComponentFixture<CodexBoardFigureComponent>): HTMLCanvasElement {

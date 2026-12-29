@@ -70,7 +70,7 @@ import { HqPlanOrdersComponent } from './hq-plan-orders.component';
           (edit)="flow.set({ mode: 'edit', id: sel.id, step: $event })"
           (remove)="askRemove(sel.id, 'remove')"
           (answered)="announce($event)" />
-      } @else if (ns.loaded() || !ns.error()) {
+      } @else if (ns.loaded()) {
         <section class="intro">
           <p class="intro-title">{{ 'hq.slots.introTitle' | translate }}</p>
           <p class="intro-text">{{ 'hq.slots.introText' | translate }}</p>
@@ -280,7 +280,7 @@ export class HqPlanComponent {
       if (ok) {
         this.archiveOpen.set(false);
         this.focus.select(id);
-      }
+      } else this.announce({ ok: false, key: this.ns.newBlock() ? 'hq.nachschub.slotsFull' : (this.ns.error() ?? 'errors.generic') });
       return;
     }
     const res = await this.ns.reactivate(id);

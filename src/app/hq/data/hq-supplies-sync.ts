@@ -86,6 +86,16 @@ export function adoptRemote<T extends SyncRow>(local: readonly T[], remote: read
     .filter((r) => r.dirty || r.deletedAt === null);
 }
 
+/**
+ * What stays of an account's offline cache after sign-out: nothing once every edit reached the server, else ONLY the
+ * unsent edits, under that account's own key and stamped with its uid. The watermark goes, so its next sign-in pushes
+ * them and pulls the rest again. Another account never reads this key.
+ */
+export function settleSignedOutCache(key: string, uid: string, unsent: readonly SyncRow[]): void {
+  if (unsent.length) localStorage.setItem(key, JSON.stringify({ uid, wm: null, rows: unsent }));
+  else localStorage.removeItem(key);
+}
+
 export function newClientId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()

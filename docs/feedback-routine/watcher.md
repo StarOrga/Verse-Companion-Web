@@ -66,12 +66,14 @@ Afterwards the **postflight** runs, whatever happened, without a model:
 
 1. Kill leftover processes, scoped by worktree path and session id, never by name.
 2. Commit and push uncommitted work in `scfb-*` worktrees as `wip: rescued …`, then
-   remove the worktree. A worktree whose push failed stays.
+   remove the worktree. A worktree whose commit or push failed stays.
 3. Reconcile every `in_progress` item (table below). A bare `in_progress` never
    survives a run.
 4. Book attempts, delete branches of finished items, release the lock.
 
-If the postflight cannot finish, `run.json` stays and the next tick repeats it.
+If the postflight cannot finish, `run.json` stays and the next tick repeats it. The
+claims (`claimedIds`) and the booking (`booked`) are kept in that file, so a repeat
+charges no second attempt.
 
 ## The end state of every item
 

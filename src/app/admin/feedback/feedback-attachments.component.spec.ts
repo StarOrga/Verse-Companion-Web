@@ -9,6 +9,7 @@ import {
 } from '../../feedback/testing/fake-attachment-signer';
 import de from '../../../../public/i18n/de.json';
 import en from '../../../../public/i18n/en.json';
+import { fakeSupabase } from '../../testing/fake-supabase';
 
 const IMAGES: AttachmentChip[] = [
   { src: 'https://a.b/one.png', alt: 'first shot' },
@@ -31,7 +32,7 @@ describe('FeedbackAttachmentsComponent', () => {
   ) {
     await TestBed.configureTestingModule({
       imports: [FeedbackAttachmentsComponent],
-      providers: [provideTranslateService({ fallbackLang: 'en' }), provideFakeAttachmentSigner(signer)],
+      providers: [fakeSupabase().provider, provideTranslateService({ fallbackLang: 'en' }), provideFakeAttachmentSigner(signer)],
     }).compileComponents();
 
     // No HTTP loader in the test — mirror the keys the component uses so the

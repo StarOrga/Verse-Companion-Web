@@ -54,6 +54,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Require the tag to match Cargo.toml
+        if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
+        # The binary reports the Cargo.toml version, the release and its
+        # desktop_releases row carry the tag's. When they differ, the updater
+        # compares against the wrong number, so stop before anything is built.
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME -replace '^wallpaper-app-v', ''
+          $m = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $cargo = if ($m) { $m.Matches[0].Groups[1].Value } else { '' }
+          if ($tag -cne $cargo) { Write-Error "tag says '$tag', Cargo.toml says '$cargo' - set the version in Cargo.toml (and Cargo.lock) first, then tag that commit"; exit 1 }
+
       - name: Require Supabase registration secrets
         if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
         # The tag run registers its own build in desktop_releases. Fail BEFORE

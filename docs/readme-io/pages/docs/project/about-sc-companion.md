@@ -13,7 +13,7 @@ a personal Hangar, and hosts companion tools like the Starscape App.
 - **Source:** [StarOrga/Verse-Companion-Web](https://github.com/StarOrga/Verse-Companion-Web)
 - **Stack:** Angular 22 PWA · Supabase (Auth, Postgres, Storage, Edge Functions) · Vercel
 - **Licence:** MIT
-- **Ads / tracking:** none
+- **Ads:** none; usage statistics only with your consent
 
 ## Open source by default
 

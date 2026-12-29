@@ -161,3 +161,7 @@ graphify-out/
 
 # routine gate: which session holds the run lock (written by start-run, removed by end-run)
 .claude/routine-run.json
+
+# Mobile gate screenshots and report
+.mobile-gate/
+mobile-gate.json

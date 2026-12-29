@@ -17,6 +17,7 @@ import {
   mergePulled,
   newClientId,
   nextWatermark,
+  settleSignedOutCache,
 } from './data/hq-supplies-sync';
 
 /** Where a line came from (`hq_supplies.source`). */
@@ -157,6 +158,8 @@ export class HqSuppliesService {
   private uid: string | null = null;
   private watermark: string | null = null;
   private inFlight: Promise<void> | null = null;
+  /** The one pass that waits behind `inFlight`. */
+  private queued: Promise<void> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** Undo source for {@link restore}, oldest first; bounded. */
   private readonly removedSnapshots = new Map<string, SupplyItem>();
@@ -403,13 +406,6 @@ export class HqSuppliesService {
     }
   }
 
-  /** Point lines at another item (an announced ship's wish became a real ship's: kind and class change, M2). */
-  retarget(ids: readonly string[], entityKind: string, className: string): void {
-    const set = new Set(ids);
-    const now = nowIso();
-    this.commit(this.rows().map((i) => (set.has(i.id) && !i.deletedAt ? { ...i, entityKind, className, updatedAt: now, dirty: true } : i)));
-  }
-
   /** Move lines into a Nachschub (or out of it with null). */
   assignPackage(ids: readonly string[], packageId: string | null): void {
     const set = new Set(ids);
@@ -479,8 +475,16 @@ export class HqSuppliesService {
   /** Push dirty rows, then pull what changed on the server. Never throws; failures land in `syncError`. */
   sync(): Promise<void> {
     if (!this.uid) return Promise.resolve();
-    // A caller that awaits sync() expects its own edits to be pushed: queue one more pass behind a running one.
-    if (this.inFlight) return this.inFlight.then(() => this.sync());
+    // A caller that awaits sync() expects its own edits to be pushed: one more pass runs behind a running one.
+    // Everyone who asks meanwhile shares it (it starts after all of them asked): the live agent asks once per
+    // unapplied event, and each used to get a full pass of its own.
+    if (this.inFlight) {
+      const next = (): Promise<void> => {
+        this.queued = null;
+        return this.sync();
+      };
+      return (this.queued ??= this.inFlight.then(next, next));
+    }
     const uid = this.uid;
     this.inFlight = this.run(uid).finally(() => {
       this.inFlight = null;
@@ -545,26 +549,28 @@ export class HqSuppliesService {
     void this.sync();
   }
 
-  /** Sign-out on a shared browser: one last push attempt, then the account's cache is gone. */
+  /**
+   * Sign-out on a shared browser: one last push attempt, then the account's cache is gone. Edits the server did not
+   * take (the session usually ended before this runs) stay behind for that account's next sign-in.
+   */
   private async finalPush(prev: string, rows: readonly SupplyItem[]): Promise<void> {
+    let unsent = rows.filter((r) => r.dirty);
     try {
-      const dirty = rows.filter((r) => r.dirty).slice(0, PUSH_BATCH);
-      if (dirty.length) {
+      while (unsent.length) {
         const { error } = await this.sb.client
           .from('hq_supplies')
-          .upsert(dirty.map((r) => toRow(r, prev)), { onConflict: 'user_id,id' });
+          .upsert(unsent.slice(0, PUSH_BATCH).map((r) => toRow(r, prev)), { onConflict: 'user_id,id' });
         if (error) throw error;
+        unsent = unsent.slice(PUSH_BATCH);
       }
     } catch (err) {
       logWarn('hq', 'supplies final push failed', err);
-    } finally {
-      if (this.uid !== prev) {
-        try {
-          localStorage.removeItem(suppliesCacheKey(prev));
-        } catch (err) {
-          logWarn('hq', 'supplies cache removal failed', err);
-        }
-      }
+    }
+    if (this.uid === prev) return;
+    try {
+      settleSignedOutCache(suppliesCacheKey(prev), prev, unsent);
+    } catch (err) {
+      logWarn('hq', 'supplies cache removal failed', err);
     }
   }
 

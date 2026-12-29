@@ -35,11 +35,13 @@ export const CLAIM_CHANNELS: readonly ClaimChannel[] = ['pledge', 'ingame', 'bot
           <sc-tristate variant="checkbox" [label]="'hq.events.claim.store' | translate" [value]="store() ? 1 : 0" (toggled)="store.set(!store())" />
           <span>{{ 'hq.events.claim.store' | translate }}</span>
         </div>
-        @if (store() && reward().className) {
-          <div class="opt sub">
-            <sc-tristate variant="checkbox" [label]="'hq.events.claim.isShip' | translate" [value]="ship() ? 1 : 0" (toggled)="ship.set(!ship())" />
-            <span>{{ 'hq.events.claim.isShip' | translate }}</span>
-          </div>
+        @if (store()) {
+          @if (reward().className) {
+            <div class="opt sub">
+              <sc-tristate variant="checkbox" [label]="'hq.events.claim.isShip' | translate" [value]="ship() ? 1 : 0" (toggled)="ship.set(!ship())" />
+              <span>{{ 'hq.events.claim.isShip' | translate }}</span>
+            </div>
+          }
           <p class="dlg-msg hint">{{ (ship() ? 'hq.events.claim.toHangar' : 'hq.events.claim.toInventory') | translate }}</p>
         }
         <div class="opt">

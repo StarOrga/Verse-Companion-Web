@@ -138,6 +138,8 @@ export class CodexLoadoutDraftStore implements OnDestroy {
   /** The config a save writes to when the page was opened on one (`?config=`,
    * #646) — otherwise the ship's active config, as before. */
   private targetConfigId: string | null = null;
+  /** The non-stock parts the target config holds (path → class), as last read or written. */
+  private readonly storedDraft = signal<DraftMap>(EMPTY_DRAFT);
   private readonly autosaveOnState = signal(false);
   /** Swaps on the own exemplar save themselves (D3) — the save bar steps aside unless a save failed. */
   readonly autosave = this.autosaveOnState.asReadonly();
@@ -149,6 +151,34 @@ export class CodexLoadoutDraftStore implements OnDestroy {
   readonly saveableEntries = computed(() =>
     selectSaveableEntries(this.draftState(), this.src.joinablePorts(), (cn) => this.kindOfDraftClass(cn)),
   );
+
+  /**
+   * Stored rows the table shows as stock again: the draft no longer names
+   * them, so an asked-for save has to, or the config keeps the old part.
+   */
+  private readonly revertedStoredPaths = computed<readonly string[]>(() => {
+    const draft = this.draftState();
+    const gone = [...this.storedDraft().keys()].filter((p) => !draft.has(p));
+    return [...touchedSavePaths(new Map(gone.map((p) => [p, null])), this.src.joinablePorts())];
+  });
+  /**
+   * What the save control counts: where the draft differs from the target config,
+   * plus the stored parts put back to stock. Without the latter a loadout reverted
+   * slot by slot to the factory state had "nothing to save" while the config still
+   * held every part. Without a target config it is every change against stock.
+   */
+  readonly unsavedCount = computed(() => {
+    const stored = this.storedDraft();
+    const differing = new Map([...this.draftState()].filter(([path, value]) => stored.get(path) !== value));
+    return draftChangedCount(differing) + this.revertedStoredPaths().length;
+  });
+  readonly saveableCount = computed(() => {
+    const stored = this.storedDraft();
+    const written = this.saveableEntries().filter((e) => stored.get(e.portName) !== e.className).length;
+    // Emptying a slot is saved only as the removal of a stored row.
+    const emptied = [...this.draftState()].filter(([path, value]) => value === null && stored.has(path)).length;
+    return written + emptied + this.revertedStoredPaths().length;
+  });
 
   /** The page hands in its signals once, from its constructor. */
   connect(sources: LoadoutDraftSources): void {
@@ -169,6 +199,7 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     this.saveErrorState.set(null);
     this.readOnlySourceState.set(null);
     this.targetConfigId = null;
+    this.storedDraft.set(EMPTY_DRAFT);
   }
 
   /**
@@ -198,6 +229,7 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     this.saveErrorState.set(null);
     this.readOnlySourceState.set(opts.readOnly ?? null);
     this.targetConfigId = opts.configId ?? null;
+    this.storedDraft.set(opts.configId ? new Map(draft) : EMPTY_DRAFT);
     this.savedPathsState.set(opts.configId ? new Set(draft.keys()) : new Set());
     this.savedDraftState.set(opts.configId ? new Map(draft) : null);
     for (const value of new Set(draft.values())) {
@@ -270,7 +302,11 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     try {
       const [payloads, resolved] = await Promise.all([
         this.svc.getEntityPayloads([className]),
-        this.svc.resolveEntities([className]),
+        // Only the name and maker of the row: without them the swapped-in item still shows its values.
+        this.svc.resolveEntities([className]).catch((err: unknown) => {
+          logWarn('codex', 'draft names failed', err);
+          return new Map<string, ResolvedEntity>();
+        }),
       ]);
       const ammoNames = ammoClassNamesFor([className], (cn) => payloads.get(cn)?.payload);
       extendHydration(this.hydrationEpoch, ammoNames, epoch);
@@ -318,9 +354,10 @@ export class CodexLoadoutDraftStore implements OnDestroy {
    * untouched.
    */
   async saveLoadoutDraft(): Promise<HangarShipConfig | null> {
-    if (this.saveableEntries().length === 0) return null;
+    const reverted = this.revertedStoredPaths();
+    if (this.saveableCount() === 0) return null;
     this.cancelAutosaveTimer();
-    const extra = [...this.autosavePaths];
+    const extra = [...this.autosavePaths, ...reverted];
     this.autosavePaths.clear();
     return (await this.saveSnapshot(this.snapshot(extra)))?.updated ?? null;
   }
@@ -399,6 +436,7 @@ export class CodexLoadoutDraftStore implements OnDestroy {
           if (e?.portName && e.className && e.className !== this.stockValueForPath(e.portName)) saved.set(e.portName, e.className);
         }
         this.savedDraftState.set(saved);
+        this.storedDraft.set(saved);
       }
       // The share popover snapshots the page's active config — hand it the
       // config that was just written, not the one loaded at page open.
@@ -574,13 +612,29 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     }
   }
 
+  /** Drop the unsaved changes: back to what the target config holds, or to stock without one. */
   discardLoadoutDraft(): void {
     // Discarding drops the pending swaps too — they were never meant to be kept.
     this.cancelAutosaveTimer();
     this.autosavePaths.clear();
     const target = this.targetConfigId;
+    const stored = this.storedDraft();
+    if (target && stored.size > 0) {
+      this.applyStoredLoadout([...stored].map(([portName, className]) => ({ portName, className: className!, kind: this.kindOfDraftClass(className!) })), { configId: target });
+      return;
+    }
+    this.revertToFactory();
+  }
+
+  /** Every slot back to stock. The target config keeps its parts until a save. */
+  revertToFactory(): void {
+    this.cancelAutosaveTimer();
+    this.autosavePaths.clear();
+    const target = this.targetConfigId;
+    const stored = this.storedDraft();
     this.reset();
     this.targetConfigId = target;
+    this.storedDraft.set(stored);
     this.persistDraftMirror();
   }
 
