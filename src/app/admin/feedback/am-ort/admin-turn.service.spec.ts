@@ -51,6 +51,7 @@ describe('AdminTurnService question flow', () => {
   let rpcCalls: { fn: string; args: unknown }[];
   let drafts: AuthorQuestionDraft[];
   let status: FeedbackRow['status'];
+  let admins: { data: unknown; error: unknown };
   let rpcError: { code: string; message: string } | null;
   let updates: { table: string; patch: unknown; id: unknown }[];
   let inserts: { table: string; row: unknown }[];
@@ -63,10 +64,12 @@ describe('AdminTurnService question flow', () => {
     drafts = [draft];
     status = topic.status;
     rpcError = null;
+    admins = { data: [{ id: 'a', username: 'Ada', display_name: null }], error: null };
     track = vi.fn();
     const client = {
       rpc: (fn: string, args: unknown) => {
         rpcCalls.push({ fn, args });
+        if (fn === 'list_users_for_admin') return { eq: () => ({ select: () => Promise.resolve(admins) }) };
         if (fn === 'publish_feedback_author_question') {
           if (rpcError) return Promise.resolve({ data: null, error: rpcError });
           drafts = [];
@@ -102,6 +105,19 @@ describe('AdminTurnService question flow', () => {
     await svc.refresh();
     expect(svc.items().map((i) => i.kind)).toEqual(['question']);
     expect(svc.count()).toBe(1);
+  });
+
+  it('reads the admin accounts with the first holder, and has none after a failed read (#553)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const svc = TestBed.inject(AdminTurnService);
+    admins = { data: null, error: { message: 'denied' } };
+    svc.hold()();
+    await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+    expect([svc.admins(), svc.errorKey()]).toEqual([null, null]);
+    admins = { data: [{ id: 'a', username: 'Ada', display_name: null }], error: null };
+    svc.hold()();
+    await vi.waitFor(() => expect(svc.admins()?.map((a) => a.username)).toEqual(['Ada']));
+    warn.mockRestore();
   });
 
   it('publishes through the RPC with the draft id and the row leaves the list', async () => {

@@ -11,6 +11,7 @@ import type { ComposerPayload } from '../feedback-composer.component';
 import { AuthorQuestionDraft, FeedbackRow } from '../feedback.types';
 import { buildFeedbackBody, uploadFeedbackImages } from '../../../feedback/feedback-images.util';
 import { withViewMarker } from '../../../feedback/feedback-area.types';
+import type { AdminPerson } from '../../../feedback/am-ort/turn-groups';
 import { TurnItem, buildTurnItems } from './admin-turn.logic';
 
 /** How often the rows re-read the board while a consumer holds them open. */
@@ -48,6 +49,11 @@ export class AdminTurnService {
   readonly boardRows = this.rows.asReadonly();
   readonly boardThreads = this.threads.asReadonly();
 
+  /** Every admin account, for the ring of „Du bist dran“ (#553); null until read. A failed read is tried again with the next poll. */
+  private readonly adminList = signal<readonly AdminPerson[] | null>(null);
+  readonly admins = this.adminList.asReadonly();
+  private readingAdmins = false;
+
   readonly loaded = signal(false);
   /** An `errors.*` key while the last read or write failed; null otherwise. */
   readonly errorKey = signal<string | null>(null);
@@ -62,6 +68,7 @@ export class AdminTurnService {
     this.rows.set([]);
     this.threads.set(new Map());
     this.drafts.set([]);
+    this.adminList.set(null);
     this.loaded.set(false);
     this.errorKey.set(null);
   });
@@ -74,8 +81,12 @@ export class AdminTurnService {
   hold(destroyRef?: DestroyRef): () => void {
     this.holders += 1;
     if (this.holders === 1) {
-      void this.refresh();
-      this.timer = setInterval(() => void this.refresh(), ADMIN_TURN_POLL_MS);
+      const poll = () => {
+        void this.refresh();
+        if (!this.adminList()) void this.loadAdmins();
+      };
+      poll();
+      this.timer = setInterval(poll, ADMIN_TURN_POLL_MS);
       this.stopLive = this.live.watch(() => void this.refresh());
     }
     let released = false;
@@ -114,6 +125,23 @@ export class AdminTurnService {
       await run;
     } finally {
       this.reading = null;
+    }
+  }
+
+  /** The admin accounts, without their e-mail addresses. A failure only costs the ring the admins without a topic. */
+  private async loadAdmins(): Promise<void> {
+    if (this.readingAdmins) return;
+    this.readingAdmins = true;
+    const stillMine = this.account.capture();
+    try {
+      const { data, error } = await this.sb.client.rpc('list_users_for_admin').eq('role', 'admin').select('id,username,display_name');
+      if (!stillMine()) return;
+      if (error) logWarn('admin-turn', 'load admins', error);
+      else this.adminList.set((data ?? []) as AdminPerson[]);
+    } catch (err) {
+      logWarn('admin-turn', 'load admins threw', err);
+    } finally {
+      this.readingAdmins = false;
     }
   }
 

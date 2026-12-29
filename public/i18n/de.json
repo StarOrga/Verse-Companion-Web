@@ -11426,6 +11426,7 @@
       "by": "Von {{name}}",
       "group": {
         "only": "nur {{name}}",
+        "empty": "{{name}}: Hier wartet gerade nichts auf dich.",
         "all": "alle Themen",
         "next": "Nächster Klick: {{what}}"
       },

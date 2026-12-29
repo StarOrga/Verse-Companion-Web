@@ -23,6 +23,7 @@ import { FeedbackDockService } from './feedback-dock.service';
 import { FeedbackPanelComponent } from './feedback-panel.component';
 import { boardTopics } from './panel-topics';
 import { TopicCardComponent } from './topic-card.component';
+import type { TurnPeople } from './turn-groups';
 
 /** The text box has its own spec; here only the card around it counts. */
 @Component({ selector: 'sc-feedback-composer', template: '' })
@@ -54,6 +55,7 @@ describe('FeedbackPanelComponent', () => {
   const items = signal<TurnItem[]>([]);
   const rows = signal<FeedbackRow[]>([]);
   const own = signal<AuthorFeedbackRow[]>([]);
+  const people = signal<TurnPeople>({ me: { id: 'b', username: 'Bea', display_name: null }, admins: [{ id: 'a', username: 'Ada', display_name: 'ada.mail' }, { id: 'z', username: 'Zoe', display_name: null }] });
   const board = {
     busyId: signal<string | null>(null), acceptReview: vi.fn(async () => true), release: vi.fn(async () => true), decline: vi.fn(async () => true),
     reopenReview: vi.fn(async () => true), reopenTopic: vi.fn(async () => true), comment: vi.fn(async () => true), answer: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
@@ -105,7 +107,7 @@ describe('FeedbackPanelComponent', () => {
   /** The admin's dock: the board feeds the panel. */
   function showBoard(): void {
     const topics = boardTopics([...items().map((i) => i.row), ...rows()], new Map(), items());
-    dock.setTopicSource({ topics: signal(topics), loaded: signal(true), error: signal(null), refresh: vi.fn() });
+    dock.setTopicSource({ topics: signal(topics), loaded: signal(true), error: signal(null), people, refresh: vi.fn() });
     dock.show('topics');
     render();
   }
@@ -130,7 +132,7 @@ describe('FeedbackPanelComponent', () => {
       ({ origin: 'human', source: 'admin', author_id: id, author: { display_name: name, username: null, role } }) as Partial<FeedbackRow>;
     const tab = () => el().querySelector<HTMLButtonElement>('.is-you .go')!;
     const said = () => el().querySelector('[role="status"].sc-sr-only')!.textContent!.trim();
-    const titles = () => [el().querySelector('sc-topic-card h4'), ...el().querySelectorAll('.peek strong')].map((h) => h!.textContent);
+    const titles = () => [...el().querySelectorAll('sc-topic-card h4, .peek strong')].map((h) => h.textContent);
     const step = () => {
       tab().click();
       render();
@@ -140,38 +142,39 @@ describe('FeedbackPanelComponent', () => {
       review('r4', 4, by('c', 'collaborator', 'Cleo')), review('r5', 5, by('a', 'admin', 'Ada')),
     ];
 
-    it('steps through each admin, collaborators, viewers and back to everyone, seen and said', () => {
+    it('steps through me, the other admins, collaborators, viewers and back to everyone, seen and said', () => {
       items.set(five());
       showBoard();
       expect([tab().getAttribute('aria-label'), said()]).toEqual(['Du bist dran 5', '']);
       const seen: unknown[] = [];
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 5; i++) {
         step();
-        seen.push([el().querySelector('.who small span')!.textContent, tab().getAttribute('aria-label'), said(), titles()]);
+        seen.push([el().querySelector('.who small span')!.textContent, el().querySelector('.who small span')!.className, tab().getAttribute('aria-label'), said(), titles()]);
         expect(el().querySelector('.who')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(el().querySelector('.head')!.getBoundingClientRect().bottom);
       }
       expect(seen).toEqual([
-        ['Ada', 'Du bist dran 2, nur Ada', 'nur Ada, 2', ['Titel 3', 'Titel 5']],
-        ['Bea', 'Du bist dran 1, nur Bea', 'nur Bea, 1', ['Titel 2']],
-        ['Collaborator', 'Du bist dran 1, nur Collaborator', 'nur Collaborator, 1', ['Titel 4']],
-        ['Viewer', 'Du bist dran 1, nur Viewer', 'nur Viewer, 1', ['Titel 1']],
+        ['Bea', 'r-admin', 'Du bist dran 1, nur Bea (Admin)', 'nur Bea (Admin), 1', ['Titel 2']],
+        ['Ada', 'r-admin', 'Du bist dran 2, nur Ada (Admin)', 'nur Ada (Admin), 2', ['Titel 3', 'Titel 5']],
+        ['Zoe', 'r-admin', 'Du bist dran 0, nur Zoe (Admin)', 'nur Zoe (Admin), 0', []],
+        ['Collaborator', 'r-collaborator', 'Du bist dran 1, nur Collaborator', 'nur Collaborator, 1', ['Titel 4']],
+        ['Viewer', 'r-viewer', 'Du bist dran 1, nur Viewer', 'nur Viewer, 1', ['Titel 1']],
       ]);
       step();
       expect(el().querySelector('.who')).toBeNull();
       expect([tab().getAttribute('aria-label'), said(), titles().length]).toEqual(['Du bist dran 5', 'alle Themen', 4]);
     });
 
-    it('returns to everyone, and says so, when the last topic of the group is settled', () => {
+    it('stays with the group, and says it is empty, when its last topic is settled', () => {
       const topics = signal(boardTopics(five().map((i) => i.row), new Map(), five()));
-      dock.setTopicSource({ topics, loaded: signal(true), error: signal(null), refresh: vi.fn() });
+      dock.setTopicSource({ topics, loaded: signal(true), error: signal(null), people, refresh: vi.fn() });
       dock.show('topics');
       render();
-      step();
       step();
       expect(titles()).toEqual(['Titel 2']);
       topics.update((all) => all.filter((t) => t.id !== 'r2'));
       render();
-      expect([tab().getAttribute('aria-label'), said(), dock.turnGroup()]).toEqual(['Du bist dran 4', 'alle Themen', null]);
+      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Du bist dran 0, nur Bea (Admin)', 'nur Bea (Admin), 0']);
+      expect(el().querySelector('.empty')!.textContent).toBe('Bea: Hier wartet gerade nichts auf dich.');
     });
 
     it('forgets the group when another tab opens', () => {
@@ -185,11 +188,13 @@ describe('FeedbackPanelComponent', () => {
       expect([dock.station(), dock.turnGroup(), said()]).toEqual(['turn', null, '']);
     });
 
-    it('stays as it is when one person filed everything', () => {
+    it('steps on when one admin filed everything', () => {
       items.set([review('r1', 1, by('a', 'admin', 'Ada')), review('r2', 2, by('a', 'admin', 'Ada'))]);
       showBoard();
       step();
-      expect([dock.turnGroup(), said(), titles()]).toEqual([null, '', ['Titel 1', 'Titel 2']]);
+      expect([dock.turnGroup()?.name, titles()]).toEqual(['Bea', []]);
+      step();
+      expect([dock.turnGroup()?.name, titles()]).toEqual(['Ada', ['Titel 1', 'Titel 2']]);
     });
   });
 

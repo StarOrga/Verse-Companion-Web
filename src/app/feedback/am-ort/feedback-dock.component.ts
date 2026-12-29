@@ -17,6 +17,8 @@ import { followFullscreen } from '../../core/fullscreen-follow';
 import { ImpersonationService } from '../../auth/impersonation.service';
 import { ScDialogDirective } from '../../shared/dialog/sc-dialog.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { AuthService } from '../../auth/auth.service';
+import { ProfileService } from '../../auth/profile.service';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { FeedbackHeartbeatDotComponent } from '../../admin/feedback/am-ort/heartbeat-dot.component';
 import { UserFeedbackService } from '../user-feedback.service';
@@ -212,6 +214,8 @@ export class FeedbackDockComponent {
   private readonly roles = inject(RoleService);
   private readonly imp = inject(ImpersonationService);
   private readonly turn = inject(AdminTurnService);
+  private readonly auth = inject(AuthService);
+  private readonly profile = inject(ProfileService);
   private readonly spots = inject(FeedbackSpotService);
   private readonly feedback = inject(UserFeedbackService);
   private readonly translate = inject(TranslateService);
@@ -245,6 +249,10 @@ export class FeedbackDockComponent {
     ),
     loaded: this.turn.loaded,
     error: this.turn.errorKey,
+    people: computed(() => {
+      const id = this.auth.user()?.id;
+      return { me: id ? { id, username: this.profile.username(), display_name: null } : null, admins: this.turn.admins() };
+    }),
     refresh: () => void this.turn.refresh(),
   };
 

@@ -11426,6 +11426,7 @@
       "by": "By {{name}}",
       "group": {
         "only": "only {{name}}",
+        "empty": "{{name}}: nothing is waiting for you here right now.",
         "all": "all topics",
         "next": "Next click: {{what}}"
       },

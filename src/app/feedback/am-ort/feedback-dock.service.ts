@@ -23,7 +23,7 @@ import { DockPin, pinEventState, pinsOnPage, routePath } from './dock-pins';
 import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics, topicLink } from './panel-topics';
 import { spotOf } from './pin-placement';
 import { SpotJump, jumpAfter } from './spot-jump';
-import { TurnGroup, nextTurnGroup, turnGroups } from './turn-groups';
+import { TurnGroup, TurnPeople, nextTurnGroup, turnGroups } from './turn-groups';
 
 /** A clipboard read longer than this waits on the browser's permission prompt: sending stops waiting for it (#531). */
 const CLIPBOARD_PROMPT_MS = 800;
@@ -42,6 +42,8 @@ export interface TopicSource {
   loaded: Signal<boolean>;
   /** An i18n error key while the last read failed. */
   error: Signal<string | null>;
+  /** Whose groups „Du bist dran“ steps through, with or without topics (#553). */
+  people: Signal<TurnPeople>;
   refresh: () => void;
 }
 
@@ -177,9 +179,12 @@ export class FeedbackDockService {
   });
   /** What waits on this person. */
   readonly turn = computed(() => stationTopics(this.topics(), 'turn'));
-  /** Who filed what waits (#539): the steps of a repeated click on „Du bist dran“. Empty on a person's own topics. */
-  readonly turnGroups = computed(() => turnGroups(this.turn()));
-  /** The group the stack is narrowed to; null = everyone. A group whose last topic is settled gives way to everyone for good. */
+  /** The steps of a repeated click on „Du bist dran“ (#539, #553), also the groups nothing waits from. Empty on a person's own topics. */
+  readonly turnGroups = computed(() => {
+    const board = this.board();
+    return board ? turnGroups(this.turn(), board.people()) : [];
+  });
+  /** The group the stack is narrowed to; null = everyone. It stays when its last topic is settled; a group that leaves the ring gives way to everyone. */
   private readonly turnGroupKey = linkedSignal<TurnGroup[], string | null>({
     source: this.turnGroups,
     computation: (groups, before) => (groups.some((g) => g.key === before?.value) ? (before?.value ?? null) : null),
@@ -348,7 +353,7 @@ export class FeedbackDockService {
 
   /** A tab of the topics view. „Du bist dran“ while it is open: the next group of authors (#539). */
   openStation(station: PanelStation): void {
-    if (station === 'turn' && this.station() === 'turn' && this.shownView() === 'topics' && (this.nextTurnGroup() || this.turnGroup())) {
+    if (station === 'turn' && this.station() === 'turn' && this.shownView() === 'topics' && this.turnGroups().length) {
       this.stepTurnGroup();
       return;
     }

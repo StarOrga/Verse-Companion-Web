@@ -71,12 +71,12 @@ const MAX_DROPS_PHONE = 3;
               <!-- The open „Du bist dran“ tab steps through the groups of authors (#539). -->
               @let who = now && s.station === 'turn' ? dock.turnGroup() : null;
               <button type="button" class="go" [attr.aria-current]="now ? 'true' : null" (click)="dock.openStation(s.station)"
-                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + (who ? groupCount(who) + ', ' + ('feedbackDock.panel.group.only' | translate: { name: groupName(who) }) : s.count)"
+                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + (who ? groupCount(who) + ', ' + only(who) : s.count)"
                       [scTooltip]="now && s.station === 'turn' ? stepHint() : ''" scTooltipTier="info">
                 @if (who) {
                   <!-- ds-new: a tab whose second line says what it is narrowed to; StarUI candidate "folder tabs". -->
                   <span class="who"><span class="is-l">{{ 'feedbackDock.panel.tab.turn' | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.turn' | translate }}</span>
-                    <small><span>{{ groupName(who) }}</span><b>{{ groupCount(who) }}</b></small></span>
+                    <small><span [class]="'r-' + who.kind">{{ groupName(who) }}</span><b>{{ groupCount(who) }}</b></small></span>
                 } @else {
                   <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
                 }
@@ -105,7 +105,7 @@ const MAX_DROPS_PHONE = 3;
     </nav>
     @if (admin()) {
       @let said = stepSaid();
-      <span class="sc-sr-only" role="status" aria-atomic="true">{{ said === 'all' ? ('feedbackDock.panel.group.all' | translate) : said ? ('feedbackDock.panel.group.only' | translate: { name: groupName(said) }) + ', ' + groupCount(said) : '' }}</span>
+      <span class="sc-sr-only" role="status" aria-atomic="true">{{ said === 'all' ? ('feedbackDock.panel.group.all' | translate) : said ? only(said) + ', ' + groupCount(said) : '' }}</span>
     }
 
     @if (view !== 'pins') {
@@ -170,6 +170,8 @@ const MAX_DROPS_PHONE = 3;
               <p>{{ key | translate }}</p>
             }
           </div>
+        } @else if (dock.station() === 'turn' && dock.turnGroup(); as g) {
+          <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.group.empty' | translate: { name: groupName(g) } }}</p>
         } @else {
           <p class="empty"><sc-panel-icon name="done" />{{ (dock.station() === 'turn' ? 'adminFeedback.amOrt.empty' : 'feedbackDock.panel.empty') | translate }}</p>
         }
@@ -221,7 +223,9 @@ const MAX_DROPS_PHONE = 3;
     .is-you:has(.drops) .go b { display: none; }
     /* As wide as the tab was: a long name is cut, the tooltip and the label have it whole. */
     .who { display: flex; flex-direction: column; max-width: 112px; line-height: 1.2; text-align: left; }
-    .who small { display: flex; gap: 4px; font-size: max(13px, var(--sc-fs-floor)); font-weight: 500; color: var(--sc-accent); }
+    /* The name's colour is the role (#553). ds-new: the line stands on the canvas colour, on the tab's own blue red and copper stay below AA. */
+    .who small { display: flex; gap: 4px; padding: 0 4px; border-radius: 4px; background: var(--sc-bg-0); font-size: max(13px, var(--sc-fs-floor)); font-weight: 500; color: var(--sc-accent); }
+    .who .r-admin { color: var(--sc-accent-hot); } .who .r-collaborator { color: var(--sc-accent-collab); } .who .r-viewer { color: var(--sc-accent); }
     .who small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .is-you:has(.drops) .go .who b { display: block; }
     .drops { position: relative; display: flex; align-items: center; margin: 0 -4px 0 8px; }
@@ -394,7 +398,7 @@ export class FeedbackPanelComponent {
 
   /**
    * What the open „Du bist dran“ tab is narrowed to, for assistive tech: the group, or 'all' once a
-   * group gave way to everyone, by a click or because its last topic is settled. Null until a first step.
+   * group gave way to everyone. Null until a first step.
    */
   protected readonly stepSaid = linkedSignal<{ open: boolean; group: TurnGroup | null }, TurnGroup | 'all' | null>({
     source: () => ({ open: this.dock.shownView() === 'topics' && this.dock.station() === 'turn', group: this.dock.turnGroup() }),
@@ -405,7 +409,7 @@ export class FeedbackPanelComponent {
     return stationCount(g.count);
   }
 
-  /** The admin's name, or what the joint group is called. */
+  /** The admin's username, or what the joint group is called. */
   protected groupName(g: TurnGroup): string {
     return g.name ?? (this.translate.instant(`profile.roles.${g.kind}`) as string);
   }
@@ -421,8 +425,10 @@ export class FeedbackPanelComponent {
     return now ? `${this.only(now)}. ${then}` : then;
   }
 
-  private only(g: TurnGroup): string {
-    return this.translate.instant('feedbackDock.panel.group.only', { name: this.groupName(g) }) as string;
+  /** "nur Ada (Admin)": the role is told by the name's colour, here in words for assistive tech and the tooltip. */
+  protected only(g: TurnGroup): string {
+    const role = this.translate.instant(`profile.roles.${g.kind}`) as string;
+    return this.translate.instant('feedbackDock.panel.group.only', { name: g.name ? `${g.name} (${role})` : role }) as string;
   }
 
   protected tone(t: PanelTopic) {
