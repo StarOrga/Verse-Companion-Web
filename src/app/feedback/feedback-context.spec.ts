@@ -60,6 +60,8 @@ describe('feedback context', () => {
       rect: { x: 10, y: 21, w: 100, h: 0 },
       viewport: { w: 1280, h: 800 },
     });
+    expect(normalizeSpot({ ...spot!, scroll: 812.6 })).toEqual({ ...spot, scroll: 813 });
+    expect(normalizeSpot({ ...spot!, scroll: 0 })).toEqual(spot);
     expect(normalizeSpot(null)).toBeNull();
     expect(normalizeSpot({ selector: '', label: '', rect: { x: 0, y: 0, w: 0, h: 0 }, viewport: { w: 0, h: 0 } })).toBeNull();
     const long = normalizeSpot({ selector: 'a'.repeat(900), label: 'b'.repeat(900), rect: { x: 0, y: 0, w: 1, h: 1 }, viewport: { w: 1, h: 1 } });

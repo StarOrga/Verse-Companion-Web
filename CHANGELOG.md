@@ -4,6 +4,14 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.329.5] - 2026-12-29
+
+### Added
+- Feedback panel: every topic with a known page links to it. The page opens in the pins view at the exact spot, with the topic's bubble open.
+
+### Changed
+- Feedback panel: "Pages" shows a tile for every sub-page instead of one per area, and opens it where the topic was filed.
+
 ## [0.329.4] - 2026-12-29
 
 ### Changed

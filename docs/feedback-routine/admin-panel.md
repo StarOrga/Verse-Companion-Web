@@ -386,15 +386,31 @@ the stack hold only its topics. Automatic topics (guard, service, AI) show under
 deleted account and an unknown role count as viewers. Settling a group's last topic keeps the group; leaving
 the tab leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
 
-**"Hingehen" (#549).** Right under its title every card links to the page the topic was filed on
-(stored `route` with its query; `topicLink` refuses the admin pages, so those topics and topics without
-a route show no link). A plain click keeps the topic open, scrolls the pinned element (`spot.selector`)
-into view and blinks a frame around it (`sc-feedback-pins-layer`; `prefers-reduced-motion`: a still
-frame). An element that renders late is waited for up to 6 s after the page arrived; leaving the page
-ends the jump (`src/app/feedback/am-ort/spot-jump.ts`). Without a spot the link leads to the page only;
-a spot that is gone reads "Stelle nicht mehr da" beside the link. On a phone, from the large card, and
-wherever the panel would cover the spot, the card folds to one line on the bar, "Zurück zum Thema"; it
-stays mounted, so a text being written is kept. It emits `feedback:spot_open`.
+**The way to a topic's place (#549, #554).** Every card ("Hingehen", right under its title) and every
+row of a list links to the page the topic was filed on: the stored `route` with its query, in the mode
+its `view` names where the page reads one from the address (`topicLink`). Of the admin surface only the
+hub's own pages are linked, with nothing but their tab; a topic without a route shows no link. A plain
+click opens that page in the pins view, scrolled to the spot, with the topic's **bubble** open at its pin
+(`sc-topic-bubble`: the same card, without picture and stack controls), so it is decided on the spot. A
+click on any pin of the pins view opens the same bubble; its list icon leads back to the card in the
+panel, a reason being written goes along. On a phone the bubble is a sheet on the dock and the spot is
+scrolled above it. A finished topic has its pin while its bubble is asked for.
+
+"Seiten" has one tile per page path ("HQ · Lager", "Social · Mollywator"), never one per area: until #554
+the topics of `/hq/storage` stood under "HQ" and led to `/hq`. A tile goes the same way to the pin of the
+newest topic that waits on this person, else the newest one; its bubble stays closed.
+
+How the place is found (`src/app/feedback/am-ort/spot-jump.ts`, `sc-feedback-pins-layer`):
+
+1. The element (`spot.selector`), waited for up to 6 s after the page arrived, is scrolled into view and
+   framed for a moment (`prefers-reduced-motion`: a still frame).
+2. One taller than the view, above all "Ganze Seite" (`#sc-main`), is put at the author's scroll position
+   (`rect.y`; in proportion on another width), and pulled after while the page is still filling in.
+3. One that is gone reads "Stelle nicht mehr da"; the page goes to the nearest box around it that is still
+   there, else to the recorded scroll position (`spot.scroll`, stored since #554).
+
+Leaving the page ends the jump, back on it the bubble is there again; a page that does not open brings
+the card back. A topic's link emits `feedback:spot_open`.
 
 **Which picture a topic shows** (`topicPicture`, `fitPicture` in
 `src/app/feedback/am-ort/panel-topics.ts`), in this order:

@@ -79,7 +79,7 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
       @let view = dock.shownView();
       <div class="wrap" [class.open]="dock.expanded()" [class.has-panel]="!!view" [class.is-large]="dock.large()" (keydown.escape)="onEscape($event)">
         @if (view) {
-          <sc-feedback-panel class="panel" animate.enter="panel-in" [class.is-line]="view === 'pins' || dock.aside()" [admin]="admin()"
+          <sc-feedback-panel class="panel" animate.enter="panel-in" [class.is-line]="view === 'pins'" [admin]="admin()"
                              scDialog [scDialogModal]="false" scDialogInitialFocus="container" (scDialogEscape)="dock.back()"
                              role="dialog" [attr.aria-label]="'feedbackDock.title' | translate" />
         }
@@ -342,9 +342,10 @@ export class FeedbackDockComponent {
     return n ? `${name}, ${this.translate.instant('feedbackDock.waiting', { count: n })}` : name;
   }
 
-  /** A topic's pin brings its card up: focus goes there too, so Escape closes it and Tab goes on inside. */
+  /** A topic's pin brings its topic up, with the focus, so Escape closes it and Tab goes on inside (a bubble takes it itself). */
   openPin(pin: DockPin): void {
     this.dock.openPin(pin);
+    if (this.dock.shownView() === 'pins') return;
     afterNextRender(() => this.panel()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
