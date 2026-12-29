@@ -28,8 +28,10 @@
     "cmp": {
       "unknown": "Server-Stand unbekannt — verbinden",
       "same": "= Server hat {{version}} bereits",
-      "newer": "▲ neuer als Server ({{version}}) — lohnt sich"
+      "newer": "▲ neuer als Server ({{version}}) — lohnt sich",
+      "otherBuild": "▲ Server hat einen anderen Build ({{build}}) — lohnt sich"
     },
+    "updating": "Der RSI-Launcher aktualisiert das Spiel gerade. Sobald die Spieldateien fertig sind, geht es hier weiter.",
     "lastUploaded": "Zuletzt hochgeladen {{when}}",
     "resumeGeneric": "Unterbrochener Upload gefunden — fortsetzen?",
     "extractOnly": "Nur extrahieren (ohne Upload)",
@@ -206,6 +208,7 @@
       "resumeLostHint": "Bitte den Upload verwerfen und die Extraktion erneut ausführen.",
       "restartedAfterUpdate": "Ein Update hat die Metadaten-Extraktion geändert ({{list}}) — der unterbrochene Upload startet deshalb neu bei der Extraktion. Unveränderte Daten werden dabei übersprungen.",
       "restartedUnknownOrigin": "Der unterbrochene Upload stammt von einer älteren Uploader-Version — er startet neu bei der Extraktion, damit keine gemischten Daten hochgeladen werden. Unveränderte Daten werden dabei übersprungen.",
+      "superseded": "Der unterbrochene Upload gehörte zu Build {{old}}, installiert ist jetzt Build {{now}}. Er wurde lokal aufgeräumt, auf dem Server wurde nichts gelöscht.",
       "discard": "Verwerfen",
       "discardConfirm": {
         "title": "Upload verwerfen?",

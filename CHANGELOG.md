@@ -4,6 +4,13 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.328.4] - 2026-12-29
+
+### Fixed
+- Data Uploader 0.91.1: notices when the RSI Launcher has updated the game while the uploader is open, also when only the build number changed. It waits until the game files are complete.
+- Data Uploader 0.91.1: an interrupted upload of a replaced game build is cleared on your PC and no longer offered to resume. Nothing is deleted on the server.
+- Data Uploader 0.91.1: one status light at the top right instead of two.
+
 ## [0.328.3] - 2026-12-29
 
 ### Fixed

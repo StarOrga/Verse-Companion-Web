@@ -249,6 +249,12 @@ nicht wegwerfen.
   Function), hilft Wiederholen nie — der **Batch wird halbiert** und beide
   Hälften gehen raus. Die reduzierte Größe gilt für den Rest der Phase weiter.
   Alle Ops sind idempotente Upserts, das Aufteilen kostet also nichts.
+- **Ein Spiel-Update überholt einen unterbrochenen Upload.** Solange das Fenster
+  offen ist, liest der Uploader die Installationen alle 10 s neu (Build-Nummer,
+  nicht nur x.y.z). Gehört der Job zu einem ersetzten Build, werden Job-Datei und
+  Extrakt lokal gelöscht, auf dem Server nichts. Solange der RSI-Launcher laut
+  seinem Log noch an der Data.p4k schreibt, startet und verwirft der Uploader
+  nichts (`lib/launcher-update.ts`, `jobInstallFit` in `lib/resume-compat.ts`).
 - **Ein gescheiterter Codex-Schritt bleibt fortsetzbar.** Der Job wird als
   `error` markiert, aber weder die Job-Datei noch das `out_dir` werden gelöscht
   — „Upload fortsetzen" macht am gespeicherten Cursor weiter. Aufgeräumt wird
