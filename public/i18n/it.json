@@ -8902,6 +8902,7 @@
     "chart": {
       "aria": "Mappa stellare dei tuoi luoghi",
       "systems": "Sistema stellare",
+      "gate": "Punto di salto per {{system}}",
       "stop": "Tappa {{n}}",
       "places": "I tuoi luoghi",
       "all": "Mostra tutti i luoghi",
@@ -11310,7 +11311,9 @@
       "withdraw": "Ritira",
       "grow": "Ingrandisci scheda",
       "shrink": "Riduci scheda",
+      "goTo": "Vai lì",
       "toSpot": "Apri la pagina e mostra il suo pin",
+      "backToTopic": "Torna all'argomento",
       "here": "questa pagina",
       "noPage": "Senza punto",
       "oneTopic": "1 argomento",
