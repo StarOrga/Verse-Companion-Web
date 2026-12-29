@@ -20,7 +20,7 @@ import {
   rowToArray,
   selectFor,
 } from './_list-snapshots.ts';
-import { LIST_PAGE, publishLists } from './_list-publish.ts';
+import { LIST_PAGE, ROW_NAMES_MAX_CHARS, ROW_NAMES_PER_READ, nameBlocks, publishLists } from './_list-publish.ts';
 import {
   AMMO_PAGE,
   AMMO_PAYLOAD_KEYS,
@@ -123,17 +123,22 @@ function fixture({ failReadOn, failOn, usageBlocked, existing = [], hideFiles = 
   const deps = {
     now: () => 1_800_000_000_000,
     gate: async () => (usageBlocked ? { status: 507, code: 'r2_free_tier_guard', message: 'near limit' } : null),
-    async readRows(build, kind, from, limit) {
+    async readRowNames(build, kind, from, limit) {
       reads.push([kind, from, limit]);
       if (failReadOn === kind) throw new Error('read failed');
       const total = kind === 'item' ? LIST_PAGE + 5 : kind === 'ship-rank' ? RANK_PAGE + 1 : kind === 'weapon' ? 0 : 2;
       const n = Math.max(0, Math.min(limit, total - from));
-      return Array.from({ length: n }, (_, i) => ({
-        class_name: `${kind}_${from + i}`,
-        name_localized: `N${from + i}`,
+      return Array.from({ length: n }, (_, i) => `${kind}_${from + i}`);
+    },
+    async readRowsByName(build, kind, names) {
+      reads.push(['rows:' + kind, names]);
+      // Backwards: the database promises no order for an `in (...)` read.
+      return names.map((name) => ({
+        class_name: name,
+        name_localized: `N${name.slice(kind.length + 1)}`,
         // The first ship's stock loadout: a mount with a gun in it, a shield, and a class no table holds.
-        ...(kind === 'ship-rank' && from + i === 0 ? { p_defaultLoadout: LOADOUT } : {}),
-      }));
+        ...(name === 'ship-rank_0' ? { p_defaultLoadout: LOADOUT } : {}),
+      })).reverse();
     },
     async readParts(build, table, names) {
       reads.push(['parts:' + table, names]);
@@ -303,6 +308,84 @@ describe('publishLists', () => {
   });
 });
 
+const TIMEOUT = { code: '57014', message: 'canceling statement due to statement timeout' };
+/** Lets `deps[method]` fail its first `times` calls that `match`; returns the pauses taken. */
+function failing(deps, method, times, error = TIMEOUT, match = () => true) {
+  const waits = [];
+  const read = deps[method];
+  deps.wait = async (ms) => void waits.push(ms);
+  deps[method] = async (...a) => {
+    if (match(...a) && times-- > 0) throw error;
+    return read(...a);
+  };
+  return waits;
+}
+
+describe('page reads (#551)', () => {
+  it('reads the names of a page first, then the rows of those names in blocks', async () => {
+    const { deps, reads } = fixture();
+    await publishLists(BUILD, deps);
+    const item = reads.filter(([k]) => k === 'item' || k === 'rows:item');
+    assert.deepEqual(item.map(([k, x]) => (k === 'item' ? x : x.length)), [0, ...Array(LIST_PAGE / ROW_NAMES_PER_READ).fill(ROW_NAMES_PER_READ), LIST_PAGE, 5]);
+    assert.deepEqual(item[1][1].slice(0, 2), ['item_0', 'item_1']);
+    // An empty page asks for no rows.
+    assert.equal(reads.filter(([k]) => k === 'rows:weapon').length, 0);
+  });
+
+  it('keeps the list order whatever order the rows come back in', async () => {
+    const { deps, store } = fixture();
+    const res = await publishLists(BUILD, deps);
+    const f = JSON.parse(store.get(listsFileKey(BUILD, res.gen, 'item')));
+    assert.deepEqual(f.rows.map((r) => r[0]), Array.from({ length: LIST_PAGE + 5 }, (_, i) => `item_${i}`));
+    assert.equal(f.rows[7][1], 'N7');
+  });
+
+  it('never publishes a list with a hole', async () => {
+    const { deps, log } = fixture();
+    const read = deps.readRowsByName;
+    deps.readRowsByName = async (b, kind, names) => (await read(b, kind, names)).filter((r) => r.class_name !== 'component_1');
+    await assert.rejects(publishLists(BUILD, deps), /component component_1 is gone/);
+    assert.ok(!log.includes(listsIndexKey(BUILD)));
+  });
+
+  it('blocks stay within the count and the URL length, no name lost', () => {
+    assert.deepEqual(nameBlocks([]), []);
+    const long = Array.from({ length: 450 }, (_, i) => `${i}_`.padEnd(94, 'x'));
+    const blocks = nameBlocks(long);
+    assert.deepEqual(blocks.flat(), long);
+    for (const b of blocks) assert.ok(encodeURIComponent(b.join(',')).length <= ROW_NAMES_MAX_CHARS);
+    assert.deepEqual(nameBlocks(Array(401).fill('a')).map((b) => b.length), [200, 200, 1]);
+  });
+});
+
+describe('statement timeouts (#551: one cancelled read left 5.0.0 without lists)', () => {
+  it('tries every database read again and publishes everything', async () => {
+    for (const method of ['readRowNames', 'readRowsByName', 'readNames', 'readParts', 'readAmmoParts', 'facetValues']) {
+      const { deps } = fixture();
+      const waits = failing(deps, method, 2);
+      const res = await publishLists(BUILD, deps);
+      assert.deepEqual(waits, [5000, 10000], method);
+      assert.equal(res.index_put, true, method);
+      assert.deepEqual(res.failed, [], method);
+    }
+  });
+
+  it('gives up after the third timeout without an index', async () => {
+    const { deps, log } = fixture();
+    const waits = failing(deps, 'readRowsByName', 3, TIMEOUT, (_b, kind) => kind === 'component');
+    await assert.rejects(publishLists(BUILD, deps), (e) => e === TIMEOUT);
+    assert.equal(waits.length, 2);
+    assert.ok(!log.includes(listsIndexKey(BUILD)));
+  });
+
+  it('does not repeat any other error', async () => {
+    const { deps } = fixture();
+    const waits = failing(deps, 'readRowNames', 1, new Error('permission denied'));
+    await assert.rejects(publishLists(BUILD, deps), /permission denied/);
+    assert.deepEqual(waits, []);
+  });
+});
+
 describe('added files', () => {
   it('a failure of one new file keeps the other files and the index, names it in failed', async () => {
     for (const bad of ['missile', 'component-rank', 'names-de', 'rank-parts']) {
@@ -427,17 +510,17 @@ describe('rank-parts', () => {
   it('reads the names in chunks of PART_NAMES_PER_READ', async () => {
     const { deps, reads } = fixture();
     const many = Array.from({ length: PART_NAMES_PER_READ + 1 }, (_, i) => ({ entityClassName: `N${String(i).padStart(4, '0')}` }));
-    const readRows = deps.readRows;
-    deps.readRows = async (build, kind, from, limit) =>
-      (await readRows(build, kind, from, limit)).map((r) => (r.p_defaultLoadout ? { ...r, p_defaultLoadout: many } : r));
+    const readRows = deps.readRowsByName;
+    deps.readRowsByName = async (...a) =>
+      (await readRows(...a)).map((r) => (r.p_defaultLoadout ? { ...r, p_defaultLoadout: many } : r));
     await publishLists(BUILD, deps);
     assert.deepEqual(reads.filter(([k]) => k === 'parts:weapon').map(([, names]) => names.length), [PART_NAMES_PER_READ, 1]);
   });
 
   it('a build without stock loadouts still publishes the (empty) file', async () => {
     const { deps, store, reads } = fixture();
-    const readRows = deps.readRows;
-    deps.readRows = async (...a) => (await readRows(...a)).map(({ p_defaultLoadout: _drop, ...r }) => r);
+    const readRows = deps.readRowsByName;
+    deps.readRowsByName = async (...a) => (await readRows(...a)).map(({ p_defaultLoadout: _drop, ...r }) => r);
     const res = await publishLists(BUILD, deps);
     const f = JSON.parse(store.get(listsFileKey(BUILD, res.gen, 'rank-parts')));
     assert.deepEqual(f.rows, []);
