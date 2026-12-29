@@ -12,6 +12,10 @@ describe('fleetLayout (#552)', () => {
     expect(fleetLayout(2, 5, 3).spans).toEqual([2, 2]);
   });
 
+  it('four ships on six columns still share one tall row', () => {
+    expect(fleetLayout(4, 6, 3)).toEqual({ shown: 4, spans: [2, 1, 1, 1], tall: true, tail: 'add' });
+  });
+
   it('ten ships fill five columns: lead, one wide card, the add tile last', () => {
     expect(fleetLayout(10, 5, 3)).toEqual({ shown: 10, spans: [2, 2, 1, 1, 1, 1, 1, 1, 1, 1], tall: false, tail: 'add' });
   });

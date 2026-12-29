@@ -12,7 +12,7 @@ export interface FleetLayout {
 
 /** Fewest columns a lead card can stand two wide beside the others in. */
 const WIDE_COLS = 4;
-/** Up to this many ships share one tall row on a wide page. */
+/** Up to this many ships share one tall row on a wide page; on more columns as many as leave room for a wide lead. */
 const FEW = 3;
 
 /**
@@ -22,7 +22,7 @@ const FEW = 3;
  */
 export function fleetLayout(ships: number, cols: number, rows: number): FleetLayout {
   if (ships <= 0) return { shown: 0, spans: [], tall: false, tail: null };
-  if ((cols >= WIDE_COLS && ships <= FEW) || (cols === 3 && ships === 1)) {
+  if ((cols >= WIDE_COLS && ships <= Math.max(FEW, cols - 2)) || (cols === 3 && ships === 1)) {
     const add = ships < cols;
     const spans = Array.from({ length: ships }, () => 1);
     for (let free = cols - ships - (add ? 1 : 0), i = 0; free > 0; free--, i = (i + 1) % ships) spans[i]++;
