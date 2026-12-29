@@ -619,7 +619,7 @@ async function prepareSwitch(
   return { plan, locale };
 }
 
-/** Publishes the given languages (null = every language the build has rows for). */
+/** Publishes the given languages (null = every language the build has rows for or staged during its upload). */
 async function publishBuildLocales(
   admin: Admin,
   r2: R2,
@@ -632,13 +632,14 @@ async function publishBuildLocales(
     const blocked = await r2WriteBlocked(r2);
     if (blocked) throw new Error(`${blocked.code}: ${blocked.message}`);
   }
+  const deps = stageDeps(admin, r2);
   let list = langs;
   if (!list) {
     const { data, error } = await admin.rpc('codex_locale_langs', { p_build_id: buildId });
     if (error) throw error;
-    list = ((data ?? []) as { lang: string }[]).map((r) => r.lang).filter((l) => LANG_RE.test(l));
+    const withRows = ((data ?? []) as { lang: string }[]).map((r) => r.lang).filter((l) => LANG_RE.test(l));
+    list = orderLangs([...withRows, ...await stagedLangs(deps, buildId)]);
   }
-  const deps = stageDeps(admin, r2);
   const results: PublishResult[] = [];
   for (const lang of list) {
     // A staged language is complete in R2; rows it still has are a replayed chunk and must not replace it.

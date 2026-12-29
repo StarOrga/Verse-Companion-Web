@@ -754,7 +754,9 @@ export async function uploadCatalog(
       // A finished language moves out of the database at once instead of waiting for
       // finalize. Only an optimization: whatever is not moved is published after
       // finalize, so a refusal or failure never stops the upload.
+      // An older ingest-catalog (unknown op) or a second failure turns it off for this run.
       let stageEnabled = true;
+      let stageFailures = 0;
       const stageFinished = async (slice: unknown[]): Promise<void> => {
         for (const row of slice) {
           const end = langEnds.get(row);
@@ -764,8 +766,10 @@ export async function uploadCatalog(
             if (res.staged !== true) log.info(`[catalog] ${end.lang} strings stay staged: ${String(res.reason)}`);
           } catch (err) {
             if (isInterrupt(err)) throw err;
-            stageEnabled = false;
-            log.warn(`[catalog] moving finished languages is off for this run: ${(err as Error).message}`);
+            stageEnabled = !isUnknownOp(err) && ++stageFailures < 2;
+            log.warn(
+              `[catalog] ${end.lang} strings stay staged${stageEnabled ? '' : ', moving languages is off for this run'}: ${(err as Error).message}`,
+            );
           }
         }
       };
