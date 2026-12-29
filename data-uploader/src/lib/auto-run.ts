@@ -24,6 +24,8 @@ export type SkipReason =
   | 'no-channels'
   | 'unknown-local-version'
   | 'already-uploaded'
+  /** The RSI launcher is still writing the install. */
+  | 'game-updating'
   /** Only parts are open that automatic runs gave up on (lib/retry-limit). */
   | 'gave-up';
 
@@ -84,7 +86,13 @@ export function decideAutoRun(input: AutoRunInputs): AutoRunDecision {
   );
 
   let sawUnknown = false;
+  let sawUpdating = false;
   for (const channel of ordered) {
+    if (channel.updating) {
+      // The manifest already names the new build while the archive is half patched.
+      sawUpdating = true;
+      continue;
+    }
     if (!channel.version) {
       // Version file missing/unparseable — we cannot prove it is new, so we
       // must not act on it. Keep looking; a later channel may be decidable.
@@ -109,6 +117,7 @@ export function decideAutoRun(input: AutoRunInputs): AutoRunDecision {
     }
   }
 
+  if (sawUpdating) return { run: false, reason: 'game-updating' };
   return { run: false, reason: sawUnknown ? 'unknown-local-version' : 'already-uploaded' };
 }
 

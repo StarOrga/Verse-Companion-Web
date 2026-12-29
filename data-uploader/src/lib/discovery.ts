@@ -32,6 +32,7 @@ import { promises as fs } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { basename, dirname, join, parse } from 'node:path';
 import { homedir, platform } from 'node:os';
+import { updateUnfinished } from './launcher-update.js';
 
 export type ChannelTag = 'LIVE' | 'PTU' | 'EPTU' | 'TECH-PREVIEW';
 export const CHANNELS: readonly ChannelTag[] = ['LIVE', 'PTU', 'EPTU', 'TECH-PREVIEW'];
@@ -52,6 +53,8 @@ export interface DiscoveredChannel {
    * channels built by hand (tests, older callers) = unknown.
    */
   versionSource?: VersionSource | null;
+  /** The RSI launcher is still writing this install: its files are not to be read yet. */
+  updating?: boolean;
   sizeBytes: number;
   source: 'saved' | 'rsi-launcher' | 'windows' | 'fs-scan' | 'manual';
 }
@@ -122,7 +125,7 @@ function channelOfName(name: string): ChannelTag | null {
   return CHANNELS.includes(tag) ? tag : null;
 }
 
-async function probeChannel(channelDir: string, source: Source): Promise<DiscoveredChannel | null> {
+export async function probeChannel(channelDir: string, source: Source): Promise<DiscoveredChannel | null> {
   const dataP4k = join(channelDir, 'Data.p4k');
   let stat;
   try {
@@ -139,6 +142,7 @@ async function probeChannel(channelDir: string, source: Source): Promise<Discove
     version: ids.version,
     buildNumber: ids.buildNumber,
     versionSource: ids.source,
+    updating: await launcherIsWriting(channelDir),
     sizeBytes: stat.size,
     source,
   };
@@ -598,14 +602,38 @@ async function readText(path: string, maxBytes = 8 * 1024 * 1024): Promise<strin
 export async function readGameIdentity(channelDir: string, launcherRoot = launcherDir()): Promise<GameIdentity> {
   const manifestRaw = await readText(join(channelDir, 'build_manifest.id'));
   const versionFileRaw = manifestRaw ? null : await readText(join(channelDir, 'f_win_game_client_release_version.txt'));
-  let launcherLog: string | null = null;
-  if (manifestRaw && parseBuildNumber(manifestRaw)) {
-    const logs = await Promise.all(
-      ['log.old.log', 'log.log'].map((n) => readText(join(launcherRoot, 'logs', n))),
-    );
-    launcherLog = logs.filter(Boolean).join('\n') || null;
-  }
+  const launcherLog = manifestRaw && parseBuildNumber(manifestRaw) ? await readLauncherLog(launcherRoot) : null;
   return resolveGameIdentity({ manifestRaw, versionFileRaw, launcherLog });
+}
+
+/** The launcher's rotated and current log, oldest first. */
+async function readLauncherLog(launcherRoot: string): Promise<string | null> {
+  const logs = await Promise.all(['log.old.log', 'log.log'].map((n) => readText(join(launcherRoot, 'logs', n))));
+  return logs.filter(Boolean).join('\n') || null;
+}
+
+/** See `launcher-update.ts`. A launcher that was closed mid-update writes nothing any more. */
+export async function launcherIsWriting(
+  channelDir: string,
+  launcherRoot = launcherDir(),
+  launcherRuns: () => Promise<boolean> = launcherRunning,
+): Promise<boolean> {
+  const log = await readLauncherLog(launcherRoot);
+  if (!log || !updateUnfinished(log, basename(channelDir), dirname(channelDir), Date.now())) return false;
+  return launcherRuns();
+}
+
+/** Asked only while the log names an unfinished update; unknown counts as running. */
+function launcherRunning(): Promise<boolean> {
+  if (platform() !== 'win32') return Promise.resolve(true);
+  return new Promise((resolve) => {
+    execFile(
+      'tasklist',
+      ['/FI', 'IMAGENAME eq RSI Launcher.exe', '/FO', 'CSV', '/NH'],
+      { windowsHide: true, timeout: 5000 },
+      (err, stdout) => resolve(err ? true : /RSI Launcher\.exe/i.test(stdout)),
+    );
+  });
 }
 
 /**

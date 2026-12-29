@@ -152,6 +152,13 @@ async function safeRemoveDir(target: string): Promise<CleanupResult> {
   }
 }
 
+/** Delete the extract of an upload that will never be finished. Guarded, best-effort. */
+export async function removeExtract(outDir: string): Promise<CleanupResult> {
+  const res = await safeRemoveDir(outDir);
+  if (res.ok) log.info(`[cleanup] removed the extract of a dropped upload: ${outDir}`);
+  return res;
+}
+
 /** Write the `_uploaded.json` marker into an extract dir. Best-effort. */
 export async function markUploaded(
   outDir: string,

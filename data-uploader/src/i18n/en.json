@@ -28,8 +28,10 @@
     "cmp": {
       "unknown": "Server state unknown — connect",
       "same": "= server already has {{version}}",
-      "newer": "▲ newer than server ({{version}}) — worth it"
+      "newer": "▲ newer than server ({{version}}) — worth it",
+      "otherBuild": "▲ server has a different build ({{build}}) — worth it"
     },
+    "updating": "The RSI Launcher is updating the game. This continues as soon as the game files are complete.",
     "lastUploaded": "Last uploaded {{when}}",
     "resumeGeneric": "Found an interrupted upload — resume it?",
     "extractOnly": "Extract only (no upload)",
@@ -206,6 +208,7 @@
       "resumeLostHint": "Please discard the upload and run the extraction again.",
       "restartedAfterUpdate": "An update changed the metadata extraction ({{list}}) — so the interrupted upload starts over at the extraction. Unchanged data is skipped.",
       "restartedUnknownOrigin": "The interrupted upload was started by an older uploader version — it starts over at the extraction so no mixed data is uploaded. Unchanged data is skipped.",
+      "superseded": "The interrupted upload belonged to build {{old}}, build {{now}} is installed now. It was cleared locally; nothing was deleted on the server.",
       "discard": "Discard",
       "discardConfirm": {
         "title": "Discard upload?",
