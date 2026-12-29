@@ -8902,6 +8902,7 @@
     "chart": {
       "aria": "Mapa gwiezdna twoich miejsc",
       "systems": "Układ gwiezdny",
+      "gate": "Punkt skoku: {{system}}",
       "stop": "Przystanek {{n}}",
       "places": "Twoje miejsca",
       "all": "Pokaż wszystkie miejsca",
@@ -11310,7 +11311,9 @@
       "withdraw": "Wycofaj",
       "grow": "Powiększ kartę",
       "shrink": "Zmniejsz kartę",
+      "goTo": "Przejdź tam",
       "toSpot": "Otwórz stronę i pokaż jej pinezkę",
+      "backToTopic": "Wróć do tematu",
       "here": "ta strona",
       "noPage": "Bez miejsca",
       "oneTopic": "1 temat",
