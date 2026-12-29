@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildsToCheck, databaseFindings, publishFinding, publishedFiles, type DbHealth } from './db-health.ts';
+import { buildsToCheck, checkPublished, databaseFindings, publishFinding, publishedFiles, type DbHealth } from './db-health.ts';
 
 const MB = 1024 * 1024;
 const base: DbHealth = { db_bytes: 200 * MB, failed_jobs: [], live_builds: [] };
@@ -41,6 +41,50 @@ test('every failed job gets its own finding', () => {
   ] });
   assert.deepEqual(out.map((f) => f.ref), ['db-job:codex-build-retention', 'db-job:other']);
   assert.match(out[0].line, /canceling statement/);
+});
+
+/** Deps over a set of missing files; claims last as long as the `claimed` set (guard_runs in production). */
+function publishDeps(gone: string[], { claimed = new Set<string>(), starts = true } = {}) {
+  const started: string[] = [];
+  return {
+    started,
+    claimed,
+    missing: async (path: string) => gone.some((g) => path.startsWith(g)),
+    claimRetry: async (id: string) => !claimed.has(id) && !!claimed.add(id),
+    startLists: async (id: string) => { started.push(id); return starts; },
+  };
+}
+const live = { id: 'b1', channel: 'LIVE', patch: '5.0.0', finalized_at: '2026-12-29T09:22:39Z' };
+
+test('missing lists: published again once and silently, reported when still missing', async () => {
+  const d = publishDeps(['codex-lists/']);
+  assert.equal(await checkPublished(live, d), null);
+  const f = await checkPublished(live, d);
+  assert.equal(f?.ref, 'codex-publish:b1');
+  assert.match(f!.body, /Katalog-Listen/);
+  assert.match(f!.body, /bereits einmal/);
+  await checkPublished(live, d);
+  assert.deepEqual(d.started, ['b1']);
+});
+
+test('lists back after the retry, or never missing: nothing filed, nothing started', async () => {
+  const d = publishDeps([], { claimed: new Set(['b1']) });
+  assert.equal(await checkPublished(live, d), null);
+  assert.deepEqual(d.started, []);
+});
+
+test('a retry that cannot be started is reported at once', async () => {
+  const f = await checkPublished(live, publishDeps(['codex-lists/'], { starts: false }));
+  assert.match(f!.body, /nicht starten/);
+});
+
+test('missing texts are reported at once, with or without missing lists', async () => {
+  const texts = publishDeps(['codex-locale/']);
+  assert.doesNotMatch((await checkPublished(live, texts))!.body, /Automatischer Versuch|Katalog-Listen/);
+  assert.deepEqual(texts.started, []);
+  const both = publishDeps(['codex-locale/', 'codex-lists/']);
+  assert.match((await checkPublished(live, both))!.line, /englische Spieltexte und Katalog-Listen/);
+  assert.deepEqual(both.started, ['b1']);
 });
 
 test('only builds past the publish and not older than the watch are checked', () => {

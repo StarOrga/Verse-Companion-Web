@@ -178,6 +178,12 @@ instead: scoring the fleet takes 5.7 s of CPU on a desktop (the function has 2 s
 `codex-loadout-stats`, `codex-power`, `codex-em-model` and more of the Angular source, which the
 function cannot import.
 
+**Page reads: names first, then rows by name** (#551). `readRowNames` sorts and pages `class_name` alone,
+`readRowsByName` reads the rows in blocks (`nameBlocks`: at most 200 names and 7 500 URL characters). With the
+payload in the sorted select Postgres opens it for EVERY row of the build on every page: LIVE 5.0.0 2.7 s per
+component page and 8.6 s per item page, against 7 / 59 ms for the names and about 40 ms per 200 rows. Every
+database read of the publish is tried up to three times on a statement timeout (5 s, then 10 s pause).
+
 Publish (`_list-publish.ts`; put order ship, ship-rank, the other kinds, facets, missile, weapon-rank,
 component-rank, names-de, index, then rank-parts and the index again): one file at a time (pages of 1000, one file, then
 dropped), facets, one file of the new generation read back through the public Worker, then the
