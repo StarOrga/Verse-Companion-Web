@@ -92,6 +92,15 @@ describe('ConsentService', () => {
       for (const k of legacy) expect(localStorage.getItem(k), k).toBeNull();
     });
 
+    it('purges what was read and which entries have played', () => {
+      const svc = makeService();
+      svc.acceptAll();
+      const keys = ['sc.merkliste.newsRead', 'sc.entry.seen'];
+      for (const k of keys) localStorage.setItem(k, '[]');
+      svc.setPreferences(false);
+      for (const k of keys) expect(localStorage.getItem(k), k).toBeNull();
+    });
+
     // The 2026-09-04 rethink stopped writing these four; they were never
     // registered, so before #518 a decline left them behind forever.
     it('purges the retired admin-feedback keys when declined', () => {
@@ -106,6 +115,50 @@ describe('ConsentService', () => {
       for (const key of retired) localStorage.setItem(key, 'stale');
       svc.setPreferences(false);
       for (const key of retired) expect(localStorage.getItem(key)).toBeNull();
+    });
+  });
+
+  describe('a decision made in another tab', () => {
+    const decide = (value: object | null) => {
+      if (value) localStorage.setItem('sc.consent', JSON.stringify(value));
+      else localStorage.clear();
+      window.dispatchEvent(new StorageEvent('storage', { key: value ? 'sc.consent' : null, storageArea: localStorage }));
+    };
+
+    it('takes a withdrawal over and purges what this tab stored', () => {
+      const svc = makeService();
+      svc.acceptAll();
+      localStorage.setItem('sc.entry.seen', '[]');
+      localStorage.setItem('ph_phc_test_posthog', '{}');
+      decide({ preferences: false, statistics: false, decidedAt: '' });
+      expect(svc.preferencesAllowed()).toBe(false);
+      expect(svc.statisticsAllowed()).toBe(false);
+      expect(localStorage.getItem('sc.entry.seen')).toBeNull();
+      expect(localStorage.getItem('ph_phc_test_posthog')).toBeNull();
+    });
+
+    it('takes a grant over without touching what is stored', () => {
+      const svc = makeService();
+      localStorage.setItem('sc.entry.seen', '[]');
+      decide({ preferences: true, statistics: true, decidedAt: '' });
+      expect(svc.statisticsAllowed()).toBe(true);
+      expect(localStorage.getItem('sc.entry.seen')).toBe('[]');
+    });
+
+    it('counts a cleared storage as no consent', () => {
+      const svc = makeService();
+      svc.acceptAll();
+      decide(null);
+      expect(svc.decided()).toBe(false);
+      expect(svc.statisticsAllowed()).toBe(false);
+    });
+
+    it('ignores other keys', () => {
+      const svc = makeService();
+      svc.acceptAll();
+      localStorage.removeItem('sc.consent');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'sc.lang', storageArea: localStorage }));
+      expect(svc.statisticsAllowed()).toBe(true);
     });
   });
 

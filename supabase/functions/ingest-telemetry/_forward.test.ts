@@ -1,7 +1,7 @@
 // node --test supabase/functions/ingest-telemetry/_forward.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RateLimiter, mapEvent, isJobDiagnostics, logTextOf, type WireContext } from './_forward.ts';
+import { mapEvent, isJobDiagnostics, logTextOf, type WireContext } from './_forward.ts';
 import { capLog, diagKey, diagKeyDate, expiresAt, isExpired, MAX_LOG_BYTES } from '../_shared/diag-key.ts';
 
 const ctx = (over: Partial<WireContext> = {}): WireContext => ({
@@ -74,15 +74,6 @@ test('job diagnostics carry log_url and log_bytes, never the transcript', () => 
 test('oversized detail is replaced by the marker like before', () => {
   const e = mapEvent(ctx({ type: 'usage' }), { metric: 'm', detail: { s: 'x'.repeat(5000) } });
   assert.deepEqual(e.properties.detail, { _truncated: true, bytes: 5008 });
-});
-
-test('rate limiter counts per key inside the window and recovers', () => {
-  const r = new RateLimiter(10, 1000);
-  assert.ok(r.take('ip', 6, 0));
-  assert.ok(r.take('ip', 4, 10));
-  assert.ok(!r.take('ip', 1, 20));
-  assert.ok(r.take('other', 10, 20));
-  assert.ok(r.take('ip', 5, 1500));
 });
 
 test('diag keys: dated, parseable, 30-day expiry', () => {

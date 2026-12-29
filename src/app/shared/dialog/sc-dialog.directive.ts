@@ -158,7 +158,8 @@ export class ScDialogDirective implements OnDestroy {
     if (!target || typeof requestAnimationFrame === 'undefined') return;
     requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (active && active !== document.body) return;
+      // A popup with a leaving motion is still in the page here, with the focus in it: that focus goes with it.
+      if (active && active !== document.body && !this.host.contains(active)) return;
       if (!target.isConnected) return;
       if (target.matches(':disabled')) return;
       target.focus({ preventScroll: true });

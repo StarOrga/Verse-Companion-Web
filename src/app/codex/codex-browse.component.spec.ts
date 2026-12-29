@@ -6,7 +6,7 @@ import { provideNoShipBlueprints } from './ship-blueprint/ship-blueprint.testing
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideLocationMocks } from '@angular/common/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CodexBrowseComponent } from './codex-browse.component';
 import { ArmorRatingRow, CodexListRow, CodexService } from './codex.service';
@@ -17,6 +17,8 @@ import { AuthService } from '../auth/auth.service';
 import { RoleService } from '../auth/role.service';
 import { BetaService } from '../core/beta.service';
 import { UpcomingShipsService } from './upcoming-ships.service';
+import { useViewport } from '../testing/viewport';
+import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
 import { WeaponFacetRow } from './codex-weapon-taxonomy';
 import { HoloSilhouette } from './holo-silhouette';
@@ -126,6 +128,8 @@ describe('CodexBrowseComponent', () => {
       crossCounts?: Map<string, number>;
       /** UEX offers per row (package D). */
       offers?: BuyOption[];
+      /** UEX does not answer. */
+      offersDown?: boolean;
       /** The build diff behind `?fresh=1`. */
       diff?: { added: string[]; changed: string[] };
       /** Beta shell flag; undefined = the real BetaService (shell off). */
@@ -146,6 +150,7 @@ describe('CodexBrowseComponent', () => {
       shipOffers: vi.fn().mockName('shipOffers').mockResolvedValue(opts.offers ?? []),
       whereToBuyEntity: vi.fn().mockName('whereToBuyEntity').mockResolvedValue(opts.offers ?? []),
     };
+    if (opts.offersDown) for (const read of Object.values(uex)) read.mockRejectedValue(new Error('uex down'));
     const listByKind = vi.fn().mockName('listByKind').mockResolvedValue({ rows: opts.rows ?? [], count: (opts.rows ?? []).length });
     const silhouettes = vi.fn().mockName('silhouettes').mockResolvedValue(opts.silhouettes ?? new Map());
     const codex: Partial<CodexService> = {
@@ -232,6 +237,8 @@ describe('CodexBrowseComponent', () => {
         },
       ],
     }).compileComponents();
+    // The list reads the address bar (its own rewrites never reach the route's snapshot).
+    if (opts.query) TestBed.inject(Location).replaceState('/?' + new URLSearchParams(opts.query));
     const fixture = TestBed.createComponent(CodexBrowseComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -266,6 +273,137 @@ describe('CodexBrowseComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
+  });
+
+  describe('beside the area tree on a tablet', () => {
+    useViewport(768, 1024);
+
+    it('leaves the names room: the row actions fold behind their toggle', async () => {
+      const { fixture } = await setup({ rows: [row('ANVL_F7C_Hornet_Mk2', { nameLocalized: 'Anvil F7C Hornet Mk II', size: 2 })] });
+      const el = fixture.nativeElement as HTMLElement;
+      // The page frame of a 768px touch screen (styles.scss).
+      el.setAttribute('style', 'display: block; width: 702px; --sc-tap-min: 48px');
+      fixture.detectChanges();
+      expect(getComputedStyle(el.querySelector('.rows .acts-toggle')!).display).not.toBe('none');
+      expect(getComputedStyle(el.querySelector('.rows .acts .pin')!).display).toBe('none');
+      expect(el.querySelector('.rows .row .main')!.getBoundingClientRect().width).toBeGreaterThan(200);
+    });
+  });
+
+  describe('a navigation to the list already on screen', () => {
+    async function open(url: string) {
+      const s = await setup({ rows: [row('X')] });
+      const router = TestBed.inject(Router);
+      const location = TestBed.inject(Location);
+      router.initialNavigation();
+      const settle = async () => {
+        for (let i = 0; i < 3; i++) {
+          await new Promise((r) => setTimeout(r));
+          s.fixture.detectChanges();
+          await s.fixture.whenStable();
+        }
+      };
+      const go = async (to: string) => {
+        await router.navigateByUrl(to);
+        await settle();
+      };
+      await go(url);
+      return { ...s, router, location, settle, go };
+    }
+
+    it('a link applies its category, search and facets and turns off what it does not name', async () => {
+      const { cmp, listByKind, location, settle, go } = await open('/?kind=ship&mfr=AEGS&role=combat&v=1');
+      expect(cmp.manufacturer()).toBe('AEGS');
+      await go('/?kind=component&ck=Shield&q=fr-66');
+      expect(cmp.category()).toBe('component');
+      expect(cmp.searchInput()).toBe('fr-66');
+      expect([cmp.manufacturer(), cmp.shipRole(), cmp.includeVariants()]).toEqual(['', '', false]);
+      expect(listByKind.mock.lastCall![0]).toBe('component');
+      expect(listByKind.mock.lastCall![1]).toEqual(expect.objectContaining({ search: 'fr-66', componentKind: 'Shield', manufacturer: undefined }));
+      expect(location.path()).toBe('/?kind=component&ck=Shield&q=fr-66');
+      // Its own URL writes are no arrivals: nothing loads again.
+      const loads = listByKind.mock.calls.length;
+      await settle();
+      expect(listByKind.mock.calls.length).toBe(loads);
+      // The router still holds this very URL after an in-place switch: the link works all the same.
+      cmp.setCategory('ship');
+      await settle();
+      await go('/?kind=component&ck=Shield&q=fr-66');
+      expect(cmp.category()).toBe('component');
+    });
+
+    it('Back restores the committed search the list pushed over', async () => {
+      const { cmp, location, settle } = await open('/?kind=ship&q=gladius');
+      cmp.onSearchInput('arrow');
+      await new Promise((r) => setTimeout(r, 300)); // the typing pause
+      await settle();
+      expect(location.path()).toContain('q=arrow');
+      location.back();
+      await settle();
+      expect(location.path()).toContain('q=gladius');
+      expect(cmp.searchInput()).toBe('gladius');
+    });
+
+    it('Enter within the typing pause keeps the committed search as its own history entry', async () => {
+      const { cmp, location, settle } = await open('/?kind=ship&q=gladius');
+      cmp.onSearchInput('arrow');
+      cmp.commitSearch();
+      await settle();
+      expect(location.path()).toContain('q=arrow');
+      location.back();
+      await settle();
+      expect(location.path()).toContain('q=gladius');
+      expect(cmp.searchInput()).toBe('gladius');
+    });
+
+    it('tells the bar which list is in view', async () => {
+      const { cmp, fixture, settle } = await open('/?kind=armor');
+      const chrome = TestBed.inject(ShellChromeService);
+      expect(chrome.codexKind()).toBe('item');
+      cmp.setCategory('weapon');
+      await settle();
+      expect(chrome.codexKind()).toBe('weapon');
+      fixture.componentRef.setInput('inView', false);
+      await settle();
+      expect(chrome.codexKind()).toBeNull();
+    });
+
+    it('a parameter merged into the query (the cart) leaves the list alone and its URL complete', async () => {
+      const { cmp, location, settle, router } = await open('/?kind=ship');
+      cmp.setManufacturer('AEGS');
+      await settle();
+      await router.navigate([], { queryParams: { cart: '1' }, queryParamsHandling: 'merge' });
+      await settle();
+      expect(cmp.manufacturer()).toBe('AEGS');
+      expect(location.path()).toContain('mfr=AEGS');
+      expect(location.path()).toContain('cart=1');
+    });
+  });
+
+  it('"New" asks for the added entries by name, so one beyond the first page is on top; it stays on after a kind switch', async () => {
+    const { fixture, cmp, listByKind } = await setup({ query: { kind: 'ship', sort: 'new' }, diff: { added: ['z_new'], changed: [] } });
+    const old = Array.from({ length: 60 }, (_, i) => row(`a_${String(i).padStart(2, '0')}`));
+    listByKind.mockImplementation(async (_kind: string, f: { classNameIn?: string[] }) =>
+      f.classNameIn ? { rows: [row('z_new')], count: 1 } : { rows: old, count: 61 },
+    );
+    const settle = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    for (const kind of ['component', 'ship'] as const) {
+      cmp.setCategory(kind);
+      await settle();
+      expect(cmp.sortNew(), kind).toBe(true);
+      expect(cmp.rows()[0].classNameSlug, kind).toBe('z_new');
+      expect(cmp.rows().length, kind).toBe(61);
+    }
+    expect(TestBed.inject(Location).path()).toContain('sort=new');
+    // A kind without a build diff has no such sort.
+    cmp.setCategory('blueprint');
+    await settle();
+    expect(cmp.sortNew()).toBe(false);
+    expect(TestBed.inject(Location).path()).not.toContain('sort=');
   });
 
   describe('value ranges (r9-d-filters)', () => {
@@ -391,6 +529,17 @@ describe('CodexBrowseComponent', () => {
       expect(document.querySelector('.sheet-filters [data-range="mass"]')).not.toBeNull();
       cmp.closeFilters();
       await settle(fixture);
+    });
+
+    it('a link to another list keeps the ranges it names', async () => {
+      const { fixture, cmp } = await setup(data);
+      await settle(fixture);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/?kind=weapon&wg=fps&dmgMin=30');
+      await settle(fixture);
+      await settle(fixture);
+      expect(cmp.rangeTexts()).toEqual({ 'dmg.min': '30' });
+      expect(TestBed.inject(Location).path()).toContain('dmgMin=30');
     });
 
     it('a switch to another kind drops the ranges and their URL keys', async () => {
@@ -610,6 +759,28 @@ describe('CodexBrowseComponent', () => {
     const path = panel.querySelector('sc-item-path');
     expect(path).not.toBeNull();
     expect(panel.querySelector('.to-sup')).toBeNull();
+  });
+
+  it('a failed offers read says so with a retry, never "sold nowhere", and the retry asks again', async () => {
+    const offer: BuyOption = { price: 900, priceAvg: null, terminal: 'New Deal', location: 'Lorville', place: 'Lorville' };
+    for (const [kind, read] of [['ship', 'shipOffers'], ['weapon', 'whereToBuyEntity']] as const) {
+      TestBed.resetTestingModule();
+      const { fixture, uex } = await setup({ query: { kind }, rows: [row('thing', { nameLocalized: 'Thing' })], offers: [offer], offersDown: true });
+      const el = fixture.nativeElement as HTMLElement;
+      const settle = async () => {
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+      el.querySelector<HTMLButtonElement>('.act.shop')!.click();
+      await settle();
+      expect(el.querySelector('.buy [role="alert"]')?.textContent, kind).toContain('codex.buy.error');
+      expect(el.querySelector('.buy')!.textContent).not.toContain('codex.buy.none');
+      uex[read].mockResolvedValue([offer]);
+      el.querySelector<HTMLButtonElement>('.buy .buy-retry')!.click();
+      await settle();
+      expect(el.querySelector('.buy [role="alert"]')).toBeNull();
+      expect(el.querySelectorAll('.buy .offer').length).toBe(1);
+    }
   });
 
   it('package D: compare is an icon button, not a star', async () => {

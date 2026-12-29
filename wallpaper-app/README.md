@@ -39,6 +39,10 @@ I* (account), *what is shown* (image selection), *how it is shown* (presentation
     Needs a signed-in account; with none — or before the first upvote — the
     rotation falls back to the full gallery rather than showing nothing.
 
+  The list is fetched again every 3 h (new images come first), and 5 min after a
+  request that failed; until then the running list, or the full gallery when
+  there is none yet, stays on show.
+
   Picking a selection takes effect at once: the queued images from the previous
   one are dropped and the first new image is applied straight away, instead of
   waiting out a rotation interval that may be half an hour off.

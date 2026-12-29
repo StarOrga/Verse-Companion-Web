@@ -85,6 +85,24 @@ async function mount(rows: AuthorFeedbackRow[], messages: AuthorFeedbackMessage[
   return { fixture, cmp: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
 }
 
+describe('UserFeedbackPanelComponent — decline note', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('renders the note like the other messages: formatted, its markup never raw and never live', async () => {
+    const { el, cmp, fixture } = await mount(
+      [topic({ author_status: 'declined', decision_note: '**Gibt es schon**, siehe [Codex](https://example.com/codex) <img src=x onerror=alert(1)>' })], [],
+    );
+    cmp.selectMine();
+    if (!cmp.isOpen('t1')) cmp.toggle('t1');
+    fixture.detectChanges();
+    const note = el.querySelector<HTMLElement>('.decision .note-body')!;
+    expect(note.querySelector('strong')!.textContent).toBe('Gibt es schon');
+    expect(note.querySelector('a')!.getAttribute('href')).toBe('https://example.com/codex');
+    expect(note.textContent).not.toContain('**');
+    expect(note.querySelector('img')).toBeNull();
+  });
+});
+
 describe('UserFeedbackPanelComponent — frame nesting', () => {
   afterEach(() => TestBed.resetTestingModule());
 

@@ -14,6 +14,7 @@ import { openEvents, type OpenEvent, type ResolvedEnd, resolveEventEnd, type Eve
 import { EventSheetService } from './event-sheet.service';
 import { UserEventStateService } from './user-event-state.service';
 import type { EventReward } from './event-sheet';
+import type { ClaimedReward } from './event-logic';
 import type { Nachschub } from '../nachschub/nachschub.model';
 
 /** Where claimed event rewards land in Inventar (ships go to the Hangar instead). */
@@ -49,6 +50,11 @@ export class EventHqService {
   private readonly zone = inject(NgZone);
   /** i18n key of the last failed claim write (Bestand/Hangar), else null; the claim dialog shows it. */
   readonly claimError = signal<string | null>(null);
+  /**
+   * Claims of this session that did not land completely, with what did (key: account, event, reward). The state on
+   * the server may still say "stored" when the correction failed as well, so this wins over it.
+   */
+  private readonly openClaims = signal<ReadonlyMap<string, ClaimChannel | null>>(new Map());
 
   constructor() {
     // Archive at the end of every bound event - only once the Einsaetze are loaded, so the event steps are known.
@@ -185,39 +191,82 @@ export class EventHqService {
   /**
    * Claims a reward: records it in the event state and, when `store`, puts it into Bestand with the origin of the
    * channel (ships -> Hangar, everything else -> Inventar location "Event-Belohnungen"). The exact wished class
-   * shrinks on the wishlist - never the base item (C11).
+   * shrinks on the wishlist - never the base item (C11). What an earlier try has stored already is not stored again.
+   * A reward without a Codex class goes to Inventar by its name; a ship needs one for the Hangar, so it is only ticked.
    */
   async claim(eventId: string, reward: EventReward, channel: ClaimChannel, store: boolean, ship: boolean): Promise<boolean> {
     this.claimError.set(null);
-    const saved = await this.states.claim(eventId, reward.id, channel, store);
-    if (!saved || !store || !reward.className) return saved;
-    const plan = claimPlan(channel, ship);
-    let granted = true;
-    for (const g of plan.grants) {
+    const key = this.claimKey(eventId, reward.id);
+    const before = this.storedChannel(eventId, reward.id);
+    const landed = new Set(before ? claimPlan(before, ship).grants.map((g) => g.origin) : []);
+    const storable = store && (!ship || !!reward.className);
+    // Declining to store (again) takes nothing back out: what lies in the Bestand stays recorded as stored.
+    if (!storable) {
+      const told = await this.states.claim(eventId, reward.id, landed.size ? before! : channel, landed.size > 0);
+      if (told) this.closeClaim(key);
+      return told;
+    }
+    const todo = claimPlan(channel, ship).grants.filter((g) => !landed.has(g.origin));
+    const all = (): ClaimChannel => (landed.size > 1 ? 'both' : ([...landed][0] ?? channel));
+    const wanted: ClaimChannel = landed.size && todo.length ? 'both' : landed.size ? all() : channel;
+    const saved = await this.states.claim(eventId, reward.id, wanted, true);
+    if (!saved) return false;
+    let gained = 0;
+    let failed = false;
+    for (const g of todo) {
       const ok =
         g.destination === 'hangar'
-          ? await this.grantShip(reward.className, g.origin)
+          ? await this.grantShip(reward.className!, g.origin)
           : await this.inventory.addStock(EVENT_REWARD_LOCATION, reward.name, 1, 'pcs', reward.className, g.origin);
       if (!ok) {
-        granted = false;
+        failed = true;
         break;
       }
+      landed.add(g.origin);
+      gained++;
     }
-    if (!granted) {
-      // The state says "stored" but nothing landed: say so again, so the claim stays open for a retry.
+    if (failed) {
+      // The state says "stored" for all of it: record what really landed, so a retry adds only the rest.
       this.claimError.set(this.inventory.error() ?? this.hangar.error() ?? 'errors.generic');
-      await this.states.claim(eventId, reward.id, channel, false);
-      return false;
-    }
-    await this.ns.fulfilEventReward(reward, plan.grants.length);
-    return true;
+      this.openClaims.update((m) => new Map(m).set(key, landed.size ? all() : null));
+      await this.states.claim(eventId, reward.id, all(), landed.size > 0);
+    } else this.closeClaim(key);
+    if (gained) await this.ns.fulfilEventReward(reward, gained);
+    return !failed;
+  }
+
+  /** Nothing is left to try again: the state on the server speaks for the claim from now on. */
+  private closeClaim(key: string): void {
+    if (this.openClaims().has(key)) this.openClaims.update((m) => new Map([...m].filter(([k]) => k !== key)));
+  }
+
+  private claimKey(eventId: string, rewardId: string): string {
+    return JSON.stringify([this.auth.user()?.id ?? null, eventId, rewardId]);
+  }
+
+  /** The channel(s) a reward was stored for already, null when nothing of it lies in the Bestand. */
+  private storedChannel(eventId: string, rewardId: string): ClaimChannel | null {
+    const open = this.openClaims().get(this.claimKey(eventId, rewardId));
+    if (open !== undefined) return open;
+    const c = this.states.stateOf(eventId).claimed[rewardId];
+    return c?.stored ? c.channel : null;
+  }
+
+  /** The claims of an event a reader sees as done: one that did not land completely stays open for another try. */
+  settledClaims(eventId: string): Readonly<Record<string, ClaimedReward>> {
+    const claimed = this.states.stateOf(eventId).claimed;
+    const open = this.openClaims();
+    return Object.fromEntries(Object.entries(claimed).filter(([id]) => !open.has(this.claimKey(eventId, id))));
   }
 
   private async grantShip(className: string, origin: 'pledge' | 'ingame'): Promise<boolean> {
     const have = this.hangar.shipByClassName(className);
     if (!have) {
       const added = await this.hangar.addShip(className, 'owned');
-      return added ? this.hangar.updateShip(added.id, { origin }) : false;
+      if (!added) return false;
+      // The ship is in the Hangar from here on: a missing origin must not make the claim store it again.
+      await this.hangar.updateShip(added.id, { origin });
+      return true;
     }
     if (have.status !== 'owned') return this.hangar.updateShip(have.id, { status: 'owned', origin });
     return this.hangar.updateShip(have.id, { qty: (have.qty ?? 1) + 1, origin });

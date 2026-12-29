@@ -195,7 +195,8 @@ def test_a_cached_ship_with_an_over_budget_hull_is_built_again(tmp_path):
     from sc_extract.hull3d import FIT_REVISION
     from sc_extract.skin_export_app import _cached_catalog
     stamp = {"game_build": "100", "pipeline": "p1"}
-    (tmp_path / "S").mkdir(parents=True)
+    (tmp_path / "S" / "models").mkdir(parents=True)
+    (tmp_path / "S" / "models" / "S_standard.glb").write_bytes(b"glb")
     cat = {"ship": "S", "format": EXPORT_FORMAT, "stamp": stamp,
            "skins": [{"id": "standard", "model": "models/S_standard.glb", "model_mb": 8.38}]}
     (tmp_path / "S" / "skins.json").write_text(json.dumps(cat))
@@ -260,7 +261,8 @@ def test_a_cached_ship_counts_only_for_the_same_build_and_pipeline(tmp_path):
 
 
 def _modeled_ship(out: Path, stamp: dict) -> None:
-    (out / "S").mkdir(parents=True)
+    (out / "S" / "models").mkdir(parents=True)
+    (out / "S" / "models" / "S_standard.glb").write_bytes(b"glb")
     (out / "S" / "skins.json").write_text(json.dumps(
         {"ship": "S", "format": EXPORT_FORMAT, "stamp": stamp,
          "skins": [{"id": "standard", "model": "models/S_standard.glb"}]}))

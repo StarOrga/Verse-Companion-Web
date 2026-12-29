@@ -19,7 +19,10 @@
   "routes": [
     "/about",
     "/login",
-    "/badge/kartograph?rank=1&patch=4.3&stars=7&sun=1"
+    "/badge/kartograph?rank=1&patch=4.3&stars=7&sun=1",
+    "/legal/privacy",
+    "/legal/imprint",
+    "/handoff"
   ],
   "quickRoutes": [
     "/about",

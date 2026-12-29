@@ -13,13 +13,15 @@ import { TranslatePipe } from '@ngx-translate/core';
  *
  * Every claim here is derived from the code, so this page has to be
  * re-checked whenever auth or storage changes. The current mapping:
- *  - sign-in methods → `AuthService` (password + Google OAuth, nothing else),
+ *  - sign-in methods → `AuthService` (password + Google and Discord OAuth, nothing else),
  *  - account fields → `profiles` (00001 / invite-only / username+lang /
  *    flagship migrations) plus Supabase's own `auth.users` record,
  *  - browser storage → `SupabaseClientProvider` (`storageKey: 'sc.auth'`)
  *    and `ConsentService`'s three categories,
  *  - third parties → the `Content-Security-Policy` in `vercel.json`,
  *  - desktop sync → `hq_live_state` (docs/contracts/hq-live.md) and the `game-telemetry-recordings` bucket,
+ *  - duel with a friend → `friend_duel()` over `hq_live_events`, its daily values in `social_duel_daily`, the `play` facet of `social_visibility`,
+ *  - access requests → `access_requests.caller`, emptied by the cron job `access-requests-forget-caller` (20261228140500),
  *  - deletion → `supabase/functions/delete-user` (admin-gated today).
  */
 @Component({
@@ -54,6 +56,7 @@ import { TranslatePipe } from '@ngx-translate/core';
         <p>{{ 'legal.privacy.account.p4' | translate }}</p>
         <p>{{ 'legal.privacy.account.p5' | translate }}</p>
         <p>{{ 'legal.privacy.account.p6' | translate }}</p>
+        <p>{{ 'legal.privacy.account.p7' | translate }}</p>
       </div>
 
       <div class="sc-card">
@@ -61,6 +64,8 @@ import { TranslatePipe } from '@ngx-translate/core';
         <p>{{ 'legal.privacy.social.p1' | translate }}</p>
         <p>{{ 'legal.privacy.social.p2' | translate }}</p>
         <p>{{ 'legal.privacy.social.p3' | translate }}</p>
+        <p>{{ 'legal.privacy.social.p4' | translate }}</p>
+        <p>{{ 'legal.privacy.social.p5' | translate }}</p>
       </div>
 
       <div class="sc-card">
@@ -76,6 +81,21 @@ import { TranslatePipe } from '@ngx-translate/core';
           </li>
         </ul>
         <p>{{ 'legal.privacy.google.p4' | translate }}</p>
+      </div>
+
+      <div class="sc-card">
+        <h2>{{ 'legal.privacy.discord.title' | translate }}</h2>
+        <p>{{ 'legal.privacy.discord.p1' | translate }}</p>
+        <p>{{ 'legal.privacy.discord.p2' | translate }}</p>
+        <p>{{ 'legal.privacy.discord.p3' | translate }}</p>
+        <ul class="link-list">
+          <li>
+            <a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer">
+              {{ 'legal.privacy.discord.policyLink' | translate }}
+            </a>
+          </li>
+        </ul>
+        <p>{{ 'legal.privacy.discord.p4' | translate }}</p>
       </div>
 
       <div class="sc-card">
@@ -96,7 +116,7 @@ import { TranslatePipe } from '@ngx-translate/core';
         <h2>{{ 'legal.privacy.thirdParty.title' | translate }}</h2>
         <p>{{ 'legal.privacy.thirdParty.p1' | translate }}</p>
         <ul class="list">
-          @for (item of ['supabase', 'vercel', 'google', 'posthog', 'posthogServer', 'fonts', 'rsiMedia', 'gameApis'];
+          @for (item of ['supabase', 'vercel', 'google', 'discord', 'posthog', 'posthogServer', 'fonts', 'rsiMedia', 'gameApis'];
                 track item) {
             <li>{{ 'legal.privacy.thirdParty.' + item | translate }}</li>
           }
@@ -133,6 +153,9 @@ import { TranslatePipe } from '@ngx-translate/core';
       gap: 6px;
     }
     .link-list a { color: var(--sc-accent); }
+    @media (pointer: coarse) {
+      .link-list a { display: flex; align-items: center; min-height: var(--sc-tap-min); }
+    }
   `],
 })
 export class PrivacyComponent {}

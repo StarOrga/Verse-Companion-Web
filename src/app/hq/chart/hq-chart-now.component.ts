@@ -160,7 +160,7 @@ interface RailStop {
         <ol class="rail" [attr.aria-label]="'hq.now.path.title' | translate">
           @for (r of rail(); track $index; let i = $index) {
             <li [class]="r.state" [class.picked]="r.key && places.selected()?.key === r.key" [attr.aria-current]="r.state === 'now' ? 'step' : null">
-              <button type="button" class="stop" [disabled]="!r.key" (click)="chart.show(r.key)">
+              <button type="button" class="stop" [disabled]="!onChart(r.key)" (click)="chart.show(r.key)">
                 <b class="no">@if (r.state === 'done') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> } @else { {{ i + 1 }} }</b>
                 <span class="pl">{{ r.place ? placeName(r.place) : ('hq.chart.unplaced' | translate) }}</span>
               </button>
@@ -310,6 +310,11 @@ interface RailStop {
 export class HqChartNowComponent extends HqNowComponent {
   protected readonly chart = inject(HqChartService);
   protected readonly places = inject(HqPlacesService);
+
+  /** A stop the chart has a place for; what is done already is not a place of the open route any more. */
+  protected onChart(key: string | null): boolean {
+    return !!key && this.places.byKey().has(key);
+  }
 
   /** The whole Einsatz, neighbouring steps at one place joined; done stops stay on the rail. */
   protected readonly rail = computed<RailStop[]>(() => {

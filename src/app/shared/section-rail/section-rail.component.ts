@@ -223,7 +223,8 @@ export interface SectionRailGo {
 
       .stop:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .label { text-shadow: 0 0 6px var(--sc-bg-0), 0 0 2px var(--sc-bg-0); }
-      @media (pointer: coarse) { :host(.inline) .stop { width: 44px; height: 44px; } }
+      /* Only the icon column: the phone's strip carries names, a fixed width would run them into each other. */
+      @media (pointer: coarse) and (min-width: 721px) { :host(.inline) .stop { width: 44px; height: 44px; } }
       @media (prefers-reduced-motion: reduce) {
         .stop, .label { transition: none; }
       }

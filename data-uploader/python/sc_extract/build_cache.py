@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 from pathlib import Path
 from typing import Callable, Iterable, Optional, Sequence
 
@@ -112,6 +113,19 @@ def content_key(read: Callable[[str], bytes], exists: Callable[[str], bool],
     return h.hexdigest()
 
 
+def copy_whole(src: Path, dst: Path) -> None:
+    """Copy into a cache that is trusted by file name alone: ``dst`` appears
+    complete or not at all. A full disk or a kill halfway through a plain copy
+    would leave a half file that every later run takes as done."""
+    tmp = dst.with_name(f"{dst.name}.{os.getpid()}.tmp")
+    try:
+        shutil.copyfile(src, tmp)
+        os.replace(tmp, dst)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
 def seed_from_previous(out: Path, subdirs: Sequence[str] = ("_parts", "_interiors"),
                        log: Callable[[str, str], None] = lambda lvl, m: None) -> Optional[Path]:
     """Prime a fresh ``skins-<patch>`` dir from the newest older sibling.
@@ -144,13 +158,13 @@ def seed_from_previous(out: Path, subdirs: Sequence[str] = ("_parts", "_interior
                 continue
             try:
                 if f.suffix == ".json":
-                    dst.write_bytes(f.read_bytes())  # indexes are rewritten — never share an inode
+                    copy_whole(f, dst)  # indexes are rewritten — never share an inode
                 else:
                     os.link(f, dst)
                 linked += 1
             except OSError:
                 try:
-                    dst.write_bytes(f.read_bytes())
+                    copy_whole(f, dst)
                     linked += 1
                 except OSError:
                     pass

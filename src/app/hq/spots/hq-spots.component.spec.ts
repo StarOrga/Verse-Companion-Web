@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
+import { AuthService } from '../../auth/auth.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { HqSpotsComponent } from './hq-spots.component';
@@ -34,6 +35,7 @@ describe('HqSpotsComponent', () => {
       imports: [HqSpotsComponent],
       providers: [
         provideTranslateService({ fallbackLang: 'en' }),
+        { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
         { provide: HqSpotsService, useValue: svc },
         { provide: ScConfirmService, useValue: { confirm } },
         { provide: AnalyticsService, useValue: { track, flags: () => ({}), flagsPending: () => false } },

@@ -7,9 +7,9 @@ select plan(10);
 select ok(not has_function_privilege('anon', 'public.are_friends(uuid,uuid)', 'execute'), 'anon: are_friends');
 select ok(not has_function_privilege('anon', 'public.is_blocked_between(uuid,uuid)', 'execute'), 'anon: is_blocked_between');
 select ok(not has_function_privilege('anon', 'public.diff_bundle(uuid,uuid)', 'execute'), 'anon: diff_bundle');
-select ok(has_function_privilege('authenticated', 'public.are_friends(uuid,uuid)', 'execute'), 'members keep are_friends');
-select ok(has_function_privilege('authenticated', 'public.is_blocked_between(uuid,uuid)', 'execute'), 'members keep is_blocked_between');
-select ok(has_function_privilege('authenticated', 'public.diff_bundle(uuid,uuid)', 'execute'), 'members keep diff_bundle');
+select ok(not has_function_privilege('authenticated', 'public.are_friends(uuid,uuid)', 'execute'), 'members: are_friends');
+select ok(not has_function_privilege('authenticated', 'public.is_blocked_between(uuid,uuid)', 'execute'), 'members: is_blocked_between');
+select ok(not has_function_privilege('authenticated', 'public.diff_bundle(uuid,uuid)', 'execute'), 'members: diff_bundle');
 
 select ok(not has_function_privilege('authenticated', 'public.db_health()', 'execute')
   and not has_function_privilege('anon', 'public.db_health()', 'execute'), 'db_health is not for clients');

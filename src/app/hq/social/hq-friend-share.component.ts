@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.component';
+import { AuthService } from '../../auth/auth.service';
 import { FriendsService } from '../../social/friends.service';
 import { SocialService } from '../../social/social.service';
 import { FriendShareKind, FriendShareRow, friendPath } from '../../social/social.types';
@@ -54,6 +55,10 @@ export function audienceOf(value: string | null): { friendId: string } | { group
             @if (social.error(); as key) {
               <p class="err" role="alert">{{ key | translate }}</p>
             }
+            @if (loadError(); as key) {
+              <p class="err" role="alert">{{ key | translate }}</p>
+              <button type="button" scAction tier="secondary" (click)="reload()">{{ 'errors.retry' | translate }}</button>
+            }
             @if (rows().length) {
               <ul class="rows">
                 @for (r of rows(); track r.share_id) {
@@ -92,6 +97,7 @@ export function audienceOf(value: string | null): { friendId: string } | { group
   ],
 })
 export class HqFriendShareComponent {
+  private readonly auth = inject(AuthService);
   protected readonly friends = inject(FriendsService);
   protected readonly social = inject(SocialService);
 
@@ -101,6 +107,7 @@ export class HqFriendShareComponent {
   protected readonly open = signal(false);
   protected readonly choice = signal<string | null>(null);
   protected readonly rows = signal<FriendShareRow[]>([]);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly flash = signal<{ key: string; params?: Record<string, unknown> } | null>(null);
 
   /** Only an account with friends (or, for a set, groups) sees the entry at all. */
@@ -122,11 +129,23 @@ export class HqFriendShareComponent {
   /**
    * The friend graph comes from the app start. An account without friends causes no request here
    * at all, and a page with one entry per ship variant shares one groups request (`loadGroups` is
-   * single-flight).
+   * single-flight). Another account in the same tab starts over: its own groups, nothing picked,
+   * no recipients of the previous one.
    */
   constructor() {
+    const userId = computed(() => this.auth.user()?.id ?? null);
     effect(() => {
-      if (this.friends.friendCount() === 0) return;
+      userId();
+      untracked(() => {
+        this.open.set(false);
+        this.choice.set(null);
+        this.rows.set([]);
+        this.loadError.set(null);
+        this.flash.set(null);
+      });
+    });
+    effect(() => {
+      if (userId() === null || this.friends.friendCount() === 0) return;
       untracked(() => {
         if (this.social.groups().length === 0) void this.social.loadGroups();
       });
@@ -142,9 +161,12 @@ export class HqFriendShareComponent {
     if (this.open()) await this.reload();
   }
 
-  private async reload(): Promise<void> {
+  protected async reload(): Promise<void> {
     if (this.kind() === 'loadout') return;
-    this.rows.set((await this.social.listShares(this.kind() as FriendShareKind, this.subjectId())) ?? this.rows());
+    const res = await this.social.listShares(this.kind() as FriendShareKind, this.subjectId());
+    if (!res) return;
+    this.loadError.set(res.kind === 'error' ? res.key : null);
+    if (res.kind === 'ok') this.rows.set(res.data ?? []);
   }
 
   protected async share(): Promise<void> {
@@ -167,6 +189,7 @@ export class HqFriendShareComponent {
   }
 
   protected async revoke(r: FriendShareRow): Promise<void> {
-    if (await this.social.revokeShare(r.share_id)) await this.reload();
+    const kind = this.kind();
+    if (kind !== 'loadout' && (await this.social.revokeShare(r.share_id, kind))) await this.reload();
   }
 }

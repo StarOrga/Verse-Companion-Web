@@ -2,6 +2,9 @@
 // the browser provider and the TestBed setup; this file only adds what the
 // Jasmine suite took for granted.
 import { defineConfig } from 'vitest/config';
+import { sealBrowser } from './scripts/lib/vitest-sealed-browser.mjs';
+
+sealBrowser();
 
 export default defineConfig({
   test: {
@@ -13,6 +16,7 @@ export default defineConfig({
     unstubEnvs: true,
     // Jasmine ran the suite in random order (Karma's default); keep that, so
     // an order dependence still shows up instead of hiding behind file order.
-    sequence: { shuffle: { tests: true, files: false } },
+    // The run prints its seed; VITEST_SEED=<seed> repeats that order.
+    sequence: { shuffle: { tests: true, files: false }, seed: Number(process.env['VITEST_SEED']) || undefined },
   },
 });

@@ -89,8 +89,10 @@ export class SetSlotClearer {
       const saved = await this.hangar.setRoleLoadoutSlot(last.setId, last.slot, {
         className: last.className,
         kind: last.kind,
-      });
+      }, null);
       if (!saved) this.undoFailedSlot.set(last.slot);
+      // Another tab filled the emptied slot meanwhile: its piece stays.
+      else if (saved.items.some((i) => i.slot === last.slot && i.className && i.className !== last.className)) this.conflictSlot.set(last.slot);
     } catch (error) {
       logWarn('codex', 'set slot undo failed', { set: last.setId, slot: last.slot, error });
       this.undoFailedSlot.set(last.slot);

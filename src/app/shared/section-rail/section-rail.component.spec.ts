@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { describe, expect, it } from 'vitest';
 import { SectionRailComponent, SectionRailGo, SectionRailItem } from './section-rail.component';
+import { useViewport } from '../../testing/viewport';
 
 const ITEMS: SectionRailItem[] = [
   { id: 'a', href: '/page#a', label: 'Alpha', short: 'Al', icon: 'M0 0h1', active: true, current: 'location' },
@@ -77,6 +78,26 @@ describe('SectionRailComponent', () => {
     f.componentInstance.variant.set('inline');
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelector('sc-section-rail')!.classList.contains('inline')).toBe(true);
+  });
+
+  describe('on a touch phone', () => {
+    useViewport(390, 844);
+
+    it('gives every stop of the inline strip the width of its name', () => {
+      const f = mount();
+      f.componentInstance.variant.set('inline');
+      f.detectChanges();
+      // The test browser has a mouse: let the rail's own touch rules apply as they do under a finger.
+      for (const sheet of Array.from(document.styleSheets)) {
+        for (const rule of Array.from(sheet.cssRules)) {
+          if (rule instanceof CSSMediaRule && rule.cssText.includes('.stop')) rule.media.mediaText = rule.media.mediaText.replace('(pointer: coarse)', '(min-width: 0px)');
+        }
+      }
+      for (const stop of Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('a.stop'))) {
+        const name = stop.querySelector('.short')!.getBoundingClientRect();
+        expect(name.right).toBeLessThanOrEqual(stop.getBoundingClientRect().right);
+      }
+    });
   });
 
   it('glides the icons in one after the other only when the page root carries the motion class', () => {

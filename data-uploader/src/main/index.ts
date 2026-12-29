@@ -49,7 +49,7 @@ import {
   type PythonExtractEvent,
 } from './python-bridge.js';
 import {
-  cleanupAfterUpload,
+  reclaimAfterUpload,
   markPartsPending,
   scanAndCleanupDiscovered,
   purgeAllExtracts,
@@ -62,13 +62,13 @@ import {
   type SkinExportRequest,
   type SkinExportFinal,
 } from './skin-bridge.js';
-import { uploadSkins, type SkinUploadResult } from './skin-ingest.js';
+import { uploadSkinsOutcome, type SkinUploadResult } from './skin-ingest.js';
 import {
   startSilhouetteBuild,
   type SilhouetteBuildRequest,
   type SilhouetteBuildFinal,
 } from './silhouette-bridge.js';
-import { tallySkinUpload } from '../lib/skin-upload-summary.js';
+import { skinUploadComplete, tallySkinUpload, type SkinUploadOutcome } from '../lib/skin-upload-summary.js';
 import { uploadCatalog, type CatalogUploadResult } from './catalog-bridge.js';
 import {
   persistAuthResult,
@@ -86,6 +86,9 @@ import { isInterrupt, PausedError } from '../lib/pause-control.js';
 import { ProgressHub } from '../lib/progress-hub.js';
 import { initTray, updateTray, destroyTray, notifyHidden, hasTray, type TrayMenuLabels } from './tray.js';
 import { applyLedger, decideAutoRun, describeDecision, formatIdentity, pickSubthemeCandidates, type AutoRunDecision, type LedgerVerdict } from '../lib/auto-run.js';
+import { reopenSilhouettes } from '../lib/resume-compat.js';
+import { withoutGaveUp } from '../lib/retry-limit.js';
+import { clearAttempts, registerRetryLimitIpc, retryLimit } from './retry-limit.js';
 import { planSubthemes, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
 import { fetchLedger, fetchLiveBuildId, recordLedger, type LedgerKey } from '../lib/subtheme-ledger.js';
 
@@ -537,7 +540,8 @@ ipcMain.handle('sc:autorun:decide', async (_e, signedIn: boolean): Promise<AutoR
   for (const channel of pickSubthemeCandidates(channels)) {
     const key = ledgerKeyOf(channel);
     const ledger = await fetchLedger({ apiBase: API_BASE, anonKey: SUPABASE_ANON_KEY, accessToken: token }, key);
-    verdicts.push({ channel, plan: planSubthemes({ buildNumber: key.buildNumber, ledger, force: false }) });
+    const plan = planSubthemes({ buildNumber: key.buildNumber, ledger, force: false });
+    verdicts.push({ channel, plan: withoutGaveUp(plan, retryLimit().gaveUp(key)) });
   }
   const final = applyLedger(decision, verdicts);
   log.info(`[autorun] ${describeDecision(final)}`);
@@ -603,19 +607,24 @@ ipcMain.handle(
  */
 ipcMain.handle(
   'sc:subthemes:plan',
-  async (_e, key: LedgerKey, force: boolean): Promise<SubthemePlan> => {
+  async (_e, key: LedgerKey, force: boolean, automatic: boolean): Promise<SubthemePlan> => {
     const { token } = await ensureAccessToken();
     const ledger = token
       ? await fetchLedger({ apiBase: API_BASE, anonKey: SUPABASE_ANON_KEY, accessToken: token }, key)
       : null;
-    const plan = planSubthemes({ buildNumber: key.buildNumber, ledger, force: Boolean(force) });
+    const open = planSubthemes({ buildNumber: key.buildNumber, ledger, force: Boolean(force) });
+    // Only a run the uploader started itself leaves out what it gave up on.
+    const plan = automatic ? withoutGaveUp(open, retryLimit().gaveUp(key)) : open;
     log.info(
       `[subthemes] ${key.channel} ${key.patchVersion} build ${key.buildNumber || '?'}: ` +
-        `skip [${plan.skip.join(', ')}] pending [${plan.pending.join(', ')}] (${plan.reason})`,
+        `skip [${plan.skip.join(', ')}] pending [${plan.pending.join(', ')}] ` +
+        `gave up [${(plan.gaveUp ?? []).map((g) => g.part).join(', ')}] (${plan.reason})`,
     );
     return plan;
   },
 );
+
+registerRetryLimitIpc();
 
 /** Note in the ledger that these subthemes fully landed for this build. */
 ipcMain.handle(
@@ -629,6 +638,7 @@ ipcMain.handle(
       subthemes,
       TOOL_VERSION,
     );
+    if (ok) clearAttempts(key, subthemes);
     log.info(
       `[subthemes] record [${subthemes.join(', ')}] for ${key.channel} ${key.patchVersion} ` +
         `build ${key.buildNumber}: ${ok ? 'ok' : 'failed'}`,
@@ -1336,6 +1346,7 @@ ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<S
     // interruption the operator asked for.
     timer.finish(outcomeOf(final, final.ok ? null : uploadJob.view().signal), {
       items: final.ships?.length ?? null,
+      failed: final.failedShips?.length ?? null,
       fps: req.fps === true,
       items_pkg: req.items === true,
       armor: req.armor === true,
@@ -1367,10 +1378,10 @@ ipcMain.handle('sc:skin:cancel', (_e, jobId: string) => {
 
 ipcMain.handle(
   'sc:skin:upload',
-  async (event, accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadResult[]> => {
+  async (event, accessToken: string, ships: { shipId: string; dir: string }[], exportRoot: string): Promise<SkinUploadOutcome<SkinUploadResult>> => {
     const timer = runs.startPhase('skin_upload');
     try {
-      const results = await uploadSkins(
+      const outcome = await uploadSkinsOutcome(
         // Getter, not a static token: multi-GB ships take long enough that the
         // captured JWT would expire; re-read a fresh one per ingest call.
         () => freshToken(accessToken),
@@ -1385,6 +1396,7 @@ ipcMain.handle(
         },
         {
           ...uploadJob.hooksForSkins(),
+          exportRoot,
           onProgress: (done, total, shipId) => {
             hub.update('upload', 'skins', total > 0 ? (done / total) * 100 : null);
             safeSend(event.sender, 'sc:skin:event', {
@@ -1411,16 +1423,26 @@ ipcMain.handle(
           },
         },
       );
-      uploadJob.update((s) => ({ ...s, skins: { ...s.skins, status: 'done' } }));
+      if (outcome.interrupted) {
+        timer.finish(outcome.interrupted);
+        safeSend(event.sender, 'sc:upload:paused', uploadJob.view());
+        return outcome;
+      }
+      const { results, packages } = outcome;
       // Same tally the renderer paints, so main.log and the card agree.
-      const tally = tallySkinUpload(results, ships.length);
-      timer.finish(tally.failed > 0 || tally.gate ? 'error' : 'ok', {
+      const tally = tallySkinUpload(results, ships.length, packages);
+      const complete = skinUploadComplete(tally);
+      // Anything lost keeps the stage open: a job that dies here is still offered for a resume.
+      if (complete) uploadJob.update((s) => ({ ...s, skins: { ...s.skins, status: 'done' } }));
+      timer.finish(complete ? 'ok' : 'error', {
         items: tally.total,
         live: tally.live,
         fresh: tally.fresh,
         cached: tally.cached,
         empty: tally.empty,
         failed: tally.failed,
+        packages_failed: tally.packagesFailed,
+        blueprints_failed: tally.blueprintsFailed,
         files: results.reduce((n, r) => n + (typeof r.uploaded === 'number' ? r.uploaded : 0), 0),
       }, tally.gate ?? null);
       if (tally.gate) {
@@ -1432,19 +1454,16 @@ ipcMain.handle(
         `[skin-upload] ${tally.total} ship(s): ${tally.live} live (${tally.fresh} uploaded, ${tally.cached} cached), ` +
           `${tally.empty} skipped without a built livery, ${tally.failed} failed — ${tally.live}/${tally.attempted} (${tally.pct} %)`,
       );
+      if (tally.packagesFailed || tally.blueprintsFailed) {
+        log.warn(`[skin-upload] not live: ${tally.packagesFailed} 3D package(s), ${tally.blueprintsFailed} blueprint(s)`);
+      }
       if (tally.failed) {
         const failed = results.filter((r) => !r.ok);
         log.warn(`[skin-upload] failed ships: ${failed.map((r) => `${r.ship_id} (${r.error})`).join(', ')}`);
       }
-      return results;
+      return outcome;
     } catch (err) {
-      timer.finish(isInterrupt(err) ? (err instanceof PausedError ? 'paused' : 'cancelled') : 'error');
-      if (isInterrupt(err)) {
-        // Paused/cancelled between ships — the renderer reads the job view to
-        // learn that, so an empty result here is not an error.
-        safeSend(event.sender, 'sc:upload:paused', uploadJob.view());
-        return [];
-      }
+      timer.finish('error');
       throw err;
     }
   },
@@ -1455,7 +1474,7 @@ ipcMain.handle(
 // Builds the Codex Holotable + tile-view outline for every ship/weapon/
 // component/armor item the extract's silhouette manifest names. Reuses the
 // SAME cgf-converter binary `sc:skin:ensureTools` already downloaded — the
-// renderer calls that first (see `renderer/main.ts` `buildSilhouettes`), so
+// renderer calls that first (see `lib/silhouette-step.ts` `buildSilhouettes`), so
 // this handler never triggers its own download.
 
 ipcMain.handle(
@@ -1576,7 +1595,7 @@ ipcMain.handle(
 // wiring as the catalog — its rows are phase `codex_silhouettes` of that cursor.
 ipcMain.handle(
   'sc:catalog:silhouettes',
-  async (event, accessToken: string, outDir: string, buildId?: string | null): Promise<CatalogUploadResult> => {
+  async (event, accessToken: string, outDir: string, buildId?: string | null, complete = true): Promise<CatalogUploadResult> => {
     const timer = runs.startPhase('silhouette_upload');
     try {
       const result = await uploadCatalog(
@@ -1595,7 +1614,8 @@ ipcMain.handle(
           ...(typeof buildId === 'string' && buildId ? { buildId } : {}),
         },
       );
-      if (result.ok) uploadJob.update((s) => ({ ...s, silhouettes: { status: 'done' } }));
+      // With some of them missing the step stays open: a resume builds those again.
+      if (result.ok) uploadJob.update((s) => (complete ? { ...s, silhouettes: { status: 'done' } } : reopenSilhouettes(s)));
       timer.finish(outcomeOf(result), catalogCounts(result), result.errorCode ?? null);
       return result;
     } catch (err) {
@@ -1635,9 +1655,9 @@ ipcMain.handle('sc:catalog:currentBuild', async (_e, key: LedgerKey): Promise<st
   return fetchLiveBuildId({ apiBase: API_BASE, anonKey: SUPABASE_ANON_KEY, accessToken: token }, key);
 });
 
-/** The Silhouetten step had nothing to send (skipped by the ledger, or no build) — record it as passed. */
+/** The plan leaves the Silhouetten step out — passed, but nothing was uploaded. */
 ipcMain.handle('sc:catalog:silhouettesSkipped', () => {
-  uploadJob.update((s) => ({ ...s, silhouettes: { status: 'done' } }));
+  uploadJob.update((s) => ({ ...s, silhouettes: { status: 'done', skipped: true } }));
 });
 
 // ============= Cleanup IPC =============
@@ -1648,21 +1668,9 @@ ipcMain.handle('sc:cleanup:keepForContinuation', (_e, outDir: string): Promise<C
 ipcMain.handle(
   'sc:cleanup:extractDir',
   async (_e, outDir: string, info: UploadMarkerInfo): Promise<CleanupResult> => {
-    const own = await cleanupAfterUpload(outDir, info ?? {});
-    // The renderer only reaches this once the WHOLE upload (bundle + codex +
-    // skins) is confirmed, so nothing on disk is needed any more — sweep the
-    // leftovers of earlier runs too, not just this run's dir. Best-effort: the
-    // per-run result is what the operator's status line reports.
-    //
-    // Except the livery build cache: this is the ONE call site that knows which
-    // patch is current, so it is the only one allowed to reclaim a stale
-    // `skins-<version>` dir. Purging this patch's cache here would throw away
-    // the hours of glb work that make the next attempt cheap — and every ship
-    // that failed to upload would have to be rebuilt from scratch.
-    await purgeAllExtracts(liveJobOutDirs(), installRootOf(outDir), {
-      keepSkinsVersion: info?.version,
-    });
-    return own;
+    // The renderer only reaches this once the WHOLE upload is confirmed, so
+    // nothing on disk is needed any more, except the livery build cache in use.
+    return reclaimAfterUpload(outDir, info ?? {}, liveJobOutDirs());
   },
 );
 

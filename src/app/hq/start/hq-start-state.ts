@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { loadPerAccount } from '../../core/account-scope';
 import { AuthService } from '../../auth/auth.service';
 import { DesktopCapabilityService } from '../../core/desktop-capability.service';
 import { SccAppLauncherService } from '../../desktop/scc-app-launcher.service';
@@ -117,9 +118,11 @@ export class HqStartState {
   /** Age in whole days of the oldest stale count; 0 = none is stale. */
   readonly staleDays = computed(() => {
     const now = this.clock();
+    // Only a place that holds something can be recounted: not the blueprint list, not a place emptied since.
+    const stocked = new Set(this.placed().map((i) => i.location));
     const oldest = this.inv
       .snapshots()
-      .filter((s) => isStale(s.taken_at, now))
+      .filter((s) => stocked.has(s.location) && isStale(s.taken_at, now))
       .reduce<number | null>((min, s) => {
         const t = Date.parse(s.taken_at);
         return min === null || t < min ? t : min;
@@ -127,10 +130,12 @@ export class HqStartState {
     return oldest === null ? 0 : Math.floor((now - oldest) / DAY_MS);
   });
   readonly stock = computed<'loading' | 'error' | 'ready'>(() => {
-    if (this.ships() > 0 || this.items() > 0) return 'ready';
-    if (!this.signedIn()) return 'ready';
-    if (this.hangar.error() || (this.inv.error() && !this.inv.loaded())) return 'error';
-    return this.hangarLoaded() && this.inv.loaded() ? 'ready' : 'loading';
+    if (this.items() > 0 || !this.signedIn()) return 'ready';
+    // Ships alone do not make a stock read that failed or still runs a count of zero entries.
+    if (!this.inv.loaded()) return this.inv.error() ? 'error' : 'loading';
+    if (this.ships() > 0) return 'ready';
+    if (this.hangar.error()) return 'error';
+    return this.hangarLoaded() ? 'ready' : 'loading';
   });
   readonly stockError = computed(() => this.hangar.error() ?? this.inv.error());
   readonly storageEmpty = computed(() => this.stock() === 'ready' && this.ships() === 0 && this.items() === 0);
@@ -221,6 +226,7 @@ export class HqStartState {
       contracts: readContracts(this.live.state()).map((c) => c.name),
       // The inventory counts too: ships alone would claim "all set" a moment before a stale count arrives.
       settled: this.stock() !== 'loading' && this.plan() !== 'loading' && (this.inv.loaded() || !!this.inv.error() || !this.signedIn()),
+      failed: this.stock() === 'error' || this.plan() === 'error',
       storageEmpty: this.storageEmpty(),
       staleDays: this.stock() === 'ready' ? this.staleDays() : 0,
       unplaced: this.stock() === 'ready' ? this.unplaced() : 0,
@@ -238,13 +244,11 @@ export class HqStartState {
       mq.addEventListener('change', on);
       destroyRef.onDestroy(() => mq.removeEventListener('change', on));
     }
-    effect(() => {
-      if (!this.signedIn()) return;
-      untracked(() => {
-        void this.loadStock();
-        void this.ns.ensureLoaded();
-        if (this.orders.state() === 'idle') void this.orders.load();
-      });
+    loadPerAccount(() => {
+      this.hangarLoaded.set(false);
+      void this.loadStock();
+      void this.ns.ensureLoaded();
+      if (this.orders.state() === 'idle') void this.orders.load();
     });
     // The running game seen here means the app is on this machine's account: the action may say "start" from now
     // on, also once the game is closed again.

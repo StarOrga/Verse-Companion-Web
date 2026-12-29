@@ -23,7 +23,7 @@ export type ItemArt = 'renders' | 'icons';
 export class ItemArtPrefsService {
   private readonly account = inject(AccountPrefsService);
 
-  readonly art = computed<ItemArt>(() => (this.account.prefs()?.[ITEM_ART_KEY] === 'icons' ? 'icons' : 'renders'));
+  readonly art = computed<ItemArt>(() => (this.account.value(ITEM_ART_KEY) === 'icons' ? 'icons' : 'renders'));
 
   /** `true` → model renders are shown where an item has one. */
   readonly renders = computed(() => this.art() === 'renders');

@@ -124,4 +124,14 @@ describe('silhouettes as their own step', () => {
     expect(r).toMatchObject({ ok: true, counts: { silhouettes: 1 } });
     expect(ops).toContain('silhouette_skips');
   });
+
+  it('says when the server refuses the outlines for good, and not when it is only down', async () => {
+    let status = 400;
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve({ ok: false, status, json: async () => ({ error: 'invalid_body' }), text: async () => '{"error":"invalid_body"}' }),
+    );
+    const send = () => uploadCatalog('jwt', outDir, () => {}, { backoffMs: () => 0, mode: 'silhouettes', buildId: 'b-1' });
+    expect(await send()).toMatchObject({ ok: false, refused: true });
+    for (status of [401, 429, 503]) expect((await send()).refused).toBeUndefined();
+  });
 });

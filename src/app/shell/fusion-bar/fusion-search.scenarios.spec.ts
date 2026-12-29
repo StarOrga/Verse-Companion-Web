@@ -1,6 +1,8 @@
+import { Location } from '@angular/common';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { ShellChromeService } from './shell-chrome.service';
 import { fakeEngine, fxGroup, fxHit, setupFusionSearch } from './fusion-search.testing';
 
 @Component({ selector: 'sc-scenario-page', template: '', standalone: true })
@@ -117,6 +119,52 @@ describe('FusionSearchComponent search scenarios (B3.3)', () => {
       s.type('aegis re');
       const more = s.el.querySelector('a.more') as HTMLAnchorElement;
       expect(more.getAttribute('href')).toContain('/codex/index');
+    });
+
+    it('Enter while the newer search still loads opens nothing, unless a row was picked', async () => {
+      const s = await setupOn('/verse');
+      TestBed.inject(ShellChromeService).setStageSearch('docked');
+      s.type('aegis re');
+      s.engine.loading.set(true);
+      s.fixture.detectChanges();
+      s.key('Enter');
+      expect(s.navigate).not.toHaveBeenCalled();
+      expect(s.cmp.open()).toBe(true);
+      s.engine.loading.set(false);
+      s.key('Enter');
+      expect(s.navigate).toHaveBeenCalled();
+    });
+
+    it('the search context follows the Codex list in view, not the URL the router last saw', async () => {
+      const s = await setupOn('/codex?kind=ship#more');
+      const chrome = TestBed.inject(ShellChromeService);
+      chrome.setCodexKind('weapon');
+      s.fixture.detectChanges();
+      expect(s.engine.context().key).toBe('codexIndex');
+      expect(s.engine.context().labelParams).toEqual({ kind: 'weapon' });
+      chrome.setCodexKind(null);
+      s.fixture.detectChanges();
+      expect(s.engine.context().key).toBe('codex');
+    });
+
+    it('Enter on the overview (/codex#more) filters the list in place, on the stage above it goes to the results', async () => {
+      const s = await setupOn('/codex?kind=ship#more');
+      const page = vi.fn();
+      const chrome = TestBed.inject(ShellChromeService);
+      chrome.registerPageSearch(s, page);
+      s.type('zzz');
+      page.mockClear(); // typing filters the list too
+      s.key('Enter');
+      expect(page).toHaveBeenCalledWith('zzz');
+      expect(s.navigate).not.toHaveBeenCalled();
+      // Scrolled up to the stage: only the address bar knows.
+      TestBed.inject(Location).replaceState('/codex?kind=ship');
+      s.field.click();
+      s.type('zzz');
+      page.mockClear(); // typing filters the list too
+      s.key('Enter');
+      expect(page).not.toHaveBeenCalled();
+      expect(s.navigate).toHaveBeenCalled();
     });
 
     it('Enter on typed text without an option off the Codex: opens the index results page', async () => {

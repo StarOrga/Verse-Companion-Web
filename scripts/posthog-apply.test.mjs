@@ -79,15 +79,31 @@ test('the plan is idempotent by name: known names PATCH, new ones POST', () => {
   assert.ok(fresh.every((s) => s.method === 'POST'));
   const again = buildPlan(spec, {
     dashboards: { 'Läuft es?': 11 },
-    feature_flags: { 'telemetry-saver': 5 },
     insights: { 'Lebenszyklus der Nutzer': 99 },
   });
   const find = (kind, name) => again.find((s) => s.kind === kind && s.name === name);
   assert.equal(find('dashboard', 'Läuft es?').method, 'PATCH');
   assert.equal(find('dashboard', 'Läuft es?').path, '/api/environments/@current/dashboards/11/');
-  assert.equal(find('feature_flag', 'telemetry-saver').path, '/api/projects/@current/feature_flags/5/');
   assert.equal(find('insight', 'Lebenszyklus der Nutzer').method, 'PATCH');
   assert.equal(find('dashboard', 'Wird es genutzt?').method, 'POST');
+});
+
+test('an apply leaves an existing telemetry-saver as it is and creates only a missing one', async () => {
+  // What PostHog holds: the saver is on, because the quota is nearly used up.
+  const run = async (flags) => {
+    const writes = [];
+    const send = async ({ method, path: p, body }) => {
+      if (method === 'GET') return { results: p.includes('/feature_flags/') ? flags : [], next: null };
+      if (p.includes('/feature_flags/')) writes.push({ method, path: p, active: body.active });
+      return { id: 1 };
+    };
+    await executePlan(buildPlan(spec, await fetchExisting(send)), send);
+    return writes;
+  };
+  assert.deepEqual(await run([{ id: 5, key: 'telemetry-saver', active: true }]), []);
+  const created = [{ method: 'POST', path: '/api/projects/@current/feature_flags/', active: false }];
+  assert.deepEqual(await run([]), created);
+  assert.deepEqual(await run([{ id: 5, key: 'telemetry-saver', active: true, deleted: true }]), created);
 });
 
 test('telemetry-saver is created inactive, insights carry a query and a dashboard reference', () => {

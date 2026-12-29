@@ -4,7 +4,7 @@ import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing
 import { AuthService } from '../../auth/auth.service';
 import { HqLiveEventRow, HqLiveStateRow } from '../data/hq-db.types';
 import { HQ_LIVE_APPLY_TARGETS, HqLiveService, LIVE_PAGE_SIZE, LIVE_POLL_MS, findBlueprintByName } from './hq-live.service';
-import { HqLiveStore, LiveSubscription } from './hq-live.store';
+import { HqLiveStore, LiveEventCursor, LiveSubscription } from './hq-live.store';
 
 function ev(id: string, type: string, data: Record<string, unknown> = {}, over: Partial<HqLiveEventRow> = {}): HqLiveEventRow {
   return {
@@ -20,9 +20,12 @@ class FakeStore {
   patches: { id: string; patch: Record<string, unknown> }[] = [];
   sub: LiveSubscription | null = null;
   fetchState = async (): Promise<HqLiveStateRow | null> => this.state;
-  fetchEvents = async (_u: string, limit: number, before?: string): Promise<HqLiveEventRow[]> => {
+  fetchEvents = async (_u: string, limit: number, before?: LiveEventCursor): Promise<HqLiveEventRow[]> => {
     this.fetches++;
-    return this.rows.filter((r) => !before || r.at < before).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit);
+    return this.rows
+      .filter((r) => !before || r.at < before.at || (r.at === before.at && r.id < before.id))
+      .sort((a, b) => (a.at !== b.at ? (a.at < b.at ? 1 : -1) : a.id < b.id ? 1 : -1))
+      .slice(0, limit);
   };
   claim = async (_u: string, id: string): Promise<boolean> => {
     const r = this.rows.find((x) => x.id === id);
@@ -327,6 +330,37 @@ describe('HqLiveService', () => {
     flushMicrotasks();
     expect(s.events().length).toBe(135);
     expect(s.hasMore()).toBe(false);
+    TestBed.resetTestingModule();
+  }));
+
+  it('keeps every event of a burst with one timestamp across a page border', fakeAsync(() => {
+    const at = new Date(Date.now() - 10 * 86_400_000).toISOString();
+    store.rows = Array.from({ length: 100 + LIVE_PAGE_SIZE + 5 }, (_, i) => ev('e' + String(i).padStart(3, '0'), 'qt.arrived', {}, { at, applied: { kind: 'none' } }));
+    const s = make();
+    TestBed.tick();
+    flushMicrotasks();
+    flushMicrotasks();
+    void s.loadMore();
+    flushMicrotasks();
+    void s.loadMore();
+    flushMicrotasks();
+    expect(new Set(s.events().map((e) => e.id)).size).toBe(store.rows.length);
+    expect(s.hasMore()).toBe(false);
+    TestBed.resetTestingModule();
+  }));
+
+  it('goes on past the 500 events it holds by default', fakeAsync(() => {
+    const t0 = Date.now() - 10 * 86_400_000;
+    store.rows = Array.from({ length: 560 }, (_, i) => ev('e' + i, 'qt.arrived', {}, { at: new Date(t0 - i * 1000).toISOString(), applied: { kind: 'none' } }));
+    const s = make();
+    TestBed.tick();
+    flushMicrotasks();
+    flushMicrotasks();
+    for (let i = 0; i < 40 && s.hasMore(); i++) {
+      void s.loadMore();
+      flushMicrotasks();
+    }
+    expect(s.events().length).toBe(560);
     TestBed.resetTestingModule();
   }));
 });

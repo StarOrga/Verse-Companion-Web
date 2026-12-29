@@ -23,6 +23,8 @@ import {
   buildFoldPreview,
   FoldPeekChip,
   FoldPreview,
+  figureDeltaText,
+  stockFigure,
 } from './codex-fold-preview';
 import type { SummaryOccupant } from './ship-summary-panels';
 import {
@@ -45,7 +47,8 @@ import {
 } from './ship-module-sections';
 import { trackingSignalOf } from './codex-missile';
 import { overallQuality } from './codex-crafting';
-import { displayItemName, formatNumber } from './codex-format';
+import { craftKey } from './detail/codex-craft-quality.store';
+import { displayItemName } from './codex-format';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { AreaSymbolComponent } from '../shared/area-symbol/area-symbol.component';
@@ -202,6 +205,8 @@ export interface LayoutSlot {
    * when changed"). `null` when there is nothing to compare against.
    */
   deltaPct?: number | null;
+  /** The stock occupant of a `'changed'` row: prices the figure of the section's preview (DPS, jump range). */
+  stockItem?: Pick<SummaryOccupant, 'kind' | 'payload' | 'ammoPayload'> | null;
 }
 
 /**
@@ -1405,13 +1410,13 @@ export class CodexHardpointLayoutComponent {
   readonly occupantsBySection = input<ReadonlyMap<ShipModuleSection, readonly SummaryOccupant[]>>(new Map());
   /** Output class names that have a crafting recipe (they get a quality chip). */
   readonly craftable = input<ReadonlyMap<string, string>>(new Map());
-  /** The pilot's crafting qualities per hardpoint key (`port` / `port>Class`). */
+  /** The pilot's crafting qualities per item in a hardpoint (`port>Class`). */
   readonly craftQualities = input<ReadonlyMap<string, readonly number[]>>(new Map());
   /** A quality chip was clicked: the hardpoints it stands for and the part. */
   readonly craftRequested = output<{ slotKeys: string[]; className: string; name: string }>();
 
   private rowCraftKeys(row: GroupedSlot<LayoutSlot>): string[] {
-    return this.rawPorts(row);
+    return this.rawPorts(row).map((p) => craftKey(p, row.slot.className));
   }
 
   private kidCraftKeys(row: GroupedSlot<LayoutSlot>, kid: LayoutChild): string[] {
@@ -2051,7 +2056,7 @@ export class CodexHardpointLayoutComponent {
   private groupFigure(
     sec: RenderSection,
     row: GroupedSlot<LayoutSlot>,
-  ): { stat: EquippedStat; summed: boolean } | null {
+  ): { stat: EquippedStat; summed: boolean; fromPreview?: true } | null {
     const chip = this.preview(sec).chips.find(
       (c) => c.count === row.count && c.id.startsWith(`${row.slot.className}:`),
     );
@@ -2059,6 +2064,7 @@ export class CodexHardpointLayoutComponent {
       return {
         stat: { labelKey: chip.unitKey, value: chip.figure, format: chip.format },
         summed: row.count > 1,
+        fromPreview: true,
       };
     }
     const stat = row.slot.stats?.[0];
@@ -2071,11 +2077,12 @@ export class CodexHardpointLayoutComponent {
    * quotes "279 Dauer-DPS" per gun and "837 Dauer-DPS" for the three of them
    * (concept/part-06.html:322 + :324).
    *
-   * The delta is the ABSOLUTE change (concept: `+81`, never a percentage),
-   * reconstructed from the exact percentage already computed for a changed
-   * row: given the figure `v` and its percent change `p` against stock, the
-   * stock value is `v / (1 + p/100)`, so the absolute delta is
-   * `v·p / (100 + p)` — an exact identity, not an estimate.
+   * The delta is the ABSOLUTE change (concept: `+81`, never a percentage) of
+   * exactly the figure shown. A figure of the section's preview is priced
+   * against the stock part's figure of the same quantity; the fallback figure
+   * is `stats[0]`, whose percent change `p` gives `v·p / (100 + p)`. The one
+   * never prices the other: twice the alpha at half the fire rate is no DPS
+   * gain, and a quantum drive's speed says nothing about its range.
    */
   headlineFig(
     sec: RenderSection,
@@ -2084,10 +2091,15 @@ export class CodexHardpointLayoutComponent {
     const group = this.groupFigure(sec, row);
     if (!group) return null;
     const fig = group.stat;
-    const pct = row.slot.deltaPct;
     let delta: number | null = null;
-    if (pct != null && Number.isFinite(pct) && 100 + pct !== 0) {
-      delta = Math.round((fig.value * pct) / (100 + pct));
+    if (group.fromPreview) {
+      const stock = row.slot.draftState === 'changed' && row.slot.stockItem
+        ? stockFigure(sec.section, row.slot.stockItem, row.count, fig.labelKey, this.fuelQuantum())
+        : null;
+      if (stock != null) delta = fig.value - stock;
+    } else {
+      const pct = row.slot.deltaPct;
+      if (pct != null && Number.isFinite(pct) && 100 + pct !== 0) delta = (fig.value * pct) / (100 + pct);
     }
     return {
       value: this.fmtStat(fig),
@@ -2097,7 +2109,7 @@ export class CodexHardpointLayoutComponent {
       // a beam's reach — is just one unit's value.
       total: group.summed,
       delta,
-      deltaText: delta == null || delta === 0 ? '' : `${delta > 0 ? '+' : ''}${formatNumber(delta)}`,
+      deltaText: figureDeltaText(delta, fig.format),
     };
   }
 }

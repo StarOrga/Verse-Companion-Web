@@ -25,7 +25,7 @@ export type EventArea = (typeof EVENT_AREAS)[number];
 export const EVENT_VERBS = [
   'view', 'open', 'close', 'create', 'add', 'remove', 'update', 'change', 'submit', 'send', 'start', 'finish', 'fail',
   'share', 'search', 'select', 'toggle', 'import', 'export', 'earn', 'request', 'sign_in', 'sign_out', 'show', 'accept', 'deselect',
-  'assign', 'release', 'restore', 'answer', 'reopen',
+  'assign', 'release', 'restore', 'answer', 'reopen', 'revoke',
 ] as const;
 export type EventVerb = (typeof EVENT_VERBS)[number];
 
@@ -139,6 +139,7 @@ export const EVENTS = {
 
   // --- settings ----------------------------------------------------------
   'settings:username_update': ev('settings', 'Der Benutzername wurde gespeichert.'),
+  'settings:rsi_handle_update': ev('settings', 'Das RSI-Handle wurde gespeichert oder entfernt (nie der Wert).'),
   'settings:account_data_remove': ev('settings', 'Der Account wurde zurückgesetzt (Spieldaten gelöscht, Login bleibt).'),
   'settings:send_on_enter_toggle': ev<{ on: boolean }>('settings', 'Enter-sendet im Composer wurde umgeschaltet.'),
   'settings:feedback_fab_toggle': ev<{ on: boolean }>('settings', 'Der Feedback-Knopf wurde ein- oder ausgeblendet.'),
@@ -172,14 +173,18 @@ export const EVENTS = {
   'social:invite_view': ev('social', 'Eine Einladungsseite wurde über einen Link geöffnet (nie der Token).'),
   'social:invite_accept': ev('social', 'Eine Einladung wurde angenommen (Freundschaft eingelöst).'),
   'social:friend_request_accept': ev('social', 'Eine Freundschaftsanfrage wurde angenommen.'),
-  'social:share_create': ev<{ kind: 'einsatz' | 'ship_config' | 'loadout' }>('social', 'Etwas wurde mit Freunden geteilt (Einsatz, Schiffsvariante, Loadout).'),
+  'social:share_create': ev<{ kind: 'einsatz' | 'ship_config' | 'loadout' }>('social', 'Etwas wurde geteilt (Einsatz, Schiffsvariante, Set; auch ein Set-Link).'),
+  'social:share_revoke': ev<{ kind: 'einsatz' | 'ship_config' | 'loadout' }>('social', 'Eine Freigabe wurde zurückgenommen (Einsatz, Schiffsvariante, Set; auch ein Set-Link).'),
   'social:shared_open': ev<{ kind: 'loadout' | 'hangar_loadout' | 'kartograph_badge' }>('social', 'Ein geteilter Inhalt wurde über einen Link geöffnet (nie der Token).'),
+
+  'social:duel_view': ev<{ surface: 'social' | 'friend'; state: 'scored' | 'few' | 'off' }>('social', 'Ein Duell mit einem Freund wurde angezeigt, einmal pro Freund und Seitenbesuch (Ort und ob es ein Ergebnis gab; nie wer und nie der Punktestand).'),
 
   // --- feedback ----------------------------------------------------------
   'feedback:composer_open': ev<{ surface: string }>('feedback', 'Das Feedback-Fenster wurde geöffnet.'),
   'feedback:item_submit': ev<{ kind: string; surface?: FeedbackSurface; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),
   'feedback:pin_open': ev<{ state: FeedbackPinState }>('feedback', 'Eine Feedback-Nadel an einer Stelle wurde geöffnet (Zustand der Nadel; nie der Text).'),
-  'feedback:spot_select': ev<{ via: 'aim' | 'modifier_click' | 'page' | 'finding' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, F2+Klick, ganze Seite oder ein Telemetrie-Befund).'),
+  'feedback:spot_select': ev<{ via: 'aim' | 'modifier_click' | 'page' | 'finding' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, Strg+Alt+Klick, ganze Seite oder ein Telemetrie-Befund).'),
+  'feedback:spot_open': ev<{ has_spot: boolean }>('feedback', 'Über „Hingehen“ an einem Thema wurde die Seite geöffnet, um die es geht (has_spot: mit gemerkter Stelle oder nur die Seite; nie die Adresse).'),
   'feedback:draft_restore': ev<{ count: number }>('feedback', 'Gespeicherte Feedback-Entwürfe wurden als Nadeln wiederhergestellt (Anzahl).'),
   'feedback:panel_view_select': ev<{ view: 'pins' | 'topics' | 'pages'; station?: 'received' | 'in_progress' | 'turn' | 'live'; group?: 'all' | 'admin' | 'collaborator' | 'viewer' }>('feedback', 'Im Feedback-Panel wurde eine Ansicht gewählt (Nadeln, Themen oder Seiten; bei Themen der Reiter, bei Seiten der gewählte Reiter-Filter; group = wessen Themen ein weiterer Klick auf „Du bist dran“ zeigt, nur die Art der Gruppe, nie ein Name).'),
   'feedback:clipboard_offer_answer': ev<{ answer: 'attach' | 'dismiss' }>('feedback', 'Die Frage, ob das Bild aus der Zwischenablage an ein neues Feedback angehängt werden soll, wurde beantwortet (nie das Bild).'),

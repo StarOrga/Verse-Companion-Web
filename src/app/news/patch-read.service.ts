@@ -24,12 +24,15 @@ export class PatchReadService {
   private readonly prefs = inject(AccountPrefsService);
   private readonly auth = inject(AuthService);
   private readonly local = signal<string | null>(readLocal());
-  private readonly session = signal<ReadState | null>(null);
+  /** What was marked in this session, and by whom: the next account in this tab must not read (and store) it as its own. */
+  private readonly session = signal<{ owner: string | null; state: ReadState } | null>(null);
+
+  private readonly owner = computed(() => this.auth.user()?.id ?? null);
 
   /** Stored state; null while the account's prefs have not loaded yet. */
   readonly state = computed<ReadState | null>(() => {
     const s = this.session();
-    if (s) return s;
+    if (s && s.owner === this.owner()) return s.state;
     if (this.auth.user()) {
       const p = this.prefs.prefs();
       return p === null ? null : parseReadState(p[PATCH_READ_PREF_KEY]);
@@ -66,7 +69,7 @@ export class PatchReadService {
 
   private persist(next: ReadState): void {
     const raw = serializeReadState(next);
-    this.session.set(next);
+    this.session.set({ owner: this.owner(), state: next });
     if (this.auth.user()) {
       this.prefs.set(PATCH_READ_PREF_KEY, raw);
       return;

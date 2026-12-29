@@ -12,6 +12,7 @@ import {
   LayoutTarget,
 } from './codex-hardpoint-layout.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { fakeSupabase } from '../testing/fake-supabase';
 
 // Renders the real component, so these guard the *structure* the reference
 // layout asked for — the mounted item's name as the headline, its size class
@@ -118,7 +119,7 @@ describe('CodexHardpointLayoutComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CodexHardpointLayoutComponent],
-      providers: [{ provide: ItemPathService, useValue: fakeItemPath() }, provideRouter([]), provideTranslateService({})],
+      providers: [fakeSupabase().provider, { provide: ItemPathService, useValue: fakeItemPath() }, provideRouter([]), provideTranslateService({})],
     }).compileComponents();
     fixture = TestBed.createComponent(CodexHardpointLayoutComponent);
   });
@@ -361,6 +362,49 @@ describe('CodexHardpointLayoutComponent', () => {
     const el = render([{ section: 'weapons', slots: [PANTHER] }]);
     expect(el.querySelector('.meta-txt')?.textContent?.trim()).toBe('KLA · Gun');
     expect(el.querySelector('.tag.dmg')).toBeTruthy(); // the ENERGY badge
+  });
+
+  it('prices a swap on the figure shown: DPS against DPS, alpha only without one', () => {
+    const gun = (fireRate: number, energy: number) => ({
+      kind: 'weapon' as const,
+      payload: { className: 'KLWE_LaserRepeater_S3', size: 3, weaponParams: { fireRate } },
+      ammoPayload: { impactDamage: { energy } },
+    });
+    // Twice the alpha of the stock gun (+100 %) at a quarter of its fire rate: 43.65 DPS after 87.3.
+    const swapped = { ...PANTHER, draftState: 'changed' as const, deltaPct: 100, stockItem: gun(240, 21.825) };
+    fixture.componentRef.setInput('occupantsBySection', new Map([['weapons', [{ section: 'weapons', count: 1, ...gun(60, 43.65) }]]]));
+    const el = render([{ section: 'weapons', slots: [swapped] }]);
+    expect(el.querySelector('.fig .u')?.textContent?.trim()).toBe('codex.equipped.burstDps');
+    expect(el.querySelector('.dl.down')?.textContent).toBe('-44');
+    // No figure for the stock gun: no delta, and never the alpha one.
+    render([{ section: 'weapons', slots: [{ ...swapped, stockItem: { kind: null, payload: null, ammoPayload: undefined } }] }]);
+    expect(el.querySelector('.dl.up, .dl.down')).toBeNull();
+    // Without a DPS the figure IS the alpha damage, and the percentage belongs to it.
+    fixture.componentRef.setInput('occupantsBySection', new Map());
+    render([{ section: 'weapons', slots: [swapped] }]);
+    expect(el.querySelector('.dl.up')?.textContent).toBe('+22');
+  });
+
+  it('prices a swapped quantum drive in the range shown, in Gm', () => {
+    const drive = (quantumFuelRequirement: number) => ({
+      kind: 'component' as const,
+      payload: { className: 'KLWE_LaserRepeater_S3', size: 1, stats: { SCItemQuantumDriveParams: { quantumFuelRequirement } } },
+      ammoPayload: undefined,
+    });
+    fixture.componentRef.setInput('fuelQuantum', 1);
+    fixture.componentRef.setInput('occupantsBySection', new Map([['quantum', [{ section: 'quantum', count: 1, ...drive(0.01) }]]]));
+    const el = render([{ section: 'quantum', slots: [{ ...PANTHER, draftState: 'changed', deltaPct: 100, stockItem: drive(0.02) }] }]);
+    const value = Number(el.querySelector('.fig .n')?.textContent?.replace(/[^\d]/g, ''));
+    expect(value).toBeGreaterThan(0);
+    expect(el.querySelector('.dl.up')?.textContent).toBe(`+${value / 2}`);
+  });
+
+  it('keeps a crafting quality with the item it was set for', () => {
+    fixture.componentRef.setInput('craftQualities', new Map([['hp>GUN_A', [900]]]));
+    const quality = (className: string) =>
+      fixture.componentInstance.rowQuality({ count: 1, ports: [{ rawPort: 'hp' }], slot: { ...PANTHER, rawPort: 'hp', className } } as never);
+    expect(quality('GUN_A')).toBe(900);
+    expect(quality('GUN_B')).toBeNull();
   });
 
   it('renders the group total as the right-hand figure and keeps every per-item stat in the dl', () => {
@@ -1294,7 +1338,10 @@ describe('CodexHardpointLayoutComponent', () => {
     });
     async function renderDeferred(sections: LayoutSection[]): Promise<HTMLElement> {
       const el = render(sections);
-      await new Promise((r) => setTimeout(r, 30));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(el.querySelector('.sec-ph')).toBeNull();
+      }, { timeout: 5000 });
       await fixture.whenStable();
       fixture.detectChanges();
       return el;

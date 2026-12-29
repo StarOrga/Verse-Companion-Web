@@ -92,16 +92,16 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
 10. **A feedback press is never a "click outside".** Every overlay that closes on a press
     outside (search panel, menu, filter panel, popover, the feedback bubble itself) first
     asks `isFeedbackPress(ev)` / `isFeedbackUi(node)` (`src/app/core/feedback-press.util.ts`):
-    the F2+click capture gesture (Shift+click until #540) and any press inside the feedback
-    dock/bubble/FAB leave it open. The bubble closes only on a plain left press, so F2+click
+    the Ctrl+Alt+click capture gesture (#540) and any press inside the feedback
+    dock/bubble/FAB leave it open. The bubble closes only on a plain left press, so Ctrl+Alt+click
     re-aims it. A modal popup or lightbox leaves the feedback tool live (`FEEDBACK_TOOL_UI` is
     skipped by `ModalInertService`), and in full screen the dock moves into the fullscreen
     element (`followFullscreen`, `src/app/core/fullscreen-follow.ts`) — admin feedback #496.
     Incident: admin feedback #479 (2026-12-16) — marking the open search for feedback and
     then clicking "Neues Thema" closed the search; an Alt+click (then the gesture) beside an open bubble
     closed it first and the re-aimed bubble started without the typed text.
-11. **Typing after a feedback pick never waits for the screenshot; only sending does.** After an
-    F2+click (or crosshair, „Melden“) the bubble's text field takes focus and keystrokes at once;
+11. **Typing after a feedback pick never waits for the screenshot; only sending does.** After a
+    Ctrl+Alt+click (or crosshair, „Melden“) the bubble's text field takes focus and keystrokes at once;
     the page screenshot runs behind it and only the send button stays busy (`[busy]="dock.capturing()"`).
     A first frame that is hidden until placed uses `opacity: 0`, never `visibility: hidden` — a
     `visibility: hidden` field ignores `focus()` silently — and every focus call checks that focus
@@ -132,9 +132,6 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
 - The web owns four experimental catalog entries (`web.actions`, `web.token-aliases`, `web.admin-layout`,
   `core.brand.marks`) plus `components.tabs`. Page header, page frame, popup, section rail, share button, toasts
   and skeleton are web-only and **not yet registered** — candidates for `web.*` entries (STYLEGUIDE section 16).
-- Known undefined tokens in use: `--sc-fg` (45×) and `--sc-radius` (10×, renders square corners). Both are
-  listed in the STYLEGUIDE appendix with a suggested fix; neither is defined yet because defining them would
-  change pixels.
 - Shared since the last revision of this file: one `sc-page-header` on Codex, Hangar, admin and legal pages;
   fragment landing and Back/Forward scroll restore (`core/fragment-scroll.ts`); `closeBeside` info popups.
 

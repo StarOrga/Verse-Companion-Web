@@ -1,6 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { accountScope } from '../core/account-scope';
 import { AnalyticsService } from '../core/analytics.service';
+import { REUSE_MS } from '../core/deadline';
 import { toErrorKey } from '../core/describe-error';
 import { logWarn } from '../core/log';
 import { readMigrated } from '../core/storage-keys';
@@ -8,6 +10,7 @@ import { SupabaseClientProvider } from '../core/supabase.client';
 import { isMissingColumnError } from './exemplar-ai.service';
 import {
   ConfigLoadoutEntry,
+  FollowRefresh,
   HangarRoleLoadout,
   HangarRoleLoadoutRow,
   HangarShareLink,
@@ -31,8 +34,19 @@ import {
 /** i18n key for an adopt RPC that answered without a usable config. */
 const ADOPT_FAILED = 'hangar.errors.adoptFailed';
 
+/** Why `adopt_shared_loadout` refuses: raised with these codes in the migration, so the reader can act on it. */
+const ADOPT_REFUSED: Readonly<Record<string, string>> = {
+  '22023': 'hangar.errors.adoptOwn',
+  P0002: 'hangar.shared.unavailable.body',
+};
+
 /** Postgres unique_violation — a concurrent device took the same slot. */
 const UNIQUE_VIOLATION = '23505';
+
+/** `hangar_ships.qty` allows 1..999 (migration 20261108130000). */
+function clampShipQty(qty: number): number {
+  return Math.min(999, Math.max(1, Math.round(qty)));
+}
 
 /**
  * "Recently chosen" facility (codex landing redesign, HangarPicker fly-out —
@@ -55,10 +69,25 @@ export class HangarService {
   private readonly sb = inject(SupabaseClientProvider);
   private readonly auth = inject(AuthService);
   private readonly analytics = inject(AnalyticsService);
+  /** The next account in this tab must not meet the hangar of the last one: every reader takes "not empty" for "loaded". */
+  private readonly account = accountScope(() => {
+    this.loadedAt = 0;
+    this.loaded.set(false);
+    this.ships.set([]);
+    this.roleLoadouts.set([]);
+    this.error.set(null);
+    this.flagshipClassName.set(this.readFlagship());
+    if (this.loadAllInFlight?.stillMine() === false) {
+      this.loadAllInFlight = null;
+      this.loading.set(false);
+    }
+  });
 
   readonly ships = signal<HangarShip[]>([]);
   readonly roleLoadouts = signal<HangarRoleLoadout[]>([]);
   readonly loading = signal(false);
+  /** Ships and sets were read once for this account. Until then an empty list means "not known", not "no ships". */
+  readonly loaded = signal(false);
   /** i18n key, never raw text. */
   readonly error = signal<string | null>(null);
 
@@ -156,20 +185,25 @@ export class HangarService {
     return this.auth.user()?.id ?? null;
   }
 
-  private loadAllInFlight: Promise<void> | null = null;
+  /** When the last complete read arrived, 0 = none for this account. */
+  private loadedAt = 0;
+  private loadAllInFlight: { run: Promise<void>; stillMine: () => boolean } | null = null;
 
   /** Loads ships + role loadouts in one go. Errors land in `error`. Concurrent
-   * callers (a page's own load + a dependent lookup) share one round trip. */
-  loadAll(): Promise<void> {
-    if (!this.loadAllInFlight) {
-      this.loadAllInFlight = this.loadAllOnce().finally(() => {
-        this.loadAllInFlight = null;
-      });
-    }
-    return this.loadAllInFlight;
+   * callers (a page's own load + a dependent lookup) share one round trip, unless it was started for another account.
+   * `reuse`: for a page or service that opens and needs the hangar, takes what arrived within {@link REUSE_MS}. */
+  loadAll({ reuse = false } = {}): Promise<void> {
+    if (this.loadAllInFlight?.stillMine()) return this.loadAllInFlight.run;
+    const stillMine = this.account.capture();
+    if (reuse && !this.error() && this.loadedAt && Date.now() - this.loadedAt < REUSE_MS) return Promise.resolve();
+    const run = this.loadAllOnce(stillMine).finally(() => {
+      if (this.loadAllInFlight?.run === run) this.loadAllInFlight = null;
+    });
+    this.loadAllInFlight = { run, stillMine };
+    return run;
   }
 
-  private async loadAllOnce(): Promise<void> {
+  private async loadAllOnce(stillMine: () => boolean): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -184,39 +218,59 @@ export class HangarService {
           .select('*')
           .order('updated_at', { ascending: false }),
       ]);
+      if (!stillMine()) return;
       if (shipsRes.error) throw shipsRes.error;
       if (loadoutsRes.error) throw loadoutsRes.error;
       this.ships.set(((shipsRes.data ?? []) as HangarShipRow[]).map(mapHangarShip));
       this.roleLoadouts.set(
         ((loadoutsRes.data ?? []) as HangarRoleLoadoutRow[]).map(mapHangarRoleLoadout),
       );
+      this.loaded.set(true);
       // Sync the flagship now the user id is guaranteed available (the
       // constructor may have run before auth resolved). DB-first, see below.
       await this.syncFlagship();
+      if (stillMine()) this.loadedAt = Date.now();
     } catch (err) {
-      this.error.set(toErrorKey('hangar', 'loadAll', err));
+      this.loadedAt = 0;
+      if (stillMine()) this.error.set(toErrorKey('hangar', 'loadAll', err));
     } finally {
-      this.loading.set(false);
+      if (stillMine()) this.loading.set(false);
     }
   }
 
   // ── ships ──────────────────────────────────────────────────────────────────
 
+  /**
+   * Adds a ship; `extra` lands in the same insert, so a new row never exists without its copies.
+   * A ship that is already there comes back as it is (`extra` is not applied): check its `status`.
+   */
   async addShip(
     shipClassName: string,
     status: HangarShipStatus = 'owned',
+    extra: { qty?: number } = {},
   ): Promise<HangarShip | null> {
     const userId = this.userId;
     if (!userId) return null;
+    const stillMine = this.account.capture();
+    const row = {
+      user_id: userId,
+      ship_class_name: shipClassName,
+      status,
+      ...(extra.qty !== undefined && extra.qty > 1 ? { qty: clampShipQty(extra.qty) } : {}),
+    };
     const { data, error } = await this.sb.client
       .from('hangar_ships')
-      .insert({ user_id: userId, ship_class_name: shipClassName, status })
+      .insert(row)
       .select('*')
       .single();
+    if (!stillMine()) return null;
     if (error) {
       // 23505 = duplicate (user_id, ship_class_name) — the ship is already in
-      // the hangar; surface it as a no-op rather than an error.
-      if ((error as { code?: string }).code === '23505') return this.shipByClassName(shipClassName);
+      // the hangar; surface it as a no-op rather than an error. Not in the
+      // cache = another device added it, or the answer to an earlier insert got lost.
+      if ((error as { code?: string }).code === UNIQUE_VIOLATION) {
+        return this.shipByClassName(shipClassName) ?? (await this.readShipByClassName(shipClassName));
+      }
       this.error.set(toErrorKey('hangar', 'addShip', error, { shipClassName }));
       return null;
     }
@@ -227,6 +281,24 @@ export class HangarService {
       status,
       ship_count: this.ships().length,
     });
+    return ship;
+  }
+
+  /** Reads one ship row the cache does not know and puts it there. Null (with `error` set) when that fails. */
+  private async readShipByClassName(shipClassName: string): Promise<HangarShip | null> {
+    const stillMine = this.account.capture();
+    const { data, error } = await this.sb.client
+      .from('hangar_ships')
+      .select('*')
+      .eq('ship_class_name', shipClassName)
+      .maybeSingle();
+    if (!stillMine()) return null;
+    if (error || !data) {
+      this.error.set(toErrorKey('hangar', 'addShip', error, { shipClassName }));
+      return null;
+    }
+    const ship = mapHangarShip(data as HangarShipRow);
+    this.ships.set([ship, ...this.ships().filter((s) => s.id !== ship.id)]);
     return ship;
   }
 
@@ -269,7 +341,7 @@ export class HangarService {
     if ('status' in patch) update['status'] = patch.status;
     if ('selectedSkinId' in patch) update['selected_skin_id'] = patch.selectedSkinId;
     if ('notes' in patch) update['notes'] = patch.notes;
-    if ('qty' in patch && patch.qty !== undefined) update['qty'] = Math.min(999, Math.max(1, Math.round(patch.qty)));
+    if ('qty' in patch && patch.qty !== undefined) update['qty'] = clampShipQty(patch.qty);
     if ('origin' in patch) update['origin'] = patch.origin;
     const { data, error } = await this.sb.client
       .from('hangar_ships')
@@ -365,7 +437,9 @@ export class HangarService {
 
   async removeShip(id: string): Promise<boolean> {
     const removed = this.shipById(id);
+    const stillMine = this.account.capture();
     const { error } = await this.sb.client.from('hangar_ships').delete().eq('id', id);
+    if (!stillMine()) return !error;
     if (error) {
       this.error.set(toErrorKey('hangar', 'removeShip', error, { id }));
       return false;
@@ -435,6 +509,7 @@ export class HangarService {
         .select('flagship_ship_class')
         .eq('id', userId)
         .maybeSingle();
+      if (this.userId !== userId) return;
       if (error) throw error;
       const remote = (data?.['flagship_ship_class'] as string | null) ?? null;
       const local = this.readFlagship();
@@ -699,11 +774,13 @@ export class HangarService {
   ): Promise<HangarRoleLoadout | null> {
     const userId = this.userId;
     if (!userId) return null;
+    const stillMine = this.account.capture();
     const { data, error } = await this.sb.client
       .from('hangar_role_loadouts')
       .insert({ user_id: userId, name, role, items: items as unknown as never[] })
       .select('*')
       .single();
+    if (!stillMine()) return null;
     if (error) {
       this.error.set(toErrorKey('hangar', 'createRoleLoadout', error, { role }));
       return null;
@@ -765,7 +842,9 @@ export class HangarService {
    * to clear it: the slot is only emptied while the server copy still holds
    * that piece, so a stale "remove C54" cannot delete the P4-AR another tab
    * put there since. The set then comes back unchanged and the caller shows
-   * what is really in the slot.
+   * what is really in the slot. `null` means the caller showed the slot EMPTY:
+   * a piece another tab put there since stays as well. Without `expect` the
+   * write is unconditional.
    *
    * A refused write returns null, logs the refusal and leaves the shared
    * `error` alone: both
@@ -776,7 +855,7 @@ export class HangarService {
     id: string,
     slot: string,
     piece: { className: string; kind: string } | null,
-    expect?: string,
+    expect?: string | null,
   ): Promise<HangarRoleLoadout | null> {
     for (let attempt = 0; attempt < 2; attempt++) {
       const read = await this.sb.client
@@ -791,7 +870,7 @@ export class HangarService {
       if (!read.data) return null;
       const row = read.data as HangarRoleLoadoutRow;
       const current = mapHangarRoleLoadout(row);
-      if (expect !== undefined && current.items.find((i) => i.slot === slot)?.className !== expect) {
+      if (expect !== undefined && (current.items.find((i) => i.slot === slot)?.className || null) !== expect) {
         this.refreshCachedLoadout(current);
         return current;
       }
@@ -923,7 +1002,8 @@ export class HangarService {
   async adoptSharedLoadout(token: string): Promise<HangarShipConfig | null> {
     const { data, error } = await this.sb.client.rpc('adopt_shared_loadout', { p_token: token });
     if (error || !data) {
-      this.error.set(error ? toErrorKey('hangar', 'adoptSharedLoadout', error) : ADOPT_FAILED);
+      const refused = ADOPT_REFUSED[(error as { code?: string } | null)?.code ?? ''];
+      this.error.set(refused ?? (error ? toErrorKey('hangar', 'adoptSharedLoadout', error) : ADOPT_FAILED));
       return null;
     }
     const result = data as {
@@ -965,38 +1045,43 @@ export class HangarService {
    * sync-write itself (through the trusted internal-write path, so the
    * migration's share-guard trigger does not mistake this pull for the
    * recipient's own edit and auto-fork it — see the migration comment).
-   * Returns `null` — and leaves the config untouched — once the copy has
-   * forked, the owner's config is gone, or the owner is suspended; the
-   * caller then simply keeps showing what it already has. The follow-up
-   * read still carries `.eq('follows_owner', true)` as a belt-and-braces
-   * guard against a concurrent fork racing this call.
+   * The RPC answers null for every reason updates have stopped (owner's config
+   * deleted, owner suspended, either side blocked) and deliberately does not
+   * say which; the re-read below only tells a copy that forked in another tab
+   * ('own') from those ('stopped'). Throws when the pull itself failed.
    */
-  async refreshFollowedLoadout(configId: string): Promise<HangarShipConfig | null> {
+  async refreshFollowedLoadout(configId: string): Promise<FollowRefresh> {
     const { data, error } = await this.sb.client.rpc('hangar_follow_snapshot', {
       p_config_id: configId,
     });
-    if (error || !data) return null;
+    if (error?.code === 'P0002') return { kind: 'gone' };
+    if (error) throw error;
     const snapshot = data as {
       ownerName: string | null;
       ownerUserId: string | null;
       ownerUpdatedAt: string | null;
       channel: string | null;
       patchVersion: string | null;
-    };
+    } | null;
     const { data: row, error: readErr } = await this.sb.client
       .from('hangar_ship_configs')
       .select('*')
       .eq('id', configId)
-      .eq('follows_owner', true)
       .maybeSingle();
-    if (readErr || !row) return null;
+    if (readErr) throw readErr;
+    if (!row) return { kind: 'gone' };
     const config = mapHangarShipConfig(row as HangarShipConfigRow & Record<string, unknown>);
+    if (!config.followsOwner) return { kind: 'own', config };
+    if (!snapshot) return { kind: 'stopped' };
     return {
-      ...config,
-      ownerName: snapshot.ownerName,
-      ownerUpdatedAt: snapshot.ownerUpdatedAt,
-      sharedChannel: snapshot.channel ?? config.sharedChannel,
-      sharedPatchVersion: snapshot.patchVersion ?? config.sharedPatchVersion,
+      kind: 'updated',
+      config: {
+        ...config,
+        ownerName: snapshot.ownerName,
+        ownerUpdatedAt: snapshot.ownerUpdatedAt,
+        sharedChannel: snapshot.channel ?? config.sharedChannel,
+        sharedPatchVersion: snapshot.patchVersion ?? config.sharedPatchVersion,
+      },
     };
   }
 

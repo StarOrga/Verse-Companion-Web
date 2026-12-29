@@ -52,6 +52,23 @@ describe('QuickSearchComponent', () => {
     return ev;
   }
 
+  it('Ctrl+K and "/" leave an open modal window alone', () => {
+    const fixture = create();
+    const modal = document.createElement('div');
+    modal.setAttribute('aria-modal', 'true');
+    document.body.appendChild(modal);
+    try {
+      press('k', { ctrlKey: true });
+      press('/');
+      expect(fixture.componentInstance.visible()).toBe(false);
+    } finally {
+      modal.remove();
+    }
+    press('/');
+    expect(fixture.componentInstance.visible()).toBe(true);
+    fixture.componentInstance.close();
+  });
+
   describe('Ctrl+K routing', () => {
     it('off the Codex (no bar mounted) Ctrl+K opens the overlay', () => {
       const fixture = create();
@@ -221,5 +238,20 @@ describe('QuickSearchComponent', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     tick();
     expect(fixture.componentInstance.visible()).toBe(false);
+  }));
+
+  it('leaves the keys of an open IME alone', fakeAsync(() => {
+    const fixture = create();
+    fixture.componentInstance.open();
+    fixture.componentInstance.engine.setInput('ぐら');
+    fixture.detectChanges();
+    const input = document.querySelector<HTMLInputElement>('.cdk-overlay-container .qs-input')!;
+    const keys = vi.spyOn(fixture.componentInstance.engine, 'keyAction');
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true }));
+    tick();
+    expect(keys).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.visible()).toBe(true);
+    fixture.componentInstance.close();
   }));
 });

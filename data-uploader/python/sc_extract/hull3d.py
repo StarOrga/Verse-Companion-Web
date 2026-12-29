@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from . import stage_timing
+from .converter_report import is_transient
 from .p4k_index import P4KEntry, P4KNames
 
 LogFn = Callable[[str, str], None]
@@ -601,6 +602,8 @@ class Hull3DExporter:
                 except Exception as exc:  # noqa: BLE001 — the icons still ship
                     self.log("warn", f"hull via '{base.id}' failed: {type(exc).__name__}: {exc}")
                     hull = {"model": None, "error": str(exc)}
+                    if is_transient(exc):
+                        hull["retry"] = True  # not cached, see `_cached_catalog`
             for paint in spec.paints:
                 icon = None
                 if paint.icon_dds:

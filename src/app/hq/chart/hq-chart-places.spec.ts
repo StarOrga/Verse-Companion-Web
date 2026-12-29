@@ -35,6 +35,24 @@ describe('HQ star chart: places', () => {
     expect(p.items).toHaveLength(1);
   });
 
+  it('places named in another script stay apart and can be selected', () => {
+    const { places } = buildPlaces(src({ items: [row('Мой склад', 'Gold'), row('仓库', 'Iron')] }));
+    expect(places).toHaveLength(2);
+    expect(places.every((p) => p.key !== '')).toBe(true);
+  });
+
+  it('a place only the game can locate gets its planet and its system, so the chart draws it', () => {
+    const [p] = buildPlaces(src({ items: [row('Somewhere odd', 'Gold')], here: { name: 'Somewhere odd', system: null, path: ['Stanton', 'ArcCorp'], live: true } })).places;
+    expect(p.body?.name).toBe('ArcCorp');
+    expect(p.system).toBe('Stanton');
+  });
+
+  it('an unknown place in Pyro is not put on its first planet', () => {
+    const [p] = buildPlaces(src({ items: [row('Pyro_JumpPoint', 'Gold')] })).places;
+    expect(p.body).toBeNull();
+    expect(p.system).toBe('Pyro');
+  });
+
   it('steps at one place in a row are one stop; coming back is a new one', () => {
     expect(stopsOf([step('Area18', 'a'), step('Area18', 'b'), step('Lorville', 'c'), step('Area18', 'd')]).map((s) => [s.n, s.steps.length])).toEqual([[1, 2], [2, 1], [3, 1]]);
   });

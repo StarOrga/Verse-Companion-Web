@@ -818,7 +818,8 @@ export class TranslationCardsComponent {
   async acceptAll(): Promise<void> {
     const v = this.veto();
     if (!v || this.busy()) return;
-    const left = Math.max(0, v.items.length - this.pos());
+    // Of all waiting ones, not of the loaded page (50): the server takes over every one of them, for good.
+    const left = Math.max(0, v.total - this.pos());
     const ok = await this.confirmSvc.confirm({
       titleKey: `${I18N}.veto.acceptAllTitle`,
       messageKey: countKey(`${I18N}.veto.acceptAllText`, left),
@@ -899,6 +900,9 @@ export class TranslationCardsComponent {
     this.clearTimer();
     if (!this.moment()) return;
     this.moment.set(null);
+    const v = this.vetoMode() ? this.veto() : null;
+    // The loaded page is judged but more decisions wait: read the next ones instead of claiming „nothing left“.
+    if (v && this.pos() >= v.items.length && v.total > v.items.length) void this.loadLang(this.lang(), true);
     this.checkFinished();
     this.focusStage();
   }
@@ -972,7 +976,10 @@ export class TranslationCardsComponent {
       this.plus.set(0);
       const list = this.vetoMode() ? this.veto()?.items : this.deck()?.cards;
       const idx = list?.findIndex((x) => x.id === id) ?? -1;
-      if (idx >= 0) {
+      if (this.vetoMode() && (idx < 0 || this.loading())) {
+        // The next page has replaced the one the card was on, or is about to: read the list again, now with the card.
+        await this.loadLang(this.lang(), true);
+      } else if (idx >= 0) {
         if (this.vetoMode()) this.veto.update((v) => (v ? { ...v, items: v.items.map((x, i) => (i === idx ? r.card : x)) } : v));
         else this.deck.update((d) => (d ? { ...d, cards: d.cards.map((x, i) => (i === idx ? r.card : x)) } : d));
         this.pos.set(idx);

@@ -200,3 +200,54 @@ describe('applyPowerToOccupants', () => {
     expect(kpi.shieldRegen).toBeCloseTo(820, 3);
   });
 });
+
+describe('cooler card against the dock (#1316)', () => {
+  const cooler = (withBands: boolean): SummaryOccupant => ({
+    section: 'coolers',
+    kind: 'component',
+    count: 1,
+    payload: {
+      className: 'COOL_TEST',
+      kind: 'Cooler',
+      entityKind: 'component',
+      stats: {
+        [RESOURCE_STATS_GROUP]: {
+          stateNames: 'Online',
+          'online.power.consumeSegments': 3,
+          'online.power.minFraction': 0.3333,
+          'online.coolant.generate': 34,
+          ...(withBands
+            ? {
+                'online.powerRanges.low.start': 1,
+                'online.powerRanges.low.modifier': 0.7,
+                'online.powerRanges.medium.start': 2,
+                'online.powerRanges.medium.modifier': 0.85,
+                'online.powerRanges.high.start': 3,
+                'online.powerRanges.high.modifier': 1,
+              }
+            : {}),
+        },
+      },
+    },
+  });
+  const both = (withBands: boolean, pips: number) => {
+    const occ = [reactor(14), cooler(withBands)];
+    const sheet = sheetFor(occ, { cooler1: pips });
+    const card = poweredPayloadQueues(occ, sheet).get('COOL_TEST')![0].payload as { stats: Record<string, Record<string, number>> };
+    return { card: card.stats[RESOURCE_STATS_GROUP]['online.coolant.generate'], dock: sheet.coolant.total! };
+  };
+
+  it('prints the coolant the dock counts at every pip', () => {
+    for (const [pips, made] of [[1, 23.8], [2, 28.9], [3, 34]]) {
+      const { card, dock } = both(true, pips);
+      expect(card).toBeCloseTo(made, 4);
+      expect(card).toBeCloseTo(dock, 4);
+    }
+  });
+
+  it('follows the pips linearly without bands in the data, like the dock', () => {
+    const { card, dock } = both(false, 2);
+    expect(card).toBeCloseTo((34 * 2) / 3, 2);
+    expect(card).toBeCloseTo(dock, 2);
+  });
+});

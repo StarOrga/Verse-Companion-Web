@@ -93,6 +93,13 @@ const ICON = {
             </h2>
             <p class="sub">{{ 'hq.panel.noEinsaetzeHint' | translate }}</p>
           }
+          @case ('failed') {
+            <h2 class="title">
+              <svg class="ico warn" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.inventar" /></svg>
+              <span>{{ 'hq.start.next.failed.title' | translate }}</span>
+            </h2>
+            <p class="sub">{{ 'hq.start.next.failed.sub' | translate }}</p>
+          }
           @case ('clear') {
             <h2 class="title">
               <svg class="ico ok" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.check" /></svg>

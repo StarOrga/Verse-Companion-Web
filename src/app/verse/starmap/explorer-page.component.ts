@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
 import { ImpersonationService } from '../../auth/impersonation.service';
+import { ExplorerStaleComponent } from './explorer-stale.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { VerseApiService } from '../data/verse-api.service';
@@ -76,6 +77,7 @@ function isComplete(p: VerseExplorerPatch): boolean {
   host: { class: 'sc-track-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ExplorerStaleComponent,
     RouterLink,
     TranslatePipe,
     ScTooltipDirective,
@@ -96,7 +98,7 @@ function isComplete(p: VerseExplorerPatch): boolean {
         <p>{{ 'starmap.signedOut' | translate }}</p>
         <a scAction tier="primary" routerLink="/login" [queryParams]="{ redirect: '/verse/explorer' }">{{ 'starmap.signIn' | translate }}</a>
       </section>
-    } @else if (api.explorerState() === 'error') {
+    } @else if (api.explorerState() === 'error' && !state()) {
       <h1 class="sr-only">{{ 'starmap.title' | translate }}</h1>
       <section class="card note" role="alert">
         <p>{{ (api.explorerError() ?? 'errors.generic') | translate }}</p>
@@ -112,6 +114,7 @@ function isComplete(p: VerseExplorerPatch): boolean {
       @let ranked = rankTierNo() >= 1;
       <div #mapEl class="page" [attr.aria-label]="p ? ('starmap.stageAria' | translate: { patch: name(p.patchLine) }) : null"
            [attr.role]="p ? 'region' : null">
+        <sc-explorer-stale />
         <sc-verse-header planet="starmap" [class.still]="!inApp" [title]="'verse.area.starmap' | translate"
                          [subtitle]="'starmap.map.subtitle' | translate: { total: total }">
           <sc-starmap-mini vhEmblem [points]="p?.constellation?.points" [tasks]="v?.tasks ?? []" [next]="v?.next ?? null" />
@@ -222,7 +225,7 @@ function isComplete(p: VerseExplorerPatch): boolean {
 
       /* No box: the scene shows through. One viewport on desktop - the map takes what the head and shell leave. */
       .map { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 12px; box-sizing: border-box;
-        height: calc(100dvh - var(--sc-topbar-h, 64px) - 2 * var(--sc-page-gutter, 24px) - 110px); min-height: 560px; max-height: 1000px; }
+        height: calc(100dvh - var(--sc-topbar-h, 64px) - 2 * var(--sc-page-gutter, 24px) - 110px - var(--sc-footer-h, 0px)); min-height: 560px; max-height: 1000px; }
       .dome-wrap { position: relative; min-height: 0; }
       .stage { min-height: 0; height: 100%; }
       /* The patch switcher: quiet, top left of the dome, never competing with the map. */
@@ -238,7 +241,7 @@ function isComplete(p: VerseExplorerPatch): boolean {
         row-gap: 0; align-items: start; }
       .tracks .track { position: relative; display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
       .tracks .track:only-child { grid-column: 1 / -1; }
-      .tracks .comet::before { content: ''; position: absolute; inset: -14px -18px -10px; z-index: -1; border-radius: 16px; pointer-events: none;
+      .tracks .comet::before { content: ''; position: absolute; inset: -14px max(-18px, -1 * var(--sc-page-gutter, 18px)) -10px; z-index: -1; border-radius: 16px; pointer-events: none;
         background: radial-gradient(ellipse 70% 80% at 30% 40%, color-mix(in srgb, var(--sc-accent) 9%, transparent), transparent 75%); }
 
       /* The completion celebration (once per patch line, on the next visit): a caption over the dome. */
@@ -257,6 +260,10 @@ function isComplete(p: VerseExplorerPatch): boolean {
         .corner { position: static; margin-bottom: 6px; }
         .tracks { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 22px; }
         .tracks .track { display: block; grid-row: auto; }
+      }
+      /* The stage footer is pulled up by its own height over the end of the page: without this room its links lie on the day buttons. */
+      @media (min-width: 721px) {
+        .page { padding-block-end: var(--sc-footer-h, 0px); }
       }
       /* Phones: the last track (the comet strip, its open state) ends above the launcher / bottom-bar lane, not under it. */
       @media (max-width: 720px) {

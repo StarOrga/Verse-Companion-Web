@@ -1,10 +1,11 @@
-import { signal } from '@angular/core';
+import { ChangeDetectorRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { CodexService, type CodexListRow } from '../../codex/codex.service';
+import { BlueprintNamesService } from '../../codex/blueprint-name';
 import { WishNamesService } from '../../codex/search/wish-names.service';
 import { HangarService } from '../../hangar/hangar.service';
 import { HqInventoryService } from '../../hq/data/hq-inventory.service';
@@ -14,6 +15,7 @@ import { NachschubService } from '../../hq/nachschub/nachschub.service';
 import { SearchOpenService } from '../search-open.service';
 import { WishCartDialogComponent } from './wish-cart-dialog.component';
 import { WishCartService } from './wish-cart.service';
+import { fakeSupabase } from '../../testing/fake-supabase';
 
 const wish = (kind: string, className: string, over: Partial<WishRow> = {}): WishRow => ({
   kind, className, name: className.toUpperCase(), manufacturer: null, rsiUrl: null, notes: null, qty: 1, forClassName: '', createdAt: '2026-11-07T10:00:00Z', ...over,
@@ -25,7 +27,7 @@ const fpsRow = (className: string, attachType: string | null, over: Partial<Code
   blueprintCategory: null, blueprintTier: null, craftTimeSec: null, ...over,
 });
 
-function setup(rows: WishRow[], catalogue: { armor?: CodexListRow[]; weapon?: CodexListRow[] } = {}, newBlock: string | null = null) {
+function setup(rows: WishRow[], catalogue: { armor?: CodexListRow[]; weapon?: CodexListRow[] } = {}, newBlock: string | null = null, bpNames: Record<string, string> = {}) {
   const store = {
     rows: signal<readonly WishRow[]>(rows),
     ensureLoaded: () => Promise.resolve(),
@@ -37,6 +39,7 @@ function setup(rows: WishRow[], catalogue: { armor?: CodexListRow[]; weapon?: Co
   const searchOpen = { open: vi.fn().mockName('open'), openAfterRender: vi.fn().mockName('openAfterRender') };
   TestBed.configureTestingModule({
     providers: [
+      fakeSupabase().provider,
       provideRouter([{ path: '**', children: [] }]),
       { provide: AnalyticsService, useValue: { track } },
       { provide: SearchOpenService, useValue: searchOpen },
@@ -60,6 +63,7 @@ function setup(rows: WishRow[], catalogue: { armor?: CodexListRow[]; weapon?: Co
       },
       { provide: HangarService, useValue: { ships: signal([]), updateShip: async () => true, removeShip: async () => true } },
       { provide: HqInventoryService, useValue: { items: signal([]) } },
+      { provide: BlueprintNamesService, useValue: { request: async () => undefined, nameOf: (c: string) => bpNames[c] ?? c } },
       { provide: WishNamesService, useValue: { request: () => undefined, nameOf: () => null } },
       {
         provide: CodexService,
@@ -92,6 +96,17 @@ describe('WishCartDialogComponent (Warenkorb)', () => {
     expect(groups).toEqual([false, false, true]);
     expect(el.querySelectorAll('.tile').length).toBe(4);
     expect(el.querySelector('.cart-sum')!.textContent).toContain('cart.summary');
+  });
+
+  it('names a craft group after its blueprint when only the material is wished, never by the class name', () => {
+    const cls = 'BP_CRAFT_KLWE_LaserRepeater_S3';
+    const { fixture, el } = setup([wish('material', 'laranite', { name: 'Laranite', forClassName: cls })], {}, null, { [cls]: 'CF-337 Panther Repeater' });
+    const t = TestBed.inject(TranslateService);
+    t.setTranslation('de', { cart: { forBlueprint: 'für {{name}} craften' } });
+    t.use('de');
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(el.querySelector('section.group.bp .g-name')?.textContent).toBe('für CF-337 Panther Repeater craften');
   });
 
   it('the Codex page is a real anchor on the tile (the arrow); the silhouette box never stretches (contain)', () => {
@@ -145,6 +160,30 @@ describe('WishCartDialogComponent (Warenkorb)', () => {
     expect(full.el.querySelector('.full-hint')!.textContent).toContain('cart.slotsFullHint');
     expect(full.el.querySelector('a.go')!.textContent).toContain('cart.toExisting');
     expect(full.el.querySelector('a.go')!.textContent).not.toContain('cart.toNachschub');
+  });
+
+  it('a quantity that could not be saved keeps the old number in the counter and the selection, and says so', async () => {
+    const { fixture, el, store } = setup(rows);
+    const pick = el.querySelector<HTMLInputElement>('.tile input[type="checkbox"]')!;
+    pick.click();
+    fixture.detectChanges();
+    const cmp = fixture.componentInstance as unknown as { picks: () => ReadonlyMap<string, number> };
+    expect([...cmp.picks().values()]).toEqual([2]);
+
+    store.setQty.mockResolvedValue(false);
+    el.querySelector<HTMLButtonElement>('.tile .qs-more')!.click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el.querySelector('.cart-err')?.textContent).toContain('cart.qtyFailed');
+    });
+    expect([...cmp.picks().values()]).toEqual([2]);
+    expect(el.querySelector('.tile .qs-val')!.textContent).toContain('2');
+
+    store.setQty.mockResolvedValue(true);
+    el.querySelector<HTMLButtonElement>('.tile .qs-more')!.click();
+    await vi.waitFor(() => expect([...cmp.picks().values()]).toEqual([3]));
+    fixture.detectChanges();
+    expect(el.querySelector('.cart-err')).toBeNull();
   });
 
   it('selecting a craft group picks the blueprint and its material together', () => {

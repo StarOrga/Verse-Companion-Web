@@ -107,3 +107,9 @@ def test_a_key_carrying_the_P_marker_resolves_without_it() -> None:
     loc = Localizer({"en": table})
     out = loc.localized_text("@vehicle_NameMISC_Starlancer_MAX_Collector_Indust")
     assert out["en"] == "MISC Starlancer MAX Wikelo Work Special"
+
+
+def test_a_unicode_separator_inside_a_text_is_no_line_end():
+    raw = "a=One\u2028two=2\r\nb=x\x85y\nc=z\x0bw\rd=last".encode("utf-8")
+    assert parse_global_ini(raw) == {
+        "a": "One\u2028two=2", "b": "x\x85y", "c": "z\x0bw", "d": "last"}

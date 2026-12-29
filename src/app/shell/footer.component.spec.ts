@@ -49,6 +49,34 @@ describe('FooterComponent area links', () => {
   });
 });
 
+describe('FooterComponent legal links beside the corner launchers', () => {
+  afterEach(() => document.documentElement.removeAttribute('data-sc-share-dock'));
+
+  it('end before the launcher, and before the share button where a page has one', () => {
+    TestBed.configureTestingModule({
+      imports: [FooterComponent],
+      providers: [
+        provideRouter([{ path: '**', component: BlankComponent }]),
+        provideTranslateService(),
+        { provide: BetaService, useValue: { isEnabled: () => () => false, state: () => ({ codex: true }) } },
+        { provide: AuthService, useValue: { user: () => null } },
+        { provide: LayoutService, useValue: { layout: () => 'standard' } },
+        { provide: ReleaseSeenService, useValue: { unseen: () => false } },
+      ],
+    });
+    const f = TestBed.createComponent(FooterComponent);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    // A window as wide as the frame: no margin beside the page, so the links alone make the room.
+    el.setAttribute('style', `--sc-page-max: ${window.innerWidth}px; --sc-page-gutter: 28px; --sc-fab-clear-inline: 92px; --sc-tap-min: 0px; --sc-space-2: 8px`);
+    const pad = () => parseFloat(getComputedStyle(el.querySelector('.whatsnew')!).paddingInlineEnd);
+    expect(window.innerWidth).toBeGreaterThan(800);
+    expect(pad()).toBeCloseTo(64, 0);
+    document.documentElement.setAttribute('data-sc-share-dock', '');
+    expect(pad()).toBeCloseTo(116, 0);
+  });
+});
+
 describe('FooterComponent disclaimer bubble', () => {
   function open() {
     TestBed.configureTestingModule({

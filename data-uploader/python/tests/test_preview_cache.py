@@ -67,3 +67,33 @@ def test_cache_dir_only_next_to_extract_dirs(tmp_path):
     assert preview_cache_dir(tmp_path / ".sc-companion-extracts" / "LIVE-4.3") == \
         (tmp_path / ".sc-companion-extracts" / "preview-cache").resolve()
     assert preview_cache_dir(tmp_path / "x") is None
+
+
+def _png_of(color) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGBA", (8, 8), color).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _red(path: Path) -> bool:
+    r, _g, b, _a = Image.open(path).convert("RGBA").getpixel((4, 4))
+    return r > b
+
+
+def test_same_file_name_in_two_folders_stays_two_pictures(tmp_path):
+    p4k = _P4K({"Data/UI/guns/icon.dds": _png_of((255, 0, 0, 255)),
+                "Data/UI/hats/Icon.dds": _png_of((0, 0, 255, 255))})
+    ex = AssetExtractor(p4k, tmp_path / "run")
+    gun, hat = ex.resolve("UI/guns/icon.tif"), ex.resolve("UI/hats/Icon.tif")
+    assert gun == "icon.webp" and hat.lower() != gun
+    assert _red(tmp_path / "run" / gun) and not _red(tmp_path / "run" / hat)
+    # the same source under another spelling is still one file
+    assert ex.resolve("UI/HATS/icon.tif").lower() == hat.lower()
+
+
+def test_a_picture_of_an_earlier_run_is_not_kept(tmp_path):
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run" / "a.webp").write_bytes(b"half a fi")
+    ex = AssetExtractor(_P4K({"Data/UI/a.dds": _png()}), tmp_path / "run")
+    assert ex.resolve("UI/a.tif") == "a.webp"
+    assert _red(tmp_path / "run" / "a.webp")

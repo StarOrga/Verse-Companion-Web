@@ -58,6 +58,8 @@ import { skipToMain } from './skip-link';
 import { FeedbackFabComponent } from './feedback-fab.component';
 import { UserFeedbackFabComponent } from './user-feedback-fab.component';
 import { FeedbackDockComponent } from '../feedback/am-ort/feedback-dock.component';
+import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
+import { DeferErrorComponent } from '../shared/defer-error/defer-error.component';
 import { StarToastComponent } from '../shared/star-toast/star-toast.component';
 import { UndoToastComponent } from '../shared/undo-toast/undo-toast.component';
 import { VerseStatusChipComponent } from '../news/verse-status-chip.component';
@@ -84,7 +86,7 @@ import { avatarUrlOf } from './avatar-url';
 @Component({
   selector: 'sc-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, FooterComponent, QuickSearchComponent, VerseStatusChipComponent, FeedbackFabComponent, UserFeedbackFabComponent, FeedbackDockComponent, StarToastComponent, UndoToastComponent, AccountNoticeComponent, CodexSearchBarComponent, FeedbackSpotsComponent, FeedbackCaptureComponent, BetaFabComponent, ViewToggleFabComponent, FabDialComponent, NgTemplateOutlet, FusionBarComponent, ShellSceneComponent, MainHeaderComponent, ScTooltipDirective, KartographCrestComponent, AppsMenuComponent, MerklisteComponent, ScActionDirective, WishCartDialogComponent, SlowNavigationComponent, ScPopupMotionDirective, ScPopupComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, FooterComponent, QuickSearchComponent, VerseStatusChipComponent, FeedbackFabComponent, UserFeedbackFabComponent, FeedbackDockComponent, DeferErrorComponent, StarToastComponent, UndoToastComponent, AccountNoticeComponent, CodexSearchBarComponent, FeedbackSpotsComponent, FeedbackCaptureComponent, BetaFabComponent, ViewToggleFabComponent, FabDialComponent, NgTemplateOutlet, FusionBarComponent, ShellSceneComponent, MainHeaderComponent, ScTooltipDirective, KartographCrestComponent, AppsMenuComponent, MerklisteComponent, ScActionDirective, WishCartDialogComponent, SlowNavigationComponent, ScPopupMotionDirective, ScPopupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.verse-overlay]': 'verseOverlay()',
@@ -318,7 +320,7 @@ import { avatarUrlOf } from './avatar-url';
           }
 
           @if (menuShown()) {
-            <div class="dropdown" role="menu" scPopupMotion scPopupMotionItems=".dropdown-item" scPopupMotionOrigin="tr" (keydown)="onMenuKeydown($event)">
+            <div class="dropdown" role="menu" [attr.aria-label]="'nav.accountMenu' | translate" scPopupMotion scPopupMotionItems=".dropdown-item" scPopupMotionOrigin="tr" (keydown)="onMenuKeydown($event)">
               <sc-popup kind="menu" [backdrop]="false" initialFocus="container" [title]="'nav.accountMenu' | translate: { count: 0 }"
                         (closed)="onMenuPopupClosed()">
               <div class="dd-body">
@@ -542,11 +544,16 @@ import { avatarUrlOf } from './avatar-url';
 
     <sc-feedback-fab />
     <sc-user-feedback-fab />
-    <!-- "Feedback am Ort" (beta area 'feedback', admins + collaborators): replaces both launchers above for that person. -->
-    <sc-feedback-dock />
+    <!-- "Feedback am Ort" (beta area 'feedback', admins + collaborators): replaces both launchers above for that person.
+         @defer: only they load it. Once up it stays, it cleans up after itself when the area is switched off. -->
+    @defer (when dockGate.active()) {
+      <sc-feedback-dock />
+    } @error {
+      <sc-defer-error source="shell.feedbackDock" quiet />
+    }
     <sc-star-toast />
     <sc-undo-toast />
-    <!-- Admin F2+click capture: points the feedback draft at the clicked element (#243). -->
+    <!-- Admin Ctrl+Alt+click capture: points the feedback draft at the clicked element (#243). -->
     <sc-feedback-capture />
     <!-- Reference spots on the page's sections while a user's own panel is open (#243). -->
     <sc-feedback-spots />
@@ -1044,7 +1051,7 @@ import { avatarUrlOf } from './avatar-url';
       .admin-more { display: block; }
     }
     @media (min-width: 721px) and (max-width: 999px) {
-      .brand .title { display: none; }
+      .topbar { flex-wrap: wrap; row-gap: 8px; } .actions { margin-left: auto; } .brand .title { display: none; } /* an admin's actions wrap, never leave the screen */
       .brand .alpha-badge { position: static; transform: none; }
     }
     @media (min-width: 721px) and (max-width: 819px) {
@@ -1106,6 +1113,7 @@ export class ShellComponent implements AfterViewInit {
   readonly skipToMain = skipToMain;
   protected readonly brandName = BRAND_NAME;
   readonly auth = inject(AuthService);
+  readonly dockGate = inject(FeedbackDockGate);
   readonly roles = inject(RoleService);
   readonly imp = inject(ImpersonationService);
   readonly profile = inject(ProfileService);

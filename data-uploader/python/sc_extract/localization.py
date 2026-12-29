@@ -100,7 +100,9 @@ def parse_global_ini(raw: bytes) -> Dict[str, str]:
     """Parse a global.ini blob into a {key: value} dict."""
     table: Dict[str, str] = {}
     text = raw.decode("utf-8-sig", "replace")
-    for line in text.splitlines():
+    # Only real line ends: str.splitlines() also cuts at U+2028, U+0085, form
+    # feeds …, which are characters of a translation.
+    for line in re.split(r"\r\n|\n|\r", text):
         if not line or "=" not in line:
             continue
         key, _, value = line.partition("=")

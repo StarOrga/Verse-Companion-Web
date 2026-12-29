@@ -4,6 +4,50 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.327.0] - 2026-12-29
+
+### Added
+- Friends: compare yourself with a friend in a scored duel. Your own play numbers stay hidden until you switch on "Spielbilanz" in the privacy settings; the points count either way. → /friends
+- Account: a field for your RSI handle in the settings. → /settings
+- Codex: the comparison also shows weapon values. → /codex
+- Feedback: acceptance pictures can be animated, so a movement can be judged as a movement.
+
+### Changed
+- Speed: every page loads about 350 kB less, release notes and feedback panels load when you open them. The admin board answers much faster.
+- Languages: 908 missing texts in 13 languages, and the search examples work outside German and English.
+- Account: recent searches are only remembered with your consent and are cleared when you sign out.
+- Friends: removing somebody from a group changes its invite code, and a blocked player no longer receives later changes to shared configurations.
+- Data Uploader 0.91.0: a failed hull or package never replaces a good one, a resumed upload cannot end green with parts missing, and retries are limited.
+
+### Fixed
+- Account: nothing of one account is visible to the next one in the same tab.
+- Hangar: imports take every row, failed saves say so, sets are no longer created twice. → /hq/hangar
+- HQ: errors are shown instead of empty lists. → /hq
+- Codex: corrected damage, cooling and shield numbers; filters and search survive Back, and the comparison ranks correctly. → /codex
+- Security: suspended and blocked accounts lose access everywhere at once, and public functions no longer answer with raw database texts.
+- Starscape 0.12.1: reliability fixes and updated dependencies.
+- Browser extension 0.1.7: reliability fixes and updated dependencies.
+
+## [0.326.6] - 2026-12-28
+
+### Added
+- Feedback: an opened topic has a link "Go there" under its title. It opens the page, scrolls to the spot the topic is about and lets it blink, while the topic stays open to accept, reject or correct.
+
+## [0.326.5] - 2026-12-28
+
+### Changed
+- Feedback: point at a spot with Ctrl+Alt+click instead of F2+click. Both keys lie under the resting left hand, and the click opens no tab, no download and no selection.
+
+## [0.326.4] - 2026-12-28
+
+### Added
+- AI translation: a product switch (ingame, Verse Companion Web, Verse Companion App, Data Uploader, browser extension, Starscape). Our own apps show their coverage per language, start an AI run per language and export the finished file, all under the one monthly limit. → /admin/translations
+
+## [0.326.3] - 2026-12-28
+
+### Added
+- API tokens: rights sorted by category with ready-made templates, a lifetime from 7 days to one year (90 days by default), and `GET /v1/whoami` to see what a token may do. Tokens stop working once they expire or their owner is no longer an admin. The API docs now point to UEX, the Star Citizen Wiki, starcitizen.tools and FleetYards for their own data. → /admin/api-tokens
+
 ## [0.326.2] - 2026-12-28
 
 ### Removed

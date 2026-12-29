@@ -57,6 +57,25 @@ describe('FusionSearchComponent op-hybrid', () => {
     expect(cmp.open(), 'Ctrl+K').toBe(true);
   });
 
+  it('Ctrl+K and "/" do not open the search beneath a modal window', () => {
+    const { fixture, cmp } = setup();
+    const modal = document.createElement('div');
+    modal.setAttribute('aria-modal', 'true');
+    document.body.appendChild(modal);
+    const asked = vi.spyOn(TestBed.inject(SearchOpenService), 'open');
+    const focus = vi.spyOn(cmp, 'focus');
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '/' }));
+      fixture.detectChanges();
+      expect(cmp.open()).toBe(false);
+      expect(asked).not.toHaveBeenCalled();
+      expect(focus).not.toHaveBeenCalled();
+    } finally {
+      modal.remove();
+    }
+  });
+
   it('SearchOpenService.open() is Ctrl+K: the caret goes into the field and the panel opens; a page with its own search field takes it instead', async () => {
     const { fixture, el, field, cmp } = setup();
     document.body.appendChild(el);
@@ -134,5 +153,18 @@ describe('FusionSearchComponent op-hybrid', () => {
     type('x');
     expect(el.querySelector('.ph'), 'gone once typed').toBeNull();
     el.remove();
+  });
+
+  it('leaves the keys of an open IME alone', () => {
+    const { fixture, field, cmp } = setup();
+    field.click();
+    fixture.detectChanges();
+    for (const key of ['Enter', 'ArrowDown', 'Escape']) {
+      const ev = new KeyboardEvent('keydown', { key, isComposing: true, cancelable: true });
+      field.dispatchEvent(ev);
+      expect(ev.defaultPrevented, key).toBe(false);
+    }
+    fixture.detectChanges();
+    expect(cmp.open()).toBe(true);
   });
 });

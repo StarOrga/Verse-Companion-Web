@@ -93,9 +93,32 @@ describe('DesktopReadAuthComponent', () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
+  it('signed in: waits for the Connect click, nothing minted, touched or posted before it', async () => {
+    const { fixture, cmp } = setup({ cb: 'http://127.0.0.1:46821/scc/callback', state: 's' });
+    await cmp.ngOnInit();
+    fixture.detectChanges();
+    expect(cmp.status()).toBe('confirm');
+    expect(cmp.port()).toBe('46821');
+    expect(TestBed.inject(SupabaseClientProvider).realClient.functions.invoke).not.toHaveBeenCalled();
+    expect(touch).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+    const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+    expect(buttons.length).toBe(1);
+    buttons[0].click();
+    await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+  });
+
+  it('a double click posts once', async () => {
+    const { cmp } = setup({ cb: 'http://127.0.0.1:46821/scc/callback', state: 's' });
+    await cmp.ngOnInit();
+    await Promise.all([cmp.confirm(), cmp.confirm()]);
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
   it('always posts to /scc/callback, whatever path cb carried', async () => {
     const { cmp } = setup({ cb: 'http://127.0.0.1:5000/steal/elsewhere?x=1', state: 's' });
     await cmp.ngOnInit();
+    await cmp.confirm();
     expect(submit).toHaveBeenCalledTimes(1);
     const form = vi.mocked(submit).mock.contexts.at(-1) as HTMLFormElement;
     expect(form.action).toBe('http://127.0.0.1:5000/scc/callback');
@@ -159,6 +182,7 @@ describe('DesktopReadAuthComponent', () => {
   it('posts the token in the body, never in the URL', async () => {
     const { cmp } = setup({ cb: 'http://127.0.0.1:5000/scc/callback', state: 'st' });
     await cmp.ngOnInit();
+    await cmp.confirm();
     expect(cmp.status()).toBe('redirecting');
     expect(touch).toHaveBeenCalledTimes(1);
     expect(touch).toHaveBeenCalledWith('starscape');
@@ -176,7 +200,7 @@ describe('DesktopReadAuthComponent', () => {
 
 describe('DesktopReadAuthComponent i18n keys', () => {
   const KEYS = [
-    'titleConnect', 'titleConnecting', 'titleConnected', 'titleFailed',
+    'titleConnect', 'titleConfirm', 'titleConnecting', 'confirmInfo', 'confirm', 'titleConnected', 'titleFailed',
     'authorizing', 'loginRequired', 'redirecting', 'handedOverHint', 'connected', 'start',
     'errorMissingParams', 'errorBadCallback', 'errorNoToken', 'retry',
     'done.csrf', 'done.noToken', 'done.failed',

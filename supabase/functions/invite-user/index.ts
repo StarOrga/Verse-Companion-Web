@@ -1,8 +1,8 @@
 // supabase/functions/invite-user
 // ---------------------------------------------------------------
 // Admin-only "Registrieren": always allowlists an email so it may sign in
-// and be auto-approved, optionally approves an already-existing account in
-// place, and optionally sends a Supabase Auth invite mail.
+// and be auto-approved, approves an already-existing account in place (its
+// role stays, see approve-account.ts), and optionally sends a Supabase Auth invite mail.
 //
 // Input:  POST { email: string, role: 'admin' | 'collaborator' | 'viewer', sendInvite: boolean }
 //         sendInvite=true mails a Supabase invite whose link lands on
@@ -10,7 +10,8 @@
 //         password until its owner sets one there. Nothing here ever creates,
 //         returns or logs a password.
 // Output: 200 { status: 'invited', ok: true, userId, email, role }
-//         200 { status: 'approved_existing', ok: true, userId, email, role }
+//         200 { status: 'approved_existing', ok: true, userId, email, role }  -- `role` is the one the
+//              account has now: an approved account keeps its own, whatever was asked for
 //         200 { status: 'allowlisted', ok: true, email, role }
 //         Errors: `error` is always a stable snake_case code the client maps
 //         to a translated sentence; operator context (DB / Supabase text) goes
@@ -34,6 +35,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { withPosthog } from '../_shared/posthog.ts';
+import { approveAccount } from './approve-account.ts';
 
 interface RegisterBody {
   email?: string;
@@ -150,44 +152,28 @@ Deno.serve(withPosthog('invite-user', async (req: Request): Promise<Response> =>
   }
 
   if (existingUserId) {
-    // Read current state first. A no-op (already at the target role AND
-    // approved) needs no write — which is also what lets an admin "register" an
-    // existing PROTECTED founder at their current role without tripping
-    // profiles_protected_admin_guard (which rejects even service_role).
-    const { data: existingProfile } = await adminClient
-      .from('profiles')
-      .select('role, is_approved')
-      .eq('id', existingUserId)
-      .maybeSingle();
-
-    if (!(existingProfile?.role === role && existingProfile?.is_approved === true)) {
-      const { error: updErr } = await adminClient
-        .from('profiles')
-        .update({ role, is_approved: true })
-        .eq('id', existingUserId);
-      if (updErr) {
-        // The allowlist write (step 3) already succeeded; only the in-place
-        // update of the existing account failed — most likely a protected
-        // founder frozen by profiles_protected_admin_guard. Surface that the
-        // email is allowlisted but the account was left unchanged (409, not a
-        // bare 500) so the admin knows the allowlist part landed.
-        return json(
-          {
-            error: 'existing_account_not_updated',
-            message:
-              'allowlisted, but the existing account was not updated (it may be a protected admin): ' +
-              updErr.message,
-          },
-          409,
-        );
-      }
+    const approved = await approveAccount(adminClient, existingUserId, role);
+    if (approved.error) {
+      // The allowlist write (step 3) already succeeded; only the in-place
+      // approval failed — most likely a protected founder frozen by
+      // profiles_protected_admin_guard. 409, not a bare 500, so the admin
+      // knows the allowlist part landed.
+      return json(
+        {
+          error: 'existing_account_not_updated',
+          message:
+            'allowlisted, but the existing account was not updated (it may be a protected admin): ' +
+            approved.error,
+        },
+        409,
+      );
     }
     return json({
       status: 'approved_existing',
       ok: true,
       userId: existingUserId,
       email,
-      role,
+      role: approved.role ?? role,
     });
   }
 
@@ -240,17 +226,12 @@ Deno.serve(withPosthog('invite-user', async (req: Request): Promise<Response> =>
 
   const newUserId = inviteData.user.id;
 
-  // The handle_new_user trigger has already inserted a profile row
-  // (is_approved=true because inviteUserByEmail stamps invited_at, or via
-  // the allowlist branch). Re-assert role + approval explicitly so the
-  // invited user is never gated out by timing between the trigger and this
-  // update.
-  const { error: updErr } = await adminClient
-    .from('profiles')
-    .update({ role, is_approved: true })
-    .eq('id', newUserId);
-  if (updErr) {
-    return json({ error: 'role_assign_failed', message: updErr.message }, 500);
+  // The handle_new_user trigger has already inserted an approved profile row
+  // with the allowlisted role (step 3). Only a row that is still open is
+  // approved here, like any other account.
+  const approved = await approveAccount(adminClient, newUserId, role);
+  if (approved.error) {
+    return json({ error: 'role_assign_failed', message: approved.error }, 500);
   }
 
   return json({ status: 'invited', ok: true, userId: newUserId, email, role });

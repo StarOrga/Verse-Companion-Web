@@ -13,7 +13,7 @@ import { mintDesktopSession } from './desktop-session.util';
 
 const HANDED_OVER_MS = 2500;
 
-type AuthStatus = 'authorizing' | 'login_required' | 'redirecting' | 'connected' | 'start' | 'error';
+type AuthStatus = 'authorizing' | 'login_required' | 'confirm' | 'redirecting' | 'connected' | 'start' | 'error';
 
 /**
  * Outcomes Starscape's loopback reports back via `?done=` after the hand-off
@@ -35,13 +35,17 @@ const DONE_ERRORS: Record<string, string> = {
  *  1. Validates the callback URL is a 127.0.0.1 HTTP loopback (any port — the
  *     app binds an OS-assigned ephemeral port; see loopback.util.ts).
  *  2. Ensures the user is signed in (else routes to /login with redirect=this).
- *  3. Reads the Supabase session and POSTs
+ *  3. Waits for an explicit "Connect" click, like the uploader page (AUD-170):
+ *     without it any page that opened this URL with its own loopback listener
+ *     would receive the user's tokens silently. Nothing is minted before the
+ *     click; the app waits five minutes for it (`TIMEOUT_SECS` in auth.rs).
+ *  4. Reads the Supabase session and POSTs
  *     { state, token, refresh_token, expires_at, email }
  *     to the loopback `/scc/callback` path via a top-level form-POST (exempt
  *     from Chrome's Private/Local Network Access block on subresource fetches).
  *     expires_at is the Supabase session.expires_at in UNIX SECONDS as a string;
  *     the app calls Number() on it.
- *  4. Shows the outcome when the loopback sends the tab back here as
+ *  5. Shows the outcome when the loopback sends the tab back here as
  *     `?done=<outcome>` (Starscape ≥ 0.12.0, `wallpaper-app/src/auth.rs`), so
  *     the hand-off ends in this stage, not on a bare loopback page. Older
  *     builds still answer with their own page; nothing here depends on them.
@@ -60,6 +64,14 @@ const DONE_ERRORS: Record<string, string> = {
       @switch (status()) {
         @case ('authorizing') {
           <p>{{ 'desktopConnect.authorizing' | translate }}</p>
+        }
+        @case ('confirm') {
+          <p>{{ 'desktopConnect.confirmInfo' | translate: { port: port() } }}</p>
+          <div class="actions">
+            <button type="button" scAction tier="primary" [busy]="busy()" (click)="confirm()">
+              {{ 'desktopConnect.confirm' | translate }}
+            </button>
+          </div>
         }
         @case ('login_required') {
           <p>{{ 'desktopConnect.loginRequired' | translate }}</p>
@@ -117,6 +129,7 @@ export class DesktopReadAuthComponent implements OnInit {
   /** The stage's one heading — the call to action while it waits, the outcome once it has one. */
   protected readonly title = computed(() => {
     switch (this.status()) {
+      case 'confirm': return 'desktopConnect.titleConfirm';
       case 'redirecting': return this.handedOver() ? 'desktopConnect.titleConnected' : 'desktopConnect.titleConnecting';
       case 'connected': return 'desktopConnect.titleConnected';
       case 'error': return 'desktopConnect.titleFailed';
@@ -125,6 +138,10 @@ export class DesktopReadAuthComponent implements OnInit {
   });
   /** i18n key, never raw text. */
   readonly errorMsg = signal<string | null>(null);
+  /** Loopback port of the app asking for the hand-off, shown in the prompt. */
+  readonly port = signal('');
+  /** A Connect click is being processed — guards against a double submit. */
+  readonly busy = signal(false);
 
   cb = '';
   state = '';
@@ -195,6 +212,19 @@ export class DesktopReadAuthComponent implements OnInit {
       return;
     }
 
+    // Nothing leaves the browser before the user says so.
+    this.port.set(new URL(this.cb).port);
+    this.status.set('confirm');
+  }
+
+  /** "Connect" — hand the tokens to the loopback (once). */
+  async confirm(): Promise<void> {
+    if (this.busy() || this.status() !== 'confirm') return;
+    this.busy.set(true);
+    await this.handOff();
+  }
+
+  private async handOff(): Promise<void> {
     const { data, error } = await this.sb.client.auth.getSession();
     const token = data.session?.access_token;
     if (error || !token) {

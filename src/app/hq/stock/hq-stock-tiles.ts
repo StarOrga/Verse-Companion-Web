@@ -1,5 +1,3 @@
-import type { HqLiveEventRow } from '../data/hq-db.types';
-import { parsePreviousSnapshot } from '../data/hq-inventory.service';
 import { type StockCategory, type StockItem, categoryOf } from './hq-stock-model';
 
 /** One tile of the Inventar page: one thing over all places. */
@@ -55,53 +53,6 @@ export function categoryCounts(tiles: readonly InvTile[]): Map<StockCategory, nu
   const m = new Map<StockCategory, number>();
   for (const t of tiles) m.set(t.cat, (m.get(t.cat) ?? 0) + 1);
   return m;
-}
-
-export const USED_UP_WINDOW_MS = 48 * 3_600_000;
-
-/** Something that was used up: the stock fell between two snapshots of a place. */
-export interface UsedUp {
-  readonly key: string;
-  readonly name: string;
-  readonly className: string | null;
-  readonly qty: number;
-  readonly unit: 'pcs' | 'scu';
-  /** When the newest snapshot that showed the drop came in (ISO). */
-  readonly at: string;
-}
-
-/**
- * "Kürzlich aufgebraucht": only what fell in the last 48 h. A replaced snapshot (`inventory.snapshot` event, `applied.previous`)
- * is the stock BEFORE; whatever of it is missing or lower now (at the same place) was used up. Summed per thing, newest first.
- * Rows without a replaced snapshot say nothing about consumption and are skipped.
- */
-export function usedUpRecently(
-  eventsNewestFirst: readonly Pick<HqLiveEventRow, 'type' | 'at' | 'applied' | 'undone'>[],
-  current: readonly StockItem[],
-  now: number,
-): UsedUp[] {
-  const have = new Map<string, number>();
-  for (const r of current) {
-    const k = `${r.location}\u0000${identityOf(r)}`;
-    have.set(k, (have.get(k) ?? 0) + r.qty);
-  }
-  const out = new Map<string, UsedUp>();
-  for (const ev of eventsNewestFirst) {
-    if (ev.type !== 'inventory.snapshot' || ev.undone) continue;
-    const at = Date.parse(ev.at);
-    if (!Number.isFinite(at) || now - at > USED_UP_WINDOW_MS) continue;
-    const prev = parsePreviousSnapshot((ev.applied as Record<string, unknown> | null)?.['previous']);
-    if (!prev) continue;
-    for (const it of prev.items) {
-      const id = (it.class_name || it.name).trim().toLowerCase();
-      const dropped = it.qty - (have.get(`${prev.location}\u0000${id}`) ?? 0);
-      if (dropped <= 1e-9) continue;
-      const cur = out.get(id);
-      if (cur) out.set(id, { ...cur, qty: cur.qty + dropped });
-      else out.set(id, { key: id, name: it.name, className: it.class_name, qty: dropped, unit: it.unit, at: ev.at });
-    }
-  }
-  return [...out.values()].sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /** One page of a list: 0-based page index clamped to the list, with the "from - to of total" numbers. */

@@ -39,7 +39,7 @@ describe('HangarSharedLoadoutComponent', () => {
       providers: [
         provideRouter([]),
         provideTranslateService({}),
-        { provide: HangarService, useValue: { peekSharedLoadout, adoptSharedLoadout } },
+        { provide: HangarService, useValue: { peekSharedLoadout, adoptSharedLoadout, error: () => 'hangar.errors.adoptOwn' } },
         { provide: AuthService, useValue: { isAuthenticated: () => isAuthenticated } },
         { provide: ActivatedRoute, useValue: makeRoute(token) },
         { provide: SharedLoadoutAdopter, useValue: { adoptAndOpen } },
@@ -105,7 +105,7 @@ describe('HangarSharedLoadoutComponent', () => {
     (fixture.nativeElement.querySelector('button.adopt') as HTMLButtonElement).click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.err')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.err')?.textContent).toContain('hangar.errors.adoptOwn');
   });
 
   it('a failed read is an error state with retry, not "unavailable"', async () => {
