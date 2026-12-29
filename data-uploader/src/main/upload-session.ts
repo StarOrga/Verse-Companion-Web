@@ -167,7 +167,10 @@ export function view(): JobView {
 export function begin(outDir: string, nat: JobNat): UploadJobState {
   _begun = true;
   const existing = loadReconciled();
-  if (existing && existing.outDir === outDir && isResumable(existing)) {
+  // The folder is named after x.y.z only: a hotfix extracts into the same one, and
+  // adopting the old build's job would skip the stages that one had finished.
+  const sameBuild = existing?.nat.buildNumber === nat.buildNumber;
+  if (existing && sameBuild && existing.outDir === outDir && isResumable(existing)) {
     log.info(`[upload-job] resuming ${existing.jobId} at ${describeResume(existing)}`);
     _control = createPauseControl('running');
     return store().save({ ...existing, origin: existing.origin ?? currentOrigin(), status: 'running', error: null })!;
@@ -256,6 +259,17 @@ export function cancel(): JobView {
     resumeSummary: null,
     restartedAfterUpdate: null,
   };
+}
+
+/** Forget a job whose game build is no longer installed (`jobInstallFit`). Local only. */
+export function dropSuperseded(job: UploadJobState, installedBuild: string): void {
+  store().clear();
+  _control = null;
+  _restarted = null;
+  log.info(
+    `[upload-job] dropped ${job.jobId} (${describeResume(job)}): it uploads build ${job.nat.buildNumber}, ` +
+      `installed is ${installedBuild}`,
+  );
 }
 
 /** Mark the whole run finished and drop the state file. */
