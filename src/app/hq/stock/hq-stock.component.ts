@@ -60,6 +60,7 @@ import { NachschubService } from '../nachschub/nachschub.service';
 import { HqLiveService } from '../now/hq-live.service';
 import { lastDestroyedAt } from '../now/hq-live.util';
 import { BetaService } from '../../core/beta.service';
+import { PageModesService } from '../../core/page-modes.service';
 import { HqBlueprintPickerComponent, PickedBlueprint } from './hq-blueprint-picker.component';
 import { HqCrateComponent } from './hq-crate.component';
 import { HqHereButtonComponent } from './hq-here-button.component';
@@ -882,6 +883,7 @@ export class HqStockComponent implements OnInit {
     });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => this.applyParams(q));
     const destroyRef = inject(DestroyRef);
+    inject(PageModesService).publish('storage', () => (this.isDeckTab() ? this.mode() : null), destroyRef);
     // An empty term on the way in keeps the word of the link; one the reader emptied takes it out of the address too.
     let typed = false;
     destroyRef.onDestroy(this.chrome.registerPageSearch(this, (term) => {
