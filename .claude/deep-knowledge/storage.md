@@ -181,7 +181,7 @@ function cannot import.
 **Page reads: names first, then rows by name** (#551). `readRowNames` sorts and pages `class_name` alone,
 `readRowsByName` reads the rows in blocks (`nameBlocks`: at most 200 names and 7 500 URL characters). With the
 payload in the sorted select Postgres opens it for EVERY row of the build on every page: LIVE 5.0.0 2.7 s per
-component page and 8.6 s per item page, against 7 / 59 ms for the names and about 40 ms per 200 rows. Every
+component page and 8.6 s per item page, against 7 / 59 ms for the names and 5 to 470 ms per 200 rows (warm to cold cache). Every
 database read of the publish is tried up to three times on a statement timeout (5 s, then 10 s pause).
 
 Publish (`_list-publish.ts`; put order ship, ship-rank, the other kinds, facets, missile, weapon-rank,
