@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.329.4] - 2026-12-29
+
+### Changed
+- Feedback panel: clicking "Your turn" again now steps through you, every other admin by user name, all collaborators and all viewers, also when nothing waits there. The colour of the name shows the role.
+
 ## [0.329.3] - 2026-12-29
 
 ### Fixed
