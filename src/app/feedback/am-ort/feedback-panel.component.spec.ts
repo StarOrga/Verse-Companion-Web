@@ -173,6 +173,7 @@ describe('FeedbackPanelComponent', () => {
       render();
       expect([tab().getAttribute('aria-label'), said()]).toEqual(['Du bist dran 0, nur Bea (Admin)', 'nur Bea (Admin), 0']);
       expect(el().querySelector('.empty')!.textContent).toBe('Bea: Hier wartet gerade nichts auf dich.');
+      expect(el().querySelector('.list')).toBeNull();
     });
 
     it('forgets the group when another tab opens', () => {

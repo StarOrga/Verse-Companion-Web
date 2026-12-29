@@ -384,7 +384,8 @@ export class FeedbackPanelComponent {
   protected readonly boardQuery = computed(() => ({ [BOARD_FOLD_PARAM]: 1, topic: this.dock.shownTopic()?.id ?? this.dock.lastTopicId() }));
 
   protected readonly card = computed(() => (this.dock.station() === 'turn' ? this.dock.front() : this.dock.detail()));
-  private readonly all = computed(() => stationTopics(this.dock.topics(), this.dock.station()));
+  /** „Du bist dran“ keeps to its group: a group without topics shows the empty line, never everyone's list (#553). */
+  private readonly all = computed(() => (this.dock.station() === 'turn' ? this.dock.turnStack() : stationTopics(this.dock.topics(), this.dock.station())));
   protected readonly rows = computed(() => this.all().slice(0, this.limit()));
   protected readonly rest = computed(() => Math.max(0, this.all().length - this.limit()));
   protected readonly hintKey = computed(() => {
