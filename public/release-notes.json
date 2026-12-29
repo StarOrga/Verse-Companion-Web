@@ -1,7 +1,24 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.328.4",
+  "current": "0.329.0",
   "releases": [
+    {
+      "version": "0.329.0",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Preparation for smarter answers of the Companion in the desktop app: it can hand questions it cannot answer itself to Verse Companion on the web. Switched off for now, nothing visible changes.",
+              "area": "starscape"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.328.4",
       "date": "2026-12-29",
