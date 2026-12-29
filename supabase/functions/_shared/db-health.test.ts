@@ -17,6 +17,23 @@ test('400 MB files one size finding with a stable ref', () => {
   assert.match(f.body, /400 MB von 500 MB/);
 });
 
+test('the size finding names the real limits, not a write stop', () => {
+  const [f] = databaseFindings({ ...base, db_bytes: 470 * MB, open_uploads: [] });
+  assert.match(f.body, /402/);
+  assert.match(f.body, /95 % der 2 GB/);
+  assert.doesNotMatch(f.body, /keine Änderungen mehr|Upload/);
+});
+
+test('the size finding names an upload that is not finalized', () => {
+  const [f] = databaseFindings({ ...base, db_bytes: 470 * MB, open_uploads: [
+    { id: 'x', channel: 'LIVE', patch: '5.0.0', started_at: '2026-12-29T01:03:11Z' },
+  ] });
+  assert.match(f.body, /nicht abgeschlossener Daten-Upload/);
+  assert.match(f.body, /5.0.0 LIVE/);
+  assert.match(f.line, /5.0.0 LIVE/);
+  assert.deepEqual(databaseFindings({ ...base, open_uploads: [{ id: 'x', channel: 'LIVE', patch: '5.0.0', started_at: '' }] }), []);
+});
+
 test('every failed job gets its own finding', () => {
   const out = databaseFindings({ ...base, failed_jobs: [
     { job: 'codex-build-retention', at: '2026-12-21T03:00:00Z', message: 'canceling statement' },

@@ -254,6 +254,11 @@ verify_jwt = false
 # name proposal always fell back to the rule-based name. Same reason as ingest-bundle / translation-overlay.
 verify_jwt = false
 
+[functions.companion-ask]
+# JWT verification OFF: GET { enabled } is public, and for a question the handler resolves the caller itself
+# (getUser + is_approved), same as nachschub-names.
+verify_jwt = false
+
 [functions.patch-teaser]
 # JWT verification OFF: pg_cron (patch-teaser-sweep) calls it with the publishable key, so `{ sweep: true }` is open to
 # any caller by design - it only fills MISSING patch_teasers rows, cannot pick a version or force, and is bounded by
