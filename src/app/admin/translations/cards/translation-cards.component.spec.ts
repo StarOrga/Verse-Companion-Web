@@ -253,6 +253,33 @@ describe('TranslationCardsComponent (Karteikarten v2)', () => {
     expect(q(el, '[data-test=veto-empty]')).not.toBeNull();
   });
 
+  it('„Rest übernehmen“ names every waiting decision, not only the loaded page', async () => {
+    const { cmp, confirm } = await mount(
+      (c) => (c.target === 'translation_veto_list' ? { data: vetoOf([kiCard()], { total: 120 }) } : backend()(c)),
+      '/admin/translations?tab=cards&lang=it',
+    );
+    confirm.mockResolvedValue(false);
+    await cmp.acceptAll();
+    expect(confirm.mock.calls[0][0].params.count).toBe(120);
+  });
+
+  it('a judged page with more decisions waiting loads the next page', async () => {
+    let page = 0;
+    const { cmp, rpc } = await mount(
+      (c) => (c.target === 'translation_veto_list' ? { data: ++page === 1 ? vetoOf([kiCard('k1')], { total: 2 }) : vetoOf([kiCard('k2')]) } : backend()(c)),
+      '/admin/translations?tab=cards&lang=it',
+    );
+    const before = rpc('translation_veto_list').length;
+    expect(before).toBe(1);
+    await cmp.judgeKi('ok', 'key');
+    cmp.endMoment();
+    await vi.waitFor(() => expect(cmp.currentVeto()?.id).toBe('k2'));
+    await cmp.judgeKi('ok', 'key');
+    cmp.endMoment();
+    await new Promise((r) => setTimeout(r));
+    expect(rpc('translation_veto_list').length).toBe(before + 1);
+  });
+
   it('„Rest übernehmen“ (a whole language at once) is an admin call: a collaborator judges single decisions only', async () => {
     const admin = await mount(backend(), '/admin/translations?tab=cards&lang=it');
     expect(q(admin.el, '[data-test=act-accept-all]')).not.toBeNull();

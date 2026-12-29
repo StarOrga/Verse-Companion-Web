@@ -9,7 +9,6 @@ import {
   clampName,
   clearNachschub,
   evaluateNachschub,
-  followAnnounced,
   gameStatus,
   ingameSources,
   nextShipCopies,
@@ -257,11 +256,6 @@ describe('nachschub.model', () => {
     it('the catalogue only flags a missing item, it never deletes', () => {
       expect(gameStatus('old_gun', new Set(['new_gun']))).toBe('notInGame');
       expect(gameStatus('new_gun', new Set(['new_gun']))).toBe('inGame');
-    });
-
-    it('an announced ship wish follows the catalogue by folded name', () => {
-      const f = followAnnounced(['idris', 'zeta'], new Map([['idris', 'RSI_Idris_P']]));
-      expect(f).toEqual([{ foldedName: 'idris', shipClassName: 'RSI_Idris_P' }]);
     });
 
     it('a wipe resets only what the game wrote, a second ship copy counts up', () => {

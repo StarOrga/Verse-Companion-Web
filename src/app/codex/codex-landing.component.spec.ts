@@ -9,6 +9,7 @@ import { BetaService } from '../core/beta.service';
 import { CodexService } from './codex.service';
 import { CLAIM_MS } from './landing/codex-landing-claims';
 import { useViewport } from '../testing/viewport';
+import { fakeSupabase } from '../testing/fake-supabase';
 
 function item(over: Partial<LandingItem> & { className: string; category: LandingItem['category'] }): LandingItem {
   const kind = over.category === 'component' ? 'component' : over.category === 'armor' ? 'item' : 'weapon';
@@ -95,6 +96,7 @@ describe('CodexLandingComponent', () => {
     TestBed.configureTestingModule({
       imports: [CodexLandingComponent],
       providers: [
+        fakeSupabase().provider,
         provideRouter([]),
         provideTranslateService(),
         { provide: CodexLandingDataService, useValue: data },

@@ -39,6 +39,7 @@ import {
 } from './rsi-pages.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { claimRun } from '../_shared/claim-run.ts';
+import { runStatus } from './run-status.ts';
 
 // No generated Database types here: an any-schema client keeps rows usable instead of `never`.
 // deno-lint-ignore no-explicit-any
@@ -343,9 +344,13 @@ Deno.serve(withPosthog('sc-events-sync', async (req) => {
     .insert({ source: 'star-citizen-wiki:comm-links', status: 'running', parser_version: PARSER_VERSION }).select('id').single();
   if (runErr || !run) return json({ error: `cannot open run log: ${runErr?.message}` }, 500);
 
-  const finish = async (fields: Record<string, unknown>) => {
+  // A run that achieved nothing answers 5xx (run-status.ts) with a fixed `error` code for the monitor; the text stays in
+  // the run log and in `detail`. Nothing retries it: pg_cron ignores the answer, and the claim above holds for an hour.
+  const finish = async (fields: { status: 'ok' | 'degraded' | 'failed'; [column: string]: unknown }, nothingRead = false) => {
     await db.from('sc_events_scrape_runs').update({ ...fields, finished_at: new Date().toISOString(), duration_ms: Date.now() - startedMs }).eq('id', run.id);
-    return json({ runId: run.id, parserVersion: PARSER_VERSION, ...fields });
+    const http = runStatus(fields.status, nothingRead);
+    const body = { runId: run.id, parserVersion: PARSER_VERSION, ...fields };
+    return http === 200 ? json(body) : json({ ...body, error: nothingRead ? 'source_unusable' : 'run_failed', detail: fields.error }, http);
   };
 
   try {
@@ -367,7 +372,7 @@ Deno.serve(withPosthog('sc-events-sync', async (req) => {
       return await finish({
         status: 'degraded', parsed_count: links.length, matched_count: 0,
         error: [shapeBroken ? `schema check failed for ${invalid}/${rawCount} items` : 'parsed 0 comm-links', ...errors].join('; '),
-      });
+      }, true);
     }
 
     const { data: rows, error: rowsErr } = await db.from('sc_events')

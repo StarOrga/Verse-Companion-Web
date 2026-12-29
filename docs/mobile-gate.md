@@ -20,8 +20,8 @@ turns the judgement into assertions that run at the latest at ship time.
 ## Running it
 
 ```bash
-npm run gate:mobile             # public routes only — 4 devices x 2 routes
-npm run gate:mobile:auth        # + the 9 signed-in routes and the FAB panels
+npm run gate:mobile             # 6 public routes + the five faked pages (below), 4 devices
+npm run gate:mobile:auth        # + the 14 signed-in routes and the FAB panels
 npm run gate:mobile:quick       # 2 devices, public routes (fast inner loop)
 npm run gate:mobile:selftest    # prove the checks themselves still work
 
@@ -126,7 +126,7 @@ Every check is measured in-page, on every device × route combination. All are
 | `input-zoom` | a text-entry field (`input` other than checkbox/radio/range/file/color/button types, `textarea`, native `select`) renders below 16px on an **iOS** device | iOS Safari zooms the whole page when such a field takes focus. Fix via `--sc-fs-input` (`src/styles.scss`): `font-size: max(<design size>, var(--sc-fs-input))`. Only fields rendered on load are measured — closed panels and unlisted routes are not |
 | `content-clipped` | a box with `overflow: hidden/clip` has `scrollWidth`/`scrollHeight` beyond its client box **and** no `text-overflow: ellipsis` / `-webkit-line-clamp` | text silently cut in half. Deliberate truncation (ellipsis, line-clamp) passes, and so does the visually-hidden idiom (a 1×1px box such as `.sc-sr-only`), which hides text from sight on purpose |
 | `overlapping-content` | the center point of a control hit-tests to a foreign element | the tap does not reach the control |
-| `fixed-overlay-covers-control` | the covering element (or an ancestor) is `position: fixed`/`sticky` | sticky headers/bottom bars swallowing buttons — checked at every scroll step, not only at the top of the page |
+| `fixed-overlay-covers-control` | the covering element (or an ancestor) is `position: fixed`/`sticky` | sticky headers/bottom bars swallowing buttons — checked at every scroll step, not only at the top of the page. What a bar covers only until the control is scrolled to the middle is no finding |
 | `viewport-meta` | the viewport meta is missing `width=device-width`, or blocks pinch-zoom (`user-scalable=no`, `maximum-scale=1`) | zoom-blocking is an accessibility failure |
 | `console-error` | `console.error`, an uncaught exception or an error-level log entry occurs on the mobile viewport | mobile-only runtime errors (touch handlers, `matchMedia`, layout observers) |
 | `network-error` (**warn**) | a request fails or returns ≥ 400 | hot-linked third-party media makes this noisy, so it reports without failing |
@@ -251,6 +251,16 @@ Exit `0` when all checks are alive, `1` when one has gone blind. Run it after
 touching `scripts/mobile-gate.mjs`, and whenever a green gate run feels too good
 to be true — a check that silently stopped detecting is worse than no gate.
 
+## The faked pass (no account, no network)
+
+Every plain run also checks five signed-in pages whose layout depends on data: the friend duel (`/social`), the RSI
+handle card (`/settings`), the hangar import review, the Codex compare tray and the admin access requests. The gate
+answers every request that leaves the page's own origin itself (made-up session, long names, no live project) and
+replaces `WebSocket` with one that never opens. The answers and the pages live in
+[`scripts/lib/mobile-gate-fakes.mjs`](../scripts/lib/mobile-gate-fakes.mjs): a new page is one entry in `FAKED_PAGES`
+whose `steps` wait for the thing under test (`see`) or open it (`click`), plus its answer in `RPC` / `TABLES`.
+`--routes=/social` narrows this pass too, `--no-fakes` turns it off; `--quick` and `--selftest` run without it.
+
 ## The authenticated pass (`--auth`)
 
 Public routes alone leave the role-gated surfaces unaudited. The admin feedback
@@ -264,11 +274,11 @@ login form** — not by forging a Supabase session in `localStorage`, because a
 forged session would skip exactly the sign-in code that could be broken on a
 phone — and then audits:
 
-- every route in `auth.routes` — which is most of the app: `/news`, `/codex`,
-  `/codex#more` (the index section; `/codex/index` redirects there), `/codex/keybinds`, `/codex/ship/…`, `/starscape`, `/hq`, `/hq/hangar`,
-  `/release-notes` and `/admin/feedback` all sit behind the shell's guard — and
+- every route in `auth.routes` — which is most of the app: `/verse` and its subpages, `/codex`,
+  `/codex/keybinds`, `/codex/ship/…`, `/hq`, `/hq/hangar`, `/release-notes` and `/admin/feedback`
+  all sit behind the shell's guard — and
 - the feedback panel opened on top of each route in `auth.panelRoutes`
-  (default: `/news`), reported as `/news [panel]`.
+  (default: `/verse/news`), reported as `/verse/news [panel]`.
 
 ```bash
 npm run test-account          # once: is the account stored and approved?
@@ -319,7 +329,7 @@ at all. It does not pretend otherwise: the header lists them under `UNCHECKED`
 and the verdict reads
 
 ```
-  RESULT: GREEN for the 2 route(s) audited — 9 route(s) went UNCHECKED (see above).
+  RESULT: GREEN for the 6 route(s) audited — 14 route(s) went UNCHECKED (see above).
 ```
 
 rather than a bare GREEN. Treat that as "the public surface is fine and the

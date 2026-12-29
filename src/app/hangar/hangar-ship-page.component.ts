@@ -61,6 +61,8 @@ export class HangarShipPageComponent implements OnInit {
     this.host.set(null);
     if (this.auth.user()) {
       await this.hangar.loadAll();
+      // Read again: a variant saved in the Codex since would be unknown here, and its link open another one.
+      this.ownership.invalidate();
       await this.ownership.ensureLoaded();
     }
     if (id !== (this.route.snapshot.paramMap.get('id') ?? '')) return; // a newer id took over

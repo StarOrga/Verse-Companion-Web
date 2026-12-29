@@ -189,7 +189,7 @@ export class HqEventSectionComponent {
   protected tracks = (e: EventRow): readonly ProgressTrack[] => e.sheet?.fields.progress.value?.tracks ?? [];
   protected rewards = (e: EventRow): readonly EventReward[] => e.sheet?.fields.rewards.value ?? [];
   protected tier = (t: ProgressTrack, v: number) => reachedTier(t, v);
-  protected lineState = (eventId: string, r: EventReward) => rewardLineState(r, this.events.stateOf(eventId).claimed);
+  protected lineState = (eventId: string, r: EventReward) => rewardLineState(r, this.events.settledClaims(eventId));
   protected hasAc = (e: EventRow) => (e.sheet?.fields.venues.value ?? []).includes('arena-commander');
   protected areaOf = (e: EventRow): AreaView | null => e.sheet?.fields.area.value ?? null;
   protected prereq = (e: EventRow): PrereqView | null => prereqView(e.sheet?.fields.prerequisites.value ?? null);

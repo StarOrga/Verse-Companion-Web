@@ -1,3 +1,8 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../auth/auth.service';
+import { AccountPrefsService } from '../core/account-prefs.service';
+import { PatchReadService } from './patch-read.service';
 import { baselineCutoff, isRead, parseReadState, serializeReadState, unreadCount, withRead, withUnread } from './patch-read';
 
 describe('patch read state', () => {
@@ -44,5 +49,26 @@ describe('patch read state', () => {
   it('channels are independent', () => {
     const st = withRead({ ptu: { upTo: 10, at: null } }, 'live', times, 1);
     expect(st.ptu?.upTo).toBe(10);
+  });
+});
+
+describe('PatchReadService', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('the next account on this tab reads its own state, not the one written before', () => {
+    const user = signal({ id: 'a' });
+    const prefs = signal<Record<string, unknown> | null>({});
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { user } },
+        { provide: AccountPrefsService, useValue: { prefs, set: () => undefined } },
+      ],
+    });
+    const svc = TestBed.inject(PatchReadService);
+    svc.markRead('live', [100, 200]);
+    expect(svc.isRead('live', 200)).toBe(true);
+    user.set({ id: 'b' });
+    prefs.set({ patchNotesRead: serializeReadState({ live: { upTo: 100, at: 1 } }) });
+    expect(svc.isRead('live', 200)).toBe(false);
   });
 });

@@ -29,8 +29,8 @@ Admin-only surfaces, listed here so the map is complete:
 
 ## Languages and platforms
 
-The web app is a **PWA** and ships fully localised in **English and German** —
-switchable in Settings. The Verse Data Uploader and the Starscape App are
+The web app is a **PWA** and ships fully localised in **English and German**,
+with machine translations for 13 more languages — switchable in Settings. The Verse Data Uploader and the Starscape App are
 Windows desktop binaries; see [Desktop tools](doc:desktop-tools).
 
 **Language** and **region** are two separate settings, because they answer two

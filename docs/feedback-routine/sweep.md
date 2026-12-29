@@ -68,9 +68,9 @@ Its findings are almost all *someone else's* in-flight work — another session'
 worktree, a WIP branch, a deliberate release decision. So:
 
 - **Never promote.** `alpha → beta → stable` is a user decision by construction
-  (`/promote`, same SHA, no rebuild); the sweep only reports the lag.
+  (`/do-ship promote`, same SHA, no rebuild); the sweep only reports the lag.
 - **Never delete** a branch, worktree or stash. Branch hygiene is
-  `/setup-cleanup`, user-triggered, with its own dry-run confirm.
+  `/auto-cleanup`, user-triggered, with its own dry-run confirm.
 - **Never open a PR** for a branch the routine doesn't own — an unpushed WIP
   branch may be mid-thought in a live session.
 - **Do push what the routine itself owns.** A `feat/feedback-*` branch with

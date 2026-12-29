@@ -149,6 +149,25 @@ describe('ApiTokensComponent', () => {
     expect(q(f, '.reveal-token')).toBeNull();
   });
 
+  it.each([
+    ['duplicate_name', 409, 'admin.tokens.dialog.error.duplicateName', 1],
+    ['expiry_not_applied', 201, 'admin.tokens.dialog.error.expiryNotApplied', 1],
+    // Still active on the server: the list is read again, so it can be revoked there.
+    ['expiry_not_applied_active', 201, 'admin.tokens.dialog.error.expiryNotAppliedActive', 2],
+  ])('names the refusal %s in the dialog and shows no token', async (code, status, key, lists) => {
+    const f = await mount([]);
+    svc.create.mockRejectedValue(Object.assign(new Error(code), { status, code }));
+    (q(f, '.head-actions button') as HTMLButtonElement).click();
+    await settle(f);
+    f.componentInstance.newName.set('Bot');
+    f.componentInstance.toggleScope('patch:read', true);
+    await f.componentInstance.onCreateSubmit(new Event('submit', { cancelable: true }));
+    await settle(f);
+    expect(q(f, 'sc-popup .err')?.textContent).toContain(key);
+    expect(q(f, '.reveal-token')).toBeNull();
+    expect(svc.list).toHaveBeenCalledTimes(lists);
+  });
+
   it('opens with nothing ticked and the 90-day default (least privilege)', async () => {
     const f = await mount([]);
     (q(f, '.head-actions button') as HTMLButtonElement).click();
@@ -167,7 +186,7 @@ describe('ApiTokensComponent', () => {
     (q(f, 'sc-popup .tpl[data-template="codex"]') as HTMLButtonElement).click();
     await settle(f);
     expect(f.componentInstance.selectedScopes()).toEqual(['ships:read', 'components:read', 'keybinds:read']);
-    expect(f.componentInstance.newName()).toBe('codex-reader');
+    expect(f.componentInstance.newName()).toMatch(/^codex-reader-\d{4}-\d{2}-\d{2}-[0-9a-z]{4}$/);
     expect(q(f, 'sc-popup .tpl[data-template="codex"]')!.getAttribute('aria-pressed')).toBe('true');
     // A changed pick no longer equals the template: the selection reads as custom.
     (q(f, 'sc-popup .scope-toggle[data-scope="news:read"]') as HTMLInputElement).click();

@@ -143,7 +143,7 @@ Deno.serve(withPosthog('ship-link', async (req: Request): Promise<Response> => {
       .from('user_ship_links')
       .select('ship_slug', { count: 'exact', head: true })
       .eq('user_id', user.id);
-    if (countErr) return json({ error: 'db_error', message: countErr.message }, 500);
+    if (countErr) return dbError(countErr);
     if ((count ?? 0) >= MAX_LINKS_PER_USER) {
       const { data: existing } = await userClient
         .from('user_ship_links')
@@ -162,7 +162,7 @@ Deno.serve(withPosthog('ship-link', async (req: Request): Promise<Response> => {
       )
       .select('ship_slug, url, created_at, updated_at')
       .single();
-    if (error) return json({ error: 'db_error', message: error.message }, 500);
+    if (error) return dbError(error);
     return json({ ok: true, link: data });
   }
 
@@ -172,7 +172,7 @@ Deno.serve(withPosthog('ship-link', async (req: Request): Promise<Response> => {
       .delete()
       .eq('user_id', user.id)
       .eq('ship_slug', shipSlug);
-    if (error) return json({ error: 'db_error', message: error.message }, 500);
+    if (error) return dbError(error);
     return json({ ok: true });
   }
 
@@ -196,7 +196,7 @@ Deno.serve(withPosthog('ship-link', async (req: Request): Promise<Response> => {
       )
       .select('ship_slug, url, created_at, updated_at')
       .single();
-    if (error) return json({ error: 'db_error', message: error.message }, 500);
+    if (error) return dbError(error);
     return json({ ok: true, globalLink: data });
   }
 
@@ -205,6 +205,12 @@ Deno.serve(withPosthog('ship-link', async (req: Request): Promise<Response> => {
     .from('ship_pledge_links')
     .delete()
     .eq('ship_slug', shipSlug);
-  if (error) return json({ error: 'db_error', message: error.message }, 500);
+  if (error) return dbError(error);
   return json({ ok: true });
 }));
+
+/** Every signed-in account can call this: the database's own words go to the log, never to the caller. */
+function dbError(error: { message: string }): Response {
+  console.error(`[ship-link] ${error.message}`);
+  return json({ error: 'db_error' }, 500);
+}

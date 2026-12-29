@@ -929,14 +929,16 @@ describe('CodexService.resolveEntities', () => {
    * the real "first table that owns a class name wins" shape without needing
    * all five tables populated.
    */
-  function provider(rows: Record<string, unknown>[]): SupabaseClientProvider {
+  function provider(rows: Record<string, unknown>[], failing: boolean): SupabaseClientProvider {
     const from = (table: string) => {
       const chain: Record<string, unknown> = {};
       Object.assign(chain, {
         select: () => chain,
         eq: () => chain,
         in: () =>
-          table === 'codex_weapons'
+          failing
+            ? Promise.resolve({ data: null, error: { message: 'canceling statement due to statement timeout', code: '57014' } })
+            : table === 'codex_weapons'
             ? Promise.resolve({ data: rows, error: null })
             : Promise.resolve({ data: [], error: null }),
         maybeSingle: () =>
@@ -950,12 +952,16 @@ describe('CodexService.resolveEntities', () => {
     return { client: { from } } as unknown as SupabaseClientProvider;
   }
 
-  function make(rows: Record<string, unknown>[]): CodexService {
+  function make(rows: Record<string, unknown>[], failing = false): CodexService {
     TestBed.configureTestingModule({
-      providers: [CodexService, NO_LIST_SNAPSHOTS, { provide: SupabaseClientProvider, useValue: provider(rows) }],
+      providers: [CodexService, NO_LIST_SNAPSHOTS, { provide: SupabaseClientProvider, useValue: provider(rows, failing) }],
     });
     return TestBed.inject(CodexService);
   }
+
+  it('a failed read throws instead of saying that nothing was found', async () => {
+    await expect(make([], true).resolveEntities(['LH86'])).rejects.toMatchObject({ code: '57014' });
+  });
 
   it('maps the payload->name localized field alongside name_localized', async () => {
     const svc = make([

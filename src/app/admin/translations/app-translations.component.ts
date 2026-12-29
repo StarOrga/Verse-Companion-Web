@@ -14,8 +14,10 @@ import {
   PRODUCT_PATH,
   appCoverage,
   appSlices,
+  exportFileName,
   exportTable,
   flattenTable,
+  repoFile,
 } from './app-translations.logic';
 import { jobErrorKey, spendPercent } from './translations.logic';
 import { TranslationsService } from './translations.service';
@@ -148,8 +150,13 @@ export class AppTranslationsComponent {
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly flash = signal<{ kind: 'ok' | 'error'; key: string; params?: Record<string, unknown> } | null>(null);
-  readonly run = signal<Run | null>(null);
+  /** One run per product: it goes on when the page switches to another one, and shows again on the way back. */
+  private readonly runs = signal<Partial<Record<AppProduct, Run>>>({});
+  readonly run = computed<Run | null>(() => this.runs()[this.product()] ?? null);
+  /** Counts the loads, so a slow answer never lands on a page that has moved on. */
+  private loadSeq = 0;
 
+  private readonly enRaw = signal<unknown>(null);
   private readonly en = signal<Record<string, string>>({});
   private readonly shipped = signal<Record<string, { raw: unknown; flat: Record<string, string> }>>({});
   private readonly rows = signal<AppTranslationRow[]>([]);
@@ -170,10 +177,11 @@ export class AppTranslationsComponent {
   }
 
   fileOf(lang: string): string {
-    return this.path().replace('<lang>', lang);
+    return repoFile(this.product(), lang);
   }
 
   async load(): Promise<void> {
+    const seq = ++this.loadSeq;
     const product = this.product();
     const format = PRODUCT_FORMAT[product];
     if (format === 'none') return;
@@ -188,7 +196,8 @@ export class AppTranslationsComponent {
         this.svc.getSettings(),
         this.svc.monthSpend(),
       ]);
-      if (product !== this.product()) return;
+      if (seq !== this.loadSeq) return;
+      this.enRaw.set(enRaw);
       this.en.set(flattenTable(format, enRaw));
       const shipped: Record<string, { raw: unknown; flat: Record<string, string> }> = {};
       APP_TARGET_LANGS.forEach((l, i) => (shipped[l] = { raw: tables[i], flat: flattenTable(format, tables[i]) }));
@@ -198,58 +207,72 @@ export class AppTranslationsComponent {
       this.enabled.set(settings.enabled);
       this.spend.set(spend);
     } catch (e) {
-      this.loadError.set(toErrorKey('admin-translations', 'load-app', e));
+      const key = toErrorKey('admin-translations', 'load-app', e);
+      if (seq === this.loadSeq) this.loadError.set(key);
     } finally {
-      this.loading.set(false);
+      if (seq === this.loadSeq) this.loading.set(false);
     }
   }
 
-  /** Sends the missing strings of one language in slices; stops at the first refusal (cap, kill switch). */
+  /**
+   * Sends the missing strings of one language in slices; stops at the first refusal (cap, kill switch).
+   * Everything the run needs is taken before the first wait, and its result lands on the page only while
+   * its own product is in view: the rows of one product must never stand in for another's.
+   */
   async translate(c: AppCoverage): Promise<void> {
+    const product = this.product();
+    const slices = appSlices(c.missingKeys, this.en());
+    const inView = () => product === this.product();
     const ok = await this.confirmSvc.confirm({
       titleKey: 'admin.translations.apps.runTitle',
       messageKey: 'admin.translations.apps.runText',
       params: { lang: c.lang, count: c.missing },
       confirmKey: 'admin.translations.apps.runConfirm',
     });
-    if (!ok) return;
-    const product = this.product();
-    const slices = appSlices(c.missingKeys, this.en());
+    if (!ok || !inView()) return;
     let accepted = 0;
     let rejected = 0;
+    let done = 0;
+    const setRun = (run: Run | undefined) => this.runs.update((all) => ({ ...all, [product]: run }));
+    let result: { kind: 'ok' | 'error'; key: string; params?: Record<string, unknown> };
     this.flash.set(null);
-    this.run.set({ lang: c.lang, done: 0, total: c.missing });
+    setRun({ lang: c.lang, done, total: c.missing });
     try {
       for (const slice of slices) {
         const r = await this.svc.appTranslate(product, c.lang, slice);
         accepted += r.accepted;
         rejected += r.rejected.length;
+        done += slice.length;
+        // The month's spend is shared by every product, so it counts wherever the page is.
         this.spend.update((s) => s + (r.usd ?? 0));
-        this.run.update((x) => (x ? { ...x, done: x.done + slice.length } : x));
+        setRun({ lang: c.lang, done, total: c.missing });
       }
-      this.flash.set({ kind: 'ok', key: 'admin.translations.apps.runDone', params: { accepted, rejected } });
+      result = { kind: 'ok', key: 'admin.translations.apps.runDone', params: { accepted, rejected } };
     } catch (e) {
       const code = (e as { code?: string })?.code;
-      this.flash.set({ kind: 'error', key: (code && jobErrorKey(code)) || toErrorKey('admin-translations', 'app-translate', e) });
-    } finally {
-      this.run.set(null);
-      try {
-        this.rows.set(await this.svc.listAppTranslations(product));
-      } catch (e) {
-        this.flash.set({ kind: 'error', key: toErrorKey('admin-translations', 'load-app', e) });
-      }
+      result = { kind: 'error', key: (code && jobErrorKey(code)) || toErrorKey('admin-translations', 'app-translate', e) };
+    }
+    setRun(undefined);
+    if (!inView()) return; // the next load of this product reads its rows
+    this.flash.set(result);
+    try {
+      const rows = await this.svc.listAppTranslations(product);
+      if (inView()) this.rows.set(rows);
+    } catch (e) {
+      const key = toErrorKey('admin-translations', 'load-app', e);
+      if (inView()) this.flash.set({ kind: 'error', key });
     }
   }
 
   /** The shipped file of the language with the AI rows merged in, as a download that replaces the repo file. */
   download(lang: string): void {
     const product = this.product();
-    const data = exportTable(PRODUCT_FORMAT[product], lang, this.shipped()[lang]?.raw ?? null, this.en(), this.rows());
+    const data = exportTable(PRODUCT_FORMAT[product], lang, this.shipped()[lang]?.raw ?? null, this.en(), this.rows(), this.enRaw());
     const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${product}-${lang}.json`;
+    a.download = exportFileName(product, lang);
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }

@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
+import { accountScope } from '../../core/account-scope';
 import { TranslateService } from '@ngx-translate/core';
 import { registerSpotPlaces, setGoneSpotLabel } from '../stock/hq-spot-places';
 
@@ -34,6 +35,13 @@ export class HqSpotsService {
   constructor() {
     // Stock at a deleted spot keeps its place: name it in the UI language, never by its raw id.
     inject(TranslateService, { optional: true })?.stream('hq.spots.gonePlace').subscribe((label: string) => setGoneSpotLabel(label === 'hq.spots.gonePlace' ? '' : label));
+    accountScope(() => {
+      this.setSpots([]);
+      this.loaded.set(false);
+      this.loading.set(false);
+      this.loadError.set(null);
+      this.writeError.set(null);
+    });
   }
 
   readonly spots = signal<readonly HqSpot[]>([]);
@@ -57,12 +65,13 @@ export class HqSpotsService {
         .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
+      if (this.auth.user()?.id !== userId) return;
       this.setSpots((data ?? []) as unknown as HqSpot[]);
       this.loaded.set(true);
     } catch (err) {
-      this.loadError.set(toErrorKey('hq', 'spots.load', err));
+      if (this.auth.user()?.id === userId) this.loadError.set(toErrorKey('hq', 'spots.load', err));
     } finally {
-      this.loading.set(false);
+      if (this.auth.user()?.id === userId) this.loading.set(false);
     }
   }
 
@@ -112,6 +121,7 @@ export class HqSpotsService {
       if (error) throw error;
       // 0 rows: the trigger skipped a stale write, or the row is gone - never report success.
       if (!Array.isArray(data) || data.length === 0) throw new Error('spot write skipped');
+      if (this.auth.user()?.id !== userId) return true;
       this.setSpots(
         this.spots()
           .map((s) => (s.id === id ? next(s, at) : s))

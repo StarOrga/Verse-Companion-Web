@@ -49,6 +49,7 @@ describe('FeedbackDockService (dock state)', () => {
           provide: FeedbackDraftService,
           useValue: {
             entries,
+            loaded: signal(true),
             entry: (scope: string) => entries().get(scope) ?? null,
             ready: () => Promise.resolve(),
             flush: () => Promise.resolve(),

@@ -77,8 +77,10 @@
         "collab": "Nur für Admins und Collaborators sichtbar"
       }
     },
+    "loading": "Wird geladen …",
     "deferError": {
       "message": "Die 3D-Ansicht konnte nicht geladen werden.",
+      "panel": "Dieses Fenster konnte nicht geladen werden.",
       "deckPlan": "Der Deckplan konnte nicht geladen werden.",
       "reload": "Neu laden"
     },
@@ -144,6 +146,7 @@
     "continueDiscord": "Mit Discord fortfahren",
     "inviteOnly": "Zugang nur auf Einladung. Bitte einen Admin um eine Einladung.",
     "deniedInvite": "Dieser Account wurde noch nicht eingeladen. Die Seite ist nur auf Einladung zugänglich — bitte einen Admin um eine Einladung.",
+    "sessionEnded": "Deine Sitzung ist abgelaufen oder wurde anderswo beendet. Melde dich an, dann geht es weiter, wo du warst.",
     "deniedSignup": "Dieses Konto ist noch nicht freigeschaltet. Der Zugang ist nur auf Einladung möglich — bitte zuerst Zugang anfragen und dich danach erneut anmelden.",
     "unavailable": {
       "title": "Dein Zugang konnte nicht geprüft werden",
@@ -836,6 +839,7 @@
       "title": "Kauforte für {{name}}",
       "loading": "Kauforte werden geladen …",
       "none": "Kein Kaufort im Spiel bekannt.",
+      "error": "Die Kauforte ließen sich nicht laden.",
       "from": "ab {{price}} aUEC",
       "placeOne": "1 Ort",
       "places": "{{count}} Orte",
@@ -1256,6 +1260,13 @@
         "followedSince": "Stand {{date}}",
         "refresh": "Aktualisieren",
         "refreshing": "Wird aktualisiert …",
+        "refreshed": {
+          "updated": "Du hast den neuesten Stand.",
+          "own": "Diese Konfiguration gehört inzwischen dir. Sie wird nicht mehr aktualisiert.",
+          "stopped": "Es kommen keine Änderungen mehr: Das Original wurde gelöscht oder ist für dich nicht mehr freigegeben. Deine Kopie bleibt, wie sie ist.",
+          "gone": "Diese Konfiguration liegt nicht mehr in deinem Hangar.",
+          "failed": "Aktualisieren hat nicht geklappt. Deine Kopie ist unverändert."
+        },
         "copy": "Kopieren",
         "copied": "Kopiert",
         "revoke": "Teilen beenden",
@@ -1656,7 +1667,7 @@
         "emFrom": "EM entdeckt ab",
         "irFrom": "IR entdeckt ab",
         "reset": "Zurücksetzen",
-        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}00a0%"
+        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}} %"
       },
       "head": {
         "rankAria": "Rang {{n}} von 100 in der Klasse",
@@ -2472,6 +2483,7 @@
       "property": "Eigenschaft",
       "close": "Schließen",
       "noCommon": "Keine vergleichbaren Werte für diese Auswahl.",
+      "loadFailed": "Nicht geladen: {{names}}.",
       "best": "Bester Wert",
       "worst": "Schwächster Wert",
       "lowerBetterHint": "Niedriger ist besser",
@@ -4611,6 +4623,15 @@
       "errTaken": "Dieser Benutzername ist bereits vergeben.",
       "errGeneric": "Benutzername konnte nicht gespeichert werden. Bitte erneut versuchen."
     },
+    "rsiHandle": {
+      "title": "RSI-Handle",
+      "hint": "Damit die VC-App Event-Fortschritt dem richtigen Spielkonto zuordnet. Freiwillig; leer lassen entfernt es.",
+      "placeholder": "Dein_Handle",
+      "saved": "RSI-Handle gespeichert.",
+      "removed": "RSI-Handle entfernt.",
+      "errInvalid": "Ungültiges RSI-Handle. 3–60 Zeichen: Buchstaben, Ziffern, _ und -.",
+      "errLoad": "Dein RSI-Handle konnte nicht geladen werden."
+    },
     "locale": {
       "title": "Sprache & Region",
       "hint": "Die Sprache bestimmt die Übersetzung und die ausgeschriebenen Monatsnamen, die Region bestimmt die Reihenfolge im Datum und die Uhrzeit-Schreibweise. „Automatisch“ übernimmt, was dein Browser meldet.",
@@ -4731,10 +4752,10 @@
     },
     "reset": {
       "title": "Account zurücksetzen",
-      "warning": "Löscht deine Daten: Hangar, Loadouts, HQ-Bestand und Nachschub, Einsätze, Verse-Fortschritt, Spots, Wunschliste und deine Einstellungen. Login, Benutzername, Freunde, Gruppen und deine Uploads bleiben. Nicht rückgängig machbar.",
+      "warning": "Löscht deine Daten: Hangar, Loadouts, HQ-Bestand und Nachschub, Einsätze, Verse-Fortschritt, Spots, Wunschliste und deine Einstellungen. Login, Benutzername, RSI-Handle, Freunde, Gruppen und deine Uploads bleiben. Nicht rückgängig machbar.",
       "resetBtn": "Account zurücksetzen",
       "resetting": "Setze zurück…",
-      "confirm": "Alle Daten deines Accounts ({{email}}) werden gelöscht: Hangar, Loadouts, HQ, Einsätze, Verse-Fortschritt, Spots, Wunschliste und Einstellungen. Dein Login, Benutzername, Freunde und Uploads bleiben. Das lässt sich nicht rückgängig machen. Sicher?"
+      "confirm": "Alle Daten deines Accounts ({{email}}) werden gelöscht: Hangar, Loadouts, HQ, Einsätze, Verse-Fortschritt, Spots, Wunschliste und Einstellungen. Dein Login, Benutzername, RSI-Handle, Freunde und Uploads bleiben. Das lässt sich nicht rückgängig machen. Sicher?"
     },
     "danger": {
       "title": "Account löschen",
@@ -4783,6 +4804,7 @@
       "status": {
         "allowlisted": "{{email}} zur Allowlist hinzugefügt.",
         "approved_existing": "{{email}} hatte bereits einen Account — freigegeben.",
+        "role_kept": "{{email}} hatte bereits einen Account. Die Rolle bleibt {{role}}, ändern kannst du sie in der Personenliste.",
         "invited": "{{email}} zur Allowlist hinzugefügt und eingeladen."
       },
       "unknownError": "Registrieren fehlgeschlagen.",
@@ -4911,7 +4933,12 @@
         "templateCustom": "Eigene Auswahl",
         "leastPrivilege": "Nur freigeben, was der Client braucht. Ein Token bekommt nachträglich keine Scopes dazu — dann einen neuen erstellen.",
         "expiryLabel": "Läuft ab",
-        "neverWarning": "Ein Token ohne Ablauf bleibt gültig, bis du ihn widerrufst. Besser eine Laufzeit wählen und rotieren."
+        "neverWarning": "Ein Token ohne Ablauf bleibt gültig, bis du ihn widerrufst. Besser eine Laufzeit wählen und rotieren.",
+        "error": {
+          "duplicateName": "Diesen Namen hast du schon einmal vergeben, vielleicht für einen widerrufenen Token. Nimm einen anderen.",
+          "expiryNotApplied": "Der Server hat die Laufzeit nicht übernommen, der Token wurde deshalb gleich widerrufen. Versuch es nach dem nächsten Server-Update erneut.",
+          "expiryNotAppliedActive": "Der Server hat die Laufzeit nicht übernommen, und der Token ließ sich nicht widerrufen. Er steht in der Liste: Widerrufe ihn dort."
+        }
       },
       "scopeDescriptions": {
         "news:read": "Comm-Links, Patchnotes, Videos (/v1/news)",
@@ -5193,6 +5220,7 @@
         "resubmit_limit": "Das Anlegen eines Batches ist mehrfach ohne Antwort geblieben. Der Auftrag wurde gestoppt, damit kein Batch doppelt bezahlt wird. Bitte in der Anthropic-Konsole nach verwaisten Batches sehen.",
         "disabled": "Die Claude-API-Übersetzung ist ausgeschaltet.",
         "month_cap": "Das Monatslimit ist erreicht: der Lauf wurde gestoppt.",
+        "answer_truncated": "Die Antwort wurde abgeschnitten, weil die Texte für einen Schritt zu lang sind. Die Kosten sind verbucht. Starte den Lauf erneut. Bricht er wieder hier ab, übersetze diese Sprache in der Datei.",
         "bad_params": "Die Anfrage war ungültig."
       },
       "glossary": {
@@ -5732,11 +5760,14 @@
   },
   "desktopConnect": {
     "titleConnect": "Starscape verbinden",
+    "titleConfirm": "Starscape verbinden?",
     "titleConnecting": "Verbinde…",
     "titleConnected": "Verbunden",
     "titleFailed": "Verbindung fehlgeschlagen",
     "authorizing": "Prüfe deine Session…",
-    "loginRequired": "Melde dich an, danach geht die Anmeldung automatisch an Starscape.",
+    "loginRequired": "Melde dich an, danach bestätigst du die Verbindung.",
+    "confirmInfo": "Nur bestätigen, wenn du die Anmeldung selbst in Starscape gestartet hast (Port {{port}}).",
+    "confirm": "Verbinden",
     "redirecting": "Übergebe deine Anmeldung an Starscape.",
     "handedOverHint": "Die App übernimmt deine Anmeldung, du kannst dieses Fenster schließen. Ist sie nicht verbunden, starte die Verbindung in der App neu.",
     "connected": "Starscape ist mit deinem Konto verbunden. Du kannst dieses Fenster schließen.",
@@ -5840,7 +5871,7 @@
       "summary": {
         "title": "Kurz gefasst",
         "noAds": "Keine Werbung, keine Werbenetzwerke.",
-        "signIn": "Anmelden kannst du dich auf genau zwei Wegen: mit E-Mail-Adresse und Passwort oder mit deinem Google-Konto. Der Google-Weg ist freiwillig und gibt Daten an Google.",
+        "signIn": "Anmelden kannst du dich auf genau drei Wegen: mit E-Mail-Adresse und Passwort, mit deinem Google-Konto oder mit deinem Discord-Konto. Google und Discord sind freiwillig und bekommen dabei Daten.",
         "noTracking": "Keine Werbe-Tracker. Produkt-Analytik über PostHog (EU) läuft nur, wenn du sie erlaubst — Voreinstellung ist aus. Unser eigener Server meldet seine Fehler und Laufzeiten ohne jeden Personenbezug.",
         "minimal": "Nur die Daten, die die Funktionen brauchen — nichts wird verkauft oder zu Marketingzwecken geteilt.",
         "euHosting": "Anwendungsdaten liegen in der EU (Supabase, Region eu-central-1 / Frankfurt)."
@@ -5852,12 +5883,13 @@
       },
       "account": {
         "title": "Konto- und Anwendungsdaten",
-        "p1": "Ein Konto brauchst du nur für die persönlichen Funktionen (Hangar, Loadouts, Einstellungen, Feedback). News, Codex und Release Notes gehen ohne. Zum Anmelden gibt es genau zwei Wege: E-Mail-Adresse plus Passwort oder den Knopf „Mit Google fortfahren\". Andere Verfahren — Magic-Link, SMS-Code, weitere Social-Logins — setzt die App nicht ein, und ein Registrierungsformular gibt es nicht: Konten entstehen durch eine Einladung, die ein Administrator an deine E-Mail-Adresse schickt.",
+        "p1": "Ein Konto brauchst du nur für die persönlichen Funktionen (Hangar, Loadouts, Einstellungen, Feedback). News, Codex und Release Notes gehen ohne. Zum Anmelden gibt es genau drei Wege: E-Mail-Adresse plus Passwort, den Knopf „Mit Google fortfahren\" oder den Knopf „Mit Discord fortfahren\". Andere Verfahren — Magic-Link, SMS-Code, weitere Social-Logins — setzt die App nicht ein, und ein Registrierungsformular gibt es nicht: Konten entstehen durch eine Einladung, die ein Administrator an deine E-Mail-Adresse schickt.",
         "p2": "Für die Anmeldung legt unser Backend-Anbieter Supabase in der EU-Region eu-central-1 (Frankfurt) einen Auth-Eintrag zu dir an: deine E-Mail-Adresse, bei der Passwort-Anmeldung einen gesalzenen Passwort-Hash (nie das Passwort im Klartext), die verknüpften Anmeldeverfahren und Zeitstempel wie Einladung, Anlage und letzte Anmeldung.",
         "p3": "Dazu kommt ein Profil-Datensatz mit dem, was die App für dich braucht: ein Anzeigename (beim Anlegen automatisch der Teil deiner E-Mail-Adresse vor dem @), dein selbst gewählter Nutzername, Sprach- und Spielkanal-Einstellung, optional dein RSI-Handle und dein Flaggschiff sowie deine Rolle (Viewer, Collaborator, Admin) und ob dein Konto freigeschaltet ist. Rolle und Freischaltung entscheiden, was du sehen und tun darfst.",
         "p4": "Funktionsdaten, die du anlegst (Hangar-Schiffe, Loadouts, Schiffs-Links, gespeicherte Entwürfe, Einstellungen), liegen unter deinem Konto und sind für dich lesbar — durchgesetzt per Row-Level-Security in der Datenbank. Ausnahmen: Feedback, das du absendest, sehen die Maintainer, und zwar mit deinem Konto als Absender, damit sie antworten können; und was du Freunden zeigst (siehe „Freunde und Sichtbarkeit“).",
         "p5": "Konten sind nur auf Einladung nutzbar. Nicht freigeschaltete Registrierungen kommen nicht über die Anmeldeseite hinaus und können samt Daten entfernt werden.",
-        "p6": "Verbindest du die VC-App und schaltest dort den Live-Sync ein, liegt dein aktueller Spielstand (zum Beispiel Ort, Schiff und Mission) unter deinem Konto. Gibst du in der App zusätzlich die Spielwerte frei, kommen Werte wie Treibstoff, Schilde, Kontostand und dein Spielername dazu; davon ist immer nur der letzte Stand gespeichert. Sicherst du Telemetrie-Aufzeichnungen online, verschlüsselt die App sie vorher auf deinem PC: Wir können sie nicht lesen. Spielwerte und Aufzeichnungen sind freiwillig, nur für dein Konto abrufbar und werden mit dem Konto gelöscht."
+        "p6": "Verbindest du die VC-App und schaltest dort den Live-Sync ein, liegt dein aktueller Spielstand (zum Beispiel Ort, Schiff und Mission) unter deinem Konto. Gibst du in der App zusätzlich die Spielwerte frei, kommen Werte wie Treibstoff, Schilde, Kontostand und dein Spielername dazu; davon ist immer nur der letzte Stand gespeichert. Sicherst du Telemetrie-Aufzeichnungen online, verschlüsselt die App sie vorher auf deinem PC: Wir können sie nicht lesen. Spielwerte und Aufzeichnungen sind freiwillig, nur für dein Konto abrufbar und werden mit dem Konto gelöscht.",
+        "p7": "Beantragst du einen Zugang, speichern wir zu deinem Antrag kurz einen Hash deiner IP-Adresse (nicht die Adresse selbst), damit niemand das Formular mit Anträgen überfluten kann; spätestens nach zwei Stunden wird er gelöscht."
       },
       "google": {
         "title": "Anmeldung mit Google",
@@ -5866,6 +5898,14 @@
         "p3": "Umgekehrt fließt nichts zu Google zurück, was über den Anmeldevorgang hinausgeht — keine Hangar-, Codex- oder Nutzungsdaten. Was Google selbst mit den Anmeldedaten macht, richtet sich nach Googles eigener Datenschutzerklärung:",
         "policyLink": "Datenschutzerklärung von Google (policies.google.com/privacy)",
         "p4": "Rechtsgrundlage für diesen Weg ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO): Du entscheidest bei jeder Anmeldung neu, ob du ihn nutzt. Willst du eine bestehende Google-Verknüpfung wieder loswerden, wende dich über die Kontaktwege im Impressum an die Maintainer."
+      },
+      "discord": {
+        "title": "Anmeldung mit Discord",
+        "p1": "Der Discord-Weg ist freiwillig — mit E-Mail und Passwort kommst du ohne Discord ins Konto. Tippst du auf „Mit Discord fortfahren\", leitet dich die App zur Anmeldeseite von Discord (discord.com) weiter. Discord erfährt dabei, dass du dich bei Verse Companion anmeldest, samt der technischen Daten, die jeder Seitenaufruf mitbringt (IP-Adresse, Browser, Zeitpunkt). Anbieter ist Discord Netherlands B.V. (Niederlande) bzw. Discord Inc. (USA).",
+        "p2": "Nach erfolgreicher Anmeldung gibt Discord Daten an uns zurück, die Supabase im Auth-Eintrag deines Kontos speichert: deine Discord-Konto-Kennung, deine E-Mail-Adresse, deinen bei Discord hinterlegten Namen und die Adresse deines Discord-Profilbilds. Angezeigt wird davon fast nichts — im Kontomenü steht dein Name, und auch der nur, solange du keinen eigenen Nutzernamen gesetzt hast; dein Profilbild lädt die App gar nicht erst, sie zeigt nur den ersten Buchstaben als Initiale.",
+        "p3": "Umgekehrt fließt nichts zu Discord zurück, was über den Anmeldevorgang hinausgeht — keine Hangar-, Codex- oder Nutzungsdaten. Was Discord selbst mit den Anmeldedaten macht, richtet sich nach der eigenen Datenschutzerklärung von Discord:",
+        "policyLink": "Datenschutzerklärung von Discord (discord.com/privacy)",
+        "p4": "Rechtsgrundlage für diesen Weg ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO): Du entscheidest bei jeder Anmeldung neu, ob du ihn nutzt. Willst du eine bestehende Discord-Verknüpfung wieder loswerden, wende dich über die Kontaktwege im Impressum an die Maintainer."
       },
       "local": {
         "title": "Cookies, lokaler Speicher und Sitzung",
@@ -5879,7 +5919,7 @@
           "preferences": "Kategorie „Präferenzen\" — Komfort-Zustand wie News-Filter, gemerkte Artikel, favorisierte Schiffe und zuletzt geöffnete Seiten der Suche. Wird nur geschrieben, wenn du sie erlaubst; ein Widerruf löscht die Einträge sofort.",
           "statistics": "Kategorie „Statistik\" — der Zustand der anonymen Produkt-Analytik (PostHog). Entsteht nur, wenn du sie erlaubst; ein Widerruf löscht ihn sofort."
         },
-        "p2": "Während einer Google-Anmeldung liegt kurzzeitig zusätzlich ein Eintrag im Sitzungsspeicher (sc.oauth-redirect-qs), damit du nach der Rückkehr wieder auf der Seite landest, von der du gekommen bist. Er verschwindet spätestens mit dem Schließen des Tabs.",
+        "p2": "Während einer Anmeldung mit Google oder Discord liegt kurzzeitig zusätzlich ein Eintrag im Sitzungsspeicher (sc.oauth-redirect-qs), damit du nach der Rückkehr wieder auf der Seite landest, von der du gekommen bist. Er verschwindet spätestens mit dem Schließen des Tabs.",
         "p3": "Autorisierst du ausdrücklich eines unserer Desktop-Werkzeuge (Verse Data Uploader, Starscape), übergibt der Browser das Zugriffs-Token deiner Sitzung an das Programm, das lokal auf deinem Rechner läuft (127.0.0.1) — nicht an einen Dritten, und nie über die Adresszeile.",
         "p4": "Als installierbare Web-App (PWA) cached ein Service Worker statische Dateien auf deinem Gerät für schnelleres Laden und Offline-Nutzung — dieser Cache enthält keine personenbezogenen Daten und lässt sich durch Deinstallation oder Löschen der Website-Daten entfernen."
       },
@@ -5889,6 +5929,7 @@
         "supabase": "Supabase (Datenbank, Authentifizierung, Datei-Speicher) — EU-Region eu-central-1 (Frankfurt); verarbeitet deine Konto- und Anwendungsdaten in unserem Auftrag.",
         "vercel": "Vercel Inc. (Hosting, CDN) — Auslieferung der statischen App.",
         "google": "Google Sign-In (Google Ireland Limited / Google LLC) — nur wenn du dich bewusst mit Google anmeldest; Details im Abschnitt „Anmeldung mit Google\".",
+        "discord": "Discord (Discord Netherlands B.V. / Discord Inc.) — nur wenn du dich bewusst mit Discord anmeldest; Details im Abschnitt „Anmeldung mit Discord\".",
         "posthog": "PostHog (Produkt-Analytik und Fehlerdiagnose) — EU-Cloud; die Anfragen laufen über die eigene Adresse dieser Seite (/ingest). Nur nach deiner Zustimmung werden Nutzungsereignisse, Ladezeiten der Seiten, tote Klicks und Heatmaps sowie Fehler erfasst. Sitzungen, in denen ein Fehler auftritt, werden zur Wiedergabe aufgezeichnet — alle Eingaben maskiert. Bist du angemeldet, sieht PostHog eine pseudonyme ID (ein gesalzener Hash deiner Konto-ID) und deine Rolle (Viewer, Collaborator oder Admin) — nie deine E-Mail-Adresse oder deinen Namen.",
         "posthogServer": "PostHog (serverseitig) — unsere eigenen Server-Funktionen melden ihre Fehler und Laufzeiten an PostHog (EU-Cloud), ohne IP-Adresse, Nutzer-ID oder Inhalte. Das hängt nicht von deiner Zustimmung ab, weil keine personenbezogenen Daten beteiligt sind. Die Desktop-Apps melden Abstürze (und, wenn du es in der App erlaubst, Nutzungszahlen) über diesen Weg weiter — nur mit einer vorab gehashten Kennung der Installation, nie mit deinem Konto.",
         "fonts": "Google Fonts — Schriftdateien werden von Google-Servern geladen; Google kann dabei deine IP-Adresse sehen.",
@@ -5905,7 +5946,9 @@
         "title": "Freunde und Sichtbarkeit",
         "p1": "Freunde sind Konten, mit denen du dich über eine Anfrage oder einen persönlichen Einladungslink verbunden hast; ein Einladungslink läuft ab und kann von dir widerrufen werden. Solange ihr befreundet seid, sehen deine Freunde standardmäßig deinen Hangar, dein Flaggschiff, ob du online bist und die Vergleichszahlen auf der Social-Seite (zum Beispiel wie oft du Verse Companion nutzt). Jeden dieser Punkte kannst du auf der Social-Seite im Sichtbarkeits-Popup allgemein oder für einen einzelnen Freund ausschalten.",
         "p2": "Dafür speichert die Tabelle user_presence pro Konto den Zeitpunkt deines letzten Besuchs und eine Aktivitätsmaske der letzten 30 Tage (je Tag aktiv oder nicht) — keine Seitenverläufe. „Online“ heißt: in den letzten Minuten gesehen.",
-        "p3": "Gruppen (zum Beispiel Orgs oder Einsatzgruppen) sind eine private Liste von dir: Die Mitglieder sehen weder die Gruppe noch ihren Namen. Einsätze, Loadouts und Schiffsvarianten sieht nur, mit wem du sie ausdrücklich teilst. Beendest du eine Freundschaft, endet jede Sichtbarkeit sofort."
+        "p3": "Gruppen (zum Beispiel Orgs oder Einsatzgruppen) sind eine private Liste von dir: Die Mitglieder sehen weder die Gruppe noch ihren Namen. Einsätze, Loadouts und Schiffsvarianten sieht nur, mit wem du sie ausdrücklich teilst. Beendest du eine Freundschaft, endet jede Sichtbarkeit sofort.",
+        "p4": "Auf der Social-Seite kannst du dich mit einem Freund im Duell messen. Dafür rechnen wir aus den Spielereignissen, die deine VC-App per Live-Sync hochlädt, und aus deinen Angaben in Verse Companion Werte aus: abgeschlossene Aufträge, Erfolgsquote, Verkäufe, Raffinerie-Aufträge, Ausfälle und verlorene Schiffe pro Spieltag, Zahl der Reiseziele, Kartograph-Rang, erledigte Einsätze und erhaltene Baupläne. Dein Freund bekommt nie einzelne Ereignisse, Zeiten oder Orte. Den Stand dieser Werte speichern wir einmal am Tag unter deinem Konto; der nächste Stand ersetzt ihn, und mit dem Konto wird er gelöscht. Das Ergebnis eines Duells wird nicht gespeichert.",
+        "p5": "Die Zahlen deiner Spielbilanz (Erfolgsquote, Verkäufe, Raffinerie, Ausfälle, verlorene Schiffe, Reiseziele, Baupläne) sind von Anfang an verborgen. Ein Freund sieht sie nur, wenn ihr beide sie einander zeigt. Für die Punkte zählen sie trotzdem immer. Deshalb verraten die Punkte auch bei verborgenen Zahlen, wer vorn liegt, und bei 1 : 1, dass ihr höchstens 5 % auseinanderliegt. So lässt sich deine Zahl schätzen, bei kleinen Zahlen sogar genau ablesen. Willst du das nicht, schalte im Sichtbarkeits-Popup die Vergleichswerte aus, für alle oder für einen Freund. Dann gibt es kein Duell."
       }
     },
     "imprint": {
@@ -6085,10 +6128,15 @@
       "dropHint": "oder .json-Datei hier ablegen",
       "errParse": "Datei konnte nicht gelesen werden — erwartet wird ein JSON-Export.",
       "errNoShips": "Keine Schiffseinträge in dieser Datei gefunden.",
+      "failed": "Nicht gespeichert",
+      "errSave": "Nicht gespeichert: {{count}}. Versuche es noch einmal – was schon gespeichert ist, wird nicht doppelt angelegt.",
+      "retry": "Erneut versuchen ({{count}})",
+      "finishWithout": "Ohne diese abschließen",
       "matched": "{{matched}} von {{total}} Einträgen im Katalog gefunden",
       "chooseOther": "Andere Datei wählen",
       "exact": "Treffer",
       "fuzzy": "Beste Vermutung: {{name}}",
+      "raise": "Im Hangar: {{have}}, wird auf {{qty}} erhöht",
       "noMatch": "Kein Katalog-Treffer",
       "confirm": "{{count}} Schiffe importieren",
       "importing": "Importiere…",
@@ -6135,6 +6183,7 @@
       "loadError": "Das geteilte Loadout konnte nicht geladen werden"
     },
     "errors": {
+      "adoptOwn": "Das ist dein eigener Link. Das Loadout liegt schon in deinem Hangar.",
       "adoptFailed": "Von dem geteilten Loadout konnte keine Kopie angelegt werden."
     }
   },
@@ -6821,6 +6870,7 @@
       "done": {
         "title": "{{count}} Schiffe importiert",
         "text": "Die Erweiterung kennt diesen Stand jetzt und bleibt still, bis sich dein Hangar wirklich wieder ändert.",
+        "textPartly": "Einige Schiffe konnten nicht gespeichert werden. Die Erweiterung bietet dir den Import beim nächsten Besuch deines RSI-Hangars wieder an.",
         "hangarLink": "Meinen Hangar öffnen"
       }
     },
@@ -7790,6 +7840,8 @@
       "putBack": "Zurücknehmen",
       "placeIs": "Ort: {{place}}",
       "noMerchant": "Kein Händler bekannt, daher noch kein Kaufschritt.",
+      "sourcesFailed": "Händler und Baupläne konnten nicht geladen werden.",
+      "sourcesRetry": "Händler und Baupläne für {{name}} erneut laden",
       "openCodex": "Im Codex öffnen",
       "setPlace": "Ort festlegen",
       "setPlaceOf": "Ort für {{name}}",
@@ -8090,6 +8142,7 @@
           "expiry": "Gibt sich frei am",
           "until": "bis {{date}}",
           "multi": "Reserviert die freie Menge jedes der {{n}} Behälter.",
+          "partial": "Reserviert: {{n}} von {{total}}.",
           "notify": "Dein Freund sieht diese Reservierung auf seiner Seite.",
           "edit": "Reservierung bearbeiten",
           "release": "Freigeben",
@@ -8142,6 +8195,7 @@
         "partStays": "{{qty}} bleiben in {{place}}.",
         "multi": "{{n}} Einträge ziehen nach {{place}} um, jeder ganz und mit seinen Reservierungen.",
         "alreadyThere": "{{n}} liegen schon in {{place}} und bleiben.",
+        "partial": "Verschoben: {{n}} von {{total}}. Der Rest liegt noch am alten Ort.",
         "multiMerge": "{{n}} davon kommen zu einem Eintrag, der dort schon liegt.",
         "block": {
           "spotGone": "Diesen gespeicherten Spot gibt es nicht mehr. Wähle einen anderen Ort.",
@@ -8487,6 +8541,10 @@
         },
         "plan": {
           "title": "„{{name}}“ hat noch keine Einsätze"
+        },
+        "failed": {
+          "title": "Nicht alles konnte geladen werden",
+          "sub": "Lade den markierten Bereich neu, dann siehst du hier, was als Nächstes kommt."
         },
         "clear": {
           "title": "Alles erledigt",
@@ -9099,23 +9157,6 @@
         "duplicate": "Das ist schon geteilt.",
         "setDone": "Geteilt mit {{n}} Freunden."
       },
-      "crew": {
-        "open": "Crew-Plätze und Zusagen",
-        "hint": "Benenne die Plätze, die Freunde übernehmen können.",
-        "slotLabel": "Name des Platzes",
-        "removeSlot": "Platz entfernen",
-        "addSlot": "Platz hinzufügen",
-        "save": "Plätze speichern",
-        "counts": "Zusagen {{yes}} · Vielleicht {{maybe}} · Absagen {{no}}"
-      },
-      "shared": {
-        "title": "Von Freunden geteilt",
-        "by": "von",
-        "readOnly": "Nur ansehen",
-        "answer": "Deine Antwort",
-        "slot": "Crew-Platz",
-        "noSlot": "Kein Platz"
-      },
       "stock": {
         "adopt": "Kopie anlegen",
         "adopted": "Kopie angelegt",
@@ -9551,6 +9592,7 @@
     }
   },
   "starmap": {
+    "stale": "Der letzte Stand bleibt stehen, das Neuladen hat nicht geklappt.",
     "title": "Sternkarte",
     "signedOut": "Melde dich an, um deine Sternkarte zu sehen.",
     "signIn": "Anmelden",
@@ -9692,7 +9734,8 @@
       "thumbAria": "Sternkarten-Wallpaper von Patch {{patch}}",
       "download": "4K herunterladen",
       "share": "Teilen",
-      "copied": "Link kopiert."
+      "copied": "Link kopiert.",
+      "copyFailed": "Der Browser hat das Kopieren nicht erlaubt. Bitte versuch es noch einmal."
     },
     "badge": {
       "share": "Abzeichen teilen",
@@ -10601,6 +10644,7 @@
       "einsatzNotFound": "Dieser Einsatz ist nicht mehr verfügbar.",
       "einsatzClosed": "Dieser Einsatz ist abgeschlossen und nimmt keine Antworten mehr an.",
       "configNotFound": "Diese Schiffs-Variante gibt es nicht mehr.",
+      "shipUnavailable": "Dieses Schiff lässt sich gerade nicht in deinen Hangar übernehmen.",
       "loadoutNotFound": "Dieses Set gibt es nicht mehr.",
       "shareNotFound": "Diese Freigabe gibt es nicht mehr.",
       "tooManySlots": "Ein Einsatz hat höchstens 12 Crew-Plätze.",
@@ -10624,9 +10668,6 @@
       "ships": "Schiffe",
       "sets": "Sets",
       "einsaetze_planned": "Geplante Einsätze",
-      "einsaetze_done": "Erledigte Einsätze",
-      "missions_30d": "Missionen (30 Tage)",
-      "kartograph_rank": "Kartograph-Rang",
       "active_days_30": "Aktive Tage (30 Tage)"
     },
     "group": {
@@ -10640,7 +10681,8 @@
         "hangar": "Hangar",
         "flagship": "Flaggschiff",
         "presence": "Online-Status",
-        "stats": "Vergleichswerte"
+        "stats": "Vergleichswerte",
+        "play": "Spielbilanz"
       },
       "title": "Was Freunde sehen",
       "general": "Allgemein",
@@ -10649,7 +10691,8 @@
         "hangar": "Deine Schiffe (auch Wünsche), ohne Notizen und ohne Konfigurationen.",
         "flagship": "Das Schiff, das du in deinem Hangar oben angeheftet hast.",
         "presence": "Ob du gerade online bist. Nie ein genauer Zeitpunkt.",
-        "stats": "Zahlen wie Schiffe, Sets, Einsätze, aktive Tage und Kartograph-Rang."
+        "stats": "Zahlen wie Schiffe, Sets, Einsätze, aktive Tage und Kartograph-Rang. Ist das aus, gibt es auch kein Duell.",
+        "play": "Erfolgsquote, Verkäufe, Raffinerie, Ausfälle, verlorene Schiffe, Reiseziele und Baupläne. Zahlen seht ihr erst, wenn ihr beide sie zeigt."
       },
       "perFriend": "Pro Freund",
       "perFriendHint": "Wähle einen Freund und lege fest, ob er etwas anderes sieht als der Rest.",
@@ -10660,7 +10703,8 @@
       "off": "Aus",
       "result": "Dieser Freund sieht:",
       "nothing": "nichts davon",
-      "eyebrow": "Social"
+      "eyebrow": "Social",
+      "duelNote": "Im Duell zählt die Spielbilanz immer mit, auch wenn sie aus ist. An den Punkten sieht ein Freund, wer bei einem Wert vorn liegt. Bei 1 : 1 weiß er, dass ihr höchstens 5 % auseinanderliegt; bei kleinen Zahlen heißt das: gleich viel. Willst du das nicht, schalte die Vergleichswerte aus."
     },
     "teams": {
       "title": "Gruppen",
@@ -10701,9 +10745,11 @@
     "einsatz": {
       "title": "Geteilter Einsatz",
       "audienceFriend": "Ein Freund",
+      "audienceList": "Eine private Freundesliste",
       "audienceGroup": "Eine Gruppe",
       "pickAudience": "Einen Freund oder eine Gruppe einladen",
       "pickGroup": "Gruppe wählen",
+      "pickList": "Freundesliste wählen",
       "hint": "Lade einen Freund in einen deiner Einsätze als gemeinsames Ziel ein. Er sieht die Schritte, antwortet und nimmt einen Crew-Platz. Es gibt kein eigenes Ziel: Der Einsatz ist der Plan.",
       "mine": "In meinen Einsatz einladen",
       "withMe": "Mit mir geteilte Einsätze",
@@ -10711,11 +10757,24 @@
       "noFriends": "Sobald du Freunde hast, kannst du sie hier in einen Einsatz einladen.",
       "noneShared": "Noch hat kein Freund einen Einsatz mit dir geteilt.",
       "pickEinsatz": "Einsatz",
+      "closedOption": "{{title}} (abgeschlossen)",
+      "closedNote": "Dieser Einsatz ist abgeschlossen. Einladen kannst du niemanden mehr, aber Zugriff entziehen.",
       "pickFriend": "Freund",
       "invite": "Einladen",
-      "invited": "Freund eingeladen.",
-      "already": "Dieser Freund ist schon Teil dieses Einsatzes.",
-      "slotsLabel": "Crew-Plätze, durch Kommas getrennt (höchstens {{max}})",
+      "invitedName": "{{name}} eingeladen.",
+      "alreadyName": "{{name}} hat schon Zugriff auf diesen Einsatz.",
+      "accessTitle": "Wer Zugriff hat",
+      "accessNone": "Nur du. Diesen Einsatz hast du noch mit niemandem geteilt.",
+      "accessGroup": "Gruppe",
+      "revoke": "Entziehen",
+      "revokeFor": "Zugriff von {{name}} entziehen",
+      "revokeTitle": "Zugriff entziehen?",
+      "revokeFriend": "{{name}} sieht „{{title}}“ dann nicht mehr, außer du teilst den Einsatz auch mit einer Gruppe, in der {{name}} ist. Ein Crew-Platz von {{name}} wird frei.",
+      "revokeGroup": "Alle aus „{{name}}“ sehen „{{title}}“ dann nicht mehr, außer der Einsatz ist auch auf anderem Weg mit ihnen geteilt. Ihre Crew-Plätze werden frei.",
+      "slotsTitle": "Crew-Plätze (höchstens {{max}})",
+      "slotName": "Name von Platz {{n}}",
+      "slotAdd": "Platz hinzufügen",
+      "slotRemove": "Platz entfernen",
       "slotsSave": "Plätze speichern",
       "crew": "Crew",
       "counts": "{{yes}} zugesagt, {{maybe}} vielleicht, {{no}} abgesagt",
@@ -10724,8 +10783,10 @@
       "taken": "Belegt",
       "you": "Du",
       "take": "Platz nehmen",
+      "release": "Platz freigeben",
       "answer": "Deine Antwort",
-      "from": "von {{name}}"
+      "from": "von",
+      "steps": "Schritte"
     },
     "rsvp": {
       "yes": "Zusage",
@@ -10776,20 +10837,14 @@
       "friendPageHint": "Die Seite eines Freundes zeigt, in welchen deiner Gruppen er ist, zum Beispiel"
     },
     "comparePanel": {
-      "title": "Vergleich",
-      "hint": "Wie ihr Verse Companion nutzt und was ihr so macht, verglichen mit dir. Es erscheint nur, was der Freund dir zeigt.",
       "loading": "Wird geladen …",
       "noFriends": "Sobald du Freunde hast, kannst du dich hier mit ihnen vergleichen.",
       "with": "Vergleich mit",
-      "metric": "Wert",
       "me": "Du",
       "hidden": "nicht geteilt",
       "desktop": "Desktop-App verbunden",
       "yes": "Ja",
-      "no": "Nein",
-      "friendHides": "Dieser Freund zeigt dir seine Vergleichswerte nicht.",
-      "webNote": "Wie oft jemand die Webseite nutzt, wird nicht erfasst. „Aktive Tage“ ist die nächste echte Zahl.",
-      "tally": "Du liegst bei {{me}} Werten vorn, {{name}} bei {{friend}}."
+      "no": "Nein"
     },
     "friendPage": {
       "loading": "Wird geladen …",
@@ -10834,6 +10889,74 @@
         "already_friends": "Ihr seid schon befreundet mit {{name}}."
       },
       "toFriend": "Seite von {{name}}"
+    },
+    "duel": {
+      "title": "Duell",
+      "lead": {
+        "me": "Du liegst vorn",
+        "friend": "{{name}} liegt vorn",
+        "level": "Gleichstand"
+      },
+      "few": "Noch zu wenig vergleichbare Werte",
+      "compared": "{{scored}} von {{total}} Werten verglichen · letzte {{days}} Tage",
+      "points": "Punkte: du {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: du {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "weniger ist besser",
+      "missing": "Dieses Duell gibt es gerade nicht. Vielleicht seid ihr nicht mehr befreundet.",
+      "recent": "Deine Spieldaten gibt es erst seit Kurzem. Sie decken noch nicht den ganzen Zeitraum ab.",
+      "also": "Außerdem, ohne Punkte (du / {{name}})",
+      "off": {
+        "byMe": "Du zeigst {{name}} deine Vergleichswerte nicht. Deshalb gibt es kein Duell.",
+        "byFriend": "{{name}} zeigt dir keine Vergleichswerte. Deshalb gibt es kein Duell."
+      },
+      "hidden": {
+        "friend": "Alle Werte zählen. {{name}} zeigt dir nicht jede Zahl.",
+        "shareBack": "Alle Werte zählen. {{name}} zeigt dir die Spielbilanz. Zeig deine auch, dann seht ihr beide alle Zahlen."
+      },
+      "share": {
+        "button": "{{name}} meine Spielbilanz zeigen",
+        "title": "{{name}} deine Spielbilanz zeigen?",
+        "message": "Dazu gehören Erfolgsquote, Verkäufe, Raffinerie-Aufträge, Ausfälle, verlorene Schiffe, Reiseziele und Baupläne. Ihr seht die Zahlen, sobald ihr beide sie zeigt. Das gilt nur für {{name}}, und du kannst es jederzeit unter „Was Freunde sehen“ ausschalten.",
+        "confirm": "Zeigen"
+      },
+      "connect": {
+        "hint": "Von dir fehlen Spieldaten. Verbinde die VC-App und schalte dort den Live-Sync ein. Was du dann spielst, zählt ab dem nächsten Tag.",
+        "button": "App verbinden"
+      },
+      "category": {
+        "contracts": "Aufträge",
+        "trade": "Handel und Industrie",
+        "survival": "Überleben",
+        "exploration": "Erkundung",
+        "crew": "Crew und Sammlung"
+      },
+      "metric": {
+        "contracts_completed": "Abgeschlossene Aufträge",
+        "success_rate": "Erfolgsquote",
+        "sales": "Verkaufserlös in aUEC",
+        "refinery": "Raffinerie-Aufträge",
+        "downed_rate": "Ausfälle pro Spieltag",
+        "ships_lost_rate": "Verlorene Schiffe pro Spieltag",
+        "destinations": "Verschiedene Reiseziele",
+        "kartograph_rank": "Kartograph-Rang",
+        "einsaetze_done": "Erledigte Einsätze",
+        "blueprints": "Erhaltene Baupläne"
+      },
+      "status": {
+        "not_comparable": "nicht vergleichbar",
+        "no_data": "keine Daten",
+        "below_minimum": "noch nicht gewertet"
+      },
+      "rules": {
+        "title": "Wie werden die Punkte gezählt?",
+        "points": "Jeder Wert bringt 2 Punkte. Der bessere bekommt beide. Liegt ihr höchstens 5 % auseinander, bekommt jeder einen.",
+        "window": "Es zählen die letzten {{days}} vollen Tage, heute zählt ab morgen. Kartograph-Rang und erledigte Einsätze zählen seit Beginn. Die Zahlen werden einmal am Tag aktualisiert.",
+        "fewer": "Bei Ausfällen und verlorenen Schiffen ist weniger besser, gerechnet pro Spieltag. So gewinnt nicht, wer weniger spielt.",
+        "missing": "Fehlende Daten sind keine Niederlage. Der Wert zählt dann für keinen von euch. Das gilt auch, wenn ihr beide bei 0 steht, außer bei Ausfällen und verlorenen Schiffen.",
+        "minimum": "Die Erfolgsquote braucht bei euch beiden 5 beendete Aufträge, Ausfälle und verlorene Schiffe je 3 Spieltage. Ein Ergebnis gibt es ab 3 verglichenen Werten.",
+        "hidden": "Auch Zahlen, die ihr einander nicht zeigt, zählen mit.",
+        "info": "Schiffe, Sets, geplante Einsätze und aktive Tage bringen keine Punkte."
+      }
     }
   },
   "itemPath": {
@@ -10938,6 +11061,7 @@
     "selectGroup": "Ganze Gruppe {{name}} wählen",
     "select": "{{name}} wählen",
     "qtyOf": "Menge von {{name}}",
+    "qtyFailed": "Die neue Menge wurde nicht gespeichert, es gilt weiter die alte.",
     "less": "Weniger",
     "more": "Mehr",
     "remove": "{{name}} entfernen",

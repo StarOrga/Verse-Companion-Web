@@ -333,6 +333,20 @@ describe('FpsListComponent (equip mode)', () => {
     expect(hopSpy).not.toHaveBeenCalled();
   });
 
+  it('leaves a piece another tab put into the slot shown empty, and says so', async () => {
+    const other: HangarRoleLoadout = { ...SET, items: [{ slot: 'helmet', className: 'rsi_helmet_02', kind: 'item' }] };
+    const update = vi.fn().mockName('setRoleLoadoutSlot').mockResolvedValue(other);
+    const { fixture, el } = await setup({ query: { cat: 'armor', equipInto: 'set-1' }, set: { ...SET, items: [] }, update });
+
+    (el.querySelector('.equip-btn') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(vi.mocked(update).mock.lastCall![3], 'shown empty').toBeNull();
+    expect(el.querySelector('.equip-note')?.textContent).toContain('fps.equip.changedElsewhere');
+    expect(el.querySelector('.equip-confirm')).toBeNull();
+  });
+
   it('shows no equip controls and no notice during ordinary browsing', async () => {
     const { el } = await setup({ query: { cat: 'armor' } });
     expect(el.querySelector('.equip-missing')).toBeNull();

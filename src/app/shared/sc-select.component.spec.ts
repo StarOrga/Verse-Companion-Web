@@ -67,6 +67,12 @@ describe('ScSelectComponent', () => {
     expect(el('.value')!.textContent!.trim()).toBe('tax.inGame');
   });
 
+  it('gives the open list the name of the field', () => {
+    trigger().click();
+    fixture.detectChanges();
+    expect(el('[role=listbox]')!.getAttribute('aria-label')).toBe('Scope');
+  });
+
   it('opens on click and lists the placeholder plus every option', () => {
     expect(el('.panel')).toBeNull();
     trigger().click();
@@ -530,5 +536,15 @@ describe('ScSelectComponent — filterable and groups', () => {
     keyOn(q<HTMLButtonElement>('.trigger')!, 'l');
     expect(q<HTMLInputElement>('.filter')!.value).toBe('l');
     expect(labels()).toEqual(['Lorville · Stanton']);
+  });
+
+  it('Enter that confirms an IME candidate does not pick an option', () => {
+    q<HTMLButtonElement>('.trigger')!.click();
+    fixture.detectChanges();
+    type('PYRO');
+    q('.filter')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.value()).toBeNull();
+    expect(q('.filter')).not.toBeNull();
   });
 });

@@ -30,9 +30,13 @@ describe('componentDeductions', () => {
 
 describe('StabilityLongComponent', () => {
   const agg = signal<VoteAggregate | null>(AGG);
+  const user = signal({ id: 'u1' });
+  const ensure = vi.fn();
 
   beforeEach(() => {
     agg.set(AGG);
+    user.set({ id: 'u1' });
+    ensure.mockClear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -43,10 +47,10 @@ describe('StabilityLongComponent', () => {
             line: signal('4.3'), aggregate: agg.asReadonly(), error: signal(null).asReadonly(), saving: signal(false).asReadonly(),
             own: () => ({ verdict: null, nextChangeAt: null }),
             correctionFor: (s: number) => (agg() ? communityCorrection(s, agg() as VoteAggregate) : null),
-            ensure: () => undefined, load: async () => undefined, castVote: async () => 'ok',
+            ensure, load: async () => undefined, castVote: async () => 'ok',
           },
         },
-        { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
+        { provide: AuthService, useValue: { user } },
         { provide: LocaleService, useValue: { intlLocale: () => 'en' } },
       ],
     });
@@ -61,6 +65,14 @@ describe('StabilityLongComponent', () => {
     f.detectChanges();
     return f.nativeElement as HTMLElement;
   }
+
+  it('asks for the votes again when the account changes', () => {
+    render({ verdict: VERDICT, live: true, withVote: false });
+    expect(ensure).toHaveBeenCalledTimes(1);
+    user.set({ id: 'u2' });
+    TestBed.tick();
+    expect(ensure).toHaveBeenCalledTimes(2);
+  });
 
   it('shows the corrected number in the head and the deduction sum ending on it', () => {
     const el = render({ verdict: VERDICT, live: true, previous: { line: '4.2', percent: 73 } });

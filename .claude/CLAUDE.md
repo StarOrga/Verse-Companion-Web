@@ -10,13 +10,12 @@ See root [CLAUDE.md](../CLAUDE.md) for project conventions. This file is the ind
 
 ## When to use which agent
 
-- `devops:frontend` — Angular components, styles, templates
-- `devops:core` — Supabase migrations, RLS, edge functions
-- `devops:ai` — P4K parsing logic, LLM-assisted feature extraction (future)
+- `devops:builder` — implementation: Angular UI, Supabase migrations/RLS/edge functions, P4K parsing
+- `devops:designer` — UI specs and tokens
 - `devops:research` — RSI/Star-Citizen API discovery, comparing approaches
-- `devops:qa` — type-check, build, e2e
+- `devops:qax` — type-check, build, e2e
 
-**Briefing a UI agent** (`devops:frontend`, `devops:designer`, any agent that edits templates or styles): its prompt carries the design brief — "Read `.claude/deep-knowledge/design-system.md` first. Use StarUI tokens and catalog entries; mark anything new or off-scale `ds-new: <reason>` or `ds-ok: <reason>`; list every deviation in your report." The SessionStart hook `.claude/hooks/session.design-hint.mjs` injects the same lines into every session.
+**Briefing a UI agent** (`devops:builder`, `devops:designer`, any agent that edits templates or styles): its prompt carries the design brief — "Read `.claude/deep-knowledge/design-system.md` first. Use StarUI tokens and catalog entries; mark anything new or off-scale `ds-new: <reason>` or `ds-ok: <reason>`; list every deviation in your report." The SessionStart hook `.claude/hooks/session.design-hint.mjs` injects the same lines into every session.
 
 ## Local LLM delegation
 
@@ -31,4 +30,4 @@ See `deep-knowledge/local-llm-delegation.md` in the devops plugin cache
 
 ## Token-config
 
-`token-config.json` mirrors the Hatchit setup for `/run-burn` budget tracking.
+`.claude/token-config.json` (gitignored, written by the devops plugin) holds the token budget settings.

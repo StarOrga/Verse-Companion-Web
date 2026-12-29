@@ -36,6 +36,9 @@ Cloud project: **`hcnqhvzlavdycidqyaai`** (region `eu-central-1`, free tier, org
 | `20260914160000_concept_pages.sql` | `concept_pages` — interactive concept pages hosted ON the website (admin feedback #224, `/concept/<id>`): `html` (the full concept document), `decisions` (the engine's `/decisions` payload), `draft` (note mirror `{recovered}`), `submitted_at` / `processed_at` (stamped by the page / by the routine's `concept-read --mark-processed`), `reload_counter` (bumped by `concept-publish --id`, the page reloads when it grows), `feedback_id → admin_feedback` (cascade). Admin-only SELECT, **no client insert/update/delete policy** — written by the `concept-page` edge function (service role, behind its HMAC ticket) and by `scripts/routine-gate.mjs` (Management API). `anon` has no grant. Additive, idempotent |
 | `20260928211217_feedback_images_private.sql` | `feedback-images` goes PRIVATE (AUD-115/351, plan D01): `public = false`, the bucket-wide `feedback_images_public_read` policy dropped. New `public.can_read_feedback_image(name)` (SECURITY DEFINER, EXECUTE only for `authenticated`) behind policy `feedback_images_scoped_read`: the uploader (own uid folder), any admin, or the author of a `source = 'user'` topic whose `feedback_author_messages` reference the object. Bodies keep the public URL as an identifier; the app signs it for display (`FeedbackAttachmentSignerService`, 1 h), the routine downloads via `routine-gate.mjs attachment`. Upload/delete policies unchanged |
 | `20260928211538_profile_insert_and_is_admin_grants.sql` | AUD-318/317 (plan D01): `profiles_self_upsert` replaced by `profiles_self_insert` — a session may insert only its OWN row with viewer values (`role = 'viewer'`, `is_approved = false`, no suspension, `last_seen_at`/`username` null). The `api_tokens` policy moves to the no-arg `is_admin()`, then EXECUTE on `is_admin(uuid)` is revoked from `public, anon, authenticated` (service_role keeps it) |
+| `20261228140300_is_admin_standing.sql` | `is_admin(uuid)` now follows the rule of `is_admin()` (role `admin`, approved, not suspended). Its only caller is the `api` function's Bearer middleware, which asks it for the token's owner on every request, so suspending an admin stops their tokens (#506). Grants unchanged (service_role only). pgTAP: `is_admin_grants.test.sql` |
+| `20261228120000_api_token_expiry.sql` | API token lifetime (#506): `api_tokens.expires_at` (null = no expiry, check `> created_at`) |
+| `20261228130000_app_translations.sql` | AI translation of our own apps (#522): `app_translations` (PK `(product, lang, key)`, `source_en` = the English the text was made from, admin-only RLS, written by `translate-orchestrator` op `app_translate`), `translation_ledger.product` (null = ingame) and ledger kind `app`. An app row has no `job_id`; its `ref` is `app:<uuid>`, so a repeated insert books once. See `docs/translation/ARCHITECTURE.md` § Our own apps |
 | `20260928231143_delete_paths_and_log_retention.sql` | Delete paths + retention (plan D02). AUD-005: `hangar_ship_configs_share_guard` / `hangar_share_links_revoke_guard` allow the one-way null the FK actions `on delete set null` write (`source_config_id` → the follower copy forks: `follows_owner = false`, `forked_at` set; `owner_user_id` → null), so shared/adopted configs, their ships and sharing accounts are deletable again; every other guard rule unchanged. AUD-108: `p4k_bundles.disabled_by` re-added `on delete set null` (`p4k_bundles_disabled_by_fkey`). AUD-113: `codex_builds.finalized_at` (backfilled once), set by `set_current_codex_build`; `prune_codex_builds` counts finalized builds only and sweeps never-finalized, non-current ones after 7 days. AUD-319/344: pg_cron `api-request-log-purge` (1 day, 04:15) and `telemetry-events-retention` (120 days, 04:25), index `api_request_log_ts_idx`. AUD-321: indexes on `hangar_share_links.source_config_id`, `hangar_ship_configs.source_config_id` / `owner_user_id`, `p4k_bundles.disabled_by` |
 | `20260802080000_protected_admins.sql` | Founder-admin protection — `protected_admins`, the `profiles_protected_admin_guard` + `profiles_role_write_guard` triggers, `protect_admin()`/`unprotect_admin()` (service_role only), the `protected_admin_removal_requests` seam. See **Protected admin accounts** below |
 | `20260805120000_email_allowlist.sql` | `allowed_emails` (admin-managed sign-in allowlist), extends `handle_new_user()` with the allowlist branch, admin RPCs `list_allowed_emails()`/`remove_allowed_email()`, service-role helper `email_to_user_id()`, and the `is_approved()` RESTRICTIVE RLS gate on self-scoped hangar/loadout/link/draft tables. See **Email allowlist & access control** below |
@@ -63,7 +66,16 @@ Cloud project: **`hcnqhvzlavdycidqyaai`** (region `eu-central-1`, free tier, org
 | `20261003214512_ship_blueprints.sql` | Ship blueprint drawings (`data-uploader/docs/blueprint.md`) — additive: `ship_skins.blueprint_path` / `blueprint_icon_path` (`_blueprints/<sha256>.svg` under `ship-skins/` in R2, shape-checked), set on the hull rows only by `ingest-skins` `blueprint_commit`; `ship_skins_index` gains both columns (appended), which the web reads once per session to know which ships have a drawing. A hull commit (upsert of listed columns) leaves them alone |
 | `20261007100000_profile_ui_prefs.sql` | Account-wide view preferences: `profiles.ui_prefs jsonb` (object, ≤ 16 kB), written via `set_ui_pref(pref_key, pref_value)` — SECURITY DEFINER, merges ONE key into the caller's map (null removes it), key `^[a-z][a-zA-Z0-9._-]{0,63}$`, value ≤ 1 kB. Keys are owned by the client; first key `codex.rankScope` (Holodeck comparison group). Client: `src/app/core/account-prefs.service.ts` — localStorage stays the instant/signed-out copy, the account map wins once loaded; a missing column only logs a warning |
 | `20261121170000_translation_cards_v2.sql` | Karteikarten rebuilt (concept `docs/concepts/20261121-1151-karteikarten-neu`, RPC contract `contract.md` there). `translation_cards` drops `question`/`skipped_at`/status `skipped`; gains `params` (the UI renders the question from i18n), kind `convention` (lang null, `langs`, `exceptions`), the KI path (status `ai` + `ai_*`, `vetoed`, `parked`, `folded`), `applied_at`, `undo`, `bonus`. New `translation_admin_langs` (per-admin judgeable languages, default de). RPCs `translation_deck`, `answer_translation_card(uuid,text,text,jsonb)`, `not_mine_/undo_translation_card`, `translation_veto_list`, `veto_/accept_translation_decision`, `accept_translation_decisions`, `translation_my_langs`/`set_…`, `translation_card_board`; service-role `translation_cards_to_apply`, `translation_judged_langs`. The clean-up of old open cards is NOT in the migration: the first learn pass runs `cleanupOpenCards` once (marker `translation-work/cards/cleanup-v2.json`) |
+| `20261228140900_query_performance.sql` | Policies call `is_approved()` / `is_admin()` / `is_collaborator()` / `current_user_role()` as `(select public.…())`, once per statement instead of once per row (admin board poll 5.1 s → 20 ms at 6 000 topics; numbers in the header). **A new policy writes it that way**; pgTAP `policy_checks_once.test.sql` fails on a bare call. 28 indexes that only repeated the front of another one are gone |
+| `20261228140200_item_ports_unique.sql` | One row per hardpoint: unique index `codex_item_ports_natkey (build_id, parent_class_name, parent_kind, port_index)` (replaces `codex_item_ports_parent_idx`), duplicates removed. The `ports` op of `ingest-catalog` upserts on it (`_port-row.ts`), so a repeated or resumed slice adds nothing |
 | `20261203110000_news_cache_writer.sql` | `news_cache` gets its writer: `fetch-verse-news` upserts every fresh build (deferred, after the response, first in the chain; a failed write is logged and the feed is served unchanged) through the service-role client, `on conflict (source, external_id)` — the table's existing PK is the duplicate rule, `news-cache.ts` drops in-batch duplicates by key and canonical url and maps `patch-notes` → `patch`, skips `status`. No unique index on url on purpose (one collision would fail the whole batch). pg_cron `news-cache-refresh` POSTs the function at :11/:41 with the publishable key (public function, memoized 2 min); `news-cache-retention` deletes rows older than 90 days nightly 04:23 UTC. Push the migration, then deploy the function |
+| `20261228140100_einsatz_slots_keep_holders.sql` | Crew slots keep their holder: `save_einsatz_slots(p_einsatz, p_slots jsonb)` writes the list by slot id (`[{id or null, label}]`; an unknown or repeated id is a new slot). `set_einsatz_slots(uuid, text[])` stays for old clients and matches by label before position. `einsatz_crew_slots_position` is deferrable now, so it can no longer be an `on conflict` target. `einsatz_slots_write` is internal, no client grant |
+| `20261228140000_friend_duel.sql` | Friend duel (#1414): `social_duel_daily` (one row per user: the numbers of the current UTC day) and the `play` visibility facet, off by default; it only decides whether a friend sees the raw number, the values always count for points |
+| `20261228140400_function_standing_guards.sql` | Audit hardening of existing functions and one policy (share links of a saved config work again, no follow updates across a block, …); signatures unchanged |
+| `20261228140500_access_requests_caller_cap.sql` | Public apply form: a cap per caller besides the table-wide one, and a repeated address is stored as `duplicate` instead of answering 23505 |
+| `20261228140600_codex_strings_old_desktop_sync.sql` | Signed-in reads of the view `codex_entity_strings` answer empty instead of 403, so released desktop apps stop re-syncing; signed-out reads still fail |
+| `20261228140700_registration_keeps_role.sql` | `profiles_role_write_guard()`: the role of an approved account changes through `set_user_role()` only, so "Registrieren" cannot demote an existing account |
+| `20261228140800_reset_empties_duel_numbers.sql` | `reset_my_account()` also empties the duel numbers taken today |
 
 ### RLS summary
 
@@ -148,7 +160,9 @@ optionally still send a Supabase invite mail.
 - **`invite-user` edge function** (name kept for route stability; UI labels
   it "Registrieren"). Body `{ email, role, sendInvite }`. Always upserts
   `allowed_emails`; if an `auth.users` row already exists for that email it
-  is approved + role-set in place (`approved_existing`); otherwise, only if
+  is approved in place (`approved_existing`; the sent role only reaches an
+  account nobody has approved yet, an approved one keeps its own, locked by
+  `profiles_role_write_guard`); otherwise, only if
   `sendInvite` is true, it also calls `inviteUserByEmail` (`invited`) —
   without `sendInvite` it stays allowlist-only (`allowlisted`). Response is
   a discriminated `{ status: 'allowlisted' | 'approved_existing' | 'invited', ... }`.
@@ -332,7 +346,8 @@ gets `false`. SECURITY DEFINER, `search_path = ''`, EXECUTE for `service_role` o
 crashed run blocks at most one interval. TS wrapper: `_shared/claim-run.ts` (`claimRun(db, name, minMs)`), **fails
 closed** (rpc missing or erroring = nobody runs), so push the migration before deploying the functions — CI deploys
 them on the merge, so a claim migration goes out BEFORE the merge. A throttled cron call answers 429 / `throttled`,
-which monitoring counts as healthy: a missing rpc shows only as data that stops updating. An operator retry inside a
+which monitoring counts as healthy: a missing rpc shows only as data that stops updating. A cron run that achieved
+NOTHING answers 5xx (`_shared/job-result.ts`), a partial failure stays 200 with the details in the body. An operator retry inside a
 claim goes through the privileged path (service key / admin), not by deleting `patch_teaser_tries`.
 
 | Function | Claim name | Interval |
@@ -401,11 +416,11 @@ the prepared seam (request row → signed link in a mail → confirmed token →
 
 | Function | Purpose | `verify_jwt` |
 |---|---|---|
-| `fetch-verse-news` | Proxies `api.star-citizen.wiki` Comm-Link + RSI status RSS into a single `VerseFeed` JSON. Also **server-side caches** each news image into the public `news-images` bucket (service-role download w/ RSI `Referer`, re-encoded variant ladder, `verse_image_cache` index, ≤4 new images/request, processed sequentially) and rewrites the urls — fixes broken hotlinked RSI CDN thumbnails. | `true` |
+| `fetch-verse-news` | Proxies `api.star-citizen.wiki` Comm-Link + RSI status RSS into a single `VerseFeed` JSON. Also **server-side caches** each news image into the public `news-images` bucket (service-role download w/ RSI `Referer`, re-encoded variant ladder, `verse_image_cache` index, ≤4 new images/request, processed sequentially) and rewrites the urls — fixes broken hotlinked RSI CDN thumbnails. | `false` |
 | `concept-page` | Hosts interactive concept pages (admin feedback #224). `POST /ticket` (admin JWT → 12-h HMAC ticket, keyed with the service-role key, bound to one concept id) and, behind the ticket, `GET /:id` (the stored html with an injected fetch shim) plus the concept engine's bridge protocol (`/decisions`, `/reload`, `/heartbeat`, `/draft`; `/attachments` → 501). The ticket also carries the minting admin's uid; a real submit (`POST /decisions`, `submitted: true`) is echoed into the topic's thread as a HUMAN `admin_feedback_messages` row (`is_system=false`, `author_id=<uid>`, body from `echo.ts`) so the routine's queue picks the topic up — replays (same `submission_id` / identical payload) are skipped. Serves the document with `frame-ancestors <app origins>`, `no-store`, `noindex`. Reads/writes `concept_pages` with the service role. | `false` (iframe navigation cannot carry headers; auth is the ticket) |
 | `ship-link` | Write authority for user-supplied RSI pledge links (`set`/`remove` own, admin `promote`/`unpromote` global). Enforces the URL allowlist server-side + a per-user rate limit (20 writes / 5 min, in-isolate) + a hard ceiling of 500 links per user. Uses **no service-role key** — it writes through the caller's own client so RLS still applies. | `true` |
 
-Both functions deployed via Supabase MCP (`mcp__10628b5d-*__deploy_edge_function`).
+The table lists a few only; `supabase/config.toml` holds every function's `verify_jwt`. CI deploys on merge (`edge-functions-deploy.yml`).
 
 ## News-image storage (`news-images` bucket)
 
@@ -446,6 +461,16 @@ anything the surviving `verse_image_cache` row still references. `--prune-orphan
 additionally removes objects with no cache row (only when older than `--orphan-age`
 hours, default 24, because live ingest uploads objects seconds before it writes the
 row).
+
+## Per-account state in root services
+
+A root service outlives a sign-out, and the account can change without one (phone hand-off, another tab). Whatever
+it holds per account registers `accountScope(clear)` (`src/app/core/account-scope.ts`): `clear` runs when the account
+is left, `capture()` before a request tells afterwards whether the answer still belongs to the signed-in account.
+"Not empty" must never mean "loaded" across accounts. A session that ends elsewhere sends gated pages to the login
+(`src/app/auth/session-end.service.ts`); `AuthService.signOut()` always ends the session on the device, also offline.
+Recent searches and opened pages in localStorage go the same way (`src/app/core/recent-history.service.ts`): a new
+"recent" key joins its list, saved work never does.
 
 ## MCP access
 

@@ -99,4 +99,13 @@ describe('ItemPathService - exact amounts of blueprint material', () => {
     expect(stockCalls.at(-1)!.qty).toBe(1);
     expect(supplies.openLinesFor('Frame_Alu')[0].amount).toBe(1.4);
   });
+
+  it('undoing a removal brings an SCU material back as SCU, not as pieces', async () => {
+    const { svc, stock } = setup();
+    stock.set([{ location: 'Area18', name: 'Agricium', class_name: 'Agricium', qty: 4.5, unit: 'scu' }]);
+    const res = await svc.removeFromInventar('item', 'Agricium', 'Agricium');
+    expect(stock()).toEqual([]);
+    await res.undo!();
+    expect(stock()).toEqual([expect.objectContaining({ qty: 4.5, unit: 'scu' })]);
+  });
 });

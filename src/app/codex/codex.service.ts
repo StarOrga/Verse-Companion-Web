@@ -1,6 +1,6 @@
 import { toErrorKey } from '../core/describe-error';
+import { readAll } from '../core/read-all';
 import { AnalyticsService } from '../core/analytics.service';
-import { withPowerSignature } from './codex-power';
 import { logWarn } from '../core/log';
 import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
@@ -111,10 +111,11 @@ import {
   ShipPayload,
 } from './codex.types';
 import { ammoClassNameFor } from './codex-equipped-stats';
-import { classifyShipModule, ShipModuleSection } from './ship-module-sections';
-import { carriedByPort, stockLoadoutClassNames } from './stock-loadout';
+import { withItemIngredients } from './codex-crafting';
+import { defaultRankSheet, stockOccupants } from './codex-stock-sheet';
+import { stockLoadoutClassNames } from './stock-loadout';
 import { RankParts, SnapshotCut } from './codex-rank-parts';
-import { computeKpiSheet, KpiShipInput } from './codex-loadout-stats';
+import type { KpiShipInput } from './codex-loadout-stats';
 import { SummaryOccupant } from './ship-summary-panels';
 import { HoloSilhouette, parseHoloSilhouette, SilhouetteKind } from './holo-silhouette';
 import { MissileRecord, missileRecordOf } from './codex-missile';
@@ -351,6 +352,8 @@ export interface ResolvedEntity {
   manufacturerCode: string | null;
   size: number | null;
   grade: string | null;
+  /** Ships only: the game's entity GUID, what UEX knows a ship by even when it writes the name differently. */
+  guid?: string;
 }
 
 // One item that fits a given hardpoint (returned by the codex_compatible_items
@@ -377,6 +380,8 @@ const SIZE_KINDS: ReadonlySet<CodexKind> = new Set<CodexKind>(['weapon', 'compon
 const GRADE_KINDS: ReadonlySet<CodexKind> = new Set<CodexKind>(['weapon', 'component', 'item']);
 
 const PAGE_SIZE = 60;
+/** Class names per request of {@link CodexService.blueprintsUsingIngredient}. */
+const BLUEPRINT_REF_CHUNK = 150;
 const SEARCH_LIMIT = 60;
 
 /**
@@ -385,7 +390,7 @@ const SEARCH_LIMIT = 60;
  * Everything else (hardpoint transforms, decks, item ports, skins,
  * description) is ~70 % of the row and never read there.
  */
-const RANK_PAYLOAD_KEYS: readonly string[] = ['career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats'];
+const RANK_PAYLOAD_KEYS: readonly string[] = ['career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats', 'fuel'];
 
 /**
  * Ship-table records that are no ship a player can own or fly: salvage wrecks
@@ -2244,11 +2249,12 @@ export class CodexService {
    * Batch-resolve a set of class names to their kind + display fields, for the
    * default-loadout view. One query per entity table (`.in(class_name, …)`)
    * instead of N×5 head-count probes — first table that owns a class name wins.
-   * Names that resolve to none are simply absent from the map.
+   * Names that resolve to none are simply absent from the map; a failed read
+   * throws, so "not in the build" is never said of something nobody could look up.
    */
   async resolveEntities(classNames: string[]): Promise<Map<string, ResolvedEntity>> {
     const out = new Map<string, ResolvedEntity>();
-    const build = await this.loadCurrentBuild();
+    const build = await this.buildOrThrow();
     const names = Array.from(new Set(classNames.filter(Boolean)));
     if (!build || names.length === 0) return out;
 
@@ -2257,7 +2263,7 @@ export class CodexService {
       weapon: 'class_name, name_localized, manufacturer_code, size, grade, name:payload->name',
       component: 'class_name, name_localized, manufacturer_code, size, grade, name:payload->name',
       item: 'class_name, name_localized, manufacturer_code, size, grade, name:payload->name',
-      ship: 'class_name, name_localized, manufacturer_code, name:payload->name',
+      ship: 'class_name, guid, name_localized, manufacturer_code, name:payload->name',
       ammunition: 'class_name, name_localized, size, name:payload->name',
     };
 
@@ -2275,7 +2281,8 @@ export class CodexService {
           .select(selects[kind]!)
           .eq('build_id', build.id)
           .in('class_name', names);
-        return error || !data ? [] : (data as unknown as Record<string, unknown>[]);
+        if (error) throw error;
+        return (data ?? []) as unknown as Record<string, unknown>[];
       }),
     );
     // Merged in table order, so "first owner wins" does not depend on which answer lands first.
@@ -2291,6 +2298,7 @@ export class CodexService {
           manufacturerCode: (r['manufacturer_code'] as string | null) ?? null,
           size: (r['size'] as number | null) ?? null,
           grade: (r['grade'] as string | null) ?? null,
+          ...(kind === 'ship' && r['guid'] ? { guid: r['guid'] as string } : {}),
         });
       }
     });
@@ -2301,13 +2309,15 @@ export class CodexService {
    * Batch-fetch full payloads for a set of class names across the mountable
    * entity tables (weapon/component/item) — the hangar's loadout-stats input.
    * First table that owns a class name wins (mirrors resolveEntities).
+   * `buildId` reads another build than the current one (patch comparison).
    */
   async getEntityPayloads(
     classNames: string[],
     report?: FetchReport,
+    buildId?: string,
   ): Promise<Map<string, { kind: CodexKind; payload: unknown }>> {
     const out = new Map<string, { kind: CodexKind; payload: unknown }>();
-    const build = await this.loadCurrentBuild();
+    const build = buildId ? { id: buildId } : await this.loadCurrentBuild();
     const names = Array.from(new Set(classNames.filter(Boolean)));
     if (!build || names.length === 0) return out;
 
@@ -2351,9 +2361,9 @@ export class CodexService {
    * `ammoClassNameFor`. Missing names simply don't come back; the caller
    * renders no projectile stats for those.
    */
-  async getAmmoPayloads(classNames: string[], report?: FetchReport): Promise<Map<string, unknown>> {
+  async getAmmoPayloads(classNames: string[], report?: FetchReport, buildId?: string): Promise<Map<string, unknown>> {
     const out = new Map<string, unknown>();
-    const build = await this.loadCurrentBuild();
+    const build = buildId ? { id: buildId } : await this.loadCurrentBuild();
     const names = Array.from(new Set(classNames.filter(Boolean)));
     if (!build || names.length === 0) return out;
     await forEachLimited(chunk(names, 200), PAYLOAD_READS_IN_FLIGHT, async (slice) => {
@@ -2864,13 +2874,8 @@ export class CodexService {
           sizeClass: null, // schema gap — see the header comment.
           career: resolveCareerLabel(payload?.career ?? null),
           role: row.role?.trim() || null,
-          sheet: ((occ) =>
-            withPowerSignature(
-              computeKpiSheet(occ, this.cohortShipInput(payload)),
-              occ,
-              payload?.stats as Record<string, Record<string, unknown>> | null | undefined,
-              schemaVersion,
-            ))(this.cohortOccupantsFor(payload?.defaultLoadout ?? [], payloads, ammo)),
+          // The dock's default deal, as on the ship's own page: an untouched ship equals its row here.
+          sheet: defaultRankSheet(this.cohortOccupantsFor(payload?.defaultLoadout ?? [], payloads, ammo), this.cohortShipInput(payload), schemaVersion),
         });
       }
       if (i + 1 < rows.length && performance.now() - sliceStart >= COHORT_SLICE_MS) {
@@ -2935,39 +2940,13 @@ export class CodexService {
     return out;
   }
 
-  /** Resolved occupants for one ship's stock loadout — top-level mounts plus
-   * their direct sub-slots (a gun inside a gimbal), same shape the ship page
-   * feeds `computeKpiSheet` for its own stock/current sheets. */
+  /** Resolved occupants for one ship's stock loadout, read as the ship page reads its own. */
   private cohortOccupantsFor(
     entries: readonly LoadoutEntry[],
     payloads: Map<string, { kind: CodexKind; payload: unknown }>,
     ammo: Map<string, unknown>,
   ): SummaryOccupant[] {
-    const out: SummaryOccupant[] = [];
-    const pushOne = (className: string | null | undefined, port: string): void => {
-      if (!className) return;
-      const hit = payloads.get(className);
-      if (!hit) return;
-      const occupant = {
-        entityKind: (hit.payload as { entityKind?: string } | null)?.entityKind ?? hit.kind,
-        componentKind: (hit.payload as { kind?: string } | null)?.kind ?? null,
-        subType: (hit.payload as { subType?: string } | null)?.subType ?? null,
-        attachType: (hit.payload as { attachType?: string } | null)?.attachType ?? null,
-      };
-      out.push({
-        section: classifyShipModule(port, occupant) as ShipModuleSection,
-        kind: hit.kind,
-        payload: hit.payload,
-        ammoPayload: ammo.get(ammoClassNameFor(className, hit.payload) ?? ''),
-        count: 1,
-      });
-    };
-    for (const e of entries ?? []) {
-      const port = e.itemPortName || '—';
-      pushOne(e.entityClassName, port);
-      for (const [subPort, className] of carriedByPort(e)) pushOne(className, subPort);
-    }
-    return out;
+    return stockOccupants(entries, payloads, ammo);
   }
 
   private cohortShipInput(payload: ShipPayload | undefined): KpiShipInput | null {
@@ -3355,7 +3334,7 @@ export class CodexService {
       mapIngredient(i as Record<string, unknown>),
     );
 
-    return { classNameSlug: className, row, ingredients };
+    return { classNameSlug: className, row, ingredients: withItemIngredients(ingredients, className, row['payload']) };
   }
 
   /**
@@ -3395,8 +3374,10 @@ export class CodexService {
     return {
       classNameSlug: className,
       row,
-      ingredients: ((ingRows ?? []) as unknown[]).map((i) =>
-        mapIngredient(i as Record<string, unknown>),
+      ingredients: withItemIngredients(
+        ((ingRows ?? []) as unknown[]).map((i) => mapIngredient(i as Record<string, unknown>)),
+        className,
+        row['payload'],
       ),
     };
   }
@@ -3410,37 +3391,47 @@ export class CodexService {
     const build = await this.loadCurrentBuild();
     if (!build) return [];
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sb = this.sb.client as any;
-
-    // Get blueprint class names that use this ingredient
-    const { data: ingRows, error: ingErr } = await sb
-      .from('codex_blueprint_ingredients')
-      .select('blueprint_class_name')
-      .eq('build_id', build.id)
-      .eq('ingredient_class_name', ingredientClassName);
-
-    if (ingErr || !ingRows?.length) return [];
-
-    const blueprintClassNames = Array.from(
-      new Set((ingRows as { blueprint_class_name: string }[]).map((r) => r.blueprint_class_name)),
+    // A common ore sits in hundreds of blueprints: the names go out in chunks (one list of them outgrows
+    // the request line, and the whole panel stayed empty), the ingredient rows come in pages.
+    const refs: BlueprintRef[] = [];
+    try {
+      const rows = await readAll<{ blueprint_class_name: string }>((from, to) =>
+        this.sb.client
+          .from('codex_blueprint_ingredients')
+          .select('blueprint_class_name')
+          .eq('build_id', build.id)
+          .eq('ingredient_class_name', ingredientClassName)
+          .order('blueprint_class_name')
+          .order('ingredient_index')
+          .range(from, to),
+      );
+      const names = [...new Set(rows.map((r) => r.blueprint_class_name))];
+      for (let i = 0; i < names.length; i += BLUEPRINT_REF_CHUNK) {
+        const { data, error } = await this.sb.client
+          .from('codex_blueprints')
+          .select('class_name, name_localized, tier, craft_time_seconds')
+          .eq('build_id', build.id)
+          .in('class_name', names.slice(i, i + BLUEPRINT_REF_CHUNK));
+        if (error) throw error;
+        for (const r of (data ?? []) as unknown as Record<string, unknown>[]) {
+          refs.push({
+            classNameSlug: r['class_name'] as string,
+            nameLocalized: (r['name_localized'] as string | null) ?? null,
+            tier: (r['tier'] as number | null) ?? null,
+            craftTimeSec: (r['craft_time_seconds'] as number | null) ?? null,
+          });
+        }
+      }
+    } catch (error) {
+      logWarn('codex', 'blueprints using an ingredient failed', { ingredientClassName, error });
+      return [];
+    }
+    // By name, unnamed ones last.
+    return refs.sort((a, b) =>
+      a.nameLocalized === null || b.nameLocalized === null
+        ? Number(a.nameLocalized === null) - Number(b.nameLocalized === null)
+        : a.nameLocalized.localeCompare(b.nameLocalized, 'en'),
     );
-
-    const { data, error } = await sb
-      .from('codex_blueprints')
-      .select('class_name, name_localized, tier, craft_time_seconds')
-      .eq('build_id', build.id)
-      .in('class_name', blueprintClassNames)
-      .order('name_localized', { ascending: true, nullsFirst: false });
-
-    if (error) return [];
-
-    return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
-      classNameSlug: r['class_name'] as string,
-      nameLocalized: (r['name_localized'] as string | null) ?? null,
-      tier: (r['tier'] as number | null) ?? null,
-      craftTimeSec: (r['craft_time_seconds'] as number | null) ?? null,
-    }));
   }
 }
 

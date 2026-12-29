@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { preferenceStorage } from '../../core/consent.service';
+import { onRecentHistoryCleared } from '../../core/recent-history.service';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { logWarn } from '../../core/log';
 import { AnalyticsService } from '../../core/analytics.service';
@@ -41,6 +42,10 @@ export class SearchSignalsService {
   private popularityRequested = false;
   private readonly missed = new Set<string>();
   private missTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    onRecentHistoryCleared(() => this.recentOpened.set([]));
+  }
 
   /** The signals as the composer reads them. `owns` is supplied by the caller (HQ ownership). */
   signals(owns: (className: string) => boolean): RankSignals {

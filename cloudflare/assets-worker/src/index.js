@@ -123,7 +123,7 @@ function cacheControlFor(key) {
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-  'Access-Control-Allow-Headers': 'range, if-none-match, if-modified-since',
+  'Access-Control-Allow-Headers': 'range, if-range, if-none-match, if-modified-since',
   'Access-Control-Expose-Headers': 'etag, content-length, content-range, accept-ranges',
   'Access-Control-Max-Age': '86400',
 };
@@ -164,6 +164,16 @@ export function parseRange(header, size) {
   if (start >= size) return 'unsatisfiable';
   const end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1);
   return { offset: start, length: end - start + 1 };
+}
+
+/**
+ * May a Range be answered in part? If-Range names the version the client already
+ * holds bytes of; when that is not this one, a part would be glued to the old file,
+ * so the whole object is due (RFC 9110 §13.1.5). Strong comparison: a weak tag
+ * never matches, nor does a date (the Worker sends no Last-Modified to echo).
+ */
+export function ifRangeHolds(header, etag) {
+  return header === null || header.trim() === etag;
 }
 
 function contentTypeFor(key) {
@@ -234,7 +244,9 @@ async function fromSupabase(env, key, request) {
   const upstreamHeaders = {};
   const inm = request.headers.get('if-none-match');
   if (inm) upstreamHeaders['if-none-match'] = inm;
-  const range = request.headers.get('range');
+  // With If-Range the whole file is asked for: the tag may be the R2 copy's, and
+  // whether Storage honours the header is not known. A full 200 is always right.
+  const range = request.headers.has('if-range') ? null : request.headers.get('range');
   if (range && request.method === 'GET') upstreamHeaders.range = range;
 
   // Not AbortSignal.timeout: that signal stays attached to the body and would
@@ -299,7 +311,9 @@ export default {
     if (request.method === 'GET' && request.headers.has('range')) {
       const meta = await env.ASSETS.head(key);
       if (!meta) return fromSupabase(env, key, request);
-      const range = parseRange(request.headers.get('range'), meta.size);
+      const range = ifRangeHolds(request.headers.get('if-range'), meta.httpEtag)
+        ? parseRange(request.headers.get('range'), meta.size)
+        : null;
       if (range === 'unsatisfiable') return unsatisfiable(meta.size);
       if (range) {
         const part = await env.ASSETS.get(key, { onlyIf: request.headers, range });
@@ -310,7 +324,7 @@ export default {
         headers.set('content-length', String(range.length));
         return new Response(part.body, { status: 206, headers });
       }
-      // null: the header is ignored (several ranges, other unit, invalid) → 200 below.
+      // null: the header is ignored (If-Range names another version, several ranges, other unit, invalid) → 200 below.
     }
 
     const object =

@@ -1,10 +1,11 @@
 import { toErrorKey } from '../core/describe-error';
-import { authErrorKey } from './auth-error-key';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { authErrorKey, resetErrorKey } from './auth-error-key';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from './auth.service';
+import { stashRedirectQuery } from './oauth-return';
 import { consumeAuthReturnError, type AuthReturnError } from './auth-return-error';
 import { AccessRequestService } from './access-request.service';
 import { ImpersonationService } from './impersonation.service';
@@ -81,7 +82,11 @@ type Panel = 'signIn' | 'apply' | 'reset';
         <section class="lg-panel login-card" [attr.aria-label]="'auth.landing.consoleAria' | translate">
           <div class="lg-panel-body">
             @if (panel() === 'signIn') {
-              <h2 class="st" style="--i: 0">{{ 'auth.signIn' | translate }}</h2>
+              <h2 class="st" style="--i: 0" tabindex="-1">{{ 'auth.signIn' | translate }}</h2>
+
+              @if (sessionEnded && !denied() && !suspended()) {
+                <div class="notice ended" role="status">{{ 'auth.sessionEnded' | translate }}</div>
+              }
 
               @if (denied()) {
                 <div class="notice denied" role="alert">{{ 'auth.deniedInvite' | translate }}</div>
@@ -179,7 +184,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
                 </button>
               </p>
             } @else if (panel() === 'reset') {
-              <h2>{{ 'auth.reset.title' | translate }}</h2>
+              <h2 tabindex="-1">{{ 'auth.reset.title' | translate }}</h2>
 
               @if (resetDone()) {
                 <div class="notice sent" role="status">{{ 'auth.reset.sent' | translate }}</div>
@@ -211,7 +216,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
                 </form>
               }
             } @else {
-              <h2>{{ 'auth.apply.title' | translate }}</h2>
+              <h2 tabindex="-1">{{ 'auth.apply.title' | translate }}</h2>
 
               @if (applyDone()) {
                 <div class="notice sent" role="status">{{ 'auth.apply.sent' | translate }}</div>
@@ -432,6 +437,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
       text-transform: uppercase;
       color: var(--sc-fg-0);
     }
+    .lg-panel h2:focus { outline: none; }
     .apply-hint {
       margin: 0 0 16px;
       color: var(--sc-fg-2);
@@ -442,6 +448,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
     .notice.denied { background: rgba(251, 191, 36, 0.1); border: 1px solid var(--sc-warning); color: var(--sc-warning); }
     /* --sc-danger, not --sc-accent-hot: this is an error state shown to the
        affected user, not an elevated-access surface. */
+    .notice.ended { background: var(--sc-bg-1); border: 1px solid var(--sc-border); color: var(--sc-fg-1); }
     .notice.suspended { background: rgba(248, 113, 113, 0.1); border: 1px solid var(--sc-danger); color: var(--sc-fg-0); }
     .suspended__title { margin: 0 0 6px; font-weight: 600; color: var(--sc-danger); }
     .suspended__reason { margin: 0 0 6px; overflow-wrap: anywhere; }
@@ -611,6 +618,8 @@ export class LoginComponent {
   private readonly accessRequests = inject(AccessRequestService);
   private readonly imp = inject(ImpersonationService);
   private readonly account = inject(AccountStatusService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /**
    * True while previewing as the signed-out visitor (defect B). Only `'anon'`
@@ -637,6 +646,9 @@ export class LoginComponent {
   );
   /** Set when the approvedGuard bounced an un-invited account back here. */
   readonly denied = signal(this.route.snapshot.queryParamMap.get('denied') === 'invite');
+
+  /** The session ended without a sign-out on this page (another tab, revoked, expired): say why the login is here. */
+  readonly sessionEnded = this.route.snapshot.queryParamMap.get('ended') === '1';
 
   /**
    * Set when the approvedGuard dropped a SUSPENDED session back here
@@ -719,9 +731,18 @@ export class LoginComponent {
     if (next !== url.pathname + url.search + url.hash) window.history.replaceState(window.history.state, '', next);
   }
 
+  /** The pressed button goes away with its panel; without a new place the focus would fall back to the page's top. */
+  private focusHeading(): void {
+    afterNextRender(() => {
+      const at = document.activeElement;
+      if (!at || at === document.body) this.host.nativeElement.querySelector<HTMLElement>('.lg-panel h2')?.focus();
+    }, { injector: this.injector });
+  }
+
   showApply(): void {
     this.switched.set(true);
     this.panel.set('apply');
+    this.focusHeading();
     this.applyError.set(null);
     // Carry over whatever they already typed in the sign-in form.
     const typed = this.form.getRawValue().email;
@@ -733,11 +754,13 @@ export class LoginComponent {
   showSignIn(): void {
     this.switched.set(true);
     this.panel.set('signIn');
+    this.focusHeading();
   }
 
   showReset(): void {
     this.switched.set(true);
     this.panel.set('reset');
+    this.focusHeading();
     this.resetError.set(null);
     const typed = this.form.getRawValue().email;
     if (typed && !this.resetForm.getRawValue().email) {
@@ -757,11 +780,13 @@ export class LoginComponent {
     this.resetError.set(null);
     try {
       const { error } = await this.auth.sendPasswordReset(this.resetForm.getRawValue().email);
-      if (error && error.status === 429) {
-        this.resetError.set(authErrorKey(error, 'reset'));
+      const failed = resetErrorKey(error, 'reset');
+      if (failed) {
+        this.resetError.set(failed);
         return;
       }
       this.resetDone.set(true);
+      this.focusHeading();
     } catch (err) {
       this.resetError.set(authErrorKey(err, 'reset'));
     } finally {
@@ -832,6 +857,7 @@ export class LoginComponent {
 
     if (result.kind === 'ok' || result.kind === 'duplicate') {
       this.applyDone.set(true);
+      this.focusHeading();
       this.analytics.track('auth:access_request', { duplicate: result.kind === 'duplicate' });
       return;
     }
@@ -858,22 +884,8 @@ export class LoginComponent {
     }
     this.busy.set(true);
     this.errorMsg.set(null);
-    let target = this.safeRedirectTarget();
-    // Supabase's URL allowlist matches the full redirect URL — entries
-    // configured without explicit wildcards reject query strings on the
-    // OAuth callback ("Invalid redirect URL"). Stash any query string,
-    // pass the bare path to the provider, and let the destination route
-    // (currently only /uploader/auth) restore cb/state from sessionStorage.
-    const qIdx = target.indexOf('?');
-    if (qIdx !== -1) {
-      try {
-        sessionStorage.setItem('sc.oauth-redirect-qs', JSON.stringify({
-          path: target.slice(0, qIdx),
-          qs: target.slice(qIdx + 1),
-        }));
-      } catch { /* private mode / disabled storage — fall back to URL */ }
-      target = target.slice(0, qIdx);
-    }
+    // The provider only accepts a bare path; oauth-return.ts brings the query back on the way in.
+    const target = stashRedirectQuery(this.safeRedirectTarget());
     const { error } = provider === 'discord'
       ? await this.auth.signInWithDiscord(target)
       : await this.auth.signInWithGoogle(target);

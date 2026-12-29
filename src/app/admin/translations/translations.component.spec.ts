@@ -120,6 +120,22 @@ describe('AdminTranslationsComponent', () => {
     expect(invokes().length).toBe(1);
   });
 
+  it('an emptied cap field keeps the cap instead of saving 0', async () => {
+    const fixture = create(ok);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.caps input')!;
+    input.value = '';
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(calls.some((c) => c.chain?.some(([m]) => m === 'update'))).toBe(false);
+    expect(input.value).toBe('20');
+    input.value = '0';
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(calls.some((c) => c.chain?.some(([m]) => m === 'update'))).toBe(true);
+  });
+
   it('approving a full run states its cost first; a delta job is approved directly', async () => {
     const fixture = create((c) => (c.op === 'invoke' ? { data: { ok: true } } : ok(c)));
     await fixture.whenStable();

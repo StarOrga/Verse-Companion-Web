@@ -15,20 +15,27 @@ describe('HqMoveDialogComponent (HQ redesign C1)', () => {
     { location: 'Area18', name: 'Medpen', class_name: 'medpen', qty: 2, unit: 'pcs', stacks: [], reservations: [] },
   ];
 
-  function mount(entries: MoveEntry[], moveOk = true) {
+  function mount(entries: MoveEntry[], moveOk: boolean | ((r: MoveRequest) => boolean) = true) {
+    const stock = signal<readonly MoveRow[]>(items);
     registerSpotPlaces([{ id: 's1', name: 'Höhle 7', system_code: 'STANTON', parent_body: 'Daymar' }]);
-    const find = (l: string, n: string) => items.find((i) => i.location === l && i.name === n);
+    const find = (l: string, n: string) => stock().find((i) => i.location === l && i.name === n);
     const mover = {
       error: signal<string | null>(null),
-      plan: (r: MoveRequest) => planMove(find(r.location, r.name)!, find(r.to, r.name), r.to, r.amount),
-      move: vi.fn().mockName('move').mockImplementation(() => {
-        if (!moveOk) mover.error.set('errors.timeout');
-        return Promise.resolve(moveOk);
+      // Like the service: an entry that is not in the stock (any more) blocks with "amount".
+      plan: (r: MoveRequest) => {
+        const row = find(r.location, r.name);
+        return row ? planMove(row, find(r.to, r.name), r.to, r.amount) : { block: 'amount' as const };
+      },
+      move: vi.fn().mockName('move').mockImplementation((r: MoveRequest) => {
+        const ok = typeof moveOk === 'function' ? moveOk(r) : moveOk;
+        if (!ok) mover.error.set('errors.timeout');
+        else stock.update((l) => l.filter((i) => i.location !== r.location || i.name !== r.name));
+        return Promise.resolve(ok);
       }),
     };
     TestBed.configureTestingModule({
       imports: [HqMoveDialogComponent],
-      providers: [provideRouter([]), provideTranslateService(), { provide: HqInventoryService, useValue: { items: signal(items) } }, { provide: HqStockMoveService, useValue: mover }],
+      providers: [provideRouter([]), provideTranslateService(), { provide: HqInventoryService, useValue: { items: stock } }, { provide: HqStockMoveService, useValue: mover }],
     });
     const fixture = TestBed.createComponent(HqMoveDialogComponent);
     fixture.componentRef.setInput('entries', entries);
@@ -107,6 +114,25 @@ describe('HqMoveDialogComponent (HQ redesign C1)', () => {
     fixture.detectChanges();
     expect(el.querySelector('.dlg-err[role=alert]')?.textContent).toContain('errors.timeout');
     expect(closed).toEqual([]);
+  });
+
+  it('one of several fails: it says how many moved, and "Move" tries only the rest', async () => {
+    let up = false;
+    const { el, fixture, mover, closed, pick, go } = mount([{ location: 'Area18', name: 'Eisen' }, { location: 'Area18', name: 'Medpen' }], (r) => up || r.name === 'Eisen');
+    pick('Lorville');
+    go().click();
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    const said = [...el.querySelectorAll('.dlg-err')].map((e) => e.textContent).join(' ');
+    expect(said).toContain('hq.bestand.move.partial');
+    expect(said).not.toContain('hq.bestand.move.block');
+    expect(go().disabled).toBe(false);
+    up = true;
+    mover.move.mockClear();
+    go().click();
+    await new Promise((r) => setTimeout(r));
+    expect(mover.move.mock.calls.map((c) => (c[0] as MoveRequest).name)).toEqual(['Medpen']);
+    expect(closed).toEqual([true]);
   });
 
   it('several entries move whole; the ones already at the target stay', async () => {

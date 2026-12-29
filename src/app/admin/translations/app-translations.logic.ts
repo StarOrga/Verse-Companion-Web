@@ -33,6 +33,24 @@ export const PRODUCT_PATH: Readonly<Record<AppProduct, string>> = {
   extension: 'browser-extension/_locales/<lang>/messages.json',
   starscape: 'wallpaper-app/src',
 };
+/** A language as the product's own files name it: the app packs by region, Chrome locales with an underscore (`es_419`). */
+export function fileLocale(product: AppProduct, lang: string): string {
+  if (product === 'app') return packLocale(lang);
+  if (product === 'extension') return packLocale(lang).replace('-', '_');
+  return lang;
+}
+
+/** Where the exported file goes in the repo. */
+export function repoFile(product: AppProduct, lang: string): string {
+  return PRODUCT_PATH[product].replace('<lang>', fileLocale(product, lang));
+}
+
+/** Name of the download: the repo file's name; Chrome calls every file `messages.json`, so the locale goes in front. */
+export function exportFileName(product: AppProduct, lang: string): string {
+  const locale = fileLocale(product, lang);
+  return product === 'extension' ? `${locale}.messages.json` : `${locale}.json`;
+}
+
 /** The Verse Companion App packs name the two Chinese scripts by region. */
 export function packLocale(lang: string): string {
   return lang === 'zh-Hans' ? 'zh-CN' : lang === 'zh-Hant' ? 'zh-TW' : lang;
@@ -110,13 +128,23 @@ export function appSlices(keys: string[], en: Record<string, string>, size = 40)
   return out;
 }
 
+interface ChromeMessage {
+  message: string;
+  description?: string;
+  placeholders?: Record<string, { content: string; example?: string }>;
+}
+
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? {})) as T;
 
 /**
  * The shipped file of a language with every current AI row merged in, in the product's own format, so it
  * can replace the repo file as it is. Shipped texts win; a stale AI row (older English) is left out.
+ * A Chrome message carries its `placeholders` along (from `enRaw` when the language has none yet): without
+ * them `$COUNT$` is an undefined variable and Chrome refuses to load the extension.
  */
-export function exportTable(format: TableFormat, lang: string, shippedRaw: unknown, en: Record<string, string>, rows: AppTranslationRow[]): unknown {
+export function exportTable(
+  format: TableFormat, lang: string, shippedRaw: unknown, en: Record<string, string>, rows: AppTranslationRow[], enRaw: unknown = null,
+): unknown {
   const cur = rows.filter((r) => r.lang === lang && en[r.key] === r.source_en);
   if (format === 'pack') {
     const base = clone((shippedRaw as Record<string, unknown>) ?? {}) as Record<string, unknown> & { strings?: Record<string, string> };
@@ -125,8 +153,14 @@ export function exportTable(format: TableFormat, lang: string, shippedRaw: unkno
     return { ...base, schema: base['schema'] ?? 'scc-app-i18n/1', locale: base['locale'] ?? packLocale(lang), strings };
   }
   if (format === 'chrome') {
-    const base = clone((shippedRaw as Record<string, { message: string; description?: string }>) ?? {});
-    for (const r of cur) if (!base[r.key]?.message?.trim()) base[r.key] = { ...(base[r.key] ?? {}), message: r.text };
+    const base = clone((shippedRaw as Record<string, ChromeMessage>) ?? {});
+    const source = (enRaw ?? {}) as Record<string, ChromeMessage | undefined>;
+    for (const r of cur) {
+      const old = base[r.key];
+      if (old?.message?.trim()) continue;
+      const placeholders = old?.placeholders ?? source[r.key]?.placeholders;
+      base[r.key] = { ...old, message: r.text, ...(placeholders ? { placeholders: clone(placeholders) } : {}) };
+    }
     return base;
   }
   const base = clone((shippedRaw as Record<string, unknown>) ?? {});

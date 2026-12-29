@@ -7,9 +7,10 @@ import type { JobView } from '../main/upload-session.js';
 import type { ResourceView } from '../main/resources.js';
 import type { PresetId, ResourceLimits, ResourceSample } from '../lib/resource-limits.js';
 import type { AutoRunDecision } from '../lib/auto-run.js';
+import type { LimitedPart } from '../lib/retry-limit.js';
 import type { SubthemeKey, SubthemePlan } from '../lib/subthemes.js';
 import type { LedgerKey } from '../lib/subtheme-ledger.js';
-import type { SkinGateCode } from '../lib/skin-upload-summary.js';
+import type { SkinGateCode, SkinUploadOutcome } from '../lib/skin-upload-summary.js';
 import type { ReleaseRing, RingPref } from '../lib/update-ring.js';
 
 /** The settings subset the UI is allowed to see (no installId). */
@@ -142,6 +143,8 @@ interface ExtractResultPayload {
   entity_counts: Record<string, number>;
   manifest_path: string;
   output_dir: string;
+  /** Odd records the extract left out (named in the log and the manifest's `warnings`). */
+  skipped_records?: number;
   tool_version: string;
 }
 interface ExtractFinal {
@@ -201,6 +204,12 @@ interface SkinShipResult {
 interface SkinExportFinal {
   ok: boolean;
   ships?: SkinShipResult[];
+  /** Ships the build lost — they never reach the upload. */
+  failedShips?: { ship_id: string; reason: string }[];
+  /** 3D packages whose build raised (class names, ship ids). */
+  failedPackages?: string[];
+  /** Ships and packages whose model the tools cannot make; no attempt. */
+  withheld?: string[];
   error?: string;
 }
 interface SkinUploadResult {
@@ -214,6 +223,9 @@ interface SkinUploadResult {
   empty?: boolean;
   /** The R2 cost gate refused this ship; the run stopped here. */
   gate?: SkinGateCode;
+  /** 3D package / drawings of the ship: may be missing on the server although the ship is live. */
+  package?: { ok: boolean; gate?: SkinGateCode };
+  blueprint?: { ok: boolean; gate?: SkinGateCode };
 }
 
 interface SilhouetteBuildRequest {
@@ -231,6 +243,8 @@ interface SilhouetteBuildResult {
   cached: number;
   ships?: number;
   shipsWithoutAnchors?: number;
+  /** Class names whose mesh could not be turned into an outline. */
+  failed?: string[];
 }
 interface SilhouetteBuildFinal {
   ok: boolean;
@@ -372,8 +386,11 @@ export const api = {
   },
   subthemes: {
     /** Which subthemes the server already holds for this build at the current revision. */
-    plan: (key: LedgerKey, force: boolean): Promise<SubthemePlan> =>
-      ipcRenderer.invoke('sc:subthemes:plan', key, force),
+    plan: (key: LedgerKey, force: boolean, automatic = false): Promise<SubthemePlan> =>
+      ipcRenderer.invoke('sc:subthemes:plan', key, force, automatic),
+    /** A run left this part incomplete; true = automatic runs give it up now. */
+    incomplete: (key: LedgerKey, part: LimitedPart, run: { automatic: boolean; failed: string[] }): Promise<boolean> =>
+      ipcRenderer.invoke('sc:subthemes:incomplete', key, part, run),
     /** Note in the server ledger that these subthemes fully landed. */
     record: (key: LedgerKey, subthemes: SubthemeKey[]): Promise<boolean> =>
       ipcRenderer.invoke('sc:subthemes:record', key, subthemes),
@@ -455,12 +472,14 @@ export const api = {
       accessToken: string,
       outDir: string,
       buildId?: string | null,
-    ): Promise<{ ok: boolean; buildId?: string; counts?: Record<string, number>; error?: string; errorCode?: string }> =>
-      ipcRenderer.invoke('sc:catalog:silhouettes', accessToken, outDir, buildId ?? null),
+      /** False: some could not be built, so the step stays open for a resume. */
+      complete?: boolean,
+    ): Promise<{ ok: boolean; buildId?: string; counts?: Record<string, number>; error?: string; errorCode?: string; refused?: true }> =>
+      ipcRenderer.invoke('sc:catalog:silhouettes', accessToken, outDir, buildId ?? null, complete ?? true),
     /** The published codex build of this identity — the target of a silhouettes-only continuation. */
     currentBuild: (key: { channel: string; patchVersion: string; buildNumber: string }): Promise<string | null> =>
       ipcRenderer.invoke('sc:catalog:currentBuild', key),
-    /** Mark the Silhouetten step as passed without sending (ledger skip / nothing built). */
+    /** Mark the Silhouetten step as passed without sending (left out by the plan). */
     silhouettesSkipped: (): Promise<void> => ipcRenderer.invoke('sc:catalog:silhouettesSkipped'),
     onEvent: (
       cb: (ev: { phase: string; current: number; total: number; phaseIndex?: number; phaseTotal?: number }) => void,
@@ -498,8 +517,12 @@ export const api = {
       ipcRenderer.invoke('sc:skin:start', req),
     cancel: (jobId: string): Promise<{ ok: boolean; error?: string }> =>
       ipcRenderer.invoke('sc:skin:cancel', jobId),
-    upload: (accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadResult[]> =>
-      ipcRenderer.invoke('sc:skin:upload', accessToken, ships),
+    /** `exportRoot`: the build's output folder; its FPS / item / armor packages follow the ships. */
+    upload: (
+      accessToken: string,
+      ships: { shipId: string; dir: string }[],
+      exportRoot: string,
+    ): Promise<SkinUploadOutcome<SkinUploadResult>> => ipcRenderer.invoke('sc:skin:upload', accessToken, ships, exportRoot),
     onEvent: (cb: (ev: ExtractEvent) => void): (() => void) => {
       const listener = (_e: unknown, payload: ExtractEvent): void => cb(payload);
       ipcRenderer.on('sc:skin:event', listener);
@@ -509,7 +532,7 @@ export const api = {
   silhouette: {
     // No `ensureTools` here — the silhouette build reuses the SAME
     // cgf-converter binary `sc.skin.ensureTools()` already downloaded (call
-    // that first; see `renderer/main.ts` `buildSilhouettes`).
+    // that first; see `lib/silhouette-step.ts` `buildSilhouettes`).
     start: (req: SilhouetteBuildRequest): Promise<SilhouetteBuildFinal> =>
       ipcRenderer.invoke('sc:silhouette:start', req),
     cancel: (jobId: string): Promise<{ ok: boolean; error?: string }> =>

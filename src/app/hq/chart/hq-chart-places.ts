@@ -2,9 +2,10 @@ import type { EinsatzStep } from '../data/hq-einsatz.service';
 import type { HqInventoryItemRow } from '../data/hq-db.types';
 import type { RefineryTimer } from '../plan/hq-crew-orders.util';
 import { isStale } from '../stock/hq-stock-model';
-import { placeInfo, placeSub } from '../stock/hq-stock-places';
-import { spotPlaceOf } from '../stock/hq-spot-places';
+import { placeInfo, placeKey, placeSub } from '../stock/hq-stock-places';
 import { type ChartBody, type ChartSite, chartBodyOf, chartSiteOf } from './hq-chart.scene';
+
+export { placeKey } from '../stock/hq-stock-places';
 
 /**
  * The join of the HQ star chart: a PLACE exists once and collects what lies there, what is to do there, what is being
@@ -64,11 +65,6 @@ export interface ChartSources {
 const capital = (s: string | null): string | null => (s ? s[0].toUpperCase() + s.slice(1) : null);
 const fold = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** "Stanton3_Area18", "Area 18" and "Area18" are one place; a saved spot keeps its own identity. */
-export function placeKey(location: string): string {
-  return spotPlaceOf(location) ? location : fold(placeInfo(location).name);
-}
-
 /** Consecutive open steps at one place are one stop. */
 export function stopsOf(steps: readonly EinsatzStep[]): ChartStop[] {
   const out: { n: number; place: string | null; steps: EinsatzStep[] }[] = [];
@@ -88,8 +84,13 @@ export function buildPlaces(src: ChartSources): { places: ChartPlace[]; stops: C
     const key = placeKey(location);
     const known = map.get(key);
     if (known) {
-      known.body ??= chartBodyOf(system, ...path, location);
       known.site ??= chartSiteOf(system, ...path, location);
+      if (!known.body) {
+        // A better informed source (the game, a planned step) puts a place on the chart that its stock row could not.
+        known.body = chartBodyOf(system, ...path, location);
+        known.system = known.body?.system ?? known.site?.system ?? known.system ?? capital(system);
+        known.sub ??= known.body?.name ?? known.system;
+      }
       return known;
     }
     const info = placeInfo(location);

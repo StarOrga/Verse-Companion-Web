@@ -111,12 +111,11 @@ worktree-Branch der gepusht wird, nicht ein generischer `feature/...`-Name.
 
 ## Concept-/Decision-Pages: echte Skill + Server-Root im Worktree
 
-Wenn eine Entscheidungs-/Feedback-Seite gewünscht ist (z. B. `/tune-rethink`
-Step 6): **immer** die `/concept`-Skill nutzen (Bridge-Server + zwei
+Wenn eine Entscheidungs-/Feedback-Seite gewünscht ist: **immer** die `/concept`-Skill nutzen (Bridge-Server + zwei
 Submit-Buttons + Heartbeat), **nie** ein statisches HTML von Hand bauen und
 **nie** im Claude-Preview-Panel öffnen — das Panel hat keinen Heartbeat, die
 Seite zeigt dann dauerhaft „Claude nicht verbunden". Concept-Pages gehören in
-**echtes Edge** via Bridge (Mechanik: Plugin-`deep-knowledge/bridge-server.md`).
+**echtes Edge** via Bridge.
 
 **Worktree-Falle (die eigentliche Projekt-Gotcha):** Server-Roots divergieren.
 Der Claude-Preview-MCP (`preview_start`, launch.json) rootet im **Worktree-cwd**;

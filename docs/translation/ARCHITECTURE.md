@@ -156,8 +156,7 @@ revision was made from (`revisionBase`, `_seed.ts`).
   languages, cut foreign bracket notes and let a clear majority win; languages no admin judges (P7,
   `translation_admin_langs`, default German) are decided by the KI and only offered for a veto. Cards store
   kind + parameters, never question prose. Answers, „Nicht meine Entscheidung“, veto and undo go through the
-  card RPCs and take effect at the next learn pass. RPC contract and lifecycle:
-  [concept contract](../concepts/20261121-1151-karteikarten-neu/contract.md).
+  card RPCs and take effect at the next learn pass.
 - **Karteikarten tab** (`/admin/translations?tab=cards`, `src/app/admin/translations/translation-cards.component.ts`
   + `cards/`): the deck as a game — box „Tagesziel & Sprachen“ (goal ring, one row per language, the KI row
   last; `&lang=<code>` opens that deck or veto list), the Duell-Karte in the middle, box „Statistik“ (place,
@@ -286,7 +285,7 @@ batches or learning:
 | `web` | `public/i18n/en.json` (served as `/i18n/en.json`) | the 14 non-English `APP_LANGUAGES` |
 | `app` | `public/i18n/scc-app/en.json` (`strings`) | same; zh-Hans/zh-Hant files are `zh-CN`/`zh-TW` |
 | `uploader` | `data-uploader/src/i18n/en.json` (lazy chunk of the admin page) | same |
-| `extension` | `browser-extension/_locales/en/messages.json` | same |
+| `extension` | `browser-extension/_locales/en/messages.json` | same; folders `es_419`, `pt_BR`, `zh_CN`, `zh_TW` |
 | `starscape` | none yet: the tray menu is compiled into `wallpaper-app/src` | registered only |
 
 - Coverage per language = shipped file + current AI rows (`app_translations`, `source_en` equal to today's
@@ -295,8 +294,10 @@ batches or learning:
   (admin only, synchronous Messages call, list price). It refuses when the switch is off
   (`translate.disabled`) or when the month's ledger plus the request's upper bound would pass
   `monthly_cap_usd` (`translate.month_cap`). The spend is a job-less ledger row `kind = 'app'` with
-  `product`, so the ONE monthly cap covers every product; there is no second limit.
+  `product`, so the ONE monthly cap covers every product; there is no second limit. An answer cut off at
+  `max_tokens` is booked and refused as `translate.answer_truncated`. A failed ledger insert is repeated once
+  under the same `ref`; when that fails too, the request fails without results and only `ai_calls` knows the spend.
 - Results stay in the DB. "Export" downloads the shipped language file with the AI rows merged in, in the
-  product's own format, to replace the repo file in a normal PR (no commit pipeline from the server).
+  product's own format and named like the repo file (Chrome: `<locale>.messages.json`), to replace the repo file in a normal PR (no commit pipeline from the server).
 - Sections that only exist for the game strings (cards, sources, outreach, alerts) show a link back to
   Ingame; the glossary is shared by all products.

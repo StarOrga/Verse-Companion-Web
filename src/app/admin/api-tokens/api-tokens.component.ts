@@ -28,6 +28,7 @@ import {
   ApiTokenTemplate,
   isTokenExpired,
   matchingTemplate,
+  templateTokenName,
 } from './api-token-scopes';
 import { useAutoRefresh } from '../../core/auto-refresh';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
@@ -43,6 +44,13 @@ const NEVER = 'never';
 
 /** Public API documentation (readme.io). One-line change if the host moves. */
 const README_IO_URL = 'https://star-citizen-companion.readme.io';
+
+/** Refusals of a create the person can act on; every other failure gets the general `errors.*` sentence. */
+const CREATE_ERROR_KEYS: Readonly<Record<string, string>> = {
+  duplicate_name: 'admin.tokens.dialog.error.duplicateName',
+  expiry_not_applied: 'admin.tokens.dialog.error.expiryNotApplied',
+  expiry_not_applied_active: 'admin.tokens.dialog.error.expiryNotAppliedActive',
+};
 
 @Component({
   selector: 'sc-api-tokens',
@@ -711,7 +719,7 @@ export class ApiTokensComponent implements OnInit {
   applyTemplate(tpl: ApiTokenTemplate) {
     this.selectedScopes.set(ordered(new Set(tpl.scopes)));
     this.expiry.set(tpl.expiryDays);
-    if (!this.newName().trim()) this.newName.set(tpl.name);
+    if (!this.newName().trim()) this.newName.set(templateTokenName(tpl));
   }
 
   setExpiry(value: string | null) {
@@ -741,7 +749,11 @@ export class ApiTokensComponent implements OnInit {
       this.tokenCopied.set(false);
       await this.refresh();
     } catch (err) {
-      this.createError.set(toErrorKey('api-tokens', 'create', err));
+      const code = (err as { code?: string } | null)?.code ?? '';
+      const generic = toErrorKey('api-tokens', 'create', err);
+      this.createError.set(CREATE_ERROR_KEYS[code] ?? generic);
+      // The token exists although it may not be used: the list has to show it.
+      if (code === 'expiry_not_applied_active') await this.refresh();
     } finally {
       this.creating.set(false);
     }

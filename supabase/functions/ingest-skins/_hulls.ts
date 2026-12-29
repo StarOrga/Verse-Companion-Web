@@ -109,3 +109,37 @@ export function duplicateSkinIds(skinIds: readonly string[]): string[] {
   }
   return [...dup];
 }
+
+/** What a ship's rows say about its model and icon before a commit. */
+export interface LiveSkinRow {
+  skin_id: string;
+  model_path: string | null;
+  icon_path: string | null;
+  model_bytes: number | null;
+}
+
+/**
+ * `keep_model`: the uploader could not build the hull this time and sends the
+ * paint icons only. A row keeps the model it has, and a live row with a model
+ * stays although the commit does not list it (the hull's own paint often has no
+ * icon). Returns the rows to upsert, those skin ids, and their object paths,
+ * which no cleanup may touch.
+ */
+export function keepLiveModels<T extends { skin_id: string; model_path: string | null; model_bytes: number | null }>(
+  rows: readonly T[],
+  live: readonly LiveSkinRow[],
+): { rows: T[]; ids: string[]; paths: string[] } {
+  const withModel = new Map(live.filter((l) => l.model_path).map((l) => [l.skin_id, l]));
+  const listed = new Set(rows.map((r) => r.skin_id));
+  const unlisted = [...withModel.values()].filter((l) => !listed.has(l.skin_id));
+  return {
+    rows: rows.map((r) => {
+      const had = withModel.get(r.skin_id);
+      return had && !r.model_path ? { ...r, model_path: had.model_path, model_bytes: had.model_bytes } : r;
+    }),
+    ids: unlisted.map((l) => l.skin_id),
+    paths: [...[...withModel.values()].map((l) => l.model_path), ...unlisted.map((l) => l.icon_path)].filter(
+      (p): p is string => !!p,
+    ),
+  };
+}

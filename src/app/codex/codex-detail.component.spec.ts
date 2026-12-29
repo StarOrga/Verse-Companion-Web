@@ -1,3 +1,4 @@
+import { groupIdenticalSlots } from './codex-equipped-stats';
 import type { Mock } from 'vitest';
 import { PageCornerService } from '../shell/corners/page-corner.service';
 import { HqItemMarksService } from '../hq/data/hq-item-marks.service';
@@ -12,6 +13,9 @@ import { CodexHoloStageComponent } from './holo/codex-holo-stage.component';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideRouter } from '@angular/router';
+import { compareKpiSheets } from './codex-build-compare';
+import { defaultRankSheet, stockOccupants } from './codex-stock-sheet';
+import { WEB_LOADOUT, WEB_SHIP, webAmmo, webPayloads } from './testing/web-nomad.fixture';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { SilThumbsService } from '../shared/sil-thumb/sil-thumbs.service';
@@ -27,18 +31,19 @@ import { UpcomingShipsService } from './upcoming-ships.service';
 import { ShipLinkService } from './ship-link.service';
 import { ShipSkin, ShipSkinsService } from './ship-skins.service';
 import { AssetPackageService } from './asset-package/asset-package.service';
-import { RankShipInput } from './codex-rank';
+import { RankShipInput, rankTargetShipInput } from './codex-rank';
 import {
   NOMAD_POWER_FIXTURE,
   NOMAD_SHIP_STATS,
   fixtureOccupant,
   type OccupantFixture,
 } from './testing/nomad-power.fixture';
-import type { ShipPayload, LoadoutEntry, CodexItemPort } from './codex.types';
+import type { CodexBuild, ShipPayload, LoadoutEntry, CodexItemPort } from './codex.types';
 import type { CodexKind, CodexListRow } from './codex.service';
 import { CodexHoloForkGuard } from './holo/codex-holo-fork-guard';
 import { LOCAL_DRAFT_STORAGE_KEY } from './codex-loadout-draft';
 import type { SwapPick, SwapTarget } from './codex-swap-picker.component';
+import { fakeSupabase } from '../testing/fake-supabase';
 
 // Port names driving `classifyShipModule`'s pattern rules (ship-module-sections.ts).
 const PORT_BY_SECTION: Record<string, string> = {
@@ -197,6 +202,7 @@ function configureSetup(
   TestBed.configureTestingModule({
     imports: [CodexDetailComponent],
     providers: [
+      fakeSupabase().provider,
       provideNoShipBlueprints(),
       provideRouter([]),
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },
@@ -228,7 +234,7 @@ function configureSetup(
         } as Partial<HangarService>,
       },
       { provide: AuthService, useValue: { user: signal(null) } as Partial<AuthService> },
-      { provide: AccountPrefsService, useValue: { prefs: signal(null), set: () => undefined } as unknown as Partial<AccountPrefsService> },
+      { provide: AccountPrefsService, useValue: { prefs: signal(null), value: () => undefined, set: () => undefined } as unknown as Partial<AccountPrefsService> },
       { provide: RoleService, useValue: { isAdmin: signal(false) } as unknown as Partial<RoleService> },
       {
         provide: ShipSkinsService,
@@ -834,6 +840,64 @@ describe('CodexDetailComponent — crafting recipe (#187)', () => {
   });
 });
 
+describe('CodexDetailComponent — crafting quality', () => {
+  const STOCK = 'KLWE_LaserRepeater_S3_SCItem';
+  const PORT = NOMAD_PAYLOAD.defaultLoadout!.find((e) => e.entityClassName === STOCK)!.itemPortName!;
+  const KEY = 'sc.craftQuality.cnou_nomad';
+  // The swap mirrors its draft into localStorage; left behind it opens in the next spec.
+  afterEach(() => [KEY, 'scc-codex-loadout:v1'].forEach((k) => localStorage.removeItem(k)));
+
+  it('gives a value saved per port to the stock gun there, and leaves it with that gun on a swap', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ [PORT]: [900] }));
+    const recipe = {
+      raw: { blueprint: { tiers: [{ recipe: { costs: { mandatoryCost: { options: [{
+        nameInfo: { debugName: 'EMITTER' },
+        context: [{ gameplayPropertyModifiers: { gameplayPropertyModifiers: [{
+          gameplayPropertyRecord: { _RecordName_: 'CraftingGameplayPropertyDef.GPP_Weapon_FireRate' },
+          valueRanges: [{ startQuality: 0, endQuality: 1000, modifierAtStart: 0.5, modifierAtEnd: 1.5 }],
+        }] } }],
+        options: [],
+      }] } } } }] } },
+    };
+    const fixture = await setup('ship', [], NOMAD_PAYLOAD, {
+      craftableOutputs: async () => new Map([[STOCK, 'BP_A'], ['BEHR_LaserCannon_S3', 'BP_B']]),
+      blueprintPayload: async () => recipe,
+      resolveEntities: async () => {
+        const all = resolvedEntitiesFrom(NOMAD_POWER_FIXTURE);
+        return all.set('BEHR_LaserCannon_S3', { ...all.get(STOCK)!, className: 'BEHR_LaserCannon_S3' });
+      },
+      getEntityPayloads: async (names) => {
+        const all = entityPayloadsFrom(NOMAD_POWER_FIXTURE);
+        const gun = all.get(STOCK)!;
+        for (const className of [STOCK, 'BEHR_LaserCannon_S3']) {
+          if (names.includes(className)) all.set(className, { ...gun, payload: { ...(gun.payload as object), className, weaponParams: { fireRate: 100 } } });
+        }
+        return all;
+      },
+    });
+    const cmp = fixture.componentInstance;
+    cmp.holoView.set(false); // crafting is a classic-view feature
+    // The recipe index, then the recipe its stored qualities need.
+    for (let i = 0; i < 2; i++) {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    }
+    expect(Object.keys(JSON.parse(localStorage.getItem(KEY)!))).toEqual([`${PORT}>${STOCK}`]);
+    const fireRate = () =>
+      (cmp.craftedOccupants().find((o) => o.slotKey === PORT)?.payload as { weaponParams: { fireRate: number } }).weaponParams.fireRate;
+    expect(fireRate(), 'the stock gun is crafted').toBeCloseTo(140);
+    cmp.onSwapPicked({
+      className: 'BEHR_LaserCannon_S3',
+      target: { port: 'Weapon', count: 1, className: STOCK, kind: 'weapon', name: null, size: 3, rawPorts: [PORT] } as SwapTarget,
+    });
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    expect((cmp.craftedOccupants().find((o) => o.slotKey === PORT)?.payload as { className: string }).className).toBe('BEHR_LaserCannon_S3');
+    expect(fireRate(), 'the other gun is not').toBe(100);
+    expect(Object.keys(JSON.parse(localStorage.getItem(KEY)!)), 'the value stays with its gun').toEqual([`${PORT}>${STOCK}`]);
+  });
+});
+
 describe('CodexDetailComponent — stale follow-up answers', () => {
   it('keeps a late recipe of an earlier load off the page', async () => {
     // A quick livery switch re-enters load(); the first load's recipe read
@@ -958,6 +1022,7 @@ function configureCharacterisation(opts: CharacterisationOpts): void {
   TestBed.configureTestingModule({
     imports: [CodexDetailComponent],
     providers: [
+      fakeSupabase().provider,
       provideNoShipBlueprints(),
       provideRouter([]),
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },
@@ -987,7 +1052,7 @@ function configureCharacterisation(opts: CharacterisationOpts): void {
         } as Partial<HangarService>,
       },
       { provide: AuthService, useValue: { user: signal(opts.user ?? null) } as unknown as Partial<AuthService> },
-      { provide: AccountPrefsService, useValue: { prefs: signal(null), set: () => undefined } as unknown as Partial<AccountPrefsService> },
+      { provide: AccountPrefsService, useValue: { prefs: signal(null), value: () => undefined, set: () => undefined } as unknown as Partial<AccountPrefsService> },
       {
         provide: RoleService,
         useValue: { isAdmin: signal(false), isCollaborator: signal(false) } as unknown as Partial<RoleService>,
@@ -1769,5 +1834,106 @@ describe('CodexDetailComponent — non-ship Klassisch / Holotisch', () => {
     localStorage.setItem('sc.codex.itemView', 'holo');
     const el: HTMLElement = (await missile()).nativeElement;
     expect(el.querySelector('.item-page sc-codex-item-stage')).not.toBeNull();
+  });
+});
+
+describe('CodexDetailComponent — every baseline is the same calculation', () => {
+  interface Baselines {
+    rankShipInput: () => RankShipInput | null;
+    draftStore: { savedDraftState: { set: (m: Map<string, string | null>) => void } };
+  }
+  const build = { id: 'older-build', schemaVersion: 3 } as CodexBuild;
+  const open = async (entityReads = vi.fn(async (names: string[]) => webPayloads(names))) => {
+    const fixture = await setup('ship', [], WEB_SHIP, {
+      resolveEntities: async () => new Map(),
+      getEntityPayloads: entityReads as unknown as CodexService['getEntityPayloads'],
+      getAmmoPayloads: async (names) => webAmmo(names),
+    });
+    return { cmp: fixture.componentInstance, entityReads };
+  };
+
+  // A swap mirrors its draft into localStorage; left behind it opens in the next spec.
+  afterEach(() => localStorage.removeItem('scc-codex-loadout:v1'));
+
+  it('a ship page loads although the names of its parts cannot be read', async () => {
+    const fixture = await setup('ship', [], WEB_SHIP, { resolveEntities: async () => { throw new Error('timeout'); } });
+    expect(fixture.componentInstance.detail()).not.toBeNull();
+    expect(fixture.componentInstance.error()).toBeNull();
+  });
+
+  it('a build compared with itself shows no delta, with its own parts read by its id', async () => {
+    const { cmp, entityReads } = await open();
+    const side = await cmp.resolvePatchComparisonSide(cmp.detail()!, build);
+    const active = cmp.stockKpiSheet();
+    expect(active.shieldRegen).toBeGreaterThan(0);
+    expect(active.alpha).toBe(60);
+    expect(side.kpiSheet).toEqual(active);
+    expect(compareKpiSheets(active, side.kpiSheet).filter((c) => c.changed)).toEqual([]);
+    expect(side.occupants).toEqual(cmp.patchActiveOccupants());
+    expect(entityReads.mock.lastCall![2 as never]).toBe('older-build');
+  });
+
+  it('a compared build that lost a part row fails the comparison instead of printing a drop', async () => {
+    const { cmp, entityReads } = await open();
+    entityReads.mockImplementation(async (names: string[]) => webPayloads(names.filter((n) => n !== 'WEB')));
+    await expect(cmp.resolvePatchComparisonSide(cmp.detail()!, build)).rejects.toThrow('incomplete');
+  });
+
+  it('saved configuration and factory panels leave the reserve generator out like the stock sheet', async () => {
+    const { cmp } = await open();
+    const stock = cmp.stockKpiSheet();
+    (cmp as unknown as Baselines).draftStore.savedDraftState.set(new Map());
+    expect(cmp.savedKpiSheet()).toEqual(stock);
+    expect(cmp.factoryDefensivePanel()!.shieldRegen).toBe(stock.shieldRegen);
+    expect(cmp.factoryOffensivePanel()!.footerSustainedDps).toBeCloseTo(stock.sustainedDps!, 1);
+  });
+
+  it('a gimbal and the gun in it swapped together: the gun still counts, the stock one does not', async () => {
+    const gun = webPayloads().get('GUN')!;
+    const gunB = { ...gun, payload: { ...(gun.payload as object), className: 'GUN_B', weaponParams: { fireRate: 600, ammoClassName: 'GUN_AMMO' } } };
+    const fixture = await setup('ship', [], WEB_SHIP, {
+      resolveEntities: async (names) => new Map(names.map((n) => [n, { kind: 'weapon', className: n } as never])),
+      getEntityPayloads: async (names) => (names.includes('GUN_B') ? webPayloads(names).set('GUN_B', gunB) : webPayloads(names)),
+      getAmmoPayloads: async (names) => webAmmo(names),
+    });
+    const cmp = fixture.componentInstance;
+    const swap = async (port: string, className: string) => {
+      cmp.onSwapPicked({ className, target: { port, count: 1, className: null, kind: null, name: null, size: null, rawPorts: [port] } as SwapTarget });
+      await new Promise((r) => setTimeout(r));
+      return cmp.offensivePanel()!.footerAlpha;
+    };
+    expect(cmp.offensivePanel()!.footerAlpha, 'three guns of 20').toBe(60);
+    expect(await swap('hardpoint_weapon_top', 'TURRET'), 'the stock gun leaves with its mount').toBe(40);
+    expect(await swap('hardpoint_weapon_top.hardpoint_class_2', 'GUN_B')).toBe(60);
+    const chips = [...cmp.occupantsBySection().values()].flat().map((o) => (o.payload as { className?: string } | null)?.className);
+    expect(chips).toContain('GUN_B');
+  });
+
+  it('one of two folded generators swapped: the row splits instead of claiming two of the new part', async () => {
+    const web = webPayloads().get('WEB')!;
+    const other = { ...web, payload: { ...(web.payload as object), className: 'OTHER' } };
+    const fixture = await setup('ship', [], WEB_SHIP, {
+      resolveEntities: async (names) => new Map(names.map((n) => [n, { kind: 'component', className: n } as never])),
+      getEntityPayloads: async (names) => (names.includes('OTHER') ? webPayloads(names).set('OTHER', other) : webPayloads(names)),
+      getAmmoPayloads: async (names) => webAmmo(names),
+    });
+    const cmp = fixture.componentInstance;
+    const rows = () => groupIdenticalSlots(cmp.moduleSections().find((s) => s.section === 'shields')!.slots).map((g) => `${g.count}x ${g.slot.className}`);
+    const swap = async (rawPorts: string[]) => {
+      cmp.onSwapPicked({ className: 'OTHER', target: { port: 'Shield', count: rawPorts.length, className: 'WEB', kind: 'component', name: null, size: 1, rawPorts } as SwapTarget });
+      await new Promise((r) => setTimeout(r));
+    };
+    expect(rows(), 'two active, one in reserve').toEqual(['2x WEB', '1x WEB']);
+    await swap(['hardpoint_shield_generator_01']);
+    expect(rows()).toEqual(['1x OTHER', '1x WEB', '1x WEB']);
+    await swap(['hardpoint_shield_generator_01', 'hardpoint_shield_generator_02']);
+    expect(rows(), 'swapped as a whole it stays one row').toEqual(['2x OTHER', '1x WEB']);
+  });
+
+  it('an untouched ship ranks with the sheet its own cohort row carries', async () => {
+    const { cmp } = await open();
+    const row = defaultRankSheet(stockOccupants(WEB_LOADOUT, webPayloads(), webAmmo()), rankTargetShipInput(WEB_SHIP), 3);
+    expect(cmp.poweredOccupants().length).toBeGreaterThan(0);
+    expect((cmp as unknown as Baselines).rankShipInput()!.sheet).toEqual(row);
   });
 });

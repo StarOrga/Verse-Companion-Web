@@ -114,6 +114,20 @@ describe('HqSuppliesService', () => {
   });
   afterEach(clearStorage);
 
+  it('runs one more pass for everybody who asks while one is running, and that pass has their edits', async () => {
+    const s = make();
+    const first = s.sync();
+    s.add('Quantum drive', 1);
+    await Promise.all([first, ...Array.from({ length: 5 }, () => s.sync())]);
+    const reads = () => fake.calls.filter((c) => c.target === 'hq_supplies' && !chainArgs(c, 'upsert')).length;
+    // The sign-in pass and the shared one behind it.
+    expect(reads()).toBe(2);
+    expect(server.map((r) => r.name)).toEqual(['Quantum drive']);
+    // The shared pass is spent: the next call reads again.
+    await s.sync();
+    expect(reads()).toBe(3);
+  });
+
   it('adds a line, merges the same open name like a cart', async () => {
     const s = make();
     await s.sync();
@@ -245,6 +259,37 @@ describe('HqSuppliesService', () => {
     await flush();
     expect(server.map((r) => r.name)).toEqual(['Last second']);
     expect(localStorage.getItem(suppliesCacheKey('u1'))).toBeNull();
+  });
+
+  it('keeps only the unsent lines when the last push on sign-out fails, hides them from others and syncs them next time', async () => {
+    server = [serverRow('old')];
+    const s = make();
+    await s.sync();
+    s.add('Unsent', 1);
+    failPush = true; // the session is already gone: the server refuses the write
+    user.set(null);
+    TestBed.flushEffects();
+    await flush();
+    await flush();
+    expect(s.items()).toEqual([]);
+    const kept = JSON.parse(localStorage.getItem(suppliesCacheKey('u1'))!) as { rows: { name: string }[] };
+    expect(kept.rows.map((r) => r.name)).toEqual(['Unsent']);
+
+    failPush = false;
+    const mine = server;
+    server = [];
+    user.set({ id: 'u2' });
+    TestBed.flushEffects();
+    await s.sync();
+    expect(s.items()).toEqual([]);
+    expect(server).toEqual([]);
+
+    server = mine;
+    user.set({ id: 'u1' });
+    TestBed.flushEffects();
+    await s.sync();
+    expect(server.map((r) => r.name).sort()).toEqual(['Part old', 'Unsent']);
+    expect(s.items().map((i) => i.name).sort()).toEqual(['Part old', 'Unsent']);
   });
 
   it('keeps a row the server rejected as stale dirty, and takes the server version instead of marking it pushed', async () => {

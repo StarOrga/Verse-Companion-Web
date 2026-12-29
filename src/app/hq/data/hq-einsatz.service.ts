@@ -17,6 +17,7 @@ import {
   ms,
   newClientId,
   nextWatermark,
+  settleSignedOutCache,
 } from './hq-supplies-sync';
 
 export type EinsatzStatus = HqEinsatzRow['status'];
@@ -136,6 +137,8 @@ export class HqEinsatzService {
   private uid: string | null = null;
   private watermark: string | null = null;
   private inFlight: Promise<void> | null = null;
+  /** The one pass that waits behind `inFlight`. */
+  private queued: Promise<void> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   /**
@@ -283,8 +286,16 @@ export class HqEinsatzService {
   /** Push dirty Einsaetze (with steps), then pull what changed. Never throws; failures land in `syncError`. */
   sync(): Promise<void> {
     if (!this.uid) return Promise.resolve();
-    // A caller that awaits sync() expects its own edits to be pushed: queue one more pass behind a running one.
-    if (this.inFlight) return this.inFlight.then(() => this.sync());
+    // A caller that awaits sync() expects its own edits to be pushed: one more pass runs behind a running one.
+    // Everyone who asks meanwhile shares it (it starts after all of them asked): the live agent asks once per
+    // unapplied event, and each used to get a full pass of its own.
+    if (this.inFlight) {
+      const next = (): Promise<void> => {
+        this.queued = null;
+        return this.sync();
+      };
+      return (this.queued ??= this.inFlight.then(next, next));
+    }
     const uid = this.uid;
     this.inFlight = this.run(uid).finally(() => {
       this.inFlight = null;
@@ -347,20 +358,25 @@ export class HqEinsatzService {
     void this.sync();
   }
 
-  /** Sign-out on a shared browser: one last push attempt, then the account's cache is gone. */
+  /**
+   * Sign-out on a shared browser: one last push attempt, then the account's cache is gone. Edits the server did not
+   * take (the session usually ended before this runs) stay behind for that account's next sign-in.
+   */
   private async finalPush(prev: string, rows: readonly Einsatz[]): Promise<void> {
+    let unsent = rows.filter((r) => r.dirty);
     try {
-      await this.pushDirty(prev, rows.filter((r) => r.dirty).slice(0, PUSH_BATCH), () => true);
+      while (unsent.length) {
+        await this.pushDirty(prev, unsent.slice(0, PUSH_BATCH), () => true);
+        unsent = unsent.slice(PUSH_BATCH);
+      }
     } catch (err) {
       logWarn('hq', 'einsatz final push failed', err);
-    } finally {
-      if (this.uid !== prev) {
-        try {
-          localStorage.removeItem(einsatzCacheKey(prev));
-        } catch (err) {
-          logWarn('hq', 'einsatz cache removal failed', err);
-        }
-      }
+    }
+    if (this.uid === prev) return;
+    try {
+      settleSignedOutCache(einsatzCacheKey(prev), prev, unsent);
+    } catch (err) {
+      logWarn('hq', 'einsatz cache removal failed', err);
     }
   }
 
@@ -399,10 +415,12 @@ export class HqEinsatzService {
     this.syncing.set(true);
     try {
       const dirty = this.rows().filter((r) => r.dirty).slice(0, PUSH_BATCH);
+      let taken = 0;
       if (dirty.length) {
         const rejected = await this.pushDirty(uid, dirty, () => this.uid === uid);
         if (this.uid !== uid) return;
         const pushed = new Map(dirty.filter((e) => !rejected.includes(e.id)).map((e) => [e.id, e.updatedAt] as const));
+        taken = pushed.size;
         this.rows.update((rows) => markPushed(rows, pushed));
         if (rejected.length) {
           const res = await this.sb.client.from('hq_einsaetze').select('*').in('id', rejected);
@@ -439,6 +457,8 @@ export class HqEinsatzService {
       this.ready.set(true);
       this.persist();
       this.syncError.set(null);
+      // More may wait behind a full batch; a batch the server took nothing of would only come round again.
+      if (dirty.length === PUSH_BATCH && taken) this.schedule();
     } catch (err) {
       logWarn('hq', 'einsatz sync failed', err);
       this.syncError.set(toErrorKey('hq', 'syncEinsatz', err));

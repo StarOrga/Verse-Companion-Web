@@ -118,6 +118,13 @@ describe('proposeEinsaetze', () => {
     expect(proposalCounts(d)).toEqual({ einsaetze: 4, steps: 1 + 1 + 2 + 1 });
   });
 
+  it('two lines of one class that are both crafted are two craft steps, each tied to its line', () => {
+    const a: ProposalLine = { ...MEDPEN, key: 'a', className: 'medpen', qty: 2, craftable: true };
+    const b: ProposalLine = { ...MEDPEN, key: 'b', className: 'Medpen', qty: 5, craftable: true };
+    const d = proposeEinsaetze([a, b], { placeOf: () => null });
+    expect(d[0].steps.map((s) => [s.lineKey, s.qty])).toEqual([['a', 2], ['b', 5]]);
+  });
+
   it('still crafts a blueprint that has no material on the Nachschub', () => {
     const d = proposeEinsaetze([BP], { placeOf: () => null });
     expect(d.map((x) => x.role)).toEqual(['mission', 'craft']);

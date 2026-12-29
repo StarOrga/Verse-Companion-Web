@@ -12,6 +12,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { AuthService } from '../auth/auth.service';
 import { onScrollTick } from '../core/scroll-tick';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -656,6 +657,7 @@ export class PatchDossierComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly stability = inject(PatchStabilityService);
   private readonly buildVotes = inject(ChannelBuildVotesService);
+  private readonly auth = inject(AuthService);
   readonly anchorId = anchorId;
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
@@ -830,7 +832,10 @@ export class PatchDossierComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   /** Running Hotfix / PTU builds of this line (#885) — their vote cards sit right under the LIVE stability. */
   readonly builds = computed(() => this.buildVotes.forLine(this.line()));
-  private readonly loadBuildVotes = effect(() => untracked(() => this.buildVotes.ensure()));
+  private readonly loadBuildVotes = effect(() => {
+    void this.auth.user()?.id; // a change of account empties the votes: ask again
+    untracked(() => this.buildVotes.ensure());
+  });
 
   readonly sections = computed<SectionId[]>(() => {
     const c = this.card();

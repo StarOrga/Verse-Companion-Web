@@ -189,7 +189,7 @@ function centeredFallback(stageW: number, stageH: number, imgW: number, imgH: nu
         -webkit-mask-image: none; mask-image: none;
       }
 
-      .stage-hit { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 2px; padding: 0 24px 44px; text-decoration: none; }
+      .stage-hit { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 2px; padding: 0 24px var(--stage-text-bottom, 44px); text-decoration: none; }
       .stage-hit:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
 
       .stage-eyebrow {
@@ -245,7 +245,7 @@ function centeredFallback(stageW: number, stageH: number, imgW: number, imgH: nu
       .stage.person .stage-text {
         position: absolute;
         left: 24px;
-        bottom: 44px;
+        bottom: var(--stage-text-bottom, 44px);
         z-index: 2;
         display: flex;
         flex-direction: column;

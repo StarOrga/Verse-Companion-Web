@@ -123,7 +123,7 @@ let uid = 0;
           data-in="filter"
         />
       }
-      <ul class="list" [id]="listId" role="listbox">
+      <ul class="list" [id]="listId" role="listbox" [attr.aria-label]="ariaLabel() || null">
         @for (o of shown(); track o.value; let i = $index) {
           @if (o.groupKey && o.groupKey !== shown()[i - 1]?.groupKey) {
             <li class="group" role="presentation" data-out="group">{{ o.groupKey | translate }}</li>
@@ -335,6 +335,8 @@ export class ScSelectComponent {
 
   onKeydown(ev: KeyboardEvent): void {
     if (this.disabled()) return;
+    // Enter, arrows and Escape belong to an open IME (ja/ko/zh): they pick or drop its candidate.
+    if (ev.isComposing) return;
     const last = this.shown().length - 1;
     const inFilter = ev.target instanceof HTMLInputElement;
 

@@ -372,6 +372,47 @@ describe('fetch', () => {
       });
     }
 
+    describe('If-Range', () => {
+      const etag = `"etag-${GLB.length}"`; // fakeBucket's tag for GLB
+      const resume = (ifRange, range = 'bytes=4-') =>
+        worker.fetch(new Request(`https://w.dev/${GLB}`, { headers: { range, 'if-range': ifRange } }), env({ [GLB]: TEN }));
+
+      it('continues a download of the same version', async () => {
+        const res = await resume(etag);
+        assert.equal(res.status, 206);
+        assert.equal(res.headers.get('content-range'), 'bytes 4-9/10');
+      });
+
+      for (const other of ['"old"', `W/${etag}`, 'Sat, 26 Dec 2026 12:00:00 GMT']) {
+        it(`serves the whole object for ${other}`, async () => {
+          const res = await resume(other);
+          assert.equal(res.status, 200);
+          assert.equal(res.headers.get('content-range'), null);
+          assert.equal((await res.arrayBuffer()).byteLength, 10);
+        });
+      }
+
+      it('serves the new, shorter object instead of a 416', async () => {
+        assert.equal((await resume('"old"', 'bytes=50-')).status, 200);
+      });
+
+      it('asks the Supabase fallback for the whole file', async () => {
+        let sent;
+        globalThis.fetch = async (_url, init) => {
+          sent = init.headers;
+          return new Response('whole', { status: 200 });
+        };
+        const res = await worker.fetch(new Request(`https://w.dev/${GLB}`, { headers: { range: 'bytes=2-', 'if-range': etag } }), env());
+        assert.equal(res.status, 200);
+        assert.equal(sent.range, undefined);
+      });
+
+      it('may be sent from another origin', async () => {
+        const res = await worker.fetch(new Request(`https://w.dev/${GLB}`, { method: 'OPTIONS' }), env());
+        assert.match(res.headers.get('access-control-allow-headers'), /\bif-range\b/);
+      });
+    });
+
     it('advertises accept-ranges on 200 and HEAD', async () => {
       const e = env({ [GLB]: TEN });
       const full = await worker.fetch(new Request(`https://w.dev/${GLB}`), e);

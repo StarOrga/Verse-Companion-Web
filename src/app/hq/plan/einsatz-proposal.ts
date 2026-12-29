@@ -333,27 +333,33 @@ export function proposeEinsaetze(all: readonly ProposalLine[], ctx: ProposalCtx)
   }
 
   // Crafting is the last Einsatz: one step per blueprint / crafted item the materials are for.
-  const crafted = new Map<string, { name: string; className: string; qty: number; lineKey: string | null }>();
+  const crafts: { name: string; className: string; qty: number; lineKey: string | null }[] = [];
+  const crafted = new Set<string>();
   // A line the reader chose to craft (its blueprint is known) is itself a craft step, tied to that line; its own
-  // missing material (derived lines "for" it) adds no second step.
+  // missing material (derived lines "for" it) adds no second step. Two lines of one class stay two steps.
   for (const l of lines) {
     const c = (l.className ?? '').toLowerCase();
-    if (c && modeOf(l, ctx) === 'craft' && !crafted.has(c)) crafted.set(c, { name: l.name, className: l.className ?? '', qty: l.qty, lineKey: l.key });
+    if (!c || modeOf(l, ctx) !== 'craft') continue;
+    crafted.add(c);
+    crafts.push({ name: l.name, className: l.className ?? '', qty: l.qty, lineKey: l.key });
   }
   for (const l of lines) {
     const target = (l.forClassName ?? '').trim();
     if (!target || crafted.has(target.toLowerCase())) continue;
     const times = bps.find((b) => (b.className ?? '').toLowerCase() === target.toLowerCase())?.qty ?? 1;
-    crafted.set(target.toLowerCase(), { name: l.forName?.trim() || target, className: target, qty: times, lineKey: null });
+    crafted.add(target.toLowerCase());
+    crafts.push({ name: l.forName?.trim() || target, className: target, qty: times, lineKey: null });
   }
   for (const b of bps) {
     // A blueprint without material on the Nachschub is still crafted once you have it; a blueprint the proposal added
     // for a crafted line is that line's craft step already.
     const c = (b.className ?? '').toLowerCase();
-    if (c && !b.derivedFor && !crafted.has(c)) crafted.set(c, { name: b.name, className: b.className ?? '', qty: b.qty, lineKey: null });
+    if (!c || b.derivedFor || crafted.has(c)) continue;
+    crafted.add(c);
+    crafts.push({ name: b.name, className: b.className ?? '', qty: b.qty, lineKey: null });
   }
-  if (crafted.size) {
-    const steps: DraftStep[] = [...crafted.values()].map((c) => ({
+  if (crafts.length) {
+    const steps: DraftStep[] = crafts.map((c) => ({
       kind: 'craft' as const,
       label: c.name,
       location: null,

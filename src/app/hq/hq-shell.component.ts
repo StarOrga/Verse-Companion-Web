@@ -123,6 +123,7 @@ export const HQ_TABS: readonly HqTab[] = [
       .hq-tabs { display: flex; gap: var(--sc-space-1, 4px); overflow-x: auto; min-width: 0; }
       .hq-tab {
         display: inline-flex;
+        flex: none; /* the strip scrolls; shrunk tabs ran into each other on a phone */
         align-items: center;
         min-height: 40px;
         padding: 0 var(--sc-space-3, 12px);

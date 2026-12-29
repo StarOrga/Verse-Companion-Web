@@ -5,6 +5,7 @@ import {
   CodexComponentModalComponent,
   ComponentInspectEntry,
 } from './codex-component-modal.component';
+import { fakeSupabase } from '../testing/fake-supabase';
 
 // The overlay is the answer to "wenn ich auf die Waffe drücke, soll sich ein
 // Fenster öffnen — vor allem die Tabelle mit allen Werten", so these guard that
@@ -49,7 +50,7 @@ describe('CodexComponentModalComponent', () => {
     await TestBed.configureTestingModule({
       imports: [CodexComponentModalComponent],
       // A catch-all route, so the detail link's plain click navigates somewhere.
-      providers: [provideRouter([{ path: '**', children: [] }]), provideTranslateService({})],
+      providers: [fakeSupabase().provider, provideRouter([{ path: '**', children: [] }]), provideTranslateService({})],
     }).compileComponents();
     fixture = TestBed.createComponent(CodexComponentModalComponent);
   });

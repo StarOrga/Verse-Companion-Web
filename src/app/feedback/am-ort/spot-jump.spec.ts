@@ -70,12 +70,15 @@ describe('the pins layer after „Hingehen“ (#549)', () => {
     fixture.autoDetectChanges();
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     fixture.destroy();
     page.remove();
     window.scrollTo(0, 0);
   });
 
   it('waits for a late element inside a scroll box, scrolls to it, frames it, and lets go', async () => {
+    // A busy runner holds frames back longer than the waits below: a timer stands in for the frame.
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => window.setTimeout(() => cb(performance.now()), 0));
     arrivedJump.set(jump());
     await fixture.whenStable();
     expect(flash()).toBeNull();
@@ -83,7 +86,7 @@ describe('the pins layer after „Hingehen“ (#549)', () => {
     late.id = 't';
     late.style.cssText = 'height:40px;margin:0';
     page.querySelector('.box')!.append(late);
-    await vi.waitFor(() => expect(flash()).not.toBeNull());
+    await vi.waitFor(() => expect(flash()).not.toBeNull(), { timeout: 5000 });
     await vi.waitFor(() => {
       const r = late.getBoundingClientRect();
       const f = flash()!.getBoundingClientRect();

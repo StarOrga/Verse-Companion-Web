@@ -79,7 +79,10 @@ export function isValidGroupName(raw: string): boolean {
 
 // --- Visibility ------------------------------------------------------------
 
-export const VISIBILITY_FACETS = ['hangar', 'flagship', 'presence', 'stats'] as const;
+/** On until the account switches them off (D9). */
+export const DEFAULT_ON_FACETS = ['hangar', 'flagship', 'presence', 'stats'] as const;
+/** `play` (the raw play values of the duel, #1414) is the only facet that is off by default. */
+export const VISIBILITY_FACETS = [...DEFAULT_ON_FACETS, 'play'] as const;
 export type VisibilityFacet = (typeof VISIBILITY_FACETS)[number];
 
 /** The general setting. */
@@ -102,13 +105,56 @@ export function effectiveVisibility(
   override: Partial<VisibilityOverride> | null | undefined,
 ): SocialVisibility {
   const pick = (f: VisibilityFacet) => override?.[f] ?? general[f];
-  return { hangar: pick('hangar'), flagship: pick('flagship'), presence: pick('presence'), stats: pick('stats') };
+  return { hangar: pick('hangar'), flagship: pick('flagship'), presence: pick('presence'), stats: pick('stats'), play: pick('play') };
+}
+
+/** A server without the `play` facet yet leaves the key out: that reads as "not shared" / "inherit". */
+export function normalizeVisibility(raw: MySocialVisibility): MySocialVisibility {
+  return {
+    general: { ...raw.general, play: raw.general.play ?? false },
+    overrides: raw.overrides.map((o) => ({ ...o, play: o.play ?? null })),
+  };
+}
+
+/** One switch: the general setting, or one friend's override (`on: null` = inherit). */
+export type VisibilityChange =
+  | { facet: VisibilityFacet; on: boolean }
+  | { facet: VisibilityFacet; on: boolean | null; friendId: string };
+
+export function overrideFor(v: MySocialVisibility | null, friendId: string): VisibilityOverride {
+  const row = v?.overrides.find((o) => o.user_id === friendId);
+  return {
+    hangar: row?.hangar ?? null,
+    flagship: row?.flagship ?? null,
+    presence: row?.presence ?? null,
+    stats: row?.stats ?? null,
+    play: row?.play ?? null,
+  };
+}
+
+/** The settings after one switch, exactly as the server stores it (an empty override is no row). */
+export function applyVisibilityChange(v: MySocialVisibility, c: VisibilityChange): MySocialVisibility {
+  if (!('friendId' in c)) return { ...v, general: { ...v.general, [c.facet]: c.on } };
+  const override: VisibilityOverride = { ...overrideFor(v, c.friendId), [c.facet]: c.on };
+  const old = v.overrides.find((o) => o.user_id === c.friendId);
+  const rest = v.overrides.filter((o) => o.user_id !== c.friendId);
+  if (isEmptyOverride(override)) return { ...v, overrides: rest };
+  const person: SocialPerson = old ?? { user_id: c.friendId, display_name: null, username: null };
+  return { ...v, overrides: [...rest, { ...person, ...override }] };
 }
 
 /** An override that changes nothing is deleted server-side rather than stored. */
 export function isEmptyOverride(override: VisibilityOverride): boolean {
   return VISIBILITY_FACETS.every((f) => override[f] === null);
 }
+
+// --- Loads -----------------------------------------------------------------
+
+/** The lists SocialService holds. Each keeps its own failure. */
+export type SocialLoad = 'invite' | 'groups' | 'visibility' | 'online' | 'einsaetze' | 'shipConfigs' | 'compare';
+
+/** A read whose caller holds the data. `key` = i18n key of the failure, `null` = the account changed meanwhile. */
+export type LoadResult<T> = { kind: 'ok'; data: T } | { kind: 'error'; key: string } | null;
 
 // --- Shares ----------------------------------------------------------------
 
@@ -163,6 +209,12 @@ export interface CrewSlot {
   mine: boolean;
   /** Null when free, and when the taker is no friend of the reader. */
   taker: SocialPerson | null;
+}
+
+/** One row of `save_einsatz_slots()`: `id` null = a new slot. */
+export interface SlotDraft {
+  id: string | null;
+  label: string;
 }
 
 export interface CrewRsvp extends SocialPerson {
@@ -254,41 +306,25 @@ export interface SocialCompare {
   friends: FriendCompareRow[];
 }
 
-/** The numeric rows of the comparison, in display order, with their i18n keys. */
-export const COMPARE_METRICS = [
-  'ships',
-  'sets',
-  'einsaetze_planned',
-  'einsaetze_done',
-  'missions_30d',
-  'kartograph_rank',
-  'active_days_30',
-] as const;
-export type CompareMetric = (typeof COMPARE_METRICS)[number];
+/** What stands below the duel as information. It never earns points (#1414). */
+export const INFO_METRICS = ['ships', 'sets', 'einsaetze_planned', 'active_days_30'] as const;
+export type InfoMetric = (typeof INFO_METRICS)[number];
 
-export interface CompareRow {
-  metric: CompareMetric;
+export interface InfoRow {
+  metric: InfoMetric;
   labelKey: string;
   me: number;
-  /** Null when the friend hides their stats, or their presence for `active_days_30`. */
+  /** Null when the friend hides their presence (`active_days_30`). */
   friend: number | null;
-  /** `behind` renders in `--sc-warning`: a comparison is not an error. */
-  standing: 'ahead' | 'even' | 'behind' | null;
 }
 
-export function compareRows(me: SocialStats, friend: SocialStats | null): CompareRow[] {
-  return COMPARE_METRICS.map((metric) => {
-    const mine = Number(me[metric]) || 0;
-    const raw = friend ? friend[metric] : null;
-    const theirs = raw === null || raw === undefined ? null : Number(raw) || 0;
-    return {
-      metric,
-      labelKey: `social.compare.${metric}`,
-      me: mine,
-      friend: theirs,
-      standing: theirs === null ? null : mine > theirs ? 'ahead' : mine < theirs ? 'behind' : 'even',
-    };
-  });
+export function infoRows(me: SocialStats, friend: SocialStats): InfoRow[] {
+  return INFO_METRICS.map((metric) => ({
+    metric,
+    labelKey: `social.compare.${metric}`,
+    me: me[metric] ?? 0,
+    friend: friend[metric],
+  }));
 }
 
 export interface OverviewLoadout {

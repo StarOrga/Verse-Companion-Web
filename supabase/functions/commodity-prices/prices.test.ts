@@ -47,7 +47,7 @@ test('commodity list is sorted and filtered', () => {
 });
 
 test('only the supported query shapes reach upstream', () => {
-  assert.equal(upstreamFor(BASE, new URLSearchParams('id_commodity=12'))?.toString(), `${BASE}/commodities_prices/?id_commodity=12`);
+  assert.equal(upstreamFor(BASE, new URLSearchParams('id_commodity=12'))?.toString(), ALL_URL);
   assert.equal(upstreamFor(BASE, new URLSearchParams('list=commodities'))?.toString(), `${BASE}/commodities/`);
   for (const q of ['', 'id_commodity=abc', 'id_commodity=1;2', 'resource=user', 'id_terminal=4', 'list=users']) {
     assert.equal(upstreamFor(BASE, new URLSearchParams(q)), null, q);
@@ -84,7 +84,7 @@ function harness(data: Record<string, unknown> = {}) {
   });
   return {
     calls,
-    resolve: (q: string) => resolve(new URLSearchParams(q)),
+    resolve: (q: string, mayCall?: () => boolean) => resolve(new URLSearchParams(q), mayCall),
     advance: (ms: number) => {
       nowMs += ms;
     },
@@ -184,18 +184,19 @@ test('stale prices are served for STALE_MAX_SECONDS at most, then the failure sh
   assert.deepEqual(await h.resolve('ids=5'), { status: 502, body: { error: 'upstream error' }, cacheSeconds: 0 });
 });
 
-test('the single-id form is unchanged: its own upstream URL, the old body without ids, cached', async () => {
-  const one = `${BASE}/commodities_prices/?id_commodity=5`;
-  const h = harness({ [one]: ALL.slice(0, 2) });
+test('the single-id form keeps its body (no ids) and shares the one upstream call, whatever id it names', async () => {
+  const h = harness({ [ALL_URL]: ALL });
   const a = await h.resolve('id_commodity=5');
   assert.deepEqual(a, { status: 200, cacheSeconds: CACHE_SECONDS, body: normalizePrices(ALL.slice(0, 2), NOW) });
   assert.equal('ids' in (a.body as object), false);
-  await h.resolve('id_commodity=5');
-  assert.deepEqual(h.calls, [one]);
+  assert.deepEqual(await h.resolve('id_commodity=005&x=1'), a);
   // no rows for one commodity stays a 200 with an empty list, as before
-  const none = harness({ [`${BASE}/commodities_prices/?id_commodity=6`]: [] });
-  const empty = await none.resolve('id_commodity=6');
-  assert.deepEqual([empty.status, (empty.body as Batch).prices], [200, []]);
+  for (let id = 100; id < 150; id++) {
+    const empty = await h.resolve(`id_commodity=${id}`);
+    assert.deepEqual([empty.status, (empty.body as Batch).prices], [200, []]);
+  }
+  await h.resolve('ids=7');
+  assert.deepEqual(h.calls, [ALL_URL]);
 });
 
 test('list=prices answers every price in one response, marked scope all, sharing the batch upstream call', async () => {
@@ -232,4 +233,19 @@ test('list=commodities is unchanged and wins over the other parameters', async (
   await h.resolve('list=commodities');
   assert.deepEqual(h.calls, [url]);
   assert.equal((await h.resolve('list=users')).status, 400);
+});
+
+test('the caller limit is asked only for an upstream call; refused = stale prices if any, else 429', async () => {
+  const h = harness({ [ALL_URL]: ALL });
+  let asked = 0;
+  const no = () => { asked++; return false; };
+  assert.deepEqual(await h.resolve('list=prices', no), { status: 429, body: { error: 'rate_limited' }, cacheSeconds: 0 });
+  assert.equal(h.calls.length, 0);
+  // Another caller fills the cache: from then on nobody is asked, whatever ids are named.
+  assert.equal((await h.resolve('list=prices')).status, 200);
+  assert.equal((await h.resolve('ids=5', no)).status, 200);
+  assert.equal(asked, 1);
+  h.advance(CACHE_SECONDS * 1000 + 1);
+  const old = await h.resolve('ids=5', no);
+  assert.deepEqual([old.status, (old.body as { stale?: boolean }).stale, h.calls.length], [200, true, 1]);
 });

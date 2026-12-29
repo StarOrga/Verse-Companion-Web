@@ -592,7 +592,12 @@ export class VerseBriefingComponent {
     effect(() => claimRootAttr('data-sc-brief-world', this, this.enabled() && this.shell() ? '' : null));
     inject(DestroyRef).onDestroy(() => claimRootAttr('data-sc-brief-world', this, null));
     if (this.api.digestState() === 'idle') void this.api.loadDigest();
-    void this.api.loadSeen();
+    // The hub is public: on a cold load the stored session is read after it is built, and another account can follow.
+    const account = computed(() => this.auth.user()?.id ?? null);
+    effect(() => {
+      account();
+      untracked(() => void this.api.loadSeen());
+    });
     if (this.shell()) void this.galleryFill.load();
     void this.teasers.load();
     void this.teasers.loadLive();
@@ -722,15 +727,18 @@ export class VerseBriefingComponent {
     });
     effect(() => {
       const line = this.hubLive()?.line;
+      void this.auth.user()?.id; // a change of account empties the votes: ask again
       if (on() && line) untracked(() => this.votes.ensure(line));
     });
     // Auto switch every HERO_MS; any switch (chevron or auto) restarts the clock. Without the
     // window's focus it stands still with the rest of the background, and gets a full turn after.
+    // Under reduced motion the headline never changes by itself (it has no pause button): the chevrons switch it.
+    const reduce = this.reducedMotion();
     effect((onCleanup) => {
       const n = this.stories().length;
       this.index();
       // The first story gets its full turn once it takes over from the app's name.
-      if (!on() || !this.windowFocus.focused() || this.heroHold() || this.brand() || n < 2) return;
+      if (reduce || !on() || !this.windowFocus.focused() || this.heroHold() || this.brand() || n < 2) return;
       const id = setTimeout(() => this.advance(), HERO_MS);
       onCleanup(() => clearTimeout(id));
     });

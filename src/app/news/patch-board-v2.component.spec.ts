@@ -5,11 +5,14 @@ import { signal } from '@angular/core';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { ConsentService } from '../core/consent.service';
+import { LocaleService } from '../core/locale/locale.service';
 import { NewsService, VerseFeed, VerseNewsItem } from './news.service';
 import { PatchBoardV2Component } from './patch-board-v2.component';
+import { useViewport } from '../testing/viewport';
 import type { PatchOutline } from './patch-outline';
 import type { RoadmapPayload } from './roadmap';
 import { RoadmapService } from './roadmap.service';
+import { inTimezone } from '../testing/timezone';
 import deCatalog from '../../../public/i18n/de.json';
 
 function note(id: string, title: string, publishedAt: string): VerseNewsItem {
@@ -103,6 +106,15 @@ describe('Patch board v2 — Live first', () => {
     expect(text('.box.next .when')).toContain('Kein offizielles Datum');
   });
 
+  it('names the announced LIVE day itself west of Greenwich too, not the evening before', async () => {
+    await render();
+    TestBed.inject(LocaleService).setBrowserSignals({ languages: ['de-DE'] });
+    fixture.componentRef.setInput('announcedDate', '2026-12-04');
+    await inTimezone('America/Los_Angeles', () => {
+      expect(fixture.componentInstance.nextWhen()).toBe('Angekündigt für 4. Dez.');
+    });
+  });
+
   it('confirming keeps the content and swaps the badge for a read note with a way back', async () => {
     await render();
     (root().querySelector('.box.now .acts button') as HTMLButtonElement).click();
@@ -138,6 +150,16 @@ describe('Patch board v2 — Live first', () => {
     expect(rows[0].querySelector('.pill')?.textContent).toContain('Als Nächstes');
     // next row links to the PTU tab, never to a dossier
     expect(rows[0].querySelector('a.card-link')?.getAttribute('href')).toContain('view=ptu');
+  });
+
+  describe('on a phone', () => {
+    useViewport(390, 844);
+
+    it('keeps the status word inside its pill', async () => {
+      await render();
+      const pill = root().querySelector<HTMLElement>('.row .pill[data-status="ptu"]')!;
+      expect(pill.scrollWidth).toBeLessThanOrEqual(pill.clientWidth);
+    });
   });
 
   it('PTU tab (?view=ptu): every build is its own row, newest expanded, only test builds', async () => {

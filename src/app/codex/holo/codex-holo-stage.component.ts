@@ -1470,7 +1470,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   readonly activeKpiSheet = input<KpiSheet>({} as KpiSheet);
   readonly activeOccupants = input<PortOccupantMap>({});
   readonly resolveComparisonSide =
-    input<(detail: CodexDetail) => HoloPatchComparisonSide | Promise<HoloPatchComparisonSide>>(async () => ({
+    input<(detail: CodexDetail, build: CodexBuild) => HoloPatchComparisonSide | Promise<HoloPatchComparisonSide>>(async () => ({
       kpiSheet: {} as KpiSheet,
       occupants: {},
     }));
@@ -2995,16 +2995,19 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** The callout's swap icon: the same target „Bauteil tauschen“ acts on. */
   onPartSwap(sel: PlacementSelection): void {
-    if (this.readOnly() || this.inspectorIsRawPort()) return;
+    if (this.readOnly()) return;
     if (this.viewerSelection() !== sel.id) this.onPartSelected(sel);
+    // Asked of the part whose icon was pressed, not of the one inspected before it.
+    if (this.inspectorIsRawPort()) return;
     const it = this.inspectorTarget();
     if (it) this.swapRequested.emit(partFocusOf(it, this.inspectedSection()).target);
   }
 
   /** A table callout's swap icon (schema views): inspect that port, then swap it. */
   onPortSwap(port: string): void {
-    if (this.readOnly() || this.inspectorIsRawPort()) return;
+    if (this.readOnly()) return;
     if (this.inspectedPort() !== port) this.inspectPin(port);
+    if (this.inspectorIsRawPort()) return;
     const it = this.inspectorTarget();
     if (it) this.swapRequested.emit(partFocusOf(it, this.inspectedSection()).target);
   }
@@ -3246,7 +3249,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   );
 
   // ── The four columns (concept 2026-11-23: value list per Einsatz, bar against Werk) ──
-  /** IR / EM / cross-section / cooling of one loadout under the dock's current mode, preset and cuts. */
+  /** IR / EM / cross-section / cooling of one loadout under the dock's current mode, preset, cuts and pins. */
   private signatureOf(occupants: readonly SummaryOccupant[] | null, live: PowerSheet | null): SignatureSide | null {
     if (!occupants) return null;
     const stats = this.shipStats() as Record<string, Record<string, unknown>> | null;
@@ -3254,7 +3257,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     const dock = this.powerSheet();
     const sheet = live ?? computePowerSheet({
       occupants, shipStats: stats, schemaVersion: schema,
-      mode: dock?.mode, preset: dock?.preset, cutGroups: dock?.cutGroups,
+      mode: dock?.mode, preset: dock?.preset, cutGroups: dock?.cutGroups, levels: dock?.levels,
     });
     const fact = (k: string): number | null => sheet.facts.find((f) => f.key === k)?.value ?? null;
     const em = withPowerSignature({} as KpiSheet, occupants, stats, schema);

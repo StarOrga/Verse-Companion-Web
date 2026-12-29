@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ReleaseNotesService, ReleaseNotes } from './release-notes.service';
+import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ReleaseNotesComponent } from './release-notes.component';
 
 const SAMPLE: ReleaseNotes = {
@@ -72,6 +73,21 @@ describe('ReleaseNotesComponent', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => TestBed.resetTestingModule());
+
+  it('shows the day the changelog names, not the UTC instant of it', () => {
+    fixture.detectChanges();
+    http.expectOne('release-notes.json').flush(SAMPLE);
+    return vi.waitFor(() => {
+      fixture.detectChanges();
+      // A Date built from the bare string is UTC midnight: the day before west of Greenwich.
+      const spy = vi.spyOn(ScDatePipe.prototype, 'transform');
+      fixture.componentInstance.today.set(new Date());
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('time.date').length).toBe(2);
+      expect(spy.mock.calls.map((c) => c[0])).toContain('2026-07-07');
+      spy.mockRestore();
+    });
+  });
 
   it('maps standard categories to a kind and leaves custom ones unmapped', () => {
     const c = fixture.componentInstance;

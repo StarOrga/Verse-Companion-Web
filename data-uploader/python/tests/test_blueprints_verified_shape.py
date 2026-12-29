@@ -250,3 +250,17 @@ def test_dismantle_blueprint_still_resolves(tmp_path: Path) -> None:
     assert bp["ingredients"] == []
 
 # Dismantle yield / dismantlable: tests/test_dismantle_yield.py (#1058).
+
+
+def test_a_centi_scu_cost_is_normalized_to_scu(
+    extractor: CodexExtractor, tmp_path: Path,
+) -> None:
+    """`SCentiCargoUnit` is the third cargo struct the DataCore uses (`_scu_of`)."""
+    rv = _verified_rv()
+    recipe = rv["blueprint"]["tiers"][0]["recipe"]
+    cost = recipe["costs"]["optionalCosts"][0]["options"][0]
+    cost["quantity"] = {"_Type_": "SCentiCargoUnit", "centiSCU": 4}
+    extractor.df.record_to_dict.return_value = {"_RecordValue_": rv}
+    extractor.extract_blueprints()
+    by_name = {i["className"]: i for i in _payload(tmp_path)["ingredients"]}
+    assert by_name["Tungsten"]["quantity"] == pytest.approx(0.04)

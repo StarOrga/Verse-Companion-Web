@@ -156,7 +156,8 @@ export function chartBodyOf(...names: readonly (string | null | undefined)[]): C
   const site = chartSiteOf(...names);
   if (site) return site.near;
   const inPyro = names.some((n) => /^pyro/i.test(n ?? ''));
-  const world = worldOf(...names);
+  // "Pyro" alone is the system; its first planet carries the same key but is written "Pyro I".
+  const world = worldOf(...names.filter((n) => n?.trim().toLowerCase() !== 'pyro'));
   if (world === 'crusader' && inPyro) return bodyById('pyro5');
   const hit = bodyById(world);
   if (hit) return hit;

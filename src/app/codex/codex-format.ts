@@ -323,6 +323,14 @@ export interface StatRow {
   key: string;
   value: string;
   unit?: string;
+  /** The number behind `value` (in `unit`), for ranking: the text is grouped in the UI language. */
+  raw?: number;
+}
+
+/** The number a payload scalar stands for: a number as it is, a plain numeric string ("12.5") parsed. */
+function rawNumber(v: unknown): number | undefined {
+  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+  return typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < SENTINEL ? n : undefined;
 }
 
 // Conservative unit lookup, keyed by the lower-cased raw field name (after a
@@ -402,13 +410,14 @@ function statDecimals(v: number): number {
 
 /** One display row for a raw field/value pair: scaled to the unit players read, unit attached. */
 export function statRowFor(raw: string, v: string | number, improved = true): StatRow {
-  if (!improved) return { key: humanizeKeyLegacy(raw), value: formatValue(v), unit: legacyUnitForField(raw) };
+  if (!improved) return { key: humanizeKeyLegacy(raw), value: formatValue(v), unit: legacyUnitForField(raw), raw: rawNumber(v) };
   const scale = typeof v === 'number' ? SCALED_FIELDS[fieldLeaf(raw)] : undefined;
   const n = scale && typeof v === 'number' ? v / scale.divisor : v;
   return {
     key: humanizeKey(raw),
     value: typeof n === 'number' ? formatNumber(n, undefined, statDecimals(n)) : String(n),
     unit: unitForField(raw),
+    raw: rawNumber(n),
   };
 }
 
@@ -499,10 +508,10 @@ export function curateComponentStats(
   }
   // Always surface durability + distortion capacity when present.
   const health = stats[HEALTH_STRUCT]?.['Health'];
-  if (isMeaningfulValue(health)) rows.push({ key: 'Health', value: formatValue(health), unit: 'HP' });
+  if (isMeaningfulValue(health)) rows.push({ key: 'Health', value: formatValue(health), unit: 'HP', raw: rawNumber(health) });
   const distMax = stats[DISTORTION_STRUCT]?.['Maximum'];
   if (isMeaningfulValue(distMax))
-    rows.push({ key: 'Distortion capacity', value: formatValue(distMax) });
+    rows.push({ key: 'Distortion capacity', value: formatValue(distMax), raw: rawNumber(distMax) });
 
   // Resource-network read-outs: what a power plant delivers, what a cooler removes, what
   // an item draws and how loud it is. They sit in ItemResourceComponentParams, which is
@@ -515,7 +524,7 @@ export function curateComponentStats(
     for (const [path, label] of RESOURCE_ROWS) {
       const v = resourceValue(res, path);
       if (isMeaningfulValue(v) && (typeof v !== 'number' || v !== 0 || label.endsWith('Signature On'))) {
-        rows.push({ key: label, value: formatValue(v) });
+        rows.push({ key: label, value: formatValue(v), raw: rawNumber(v) });
       }
     }
   }
@@ -683,6 +692,8 @@ export interface CompareAttr {
   labelKey?: string;
   label?: string;
   value: string;
+  /** The number behind `value`; ranking reads it, a row without one is read from its text. */
+  raw?: number;
   group?: string;
 }
 
@@ -692,6 +703,12 @@ export interface CompareEntityInput {
   payload: unknown;
   row: Record<string, unknown>;
   ports: { types: string[]; portName: string | null }[];
+}
+
+/** A stat row's cell text. Tiny numbers keep their places: two fuel rates of 0.0075 and 0.012 are not both "0.01". */
+function compareText(r: StatRow): string {
+  const text = r.raw != null && statDecimals(r.raw) > 2 ? formatNumber(r.raw, undefined, statDecimals(r.raw)) : r.value;
+  return r.unit ? `${text} ${r.unit}` : text;
 }
 
 /**
@@ -706,9 +723,9 @@ export function collectCompareAttributes(
 ): CompareAttr[] {
   const out: CompareAttr[] = [];
   const row = e.row;
-  const add = (id: string, labelKey: string, value: unknown, group = 'identity') => {
+  const add = (id: string, labelKey: string, value: unknown, group = 'identity', raw?: number) => {
     if (value == null || value === '') return;
-    out.push({ id, labelKey, value: String(value), group });
+    out.push({ id, labelKey, value: String(value), raw, group });
   };
 
   // Common identity attributes (same id across kinds → they align in the table).
@@ -725,11 +742,11 @@ export function collectCompareAttributes(
     cleanStr(mfrName?.en) ||
     cleanLocaleValue(row['manufacturer_code'] as string);
   add('manufacturer', 'codex.detail.manufacturer', mfr);
-  if (row['size'] != null) add('size', 'codex.detail.size', 'S' + row['size']);
+  if (row['size'] != null) add('size', 'codex.detail.size', 'S' + row['size'], 'identity', rawNumber(row['size']));
   add('grade', 'codex.detail.grade', row['grade']);
 
   if (e.kind === 'ship') {
-    add('crew', 'codex.detail.crew', row['crew_size']);
+    add('crew', 'codex.detail.crew', row['crew_size'], 'identity', rawNumber(row['crew_size']));
     const dim = (e.payload as { dimensions?: { length: number; width: number; height: number } } | undefined)
       ?.dimensions;
     if (dim && (dim.length || dim.width || dim.height)) {
@@ -739,7 +756,7 @@ export function collectCompareAttributes(
     for (const s of summarizePorts(e.ports)) {
       out.push({
         id: 'hp_' + s.category, labelKey: 'codex.portCategory.' + s.category,
-        value: String(s.count), group: 'identity',
+        value: String(s.count), raw: s.count, group: 'identity',
       });
     }
   } else if (e.kind === 'weapon') {
@@ -748,7 +765,7 @@ export function collectCompareAttributes(
       out.push({ id: 'weaponClass', labelKey: 'codex.detail.weaponClass', value: wc, group: 'identity' });
     for (const r of meaningfulRows((e.payload as { weaponParams?: Record<string, unknown> } | undefined)?.weaponParams)) {
       out.push({
-        id: 'wp_' + r.key, label: r.key, value: r.unit ? `${r.value} ${r.unit}` : r.value,
+        id: 'wp_' + r.key, label: r.key, value: compareText(r), raw: r.raw,
         group: classifyStatPurpose(r.key, r.unit),
       });
     }
@@ -759,18 +776,18 @@ export function collectCompareAttributes(
     for (const r of curateComponentStats(
       (e.payload as { stats?: Record<string, Record<string, unknown>> } | undefined)?.stats)) {
       out.push({
-        id: 'cs_' + r.key, label: r.key, value: r.unit ? `${r.value} ${r.unit}` : r.value,
+        id: 'cs_' + r.key, label: r.key, value: compareText(r), raw: r.raw,
         group: classifyStatPurpose(r.key, r.unit),
       });
     }
   } else if (e.kind === 'ammunition') {
     const speed = row['speed'];
     if (typeof speed === 'number' && speed > 0)
-      add('speed', 'codex.detail.speed', formatNumber(speed) + ' m/s', 'mobility');
+      add('speed', 'codex.detail.speed', formatNumber(speed) + ' m/s', 'mobility', speed);
     for (const d of ammoDamage(e.payload)) {
       out.push({
         id: 'dmg_' + d.channel, labelKey: 'codex.damage.' + d.channel,
-        value: formatNumber(d.value), group: 'offense',
+        value: formatNumber(d.value), raw: d.value, group: 'offense',
       });
     }
   }
@@ -820,11 +837,13 @@ export function buildCompareTable(
   }
   return order.map((id) => {
     const m = meta.get(id)!;
-    const values = perEntity.map((attrs) => attrs.find((a) => a.id === id)?.value ?? null);
+    const cells = perEntity.map((attrs) => attrs.find((a) => a.id === id));
+    const values = cells.map((a) => a?.value ?? null);
+    const nums = cells.map((a) => (a ? (a.raw ?? compareNumber(a.value)) : null));
     const lower = isLowerBetterStat(id, m.label);
     return {
       id, labelKey: m.labelKey, label: m.label, group: m.group,
-      values, highlight: rankRow(values, lower), lowerBetter: lower, barPct: rowBars(values),
+      values, highlight: rankRow(values, nums, lower), lowerBetter: lower, barPct: rowBars(values, nums),
     };
   });
 }
@@ -857,42 +876,62 @@ export function rowHasDifferences(row: CompareTableRow): boolean {
 }
 
 /**
- * Parse a single comparable number out of a formatted cell, or null. Rejects
- * multi-number strings (e.g. dimensions "12 × 8 × 4 m") and ∞ sentinels so they
- * are never ranked; accepts a leading size prefix ("S3" → 3) and unit suffix
- * ("1,196 m/s" → 1196).
+ * Parse a single comparable number out of a formatted cell, or null: the
+ * fallback for a row that carries no `raw` number. Reads the separators of the
+ * active number locale ("1.500 HP" is 1500 in German) and a leading minus.
+ * Rejects multi-number strings (e.g. dimensions "12 × 8 × 4 m") and ∞ sentinels
+ * so they are never ranked; accepts a leading size prefix ("S3" → 3) and unit
+ * suffix ("1,196 m/s" → 1196).
  */
 function compareNumber(v: string): number | null {
-  const nums = v.match(/\d[\d,]*\.?\d*/g);
+  const { group, decimal } = separatorsFor(numberLocale());
+  const [g, d] = [group, decimal].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const nums = v.match(new RegExp(`(?:(?<![\\w)])[-−])?(?:\\d{1,3}(?:${g}\\d{3})+(?!\\d)|\\d+)(?:${d}\\d+)?`, 'g'));
   if (!nums || nums.length !== 1) return null;
-  const n = parseFloat(nums[0].replace(/,/g, ''));
+  const n = Number(nums[0].split(group).join('').replace(decimal, '.').replace('−', '-'));
   return Number.isFinite(n) ? n : null;
+}
+
+/** The lowest and highest number of a row, or null when it has no spread a reader can see. */
+function rowSpread(values: (string | null)[], nums: (number | null)[]): { min: number; max: number } | null {
+  const valid = nums.filter((n): n is number => n != null);
+  if (valid.length < 2) return null;
+  const max = Math.max(...valid);
+  const min = Math.min(...valid);
+  // Two numbers that differ only behind the rounding print the same text: no winner.
+  return max === min || values[nums.indexOf(max)] === values[nums.indexOf(min)] ? null : { min, max };
 }
 
 /**
  * Mark the highest cell 'best' and the lowest 'worst' when a row has ≥2
  * numerically comparable values (higher = better unless the row is a lower-is-better stat).
- * Rows that aren't uniformly numeric stay unranked.
+ * A cell that prints the same text as the best one shares its mark.
  */
-function rankRow(values: (string | null)[], lowerBetter = false): ('best' | 'worst' | null)[] {
-  const nums = values.map((v) => (v == null ? null : compareNumber(v)));
-  const valid = nums.filter((n): n is number => n != null);
-  if (valid.length < 2) return values.map(() => null);
-  const max = Math.max(...valid);
-  const min = Math.min(...valid);
-  if (max === min) return values.map(() => null);
-  const bestV = lowerBetter ? min : max;
-  const worstV = lowerBetter ? max : min;
-  return nums.map((n) => (n == null ? null : n === bestV ? 'best' : n === worstV ? 'worst' : null));
+function rankRow(
+  values: (string | null)[],
+  nums: (number | null)[],
+  lowerBetter = false,
+): ('best' | 'worst' | null)[] {
+  const spread = rowSpread(values, nums);
+  if (!spread) return values.map(() => null);
+  const best = values[nums.indexOf(lowerBetter ? spread.min : spread.max)];
+  const worst = values[nums.indexOf(lowerBetter ? spread.max : spread.min)];
+  return values.map((v, i) => (nums[i] == null ? null : v === best ? 'best' : v === worst ? 'worst' : null));
 }
 
 // Stats where a smaller number wins. Matched on the row id / raw stat key (the compare rows carry no
 // direction metadata of their own): kick and scatter, waiting times, weight, signatures, drain.
-const LOWER_BETTER_STAT = /recoil|spread|spool|delay|cooldown|reload|charge.?time|warm.?up|signature|mass|weight|draw|consumption|heat|noise|volume|cost|price/i;
+const LOWER_BETTER_STAT = /recoil|spread|spool|delay|cooldown|reload|charge.?time|warm.?up|signature|mass|weight|draw|consumption|fuel.?requirement|heat|noise|volume|cost|price/i;
+
+// Stats the list above catches by a word although more of them is better: a weapon that tolerates
+// a higher temperature or sheds heat faster fires longer, a beam with a larger volume cap grabs more.
+// "Heat.time Till Cooling Starts" is a waiting time and stays lower = better.
+const HIGHER_BETTER_STAT = /overheat.?temperature|cooling(?!.?starts)|heat.?(?:resistance|capacity)|max.?volume/i;
 
 /** true when a lower value of this compare row is the better one. Unknown stats stay higher = better. */
 export function isLowerBetterStat(id: string, label?: string): boolean {
-  return LOWER_BETTER_STAT.test(`${id} ${label ?? ''}`);
+  const name = `${id} ${label ?? ''}`;
+  return LOWER_BETTER_STAT.test(name) && !HIGHER_BETTER_STAT.test(name);
 }
 
 /**
@@ -900,14 +939,10 @@ export function isLowerBetterStat(id: string, label?: string): boolean {
  * rankRow ranks: ≥2 numeric values with a real spread. Negative values are
  * clamped to 0 (bars visualise magnitude, not sign).
  */
-function rowBars(values: (string | null)[]): (number | null)[] {
-  const nums = values.map((v) => (v == null ? null : compareNumber(v)));
-  const valid = nums.filter((n): n is number => n != null);
-  if (valid.length < 2) return values.map(() => null);
-  const max = Math.max(...valid);
-  const min = Math.min(...valid);
-  if (max === min || max <= 0) return values.map(() => null);
-  return nums.map((n) => (n == null ? null : Math.max(0, Math.round((n / max) * 100))));
+function rowBars(values: (string | null)[], nums: (number | null)[]): (number | null)[] {
+  const spread = rowSpread(values, nums);
+  if (!spread || spread.max <= 0) return values.map(() => null);
+  return nums.map((n) => (n == null ? null : Math.max(0, Math.round((n / spread.max) * 100))));
 }
 
 // ── stat purpose grouping ("what is it FOR") ──────────────────────────────────
@@ -1036,8 +1071,8 @@ export function computeStatDeltas(
   for (const from of installed) {
     const to = byKey.get(from.key);
     if (!to || to.value === from.value) continue;
-    const a = compareNumber(from.value);
-    const b = compareNumber(to.value);
+    const a = from.raw ?? compareNumber(from.value);
+    const b = to.raw ?? compareNumber(to.value);
     const pct =
       a != null && b != null && a !== 0 ? Math.round(((b - a) / Math.abs(a)) * 100) : null;
     if (pct === 0) continue; // rounds to no change — not worth a row

@@ -317,6 +317,10 @@ export interface SwapColumn {
 
 /** The sort key of the (non-numeric) NAME column. */
 export const NAME_SORT_KEY = 'name';
+/** The Δ column: the sustained DPS against the chosen baseline. Worked out per port, never in `stats`. */
+export const DELTA_SORT_KEY = 'codex.picker.col.deltaSustained';
+/** The stat the Δ column compares. */
+export const SUSTAINED_DPS_KEY = 'codex.equipped.sustainedDps';
 
 // Preferred left-to-right order, mirroring the reference screenshot's reading
 // order (the decisive offensive numbers first) and then the component stats.
@@ -582,6 +586,7 @@ export function swapStatRows(candidate: SwapCandidate | undefined): StatRow[] {
   return Object.entries(candidate.stats).map(([labelKey, v]) => ({
     key: labelKey,
     value: formatEquippedStat({ labelKey, value: v.value, format: v.format }),
+    raw: v.value,
   }));
 }
 
@@ -736,7 +741,7 @@ const V = (
  */
 export const SWAP_VALUE_CATALOGUE: readonly SwapValueDef[] = [
   V(NAME_SORT_KEY, 'int', true, false, true), // Bauteil (the sticky first column)
-  V('codex.picker.col.deltaSustained', 'dec', true),
+  V(DELTA_SORT_KEY, 'dec', true),
   V('codex.equipped.dps', 'perSec', true),
   V('codex.equipped.alphaDamage', 'dec', true),
   V('codex.equipped.penetration', 'dec', true),
@@ -757,6 +762,7 @@ export const SWAP_VALUE_CATALOGUE: readonly SwapValueDef[] = [
   V('codex.picker.col.damageType', 'int', false, false, true),
   V('codex.picker.col.archetype', 'int', false, false, true),
   V('codex.equipped.burstDps', 'perSec', false),
+  V(SUSTAINED_DPS_KEY, 'perSec', false),
   V('codex.picker.col.projectilesPerShot', 'int', false),
   V('codex.picker.col.lifetime', 'seconds', false),
   V('codex.picker.col.heat', 'dec', false, true),
@@ -778,7 +784,7 @@ export const SWAP_VALUE_CATALOGUE: readonly SwapValueDef[] = [
   V('codex.equipped.jumpFuelFactor', 'dec', false, true),
   V('codex.equipped.thrust', 'int', false),
   V('codex.equipped.fuelCapacity', 'int', false),
-  V('codex.equipped.fuelRate', 'perSec', false, true),
+  V('codex.equipped.fuelRate', 'perSec', false),
   // tractor beams (schema 5, feedback #233) — a beam port is not a weapon
   // candidate set in the concept's sense, so these fill in via the
   // "at least one candidate carries it" rule of `defaultSwapColumnsFor`.
@@ -895,6 +901,8 @@ const DIRECT_FIELD: Readonly<Record<string, (c: SwapCandidate) => string | numbe
 export function swapCellState(candidate: SwapCandidate, key: string): SwapCellState {
   const direct = DIRECT_FIELD[key];
   if (direct) return direct(candidate) !== null ? 'value' : 'noSource';
+  // The Δ column is worked out from the sustained DPS, so it has a source wherever that figure exists.
+  if (key === DELTA_SORT_KEY) return candidate.stats[SUSTAINED_DPS_KEY] !== undefined ? 'value' : 'noSource';
   if (candidate.stats[key] !== undefined) return 'value';
   if (ALWAYS_NOT_APPLICABLE.has(key)) return 'notApplicable';
   if (ENERGY_NOT_APPLICABLE.has(key) && isEnergyWeapon(candidate)) return 'notApplicable';

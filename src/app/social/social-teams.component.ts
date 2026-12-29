@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import {
@@ -21,7 +22,7 @@ import { TeamsService } from './teams.service';
 @Component({
   selector: 'sc-social-teams',
   standalone: true,
-  imports: [TranslatePipe, ScActionDirective],
+  imports: [TranslatePipe, ScActionDirective, ScDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sc-card section" id="social-teams">
@@ -46,7 +47,7 @@ import { TeamsService } from './teams.service';
       </form>
       <form class="row" (submit)="join($event)">
         <input type="text" class="sc-input" [value]="code()" maxlength="24" autocomplete="off" spellcheck="false"
-               (input)="code.set($any($event.target).value)"
+               (input)="onCode($event)"
                [placeholder]="'social.teams.codePlaceholder' | translate"
                [attr.aria-label]="'social.teams.codePlaceholder' | translate" />
         <button type="submit" scAction tier="secondary" [busy]="teams.busy()" [disabled]="code().trim().length === 0">
@@ -91,11 +92,17 @@ import { TeamsService } from './teams.service';
                     {{ 'social.teams.rotate' | translate }}
                   </button>
                   @if (t.invite_expires_at) {
-                    <span class="meta">{{ 'social.teams.expires' | translate: { date: dateOf(t.invite_expires_at) } }}</span>
+                    <span class="meta">{{ 'social.teams.expires' | translate: { date: (t.invite_expires_at | scDate) } }}</span>
                   }
                 </div>
               }
-              @if (open() === t.id) {
+              @if (open() === t.id && teams.memberErrors().get(t.id); as key) {
+                <div class="load-error" role="alert">
+                  <span>{{ key | translate }}</span>
+                  <button type="button" scAction tier="secondary" (click)="teams.loadMembers(t.id)">{{ 'errors.retry' | translate }}</button>
+                </div>
+              }
+              @if (open() === t.id && membersOf(t.id).length > 0) {
                 <ul class="members" [attr.aria-label]="'social.teams.membersLabel' | translate">
                   @for (m of membersOf(t.id); track m.user_id) {
                     <li>
@@ -177,8 +184,9 @@ export class SocialTeamsComponent implements OnInit {
     return this.teams.members().get(id) ?? [];
   }
 
-  dateOf(iso: string): string {
-    return new Date(iso).toLocaleDateString();
+  onCode(ev: Event): void {
+    this.code.set((ev.target as HTMLInputElement).value);
+    this.teams.invalidCode.set(false); // it was about the code before
   }
 
   async create(ev: Event): Promise<void> {

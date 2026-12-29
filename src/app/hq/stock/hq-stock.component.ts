@@ -91,7 +91,7 @@ import {
 } from './hq-stock-deck';
 import { type LogLine, HqStockLogComponent } from './hq-stock-log.component';
 import { moveLines } from './hq-stock-move-log';
-import { placeInfo, placeSub } from './hq-stock-places';
+import { placeInfo, placeKey, placeSub } from './hq-stock-places';
 import { spotPlaceId } from './hq-spot-places';
 import { HqStockPopupComponent, StockStart } from './hq-stock-popup.component';
 import { parseStockRef } from './hq-stock-ref';
@@ -487,7 +487,14 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
         </div>
         @if (cells().length <= 1) {
           <div class="empty-area">
-            @if (tab() === 'hangar') {
+            @if (tab() === 'hangar' && !hangar.loaded()) {
+              @if (hangar.error(); as e) {
+                <p role="alert">{{ e | translate }}</p>
+                <button type="button" scAction tier="secondary" (click)="hangar.loadAll()">{{ 'hq.stock.retry' | translate }}</button>
+              } @else {
+                <p role="status">{{ 'common.loading' | translate }}</p>
+              }
+            } @else if (tab() === 'hangar') {
               <p>{{ 'hq.bestand.deck.emptyHangar' | translate }}</p>
               <button type="button" scAction tier="primary" (click)="add()">{{ 'hq.bestand.addShip' | translate }}</button>
               <a class="second" [routerLink]="importLink">{{ 'hq.bestand.deck.emptyHangarSecond' | translate }}</a>
@@ -773,7 +780,8 @@ export class HqStockComponent implements OnInit {
     const f = this.filter();
     // `from`: a move line belongs to both of its places, so the place filter finds it under either.
     const keep = (location: string, name: string, className: string | null, unit: 'pcs' | 'scu', from?: string): boolean => {
-      if (f.place && location !== f.place && from !== f.place) return false;
+      // Every spelling of the place, as the crates beside it ({@link crateMatches}).
+      if (f.place && ![location, from].some((l) => l !== undefined && (l === f.place || placeKey(l) === placeKey(f.place!)))) return false;
       if (!textMatches(name, className, f.text)) return false;
       if (f.kind && f.kind !== 'sets') {
         const k = deckKindOf({ class_name: className, unit }, this.inv.kinds());
@@ -889,7 +897,13 @@ export class HqStockComponent implements OnInit {
       this.origin();
       this.role();
       this.art();
-      untracked(() => this.page.set(0));
+      untracked(() => {
+        this.page.set(0);
+        const sel = this.selection();
+        if (!sel.size) return;
+        const kept = this.shownCrates().filter((c) => sel.has(c.key)).map((c) => c.key);
+        if (kept.length < sel.size) this.selection.set(new Set(kept));
+      });
     });
     // The Codex lanes / roles and the scrap state of what is shown (I9, H1, I18); both degrade to "other" / "unknown".
     effect(() => {
@@ -941,7 +955,7 @@ export class HqStockComponent implements OnInit {
 
   ngOnInit(): void {
     if (!this.auth.user()) return;
-    void this.inv.load();
+    void this.inv.load({ reuse: true });
     void this.ownership.ensureLoaded();
     void this.wish.ensureLoaded();
     void this.sammlung.load();

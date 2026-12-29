@@ -5,9 +5,11 @@ import {
   Component,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
   input,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -101,7 +103,7 @@ const SEARCH_DEBOUNCE_MS = 250;
         @if (section() !== 'locker') {
         <div phActions class="counts">
           <div class="count-chip">
-            <strong>{{ hangar.ownedCount() }}</strong>
+            <strong>{{ hangar.loaded() || hangar.ownedCount() ? hangar.ownedCount() : '–' }}</strong>
             <span>{{ 'hangar.counts.owned' | translate }}</span>
           </div>
           <!-- One wishlist: wished ships, announced ones included, live in the popup's wish tab (gw-up = one). -->
@@ -203,10 +205,13 @@ const SEARCH_DEBOUNCE_MS = 250;
             }
           </div>
         } @else if (hangar.ships().length === 0) {
-          <div class="sc-card empty">
-            <strong>{{ 'hangar.fleet.emptyTitle' | translate }}</strong>
-            <p>{{ 'hangar.fleet.emptyHint' | translate }}</p>
-          </div>
+          <!-- A failed load is not an empty hangar: then only the error above speaks. -->
+          @if (hangar.loaded()) {
+            <div class="sc-card empty">
+              <strong>{{ 'hangar.fleet.emptyTitle' | translate }}</strong>
+              <p>{{ 'hangar.fleet.emptyHint' | translate }}</p>
+            </div>
+          }
         } @else {
           <div class="grid">
             @for (s of fleet(); track s.id) {
@@ -263,6 +268,7 @@ const SEARCH_DEBOUNCE_MS = 250;
                               [attr.aria-label]="'hangar.detail.notes' | translate" [attr.placeholder]="'hangar.detail.notesPlaceholder' | translate"></textarea>
                     <button type="button" scAction tier="secondary" (click)="saveNotes(s)"><span>{{ 'hangar.detail.save' | translate }}</span></button>
                   </div>
+                  @if (saveError(); as err) { <p class="state search-err" role="alert">{{ err | translate }}</p> }
                   <div class="m-row">
                     <!-- r2-flag = top: the flagship is marked once (the text mark on the card, first in the list); it is set and unset here. -->
                     <button type="button" scAction tier="secondary" [attr.aria-pressed]="isFlagship(s)" (click)="toggleFlagship($event, s)">
@@ -316,13 +322,17 @@ const SEARCH_DEBOUNCE_MS = 250;
             <input class="ld-name" type="text" [ngModel]="newLoadoutName()" (ngModelChange)="newLoadoutName.set($event)"
                    [attr.placeholder]="'hangar.roleLoadouts.namePlaceholder' | translate"
                    [attr.aria-label]="'hangar.roleLoadouts.namePlaceholder' | translate" />
-            <button scAction tier="secondary" type="button" [disabled]="!newLoadoutName().trim()" (click)="createLoadout()">
+            <button scAction tier="secondary" type="button" [disabled]="!newLoadoutName().trim() || creatingLoadout()" (click)="createLoadout()">
               {{ 'hangar.roleLoadouts.create' | translate }}
             </button>
           </div>
         </div>
         @if (hangar.roleLoadouts().length === 0) {
-          <p class="sc-card hint empty-inline">{{ 'hangar.roleLoadouts.empty' | translate }}</p>
+          @if (hangar.loaded()) {
+            <p class="sc-card hint empty-inline">{{ 'hangar.roleLoadouts.empty' | translate }}</p>
+          } @else if (hangar.loading()) {
+            <p class="hint" role="status">{{ 'common.loading' | translate }}</p>
+          }
         } @else {
           <!--
             The hangar keeps the LIST and the housekeeping (create, rename,
@@ -437,6 +447,9 @@ const SEARCH_DEBOUNCE_MS = 250;
                     <button type="button" scAction tier="secondary" class="shared-toggle" [disabled]="social.busy()" (click)="adoptShared(s)">
                       {{ 'hq.friends.stock.adopt' | translate }}
                     </button>
+                    @if (adoptFailed(); as f) {
+                      @if (f.shareId === s.share_id) { <p class="hint" role="alert">{{ f.key | translate }}</p> }
+                    }
                   }
                   @if (openShare() === s.share_id) {
                     @if (sharedItems(s).length === 0) {
@@ -644,6 +657,8 @@ export class HangarDashboardComponent implements OnInit {
   readonly managing = signal<string | null>(null);
   readonly nameDraft = signal('');
   readonly notesDraft = signal('');
+  /** Why the last name or note was not saved, next to the field: the page banner is out of sight further down the fleet. */
+  readonly saveError = signal<string | null>(null);
   readonly pinOptions: ScSelectOption[] = [
     { value: '1', labelKey: '', label: '#1' },
     { value: '2', labelKey: '', label: '#2' },
@@ -651,6 +666,7 @@ export class HangarDashboardComponent implements OnInit {
   ];
 
   toggleManage(s: HangarShip): void {
+    this.saveError.set(null);
     if (this.managing() === s.id) {
       this.managing.set(null);
       return;
@@ -669,11 +685,18 @@ export class HangarDashboardComponent implements OnInit {
   }
 
   async saveName(s: HangarShip): Promise<void> {
-    await this.hangar.updateShip(s.id, { customName: this.nameDraft().trim() || null });
+    await this.saveShip(s, { customName: this.nameDraft().trim() || null });
   }
 
   async saveNotes(s: HangarShip): Promise<void> {
-    await this.hangar.updateShip(s.id, { notes: this.notesDraft().trim() || null });
+    await this.saveShip(s, { notes: this.notesDraft().trim() || null });
+  }
+
+  /** A refused write leaves the panel and the typed text as they are and says why. */
+  private async saveShip(s: HangarShip, patch: { customName: string | null } | { notes: string | null }): Promise<void> {
+    this.saveError.set(null);
+    const ok = await this.hangar.updateShip(s.id, patch);
+    if (!ok && this.managing() === s.id) this.saveError.set(this.hangar.error() ?? 'errors.generic');
   }
 
   async setPin(s: HangarShip, value: string | null): Promise<void> {
@@ -709,7 +732,7 @@ export class HangarDashboardComponent implements OnInit {
     const ok = await this.confirmDialog.confirm({
       titleKey: 'hangar.detail.removeConfirm.title',
       messageKey: n === 0 ? 'hangar.detail.removeConfirm.bodyNone' : n === 1 ? 'hangar.detail.removeConfirm.bodyOne' : 'hangar.detail.removeConfirm.bodyMany',
-      params: { name: s.customName || s.shipClassName, count: n },
+      params: { name: s.customName || this.displayName(s), count: n },
       confirmKey: 'hangar.detail.remove',
       tone: 'danger',
     });
@@ -749,16 +772,25 @@ export class HangarDashboardComponent implements OnInit {
   /** The catalog search failed. i18n key, never raw text; cleared by the next search. */
   readonly searchError = signal<string | null>(null);
   readonly newLoadoutName = signal('');
+  readonly creatingLoadout = signal(false);
   readonly newLoadoutRole = signal<RoleLoadoutRole>('fps');
 
   /** codex card data per ship class name (preview/manufacturer/crew). */
   private readonly cards = signal<Map<string, CodexListRow>>(new Map());
+  /** Ships whose card was asked for: a hull the catalog lacks is not asked for again on every hangar change. */
+  private cardsAsked = new Set<string>();
+  /** Follows the hangar: a ship that arrives later (import, retry, "one more") gets its name and picture too. */
+  private readonly cardsOfNewShips = effect(() => {
+    this.hangar.ships();
+    untracked(() => void this.loadNewCards());
+  });
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private searchSeq = 0;
 
   readonly hangarClassNames = computed(
-    () => new Set(this.hangar.ships().map((s) => s.shipClassName)),
+    // A wish is not "in the hangar": it keeps its way to become an owned ship.
+    () => new Set(this.hangar.ships().filter((s) => s.status === 'owned').map((s) => s.shipClassName)),
   );
 
   // ── Loadouts friends shared with me (feedback cf0ddf7d phase 2) ───────────
@@ -777,6 +809,8 @@ export class HangarDashboardComponent implements OnInit {
   }
 
   readonly social = inject(SocialService);
+  /** The shared set that could not be taken over, and why (i18n key). */
+  readonly adoptFailed = signal<{ shareId: string; key: string } | null>(null);
   readonly adoptedShares = signal<ReadonlySet<string>>(new Set());
 
   ownerPath(s: SharedWithMeRow): string[] {
@@ -785,7 +819,11 @@ export class HangarDashboardComponent implements OnInit {
 
   /** Makes a copy owned by the reader, then reloads the hangar so it shows in the list above. */
   async adoptShared(s: SharedWithMeRow): Promise<void> {
-    if (!(await this.social.adoptLoadout(s.share_id))) return;
+    this.adoptFailed.set(null);
+    if (!(await this.social.adoptLoadout(s.share_id))) {
+      this.adoptFailed.set({ shareId: s.share_id, key: this.social.error() ?? 'errors.generic' });
+      return;
+    }
     this.adoptedShares.update((a) => new Set(a).add(s.share_id));
     await this.hangar.loadAll();
   }
@@ -817,9 +855,11 @@ export class HangarDashboardComponent implements OnInit {
     // fail) the hangar itself. One CDN-cached GET, shared with the Codex.
     void this.rsi.ensureLoaded();
     this.wishes.ensureLoaded();
+    // Variants saved or adopted in the Codex since the last visit belong on the cards.
+    this.ownership.invalidate();
     void this.ownership.ensureLoaded();
     await Promise.all([this.hangar.loadAll(), this.codex.loadCurrentBuild()]);
-    await this.refreshCards();
+    await this.loadNewCards();
   }
 
   cardFor(s: HangarShip): CodexListRow | null {
@@ -870,6 +910,8 @@ export class HangarDashboardComponent implements OnInit {
       this.searching.set(false);
       return;
     }
+    // Nothing was searched yet, so "no results" would be a guess until the answer is there.
+    if (this.searchResults().length === 0) this.searching.set(true);
     this.searchTimer = setTimeout(() => void this.runSearch(value.trim()), SEARCH_DEBOUNCE_MS);
   }
 
@@ -882,8 +924,9 @@ export class HangarDashboardComponent implements OnInit {
 
   async createLoadout(): Promise<void> {
     const name = this.newLoadoutName().trim();
-    if (!name) return;
-    const created = await this.hangar.createRoleLoadout(name, this.newLoadoutRole());
+    if (!name || this.creatingLoadout()) return; // a second click must not create a second set
+    this.creatingLoadout.set(true);
+    const created = await this.hangar.createRoleLoadout(name, this.newLoadoutRole()).finally(() => this.creatingLoadout.set(false));
     if (!created) return;
     this.newLoadoutName.set('');
     // A new set is empty — open it, so the next step (pick gear for a slot) is
@@ -911,8 +954,10 @@ export class HangarDashboardComponent implements OnInit {
   async saveRename(id: string): Promise<void> {
     const name = this.renameDraft().trim();
     if (!name) return;
-    await this.hangar.updateRoleLoadout(id, { name });
-    this.cancelRename();
+    // A refused write keeps the field open with the typed name, ready for another try.
+    if (!(await this.hangar.updateRoleLoadout(id, { name }))) return;
+    // Another set's field may have been opened meanwhile: leave that one alone.
+    if (this.renamingId() === id) this.cancelRename();
   }
 
   toggleOwnShare(id: string): void {
@@ -942,6 +987,7 @@ export class HangarDashboardComponent implements OnInit {
 
   /** Retry of the banner card: loadAll() parks its failure in hangar.error again. */
   retryLoad(): void {
+    this.cardsAsked = new Set(this.cards().keys());
     void this.hangar.loadAll();
   }
 
@@ -980,9 +1026,11 @@ export class HangarDashboardComponent implements OnInit {
     }
   }
 
-  private async refreshCards(): Promise<void> {
-    const names = this.hangar.ships().map((s) => s.shipClassName);
+  private async loadNewCards(): Promise<void> {
+    const names = this.hangar.ships().map((s) => s.shipClassName).filter((n) => !this.cardsAsked.has(n));
     if (names.length === 0) return;
-    this.cards.set(await this.codex.getShipsByClassNames(names));
+    for (const n of names) this.cardsAsked.add(n);
+    const found = await this.codex.getShipsByClassNames(names);
+    this.cards.update((known) => new Map([...known, ...found]));
   }
 }

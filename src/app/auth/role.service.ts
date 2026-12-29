@@ -62,6 +62,9 @@ export class RoleService {
   readonly isAdmin = computed(() => this.role() === 'admin');
   readonly isCollaborator = computed(() => this.role() === 'admin' || this.role() === 'collaborator');
 
+  /** The account the signals above speak for. */
+  private settledFor: string | null = null;
+
   constructor() {
     // Watches the REAL user (not the shadowed `auth.user()`), so the real
     // role stays loaded during an anon preview and exiting the preview
@@ -89,8 +92,20 @@ export class RoleService {
         this._identityUnknown.set(false);
         this._loaded.set(false);
         this.imp.setActualRole(null, true);
+        this.settledFor = null;
         return;
       }
+      if (this.settledFor !== null && this.settledFor !== user.id) {
+        // Another account without a sign-out in between (phone hand-off, other tab): its role is unknown until
+        // its own read lands. Kept as "known good", the last account's role would survive a failed read.
+        this._actualRole.set(null);
+        this._approved.set(false);
+        this._hasKnownGood.set(false);
+        this._identityUnknown.set(false);
+        this._loaded.set(false);
+        this.imp.setActualRole(null, true);
+      }
+      this.settledFor = user.id;
       // `refresh()` now settles `_loaded` (true or false) itself on every
       // path, including a thrown fetch — see its own comment. This `.catch`
       // stays only as a backstop against something unrelated throwing (e.g.
@@ -156,6 +171,9 @@ export class RoleService {
       if (this.auth.realUser()?.id !== user.id) return;
       result = await this.readProfile(user.id);
     }
+
+    // Same for an answer that arrived after the account changed.
+    if (this.auth.realUser()?.id !== user.id) return;
 
     if (!result || result.error) {
       // Always settle `_loaded` — a failed read still resolves `waitReady()`

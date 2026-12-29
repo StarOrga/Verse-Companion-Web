@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { RoleLoadoutItem } from '../../hangar/hangar.types';
 import { HqInventoryService } from '../../hq/data/hq-inventory.service';
 import { hqPage } from '../../hq/hq-routes';
+import { parseStockRef } from '../../hq/stock/hq-stock-ref';
 import { HqSuppliesService, SupplyItem } from '../../hq/hq-supplies.service';
 import { ResolvedEntity } from '../codex.service';
 import { cleanLocaleValue, humanizeClassName } from '../codex-format';
@@ -54,7 +55,13 @@ export function missingParts(
   imports: [RouterLink, TranslatePipe, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (missing().length > 0) {
+    @if (!inventory.loaded()) {
+      <!-- Without the inventory every owned part would read as missing. -->
+      @if (inventory.error(); as err) {
+        <span class="note" role="alert">{{ err | translate }}</span>
+        <button type="button" scAction tier="secondary" class="retry" (click)="inventory.load()">{{ 'errors.retry' | translate }}</button>
+      }
+    } @else if (missing().length > 0) {
       <button type="button" scAction tier="secondary" class="add" (click)="add()">
         <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true">@for (d of icon; track $index) { <path [attr.d]="d" /> }</svg>
         <span>{{ 'codex.set.supplies.add' | translate: { n: missing().length } }}</span>
@@ -86,7 +93,7 @@ export function missingParts(
 export class SetSuppliesComponent implements OnInit {
   protected readonly icon = PATH_ICONS.nachschub;
   private readonly supplies = inject(HqSuppliesService);
-  private readonly inventory = inject(HqInventoryService);
+  protected readonly inventory = inject(HqInventoryService);
 
   readonly setId = input.required<string>();
   readonly items = input.required<readonly RoleLoadoutItem[]>();
@@ -96,7 +103,11 @@ export class SetSuppliesComponent implements OnInit {
   readonly added = signal(0);
 
   private readonly owned = computed(
-    () => new Set(this.inventory.items().filter((i) => i.qty > 0 && i.class_name).map((i) => i.class_name!.toLowerCase())),
+    () => {
+      // A hand-made entry stores `<kind>:<Class>`, one from the app or the log the bare class.
+      const classes = this.inventory.items().filter((i) => i.qty > 0).map((i) => parseStockRef(i.class_name)?.className.toLowerCase());
+      return new Set(classes.filter((c): c is string => !!c));
+    },
   );
   readonly missing = computed(() =>
     missingParts(this.setId(), this.items(), this.owned(), this.supplies.items(), this.resolved()),

@@ -64,7 +64,7 @@ how many items are equipped.
 
 ### The set page
 
-Every set has its own page in the Codex, `/codex/set/<id>`; the set block on
+Every set has its own page, `/hq/locker/<id>`; the set block on
 the Codex stage links there. The set's figure stands in the middle of the
 stage, and the six armour positions hang around it, each joined to its body
 part by a line: the tile shows the part's icon and the equipped piece, the
