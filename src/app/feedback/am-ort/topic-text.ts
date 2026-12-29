@@ -5,6 +5,7 @@ import { LocaleService } from '../../core/locale/locale.service';
 import type { FeedbackRow } from '../../admin/feedback/feedback.types';
 import { senderNameKey, senderOf } from '../../admin/feedback/feedback-sender';
 import { PanelTopic, pageName } from './panel-topics';
+import { personName } from './turn-groups';
 
 /** "vor 2 Stunden" for an ISO time. */
 @Pipe({ name: 'topicSince' })
@@ -47,7 +48,7 @@ export interface TopicAuthor {
 
 /**
  * The author line of a board topic (feedback #485), named as the board names them (`senderOf`):
- * the reader's own topic reads "you", a person their display name or `@handle`. Null without a
+ * the reader's own topic reads "you", a person their username, else their display name (#553). Null without a
  * board row (a viewer's own topic: the panel already says whose they are).
  */
 export function topicAuthor(row: FeedbackRow | undefined, selfId: string | null): TopicAuthor | null {
@@ -57,6 +58,6 @@ export function topicAuthor(row: FeedbackRow | undefined, selfId: string | null)
   const nameKey = senderNameKey(sender);
   if (nameKey) return { nameKey };
   if (row.author_id === selfId) return { line: 'feedbackDock.panel.byYou' };
-  const name = row.author?.display_name?.trim() || (row.author?.username ? `@${row.author.username}` : '');
+  const name = personName(row.author);
   return name ? { name } : { line: 'feedbackDock.panel.byNoAccount' };
 }

@@ -375,13 +375,16 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
   "Später" brings the next card forward; a decided card leaves the stack and the
   next one takes its slot. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
 
-**Whose topics the stack shows (#539).** A click on the open "Du bist dran" tab steps through the
-authors: everyone, each admin by name, all collaborators, all viewers, everyone again
-(`src/app/feedback/am-ort/turn-groups.ts`). Only groups with a waiting topic are steps, and when
-one group filed everything the click changes nothing. The tab names the group and its count, the drops and
+**Whose topics the stack shows (#539, #553).** A click on the open "Du bist dran" tab steps through a
+fixed ring: everyone, the signed-in admin, each other admin by name, all collaborators, all viewers,
+everyone again (`src/app/feedback/am-ort/turn-groups.ts`). A group nothing waits from is a step too and
+says so. The admins come from `list_users_for_admin` (id and names only); one without a username and without
+a waiting topic never finished its profile and is left out. If that read fails, the ring has the signed-in
+admin and the admins known from the topics, and the next poll tries again. The tab names the group (username,
+else display name; the colour is the role, the tooltip and label say it in words) and its count, the drops and
 the stack hold only its topics. Automatic topics (guard, service, AI) show under everyone only; a
-deleted account and an unknown role count as viewers. Settling a group's last topic or leaving the tab
-leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
+deleted account and an unknown role count as viewers. Settling a group's last topic keeps the group; leaving
+the tab leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
 
 **"Hingehen" (#549).** Right under its title every card links to the page the topic was filed on
 (stored `route` with its query; `topicLink` refuses the admin pages, so those topics and topics without
