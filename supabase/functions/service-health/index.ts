@@ -9,14 +9,15 @@
 // A service turning red files an origin='service' board item (same cap/dedupe as posthog-signal); turning ok again posts
 // a system message and sets the item to shipped ("Dienst wieder erreichbar") only while no human touched it.
 // Also looks at the database itself (RPC db_health: size from 400 MB on, SQL jobs whose last run failed) and at the
-// published files of a fresh live build; each finding is a board item, repeated at most once a day while it lasts.
+// published files of a fresh live build (missing lists are published again once before anything is filed); each finding is a board item, repeated at most once a day while it lasts.
 // verify_jwt=false (config.toml): pg_cron has only the publishable key; the run is throttled via guard_runs (50 min),
 // header x-signal-secret = POSTHOG_SIGNAL_SECRET bypasses the throttle. No user data, no outputs beyond levels.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { fileFinding, throttled, type Db } from '../_shared/guard-board.ts';
-import { buildsToCheck, databaseFindings, publishFinding, publishedFiles, type DbHealth, type HealthFinding } from '../_shared/db-health.ts';
+import { buildsToCheck, checkPublished, databaseFindings, type DbHealth, type HealthFinding } from '../_shared/db-health.ts';
+import { callOwnOp } from '../ingest-catalog/_self-call.ts';
 import { pingProject, personalKey } from '../_shared/posthog-api.ts';
 import { captureServerException, withPosthog } from '../_shared/posthog.ts';
 import {
@@ -120,7 +121,23 @@ async function missing(path: string): Promise<boolean> {
   }
 }
 
-async function checkDatabase(db: Db, now: Date): Promise<string[]> {
+/**
+ * The row in guard_runs IS the mark that the build had its one automatic lists publish. A plain insert: a second one
+ * hits the primary key, and any other failure counts as "no" too, so an unwritable mark can never start one per hour.
+ */
+async function claimListsRetry(db: Db, buildId: string, now: Date): Promise<boolean> {
+  const { error } = await db.from('guard_runs').insert({ mode: `lists-retry:${buildId}`, last_run_at: now.toISOString() });
+  if (error && error.code !== '23505') console.warn(`[${FN}] lists retry mark: ${error.message}`);
+  return !error;
+}
+
+/** Same call as after a finalize (ingest-catalog callListsPublish): answered at once, published on that worker. */
+function startListsPublish(url: string, key: string, buildId: string): Promise<boolean> {
+  console.warn(`[${FN}] lists of build ${buildId} are missing, publishing them again`);
+  return callOwnOp(url, key, { op: 'lists_publish', build_id: buildId, detach: true }, { retryThrown: false });
+}
+
+async function checkDatabase(db: Db, now: Date, url: string, key: string): Promise<string[]> {
   const { data, error } = await db.rpc('db_health');
   if (error) {
     // PGRST202 = the migration is not applied yet.
@@ -130,9 +147,12 @@ async function checkDatabase(db: Db, now: Date): Promise<string[]> {
   const health = data as DbHealth;
   const findings: HealthFinding[] = databaseFindings(health);
   for (const build of buildsToCheck(health, now)) {
-    const gone: string[] = [];
-    for (const f of publishedFiles(build.id)) if (await missing(f.path)) gone.push(f.what);
-    if (gone.length) findings.push(publishFinding(build, gone));
+    const finding = await checkPublished(build, {
+      missing,
+      claimRetry: (id) => claimListsRetry(db, id, now),
+      startLists: (id) => startListsPublish(url, key, id),
+    });
+    if (finding) findings.push(finding);
   }
   for (const f of findings) {
     if (!(await throttled(db, `finding:${f.ref}`, 23 * 3600_000, now))) await fileFinding(db, { origin: 'service', ...f }, now);
@@ -164,7 +184,7 @@ const handler = async (req: Request): Promise<Response> => {
       if (t !== 'none') await onTransition(db, t, row);
     }
     // Of its own: a failing report must not cost the service rows above, and the other way round.
-    const findings = await checkDatabase(db, now).catch(async (e) => {
+    const findings = await checkDatabase(db, now, url, key).catch(async (e) => {
       await captureServerException(FN, e);
       return ['check_failed'];
     });

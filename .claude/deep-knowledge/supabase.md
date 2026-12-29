@@ -676,3 +676,5 @@ response size measured on the table:
 - **A policy never reads its own table** (42P17 on every write); count through a SECURITY DEFINER helper.
 - `db_health()` (service role only) feeds `service-health`: size from 400 MB, SQL jobs whose last run failed, live builds
   without published texts or lists. One board item per finding, repeated at most daily (`guard_runs`, mode `finding:<ref>`).
+  Missing lists are first published again, once per build (`guard_runs`, mode `lists-retry:<build>`; `checkPublished` in
+  `_shared/db-health.ts`); lists still missing an hour later are reported (#551).

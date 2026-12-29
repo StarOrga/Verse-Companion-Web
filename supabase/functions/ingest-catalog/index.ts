@@ -308,11 +308,12 @@ function stageDeps(admin: Admin, r2: R2): StageDeps {
 function listPublishDeps(admin: Admin, r2: R2): ListPublishDeps {
   const base = publishDeps(admin, r2);
   return {
-    async readRows(buildId, kind, from, limit) {
+    async readRowNames(buildId, kind, from, limit) {
       // The database's list order (codex.service.ts): name asc, nulls last, then class_name.
       // weapon-rank / component-rank stop at name + is_variant; the client's third filter
       // (name_localized not like '!*', getItemRankCohort) is applied on the file by the client.
-      let q = admin.from(LIST_TABLES[kind]).select(selectFor(kind)).eq('build_id', buildId);
+      // Names only: the payload in this select would be opened for every row of the build (rowsOfPage).
+      let q = admin.from(LIST_TABLES[kind]).select('class_name').eq('build_id', buildId);
       const filter = LIST_FILTERS[kind];
       for (const [col, val] of Object.entries(filter?.eq ?? {})) q = q.eq(col, val);
       for (const col of filter?.notNull ?? []) q = q.not(col, 'is', null);
@@ -320,6 +321,15 @@ function listPublishDeps(admin: Admin, r2: R2): ListPublishDeps {
         .order('name_localized', { ascending: true, nullsFirst: false })
         .order('class_name', { ascending: true })
         .range(from, from + limit - 1);
+      if (error) throw error;
+      return ((data ?? []) as { class_name: string }[]).map((r) => r.class_name);
+    },
+    async readRowsByName(buildId, kind, classNames) {
+      const { data, error } = await admin
+        .from(LIST_TABLES[kind])
+        .select(selectFor(kind))
+        .eq('build_id', buildId)
+        .in('class_name', classNames);
       if (error) throw error;
       return (data ?? []) as unknown as Record<string, unknown>[];
     },
