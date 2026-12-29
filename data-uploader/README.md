@@ -255,6 +255,12 @@ nicht wegwerfen.
   Extrakt lokal gelöscht, auf dem Server nichts. Solange der RSI-Launcher laut
   seinem Log noch an der Data.p4k schreibt, startet und verwirft der Uploader
   nichts (`lib/launcher-update.ts`, `jobInstallFit` in `lib/resume-compat.ts`).
+- **Fertige Sprachen verlassen die Datenbank sofort (ab 0.91.2).** Nach der letzten
+  Zeile einer Sprache ruft der Uploader `locale_stage` mit deren Zeilenzahl auf. Nur
+  wenn die Datenbank genau so viele Zeilen hat, legt der Server die Sprache in R2 ab
+  und löscht ihre Zeilen; sichtbar wird sie erst mit `finalize`. Kennt die Function den
+  Schritt nicht oder scheitert er zweimal, läuft der Upload ohne ihn weiter und die
+  Texte werden wie bisher nach `finalize` veröffentlicht.
 - **Ein gescheiterter Codex-Schritt bleibt fortsetzbar.** Der Job wird als
   `error` markiert, aber weder die Job-Datei noch das `out_dir` werden gelöscht
   — „Upload fortsetzen" macht am gespeicherten Cursor weiter. Aufgeräumt wird
