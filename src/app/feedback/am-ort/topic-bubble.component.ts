@@ -62,7 +62,7 @@ const SHEET_GAP = 8;
     .bub:focus { outline: none; }
     .bub:focus-visible { box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), var(--sc-focus-ring); }
     .scroll { flex: 0 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; border-radius: 8px; }
-    .tools { position: absolute; top: 8px; right: 8px; display: flex; }
+    .tools { position: absolute; top: 8px; right: 8px; display: flex; border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-1) 88%, transparent); }
     .bub.sheet { left: 12px; right: 12px; width: auto; max-width: none; max-height: 50vh; max-height: 50dvh; }
     @media (pointer: coarse) { .tools { top: 0; right: 0; } }
     @media (prefers-reduced-motion: reduce) { .bub-in { animation: none; } }

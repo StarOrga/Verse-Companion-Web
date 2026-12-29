@@ -320,7 +320,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     :host(.is-spot) { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; }
     :host(.is-spot) .pic { flex: none; height: 160px; }
     :host(.is-spot) .pic.is-off { display: none; }
-    :host(.is-spot) .txt { max-height: 40vh; max-height: 40dvh; }
+    :host(.is-spot) .txt { max-height: 30vh; max-height: 30dvh; }
     /* The bubble's own controls stand at the end of this line. */
     :host(.is-spot) .meta { min-height: 32px; padding-right: 72px; }
     /* Large: the picture takes the stage, the text stands beside it. */
@@ -341,6 +341,8 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       .reasons { flex-wrap: nowrap; margin: 0 -12px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
       .reasons button { flex: none; white-space: nowrap; }
       .grow { width: 44px; height: 44px; }
+      :host(.is-spot) .pic { height: 96px; }
+      :host(.is-spot) .txt { max-height: 24vh; max-height: 24dvh; }
       :host(.is-large) { flex-direction: column; }
       :host(.is-large) .body { flex: 0 1 auto; padding: 16px; border-left: 0; border-top: 1px solid var(--sc-dock-line); }
     }
