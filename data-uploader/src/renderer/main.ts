@@ -752,6 +752,8 @@ async function checkJobInstall(resuming: boolean): Promise<JobInstallFit> {
     state.extractDone = false;
   }
   await refreshJobView();
+  // The launch line "interrupted upload found" is no longer true.
+  setStatus('');
   const msg = t('upload.job.superseded', { old: r.jobBuild ?? '?', now: r.installedBuild ?? '?' });
   drawerAppendLog(msg, 'warn');
   showSnackbar(msg, 'warn');
