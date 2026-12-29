@@ -1,7 +1,24 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.328.1",
+  "current": "0.328.2",
   "releases": [
+    {
+      "version": "0.328.2",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Translations: while nothing is being translated the pipeline now checks in once an hour instead of every 10 minutes, which cuts the database log volume. Running jobs and passes are checked every 10 minutes as before. (Takes effect once the migration is applied.)",
+              "area": "translations"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.328.1",
       "date": "2026-12-29",
