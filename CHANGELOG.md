@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.328.3] - 2026-12-29
+
+### Fixed
+- Languages: the last three missing texts are translated in all 13 languages: "Go there" and "Back to the topic" in the feedback panel and the jump point label on the star chart.
+
 ## [0.328.2] - 2026-12-29
 
 ### Changed
