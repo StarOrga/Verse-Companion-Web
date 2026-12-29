@@ -4,6 +4,13 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.329.1] - 2026-12-29
+
+### Fixed
+- Data Uploader 0.91.2: a patch upload needs far less room in the database. The game texts of each language move to file storage as soon as that language is complete, instead of waiting there until the end.
+- The database keeps two game versions per channel instead of three, plus the previous patch for the comparison, and two more tables give their free space back every night.
+- The warning about a full database now names the real limits and an unfinished upload as the likely cause.
+
 ## [0.329.0] - 2026-12-29
 
 ### Added
