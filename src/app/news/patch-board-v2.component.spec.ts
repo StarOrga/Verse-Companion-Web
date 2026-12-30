@@ -170,6 +170,8 @@ describe('Patch board v2 — Live first', () => {
       { ...note('21486', 'Star Citizen Alpha 5.0', '2026-12-27T12:17:00Z'), url: 'https://robertsspaceindustries.com/en/comm-link/Patch-Notes/21486-Star-Citizen-Alpha-50' },
     ];
     await render('/verse/patches', { ...FEED, news });
+    TestBed.inject(LocaleService).setBrowserSignals({ languages: ['de-DE'] });
+    fixture.detectChanges();
     expect(text('.box.now .ver')).toContain('5.0');
     expect(text('.box.now .when')).toContain('18. Dez. 2026');
     expect(text('.box.now .when')).toContain('1 Hotfix am 21. Dez.');
