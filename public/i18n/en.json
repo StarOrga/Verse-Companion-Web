@@ -11443,6 +11443,42 @@
         "all": "all topics",
         "next": "Next click: {{what}}"
       },
+      "nextUp": {
+        "title": "On the way here:",
+        "working": "{{count}} in progress",
+        "queued": "{{count}} in the queue",
+        "asked": "{{count}} waiting for the sender's answer",
+        "none": "Nothing is on its way either.",
+        "look": "Look in again {{when}}: the next topic is probably here by then.",
+        "when": {
+          "clock": "around {{time}}",
+          "today": {
+            "morning": "this morning",
+            "afternoon": "this afternoon",
+            "evening": "this evening"
+          },
+          "tomorrow": {
+            "morning": "tomorrow morning",
+            "afternoon": "tomorrow afternoon",
+            "evening": "tomorrow evening"
+          },
+          "later": {
+            "morning": "on {{day}} morning",
+            "afternoon": "on {{day}} afternoon",
+            "evening": "on {{day}} evening"
+          }
+        },
+        "paused": "The routine is paused right now, so there is no time estimate.",
+        "unseen": "There is no sign of the routine right now, so there is no time estimate.",
+        "noData": "Too few topics are finished yet for a time estimate.",
+        "calendar": "Put it in your calendar:",
+        "google": "Google",
+        "outlook": "Outlook",
+        "file": "Apple & others",
+        "fileHint": "Calendar file (.ics) for Apple Calendar, Windows and Android",
+        "eventTitle": "Verse Companion: look in again",
+        "eventText": "The next feedback topic is probably here by now."
+      },
       "byYou": "By you",
       "byNoAccount": "By a deleted account",
       "filed": "filed {{when}}"

@@ -8,6 +8,7 @@ import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service
 import { TurnItem } from '../../admin/feedback/am-ort/admin-turn.logic';
 import { FeedbackComposerComponent } from '../../admin/feedback/feedback-composer.component';
 import type { FeedbackRow } from '../../admin/feedback/feedback.types';
+import { HeartbeatState, RoutineHeartbeatService } from '../../admin/feedback/routine-heartbeat.service';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
@@ -56,7 +57,9 @@ describe('FeedbackPanelComponent', () => {
   const rows = signal<FeedbackRow[]>([]);
   const own = signal<AuthorFeedbackRow[]>([]);
   const people = signal<TurnPeople>({ me: { id: 'b', username: 'Bea', display_name: null }, admins: [{ id: 'a', username: 'Ada', display_name: 'ada.mail' }, { id: 'z', username: 'Zoe', display_name: null }] });
+  const heartbeat = { state: signal<HeartbeatState>('online'), checkedAt: signal(Date.now()) };
   const board = {
+    boardRows: rows, boardThreads: signal(new Map()),
     busyId: signal<string | null>(null), acceptReview: vi.fn(async () => true), release: vi.fn(async () => true), decline: vi.fn(async () => true),
     reopenReview: vi.fn(async () => true), reopenTopic: vi.fn(async () => true), comment: vi.fn(async () => true), answer: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
   };
@@ -78,7 +81,8 @@ describe('FeedbackPanelComponent', () => {
         provideTranslateService({ fallbackLang: 'de' }),
         { provide: AdminTurnService, useValue: board },
         { provide: FeedbackAttachmentSignerService, useValue: { urlFor: () => null, failed: () => false } },
-        { provide: LocaleService, useValue: { intlLocale: signal('de-DE') } },
+        { provide: LocaleService, useValue: { intlLocale: signal('de-DE'), language: signal('de'), region: signal('DE') } },
+        { provide: RoutineHeartbeatService, useValue: heartbeat },
         { provide: FeedbackDraftService, useValue: { entries: signal(new Map()), loaded: signal(true), ready: () => Promise.resolve(), flush: () => Promise.resolve() } },
         {
           provide: UserFeedbackService,
@@ -542,6 +546,66 @@ describe('FeedbackPanelComponent', () => {
     render();
     expect(chips()[0].getAttribute('aria-pressed')).toBe('false');
     expect(chips()[0].querySelector('.num')!.textContent!.trim()).toBe('4');
+  });
+
+  describe('what is on its way when nothing waits (#558)', () => {
+    const NOW = new Date(2026, 11, 30, 14, 10);
+    const ago = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
+    /** Eight topics that took three hours each. */
+    const history = () => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => row(`h${n}`, n, { reviewed_at: ago(1), created_at: ago(24 + n), shipped_at: ago(21 + n) }));
+    const nextUp = () => el().querySelector('sc-next-up')!;
+    const lines = () => [...nextUp().querySelectorAll('p')].map((p) => p.textContent!.trim());
+    const links = () => [...nextUp().querySelectorAll('a')];
+
+    beforeEach(() => {
+      heartbeat.state.set('online');
+      heartbeat.checkedAt.set(NOW.getTime());
+      rows.set([
+        ...history(), row('w', 9, { status: 'in_progress', shipped_at: null, created_at: ago(1), summary: 'Geheimer Titel' }),
+        row('q', 10, { status: 'open', shipped_at: null, created_at: ago(0.5) }),
+      ]);
+    });
+
+    it('says how many come, when to look again, and offers that time for the calendar without naming a topic', () => {
+      showBoard();
+      expect(lines()).toEqual(['Auf dem Weg hierher: 1 in Arbeit, 1 in der Warteschlange', 'Schau gegen 16:30 noch mal rein, dann ist das nächste Thema wahrscheinlich hier.']);
+      expect(links().map((a) => [a.textContent!.trim(), a.target, a.rel])).toEqual([['Google', '_blank', 'noopener noreferrer'], ['Outlook', '_blank', 'noopener noreferrer']]);
+      const start = new Date(2026, 11, 30, 16, 30).toISOString().slice(0, 19);
+      expect(decodeURIComponent(links()[0].href)).toContain(start.replace(/[-:]/g, ''));
+      expect(decodeURIComponent(links()[1].href)).toContain(start);
+      for (const a of links()) expect(decodeURIComponent(a.href)).not.toContain('Geheim');
+    });
+
+    it('opens a coming topic', () => {
+      showBoard();
+      nextUp().querySelector<HTMLButtonElement>('.row')!.click();
+      render();
+      expect([dock.station(), dock.detail()?.id]).toEqual(['in_progress', 'w']);
+    });
+
+    it('gives no time and no calendar while the routine is paused or not seen, or with too little history', () => {
+      heartbeat.state.set('paused');
+      showBoard();
+      expect(lines()[1]).toBe('Die Routine pausiert gerade, deshalb gibt es keine Zeitschätzung.');
+      heartbeat.state.set('offline');
+      render();
+      expect(lines()[1]).toBe('Die Routine meldet sich gerade nicht, deshalb gibt es keine Zeitschätzung.');
+      heartbeat.state.set('running');
+      rows.update((all) => all.slice(3));
+      render();
+      expect(lines()[1]).toBe('Für eine Zeitschätzung sind noch zu wenige Themen fertig.');
+      expect(nextUp().querySelector('.cal')).toBeNull();
+    });
+
+    it('stays calm with nothing on its way, and is not there over a person\'s own topics', () => {
+      rows.set(history());
+      showBoard();
+      expect(lines()).toEqual(['Auch unterwegs ist gerade nichts.']);
+      expect(nextUp().querySelector('ul, .cal')).toBeNull();
+      fixture.componentRef.setInput('admin', false);
+      render();
+      expect(el().querySelector('sc-next-up')).toBeNull();
+    });
   });
 
   it('opens the tile without a page on its one topic', () => {

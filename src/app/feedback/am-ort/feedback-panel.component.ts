@@ -9,6 +9,7 @@ import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { pinTone, sameRoutePath } from './dock-pins';
 import { FeedbackDockService } from './feedback-dock.service';
+import { NextUpComponent } from './next-up.component';
 import { PanelIconComponent } from './panel-icons.component';
 import { PANEL_STATIONS, PageTile, PanelStation, PanelTopic, isOwnCut, pageTiles, stationCount, stationTopics } from './panel-topics';
 import { TopicCardComponent } from './topic-card.component';
@@ -32,7 +33,7 @@ const MAX_DROPS_PHONE = 3;
 @Component({
   selector: 'sc-feedback-panel',
   imports: [
-    NgTemplateOutlet, RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, PanelIconComponent,
+    NgTemplateOutlet, RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, NextUpComponent, PanelIconComponent,
     TopicCardComponent, TopicPictureComponent, TopicPageComponent, TopicSincePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -168,10 +169,14 @@ const MAX_DROPS_PHONE = 3;
               <p>{{ key | translate }}</p>
             }
           </div>
-        } @else if (dock.station() === 'turn' && dock.turnGroup(); as g) {
-          <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.group.empty' | translate: { name: groupName(g) } }}</p>
+        } @else if (dock.station() === 'turn') {
+          @let g = dock.turnGroup();
+          <div class="idle">
+            <p class="empty"><sc-panel-icon name="done" />{{ g ? ('feedbackDock.panel.group.empty' | translate: { name: groupName(g) }) : ('adminFeedback.amOrt.empty' | translate) }}</p>
+            @if (admin()) { <sc-next-up /> }
+          </div>
         } @else {
-          <p class="empty"><sc-panel-icon name="done" />{{ (dock.station() === 'turn' ? 'adminFeedback.amOrt.empty' : 'feedbackDock.panel.empty') | translate }}</p>
+          <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.empty' | translate }}</p>
         }
       </div>
     }
@@ -252,6 +257,10 @@ const MAX_DROPS_PHONE = 3;
     .err { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px 0 16px; color: var(--sc-danger); }
     .empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; color: var(--sc-fg-1); text-align: center; --icon: 40px; --icon-stroke: 1.4; }
     .empty sc-panel-icon { color: var(--sc-success); }
+    /* Nothing waits: the empty line and what comes next stand in the middle together. */
+    .idle { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; display: flex; flex-direction: column; align-items: center; }
+    .idle .empty:has(+ sc-next-up) { margin-bottom: 0; }
+    .idle sc-next-up { flex: none; margin-bottom: auto; }
 
     .deck { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 12px; }
     .deck sc-topic-card { position: relative; z-index: 4; flex: 1 1 0; min-height: 0; }
