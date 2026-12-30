@@ -1,7 +1,122 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.329.0",
+  "current": "0.329.5",
   "releases": [
+    {
+      "version": "0.329.5",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: every topic with a known page links to it. The page opens in the pins view at the exact spot, with the topic's bubble open.",
+              "area": "feedback"
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: \"Pages\" shows a tile for every sub-page instead of one per area, and opens it where the topic was filed.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.4",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: clicking \"Your turn\" again now steps through you, every other admin by user name, all collaborators and all viewers, also when nothing waits there. The colour of the name shows the role.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.3",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex lists of a new patch are read in small, fast steps and tried again when the database is busy. If they are still missing later, the hourly check publishes them once more by itself.",
+              "area": "codex"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.2",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Storage in the HQ (beta): the ships open the page as large pictures with the flagship up front, the Hangar tab uses the same picture cards, sets show their pieces, and empty kinds and an empty load log no longer leave blank space.",
+              "area": "hangar"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback: every new topic now records the mode of the page (for example star chart or classic view) and the beta switches, whichever way it is sent.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.1",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.91.2: a patch upload needs far less room in the database. The game texts of each language move to file storage as soon as that language is complete, instead of waiting there until the end.",
+              "area": "uploader"
+            },
+            {
+              "title": "",
+              "text": "The database keeps two game versions per channel instead of three, plus the previous patch for the comparison, and two more tables give their free space back every night."
+            },
+            {
+              "title": "",
+              "text": "The warning about a full database now names the real limits and an unfinished upload as the likely cause."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.329.0",
       "date": "2026-12-29",
