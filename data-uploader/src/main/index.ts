@@ -13,6 +13,7 @@ import { safeSend } from '../lib/safe-send.js';
 import * as runs from './run-tracker.js';
 import { outcomeOf, sumCounts, type MetricOutcome } from '../lib/run-metrics.js';
 import { collectDiagnostic, newJobDiagnostics, type JobDiagnostics, type JobOutcome } from '../lib/job-diagnostics.js';
+import { autoRunPreset, noteLimitsForUpdate } from './update-carry.js';
 import { classifyExtractAbort, classifyUploadFailure, type ExtractAbortReason } from '../lib/telemetry.js';
 import { discoverAll, discoverManual, setRememberedInstall } from '../lib/discovery.js';
 import { PROFILES, DEFAULT_PROFILE, SELECTABLE_PROFILES, estimateForSize } from '../lib/performance.js';
@@ -741,7 +742,7 @@ ipcMain.handle('sc:estimate', (_e, profileId: keyof typeof PROFILES, sizeBytes: 
 ipcMain.handle('sc:resources:get', () => resources.view());
 ipcMain.handle('sc:resources:set', (_e, partial: unknown) => resources.setLimits(partial));
 ipcMain.handle('sc:resources:preset', (_e, id: unknown) => resources.applyPreset(id));
-ipcMain.handle('sc:resources:autoRunPreset', (_e, id: unknown) => resources.applyAutoRunPreset(id));
+ipcMain.handle('sc:resources:autoRunPreset', (_e, id: unknown) => autoRunPreset(id));
 ipcMain.handle('sc:resources:restoreOperator', () => resources.restoreOperatorLimits());
 ipcMain.handle('sc:resources:detectDisk', (_e, path: unknown, workPath?: unknown) => resources.detectDisk(path, workPath));
 // Compat shim: the GPU limit `gpuPct` (sc:resources:set) replaced the switch.
@@ -1191,6 +1192,7 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
     });
   }
 
+  void resources.detectDisk(req.p4kPath);
   hub.start('extract');
   runs.setIdentity({ gameChannel: req.channel, patchVersion: req.patchVersion, buildNumber: req.buildNumber });
   runs.startRun('extract');
@@ -1206,6 +1208,8 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
       return;
     }
     petJobStall(stall, ev); // every event is a sign of life — reset the stall timer
+    timer.observe(ev);
+    if (ev.type === 'item') return; // timing for the metrics, nothing to show
     collectDiagnostic(job.diagnostics, ev, Date.now() - job.startedAt);
     // Mirror into main's hub so the tray shows extraction progress even while
     // the window is hidden.
@@ -1213,10 +1217,7 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
     if (typeof e.phase === 'string' || typeof e.pct === 'number') {
       // Remember the last position too: if the run is aborted, this is the only
       // clue the telemetry row has about HOW FAR it got.
-      if (typeof e.phase === 'string') {
-        job.lastPhase = e.phase;
-        timer.mark(e.phase);
-      }
+      if (typeof e.phase === 'string') job.lastPhase = e.phase;
       if (typeof e.pct === 'number') job.lastPct = e.pct;
       hub.update('extract', e.phase ?? null, typeof e.pct === 'number' ? e.pct : null);
     }
@@ -1320,8 +1321,13 @@ ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<S
   const stall = watchJobStall('skin', jobId);
   const timer = runs.startPhase('skin_build');
   const job = newActiveJob('skin', req.outDir);
+  // A resumed run never passes the Install step, which is where the drive was
+  // looked up: it then ran on the disk budget of an unknown, slow drive.
+  void resources.detectDisk(req.p4kPath);
   const handle = startSkinExport(req, (ev) => {
     petJobStall(stall, ev);
+    timer.observe(ev);
+    if (ev.type === 'item') return;
     collectDiagnostic(job.diagnostics, ev, Date.now() - job.startedAt);
     safeSend(event.sender, 'sc:skin:event', { jobId, ...ev });
   });
@@ -1480,8 +1486,11 @@ ipcMain.handle(
     req = { ...req, workers: live.workers, maxWorkers: live.maxWorkers, liveLimitsPath: live.path };
     const job = newActiveJob('silhouette', req.outDir);
     const timer = runs.startPhase('silhouette_build');
+    void resources.detectDisk(req.p4kPath);
     const handle = startSilhouetteBuild(req, (ev) => {
       petJobStall(stall, ev);
+      timer.observe(ev);
+      if (ev.type === 'item') return;
       collectDiagnostic(job.diagnostics, ev, Date.now() - job.startedAt);
       safeSend(event.sender, 'sc:silhouette:event', { jobId, ...ev });
     });
@@ -1491,6 +1500,7 @@ ipcMain.handle(
     startJobStall(stall);
     try {
       const final = await handle.promise;
+      if (final.result) timer.fresh = final.result.written - final.result.cached;
       timer.finish(outcomeOf(final, final.ok ? null : uploadJob.view().signal), {
         items: final.result ? final.result.written + final.result.skipped + final.result.cached : null,
         written: final.result?.written ?? null,
@@ -1794,6 +1804,7 @@ app.on('before-quit', (e) => {
   // must let go instead of hiding into the tray, which would abort the quit.
   quitting = true;
   noteQuitWithStagedUpdate();
+  if (!quitDeferredForTelemetry) noteLimitsForUpdate(activeJobs.size > 0 || uploadJob.view().resumable);
   // Quitting mid-extraction throws away the whole scan, so it is reported —
   // but the process would normally die before the POST leaves. Hold the quit
   // for a bounded grace window, exactly once, then go regardless of outcome.

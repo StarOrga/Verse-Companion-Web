@@ -24,7 +24,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict
 
-from .events import count, done, error, log, phase, progress
+from .events import count, done, error, item, log, phase, progress
 from . import stage_timing
 from .live_limits import LiveLimits
 from .silhouette_build import build_rows, cache_dir_for, write_skips
@@ -132,7 +132,7 @@ def main() -> int:
             exporter, entities, out_dir=args.out, build=build, tolerance_m=args.tolerance_m,
             workers=args.workers, log=on_log, on_progress=on_progress, on_count=count,
             manifest_skips=manifest.get("skips") or [],
-            live_workers=lambda: live.workers, max_workers=cap,
+            live_workers=lambda: live.workers, max_workers=cap, on_item=item,
         )
         wall = time.perf_counter() - t0
         workers = max(1, int(stats.get("peakWorkers") or args.workers))

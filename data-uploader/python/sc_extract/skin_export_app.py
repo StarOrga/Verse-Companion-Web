@@ -41,7 +41,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import stage_timing
 from .converter_report import timed_out
-from .events import count, done, error, log, phase, progress
+from .events import count, done, error, item, log, phase, progress
 from .hull3d import EXPORT_FORMAT, Hull3DExporter, HullExportConfig, needs_refit
 from .live_limits import LiveLimits
 from .ship_discovery import SHIPS_ROOT, ShipDiscovery, ShipRef
@@ -234,6 +234,8 @@ class _PackageBuilder:
         for i, cls in enumerate(classes):
             progress(f"{kind}-packages", current=i + 1, total=len(classes))
             unfinished, broken = len(self.store.unfinished), len(self.store.broken)
+            t0, before, misses = time.perf_counter(), stage_timing.snapshot(), self.store.misses
+            fresh = self.store.fresh
             try:
                 res = build(cls)
             except Exception as exc:  # noqa: BLE001 — one class never costs the run
@@ -246,6 +248,10 @@ class _PackageBuilder:
                 # Throttled: rewriting the ~17 MB index after every class was
                 # most of this loop's time (`parts.INDEX_SAVE_INTERVAL_S`).
                 self.store.checkpoint()
+                if self.store.misses > misses:  # a package of stored parts built nothing
+                    item(f"{kind}_package", cls, time.perf_counter() - t0,
+                         stage_timing.seconds(stage_timing.since(before)),
+                         fresh=self.store.fresh - fresh)
             missing = _distinct(self.store.unfinished[unfinished:])
             lost, cause = self.failed, f"part(s) not built: {', '.join(missing)}"
             if not missing and res is not None and res.manifest["root"] is None:
@@ -534,8 +540,9 @@ class _ShipRun:
         log("info", f"{ref.ship_id}: 3D model {'exported' if n_ok else 'missing'} "
                     f"({len(skins)} paint(s) listed)")
         wall = time.perf_counter() - t0
-        log("info", f"{ref.ship_id}: {wall:.0f}s — "
-                    f"{stage_timing.summary(stage_timing.since(before), wall)}")
+        booked = stage_timing.since(before)
+        log("info", f"{ref.ship_id}: {wall:.0f}s — {stage_timing.summary(booked, wall)}")
+        item("ship", ref.ship_id, wall, stage_timing.seconds(booked))
         barren = None
         if n_ok == 0:
             # Per-skin reasons are already in skins.json; nothing used to
@@ -913,11 +920,13 @@ def main() -> int:
         # interior whose P4K inputs and pipeline are byte-identical is taken
         # from there instead of being converted again. Keyed by content, so a
         # changed mesh is always rebuilt.
-        args.pipeline_tag = ""
+        # The tag never depends on whether a ship is left to build: without it
+        # every key differs, and a run whose ships were all cached converted
+        # every weapon, item and armor part again (field log 2026-12-30).
+        args.pipeline_tag = "" if args.no_reuse else args.stamp["pipeline"]
         args.reuse_dir = None
-        if jobs and not args.no_reuse:
+        if not args.no_reuse and (jobs or args.fps or args.items or args.armor):
             from .build_cache import seed_from_previous
-            args.pipeline_tag = args.stamp["pipeline"]
             prev = seed_from_previous(args.out, log=_on_log)
             args.reuse_dir = prev
         if args.workers > 0:
@@ -949,6 +958,8 @@ def main() -> int:
                                         results, pkg_parts, timing,
                                         live_workers=lambda: live.workers, max_workers=cap)
             workers = max(workers, pkg_stats.pop("peak", workers))
+            if run is not None and run.pkg is not None:
+                run.pkg.store.refresh()  # what the workers just converted
             # Every worker ended before these were taken from the queue: they
             # belong in the verdict, not only in a warning line.
             for i, ref in jobs:

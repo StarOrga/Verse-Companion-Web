@@ -6,7 +6,8 @@
 //   crash / extract-aborted     -> `desktop:extract_abort`     (not a crash, as before)
 //   crash / job-diagnostics     -> `desktop:job_diagnostics_report` (+ log_url / log_bytes)
 //   usage                       -> `desktop:usage_metric`
-//   usage / uploader_phase|run  -> `desktop:uploader_phase` / `desktop:uploader_run`
+//   usage / uploader_phase|run|finding
+//                               -> `desktop:uploader_phase` / `desktop:uploader_run` / `desktop:uploader_finding`
 //                                  (data-uploader only; detail flattened into properties)
 //
 // distinct_id is the install hash the function already derives (salted SHA-256
@@ -75,17 +76,21 @@ function commonProps(ctx: WireContext): Record<string, unknown> {
   };
 }
 
-// Run / phase timing of the Data Uploader (data-uploader/src/lib/run-metrics.ts).
+// Run / phase timing of the Data Uploader (data-uploader/src/lib/run-metrics.ts)
+// and what stood out in a step (run-insights.ts).
 // Its own events, with the detail as top-level properties, so an insight can
 // break down by `patch_version` or chart `duration_ms` without a JSON path.
-export const UPLOADER_METRICS: ReadonlySet<string> = new Set(['uploader_phase', 'uploader_run']);
+export const UPLOADER_METRICS: ReadonlySet<string> = new Set(['uploader_phase', 'uploader_run', 'uploader_finding']);
 
 const FLAT_KEY = /^[a-z][a-z0-9_]{0,47}$/;
 const MAX_FLAT_KEYS = 60;
+const MAX_FLAT_TEXT = 60;
+/** Longer texts: a class name, and the wording of a log line with names and numbers taken out. */
+const LONG_TEXT: Readonly<Record<string, number>> = { subject: 80, message: 140 };
 
 /**
- * Scalars of `detail` as properties: well-formed keys only, strings cut to 60
- * chars, never a key the common properties already set. One nested map is
+ * Scalars of `detail` as properties: well-formed keys only, strings redacted
+ * and cut to 60 chars ({@link LONG_TEXT} for the two longer ones), never a key the common properties already set. One nested map is
  * kept: `subphases` (name -> ms, numbers only).
  */
 export function flattenDetail(detail: unknown, reserved: Record<string, unknown>): Record<string, unknown> {
@@ -112,7 +117,8 @@ export function flattenDetail(detail: unknown, reserved: Record<string, unknown>
     } else if (typeof v === 'boolean' || v === null) {
       out[k] = v;
     } else if (typeof v === 'string') {
-      out[k] = v.slice(0, 60);
+      const max = LONG_TEXT[k] ?? MAX_FLAT_TEXT;
+      out[k] = k in LONG_TEXT ? redactText(v, max) : v.slice(0, max);
     } else {
       continue;
     }

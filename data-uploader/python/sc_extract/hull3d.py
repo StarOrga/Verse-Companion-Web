@@ -182,7 +182,6 @@ PREV_DIR = "_prev"
 _CHECKED_MARKERS = (".package-uploaded", ".blueprint-uploaded")
 # Vouches for the ship's files as a whole — carried only when they are unchanged.
 _UPLOAD_MARKER = ".uploaded"
-_MARKERS = (_UPLOAD_MARKER,) + _CHECKED_MARKERS
 
 
 def needs_refit(entry: dict, max_model_bytes: int) -> bool:
@@ -197,12 +196,15 @@ def needs_refit(entry: dict, max_model_bytes: int) -> bool:
 
 
 def _tree_bytes(root: Path) -> Dict[str, bytes]:
-    """Every file below ``root`` except the upload markers, by relative path.
+    """Every file the `.uploaded` marker vouches for, by relative path: the
+    catalog, the hull and the icons. The package and the blueprint have markers
+    of their own and are written only after this comparison — counted here, they
+    made every rebuilt ship look changed and go up again.
     skins.json is compared without what the server never sees: the build
     stamp and whether a hull was reused or converted."""
     out: Dict[str, bytes] = {}
-    for p in root.rglob("*"):
-        if not p.is_file() or p.name in _MARKERS:
+    for p in [root / "skins.json", *(root / "models").rglob("*"), *(root / "icons").rglob("*")]:
+        if not p.is_file():
             continue
         data = p.read_bytes()
         if p.relative_to(root).as_posix() == "skins.json":

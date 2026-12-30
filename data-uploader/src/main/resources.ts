@@ -65,6 +65,7 @@ import {
   type ResourceLimits,
   type ResourceSample,
 } from '../lib/resource-limits.js';
+import { PowerMeter, type PowerSummary } from '../lib/power-meter.js';
 import { safeSend } from '../lib/safe-send.js';
 import {
   driveLetter,
@@ -267,10 +268,24 @@ export function applyPreset(id: unknown): ResourceView {
  */
 export function applyAutoRunPreset(id: unknown): ResourceView {
   if (typeof id !== 'string' || !PRESET_IDS.includes(id as PresetId)) return view();
+  return overrideLimits({ preset: id as PresetId });
+}
+
+/** As {@link applyAutoRunPreset}, with exactly the limits an interrupted run had (`lib/update-carry.ts`). */
+export function applyCarriedLimits(stored: StoredLimits): ResourceView {
+  return overrideLimits(stored);
+}
+
+function overrideLimits(stored: StoredLimits): ResourceView {
   if (!operatorStored) operatorStored = { ...limits, preset };
-  preset = id as PresetId;
-  limits = presetLimits(preset, machine);
+  preset = stored.preset && PRESET_IDS.includes(stored.preset) ? stored.preset : null;
+  limits = preset ? presetLimits(preset, machine) : clampLimits(stored, machine);
   return changed(false);
+}
+
+/** The limits in effect right now, an automatic run's override included. */
+export function limitsInEffect(): StoredLimits {
+  return { ...limits, preset };
 }
 
 /** Back to the operator's own limits before a run they start themselves. */
@@ -306,6 +321,21 @@ export function metricsSnapshot(): {
     disk: machine.disk.kind,
     autoRun: operatorStored !== null,
   };
+}
+
+/** Steps being measured right now; every sample of {@link tick} reaches them. */
+const meters = new Set<PowerMeter>();
+
+/** Measure allowed against used power from here on (`lib/power-meter.ts`). */
+export function startMeter(): PowerMeter {
+  const m = new PowerMeter(machine.cores);
+  meters.add(m);
+  return m;
+}
+
+export function stopMeter(m: PowerMeter): PowerSummary | null {
+  meters.delete(m);
+  return m.summary();
 }
 
 /** Worker counts for an extract starting NOW; silhouettes and 3D use {@link openLiveLimits}. */
@@ -921,6 +951,7 @@ function takeSample(): ResourceSample {
 
 function tick(): void {
   lastSample = takeSample();
+  for (const m of meters) m.add(lastSample, limits, preset);
   broadcast('sc:resources:sample', lastSample);
   if (watchers === 0 && governors.size === 0) stopSampler();
 }

@@ -276,3 +276,22 @@ def test_a_mesh_the_converter_cannot_do_is_final(tmp_path, known, lod0, lod1, fi
                out_dir=tmp_path, build={}, workers=1)
     [skip] = json.loads((tmp_path / "silhouettes" / "skips.json").read_text())["skips"]
     assert skip["reason"] == "convert_failed" and skip.get("final", False) is final
+
+
+def test_a_known_empty_mesh_is_skipped_without_converting_and_builds_are_reported(tmp_path):
+    computed = []
+
+    class Known(FakeExporter):
+        def known_empty(self, src):
+            return "converted mesh has no triangles" if "empty" in src.path.lower() else None
+
+        def compute(self, src, mesh_id, tolerance_m):
+            computed.append(src.path)
+            return super().compute(src, mesh_id, tolerance_m)
+
+    items = []
+    stats = build_rows(Known(), entities(), out_dir=tmp_path, build={},
+                       on_item=lambda kind, name, seconds, steps: items.append((kind, name)))
+    assert not any("empty" in p.lower() for p in computed)
+    assert stats["knownEmpty"] == 1 and stats["skipReasons"]["empty"] == 1
+    assert len(items) == len(computed) and all(k.startswith("silhouette_") for k, _n in items)
