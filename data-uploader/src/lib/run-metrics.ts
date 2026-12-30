@@ -11,8 +11,8 @@
  * WHAT IS SENT — numbers and fixed vocabulary only: the step, its duration,
  * counts, the game channel / patch / build, the performance preset and a coarse
  * machine profile (logical cores, RAM in GB, disk kind, GPU on/off). Never a
- * path, a file or ship name, or anything the operator typed. Same opt-out as
- * crash telemetry.
+ * path or anything the operator typed. Same opt-out as crash telemetry. What
+ * stood out in a step goes out separately (`run-insights.ts`).
  *
  * Pure (clock injected) so the contract is unit-testable without Electron.
  */
@@ -151,6 +151,13 @@ export interface PhaseReport {
   subphases?: Record<string, number> | null;
   /** Error code / short class only — never a message with paths. */
   errorCode?: string | null;
+  /** Columns measured over the whole step (`run-insights.ts`, `power-meter.ts`); they win over `env`, which is the state at the end. */
+  measured?: Record<string, number | string | null>;
+}
+
+/** Identity, preset and machine columns every uploader event shares. */
+export function contextProps(id: RunIdentity, env: RunEnv): Record<string, unknown> {
+  return { ...idProps(id), ...envProps(env) };
 }
 
 export function buildPhaseMetric(r: PhaseReport, id: RunIdentity, env: RunEnv): UsageInput {
@@ -162,6 +169,7 @@ export function buildPhaseMetric(r: PhaseReport, id: RunIdentity, env: RunEnv): 
     ...idProps(id),
     ...envProps(env),
     ...cleanCounts(r.counts),
+    ...(r.measured ?? {}),
   };
   if (r.errorCode) detail.error_code = String(r.errorCode).slice(0, MAX_TEXT);
   const subs = topSubphases(r.subphases);
