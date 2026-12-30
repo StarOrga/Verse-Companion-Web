@@ -6289,7 +6289,7 @@
   "adminFeedback": {
     "amOrt": {
       "retry": "Reload",
-      "empty": "Nothing is waiting for you right now.",
+      "empty": "Nothing is waiting right now.",
       "noAssessment": "The routine has not assessed this topic yet.",
       "decline": "Decline",
       "release": "Release",
@@ -11398,12 +11398,14 @@
         "received": "Received",
         "in_progress": "In progress",
         "turn": "Your turn",
+        "team": "Team's turn",
         "live": "Live"
       },
       "short": {
         "received": "New",
         "in_progress": "Work",
         "turn": "Your turn",
+        "team": "Team's turn",
         "live": "Live"
       },
       "question": "Question",
@@ -11437,7 +11439,7 @@
       "by": "By {{name}}",
       "group": {
         "only": "only {{name}}",
-        "empty": "{{name}}: nothing is waiting for you here right now.",
+        "empty": "{{name}}: nothing is waiting here right now.",
         "all": "all topics",
         "next": "Next click: {{what}}"
       },

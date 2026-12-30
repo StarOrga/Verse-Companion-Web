@@ -144,23 +144,47 @@ describe('FeedbackPanelComponent', () => {
     it('steps through me, the other admins, collaborators, viewers and back to everyone, seen and said', () => {
       items.set(five());
       showBoard();
-      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Du bist dran 5', '']);
+      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Team ist dran 5', '']);
       const seen: unknown[] = [];
       for (let i = 0; i < 5; i++) {
         step();
-        seen.push([el().querySelector('.who small span')!.textContent, el().querySelector('.who small span')!.className, tab().getAttribute('aria-label'), said(), titles()]);
+        seen.push([el().querySelector('.who small')!.textContent, el().querySelector('.who small')!.className, tab().getAttribute('aria-label'), said(), titles()]);
         expect(el().querySelector('.who')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(el().querySelector('.head')!.getBoundingClientRect().bottom);
       }
       expect(seen).toEqual([
-        ['Bea', 'r-admin', 'Du bist dran 1, nur Bea (Admin)', 'nur Bea (Admin), 1', ['Titel 2']],
-        ['Ada', 'r-admin', 'Du bist dran 2, nur Ada (Admin)', 'nur Ada (Admin), 2', ['Titel 3', 'Titel 5']],
-        ['Zoe', 'r-admin', 'Du bist dran 0, nur Zoe (Admin)', 'nur Zoe (Admin), 0', []],
-        ['Collaborator', 'r-collaborator', 'Du bist dran 1, nur Collaborator', 'nur Collaborator, 1', ['Titel 4']],
-        ['Viewer', 'r-viewer', 'Du bist dran 1, nur Viewer', 'nur Viewer, 1', ['Titel 1']],
+        ['Bea', 'r-admin', 'Team ist dran 1, nur Bea (Admin)', 'nur Bea (Admin), 1', ['Titel 2']],
+        ['Ada', 'r-admin', 'Team ist dran 2, nur Ada (Admin)', 'nur Ada (Admin), 2', ['Titel 3', 'Titel 5']],
+        ['Zoe', 'r-admin', 'Team ist dran 0, nur Zoe (Admin)', 'nur Zoe (Admin), 0', []],
+        ['Collaborator', 'r-collaborator', 'Team ist dran 1, nur Collaborator', 'nur Collaborator, 1', ['Titel 4']],
+        ['Viewer', 'r-viewer', 'Team ist dran 1, nur Viewer', 'nur Viewer, 1', ['Titel 1']],
       ]);
       step();
       expect(el().querySelector('.who')).toBeNull();
-      expect([tab().getAttribute('aria-label'), said(), titles().length]).toEqual(['Du bist dran 5', 'alle Themen', 4]);
+      expect([tab().getAttribute('aria-label'), said(), titles().length]).toEqual(['Team ist dran 5', 'alle Themen', 4]);
+    });
+
+    it('shows the count of a group like the count of everyone: drops and "+N", else the plain number', () => {
+      items.set([1, 2, 3, 4, 5, 6].map((n) => review(`r${n}`, n, by('b', 'admin', 'Bea'))));
+      showBoard();
+      const count = () => {
+        const more = el().querySelector('.drops > small')!;
+        const { fontSize, fontWeight, color, backgroundColor } = getComputedStyle(more);
+        return [el().querySelectorAll('.drops button').length, more.textContent, getComputedStyle(tab().querySelector('b')!).display, fontSize, fontWeight, color, backgroundColor];
+      };
+      const everyone = count();
+      expect(everyone.slice(0, 3)).toEqual([4, '+2', 'none']);
+      step();
+      expect(el().querySelector('.who small')!.textContent).toBe('Bea');
+      expect(count()).toEqual(everyone);
+      step(); // Ada: nothing waits
+      expect([el().querySelector('.drops'), tab().querySelector('b')!.textContent, tab().querySelector('.who b')]).toEqual([null, '0', null]);
+    });
+
+    it('speaks to the person, not the team, over their own topics', () => {
+      fixture.componentRef.setInput('admin', false);
+      dock.show('topics');
+      render();
+      expect(tab().getAttribute('aria-label')).toBe('Du bist dran 0');
     });
 
     it('stays with the group, and says it is empty, when its last topic is settled', () => {
@@ -172,8 +196,8 @@ describe('FeedbackPanelComponent', () => {
       expect(titles()).toEqual(['Titel 2']);
       topics.update((all) => all.filter((t) => t.id !== 'r2'));
       render();
-      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Du bist dran 0, nur Bea (Admin)', 'nur Bea (Admin), 0']);
-      expect(el().querySelector('.empty')!.textContent).toBe('Bea: Hier wartet gerade nichts auf dich.');
+      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Team ist dran 0, nur Bea (Admin)', 'nur Bea (Admin), 0']);
+      expect(el().querySelector('.empty')!.textContent).toBe('Bea: Hier wartet gerade nichts.');
       expect(el().querySelector('.list')).toBeNull();
     });
 
@@ -382,7 +406,7 @@ describe('FeedbackPanelComponent', () => {
 
   it('says so when nothing waits', () => {
     showBoard();
-    expect(text()).toContain('Nichts wartet gerade auf dich.');
+    expect(text()).toContain('Gerade wartet nichts.');
   });
 
   it('leads from the card to its place, and says so when that is gone (#549, #554)', () => {
@@ -485,10 +509,10 @@ describe('FeedbackPanelComponent', () => {
     const caps = () => [...el().querySelectorAll('.cap')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
     const tab = (label: string) => [...el().querySelectorAll<HTMLButtonElement>('.go')].find((b) => b.textContent!.includes(label))!;
     expect(caps()).toEqual(['Verse 1 Thema', 'HQ 2 Themen']);
-    tab('Du bist dran').click();
+    tab('Team ist dran').click();
     render();
     expect(caps()).toEqual(['Verse 1 Thema']);
-    expect(tab('Du bist dran').getAttribute('aria-pressed')).toBe('true');
+    expect(tab('Team ist dran').getAttribute('aria-pressed')).toBe('true');
     expect(dock.shownView()).toBe('pages');
     tab('Live').click();
     render();
