@@ -35,6 +35,7 @@ test('board decision: a group whose fix has shipped is not filed again (#557)', 
   const base = { existingOpen: false, existingAnyStatus: false, oncePerPeriod: false, newToday: 0, lastShippedAt };
   const at = (lastSeen?: string | null) => decideBoardAction({ ...base, lastSeen });
   assert.equal(at('2026-12-29T09:20:00Z'), 'suppress');
+  assert.equal(at('2026-12-29T20:15:10.507000Z'), 'suppress', 'the last occurrence PostHog has for #551');
   assert.equal(at('2026-12-29T20:28:35Z'), 'suppress', 'inside the 15 min deploy buffer');
   assert.equal(at('2026-12-29T20:28:36Z'), 'create', 'after the buffer it is reported again');
   assert.equal(at('2026-12-30T05:00:00Z'), 'create');
