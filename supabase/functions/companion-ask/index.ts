@@ -1,8 +1,9 @@
 // companion-ask - the AI behind the desktop app's Companion, for questions the app cannot answer from its own data.
 //
 //   GET                                                  -> { enabled }   public; the app asks before it sends anything
-//   POST { stage: 'plan', question, locale }             -> { status: 'ok', lookups, actions }
+//   POST { stage: 'plan', question, locale, commands? }  -> { status: 'ok', lookups, actions }
 //   POST { stage: 'answer', question, locale, facts }    -> { status: 'ok', answer }
+//   both take history? (the last exchanges, sent by the app each time; nothing is kept here)
 //   signed-in, approved users only; other status values: 'off' | 'limit' | 'model_failed'
 //
 // OFF until the secret COMPANION_AI is 'on' (it costs money per question). Two brakes: a monthly budget over all

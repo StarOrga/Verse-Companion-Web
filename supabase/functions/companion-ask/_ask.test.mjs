@@ -48,6 +48,27 @@ describe('budget', () => {
 
 it('facts only travel in the answer stage', () => {
   const facts = [{ command: 'gladius', text: 'crew 1' }];
-  assert.ok(!userMessage({ stage: 'plan', question: 'q?', locale: 'de', facts }).includes('crew'));
-  assert.ok(userMessage({ stage: 'answer', question: 'q?', locale: 'de', facts }).includes('crew 1'));
+  assert.ok(!userMessage({ stage: 'plan', question: 'q?', locale: 'de', facts, history: [], commands: [] }).includes('crew'));
+  assert.ok(userMessage({ stage: 'answer', question: 'q?', locale: 'de', facts, history: [], commands: [] }).includes('crew 1'));
+});
+
+describe('memory of the conversation', () => {
+  it('keeps the last four exchanges, bounded, and drops empty ones', () => {
+    const t = (n) => ({ question: `q${n}`, answer: 'a'.repeat(900) });
+    const r = parseRequest({ stage: 'plan', question: 'abc', history: [t(1), t(2), t(3), t(4), t(5), null], commands: ['a', 7, 'b'] });
+    assert.deepEqual(r.history.map((h) => h.question), ['q3', 'q4', 'q5']);
+    assert.equal(r.history[0].answer.length, 300);
+    assert.deepEqual(r.commands, ['a', 'b']);
+  });
+  it('an older app sends neither', () => {
+    const r = parseRequest({ stage: 'plan', question: 'abc' });
+    assert.deepEqual([r.history, r.commands], [[], []]);
+    assert.ok(!userMessage(r).includes('earlier'));
+  });
+  it('the own commands only matter for the plan', () => {
+    const body = { question: 'losschlurfen', history: [{ question: 'x', answer: 'y' }], commands: ['bereit zum start'] };
+    assert.ok(userMessage(parseRequest({ ...body, stage: 'plan' })).includes('bereit zum start'));
+    const answer = userMessage(parseRequest({ ...body, stage: 'answer' }));
+    assert.ok(!answer.includes('bereit zum start') && answer.includes('<earlier>'));
+  });
 });
