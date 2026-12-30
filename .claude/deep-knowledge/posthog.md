@@ -91,6 +91,9 @@ Feature flags are NOT used for admin/collaborator UI (browser-evaluated, consent
 - Findings land on the admin board as `admin_feedback` rows with `origin` ('posthog' | 'service'), author „PostHog-Wächter“,
   `external_ref` = PostHog issue id / service name (same issue = one item, repeats are thread replies). **Cap 3 new items per
   UTC day**, overflow goes into one summary item. Recovery closes service items.
+  A new error group (trends) whose topic is already shipped is not filed again while its last occurrence is older than
+  `shipped_at` + 15 min deploy buffer (`fixedByShipping`, #557); a later occurrence, or an unreadable time, is reported as usual.
+  The webhook carries no last-seen time and always reports.
 - **needs_input flow:** the feedback routine (`docs/routine/tasks/scc-feedback-headless/SKILL.md`, rule b0) only DIAGNOSES such
   items — reads the PostHog link via MCP, finds the code cause, posts problem + link + solution proposal, sets `needs_input`.
   It builds only after a human admin answered approving it.

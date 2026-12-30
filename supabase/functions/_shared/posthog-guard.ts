@@ -35,16 +35,38 @@ export function checkSignalSecret(header: string | null, secret: string | undefi
 
 // ---------------------------------------------------------------- board cap / dedupe (H5)
 
-export type BoardAction = 'append' | 'skip' | 'create' | 'overflow';
+export type BoardAction = 'append' | 'skip' | 'suppress' | 'create' | 'overflow';
+
+/** Time a shipped fix needs until it is live; an occurrence inside it still counts as the old error. */
+export const DEPLOY_BUFFER_MS = 15 * 60_000;
+
+/** A HogQL datetime cell (`2026-11-27T10:12:13.123+00:00`, or `2026-11-27 10:12:13` meaning UTC) → ISO, undefined when unreadable. */
+export function hogIso(cell: unknown): string | undefined {
+  if (typeof cell !== 'string' || !cell.trim()) return undefined;
+  let v = cell.trim().replace(' ', 'T');
+  if (!/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(v)) v += 'Z';
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? new Date(t).toISOString() : undefined;
+}
+
+/** True when the finding was last seen before the fix of its newest shipped item was live (shipping + deploy buffer).
+ *  A missing or unreadable time on either side is false, so the finding is reported. */
+export function fixedByShipping(lastSeen: string | null | undefined, shippedAt: string | null | undefined): boolean {
+  const seen = hogIso(lastSeen);
+  const shipped = hogIso(shippedAt);
+  return !!seen && !!shipped && Date.parse(seen) < Date.parse(shipped) + DEPLOY_BUFFER_MS;
+}
 
 /** What to do with one machine finding.
  *  - same external_ref still open → append a system thread message (never a second item);
  *  - a once-per-period ref (quota) that already exists in any status → skip;
+ *  - last seen before the newest shipped item of the same ref was live → suppress (no item, no cap use);
  *  - today's cap of new machine items reached → overflow (goes to the day's summary item);
  *  - otherwise create. */
-export function decideBoardAction(i: { existingOpen: boolean; existingAnyStatus: boolean; oncePerPeriod: boolean; newToday: number; cap?: number }): BoardAction {
+export function decideBoardAction(i: { existingOpen: boolean; existingAnyStatus: boolean; oncePerPeriod: boolean; newToday: number; cap?: number; lastSeen?: string | null; lastShippedAt?: string | null }): BoardAction {
   if (i.existingOpen) return 'append';
   if (i.oncePerPeriod && i.existingAnyStatus) return 'skip';
+  if (fixedByShipping(i.lastSeen, i.lastShippedAt)) return 'suppress';
   return i.newToday >= (i.cap ?? MAX_MACHINE_ITEMS_PER_DAY) ? 'overflow' : 'create';
 }
 

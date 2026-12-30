@@ -86,15 +86,6 @@ export function quotaCard(quotas: QuotaRow[], reachable: boolean, now: Date): Ca
 
 export interface NewIssue { id: string; name: string; count: number; source: 'web' | 'server' | 'desktop'; firstSeen?: string; lastSeen?: string }
 
-/** A HogQL datetime cell (`2026-11-27T10:12:13.123+00:00`, or `2026-11-27 10:12:13` meaning UTC) → ISO, undefined when unreadable. */
-export function hogIso(cell: unknown): string | undefined {
-  if (typeof cell !== 'string' || !cell.trim()) return undefined;
-  let v = cell.trim().replace(' ', 'T');
-  if (!/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(v)) v += 'Z';
-  const t = Date.parse(v);
-  return Number.isFinite(t) ? new Date(t).toISOString() : undefined;
-}
-
 /** `2026-11-27 10:12 UTC` — the plain timestamp the prefilled feedback body carries. */
 const utcText = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`;
 /** A card that reads one HogQL query is only "reachable" when PostHog answered AND that query returned rows (null = it failed) — else it must show unknown, never a calm "ok". */
