@@ -11398,14 +11398,14 @@
         "received": "Received",
         "in_progress": "In progress",
         "turn": "Your turn",
-        "team": "Team’s turn",
+        "team": "Team's turn",
         "live": "Live"
       },
       "short": {
         "received": "New",
         "in_progress": "Work",
         "turn": "Your turn",
-        "team": "Team’s turn",
+        "team": "Team's turn",
         "live": "Live"
       },
       "question": "Question",

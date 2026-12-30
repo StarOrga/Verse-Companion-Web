@@ -406,7 +406,7 @@ describe('FeedbackPanelComponent', () => {
 
   it('says so when nothing waits', () => {
     showBoard();
-    expect(text()).toContain('Nichts wartet gerade auf dich.');
+    expect(text()).toContain('Gerade wartet nichts.');
   });
 
   it('leads from the card to its place, and says so when that is gone (#549, #554)', () => {
