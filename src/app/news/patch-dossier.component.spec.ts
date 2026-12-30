@@ -132,6 +132,7 @@ describe('Patch dossier — one patch, opened (rethink Ⓚ)', () => {
 
   const user = signal<{ id: string } | null>({ id: 'a' });
   const ensureBuilds = vi.fn();
+  let feed: VerseFeed = FEED;
 
   // `q` defaults to undefined on purpose: that is what the router binds for a
   // missing query param, and it overrides the input's own default of ''.
@@ -146,7 +147,7 @@ describe('Patch dossier — one patch, opened (rethink Ⓚ)', () => {
         provideRouter([]),
         fakeSupabase({}).provider,
         NewsService,
-        { provide: HttpClient, useValue: { get: () => of(FEED) } },
+        { provide: HttpClient, useValue: { get: () => of(feed) } },
         { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
         { provide: RoadmapService, useValue: stub },
         // The dossier asks the cloud for running test builds (RPC patch_channel_build_vote_state); the spec has none.
@@ -170,6 +171,7 @@ describe('Patch dossier — one patch, opened (rethink Ⓚ)', () => {
   }
 
   afterEach(() => {
+    feed = FEED;
     fixture?.destroy();
     document.body.style.overflow = '';
     localStorage.clear();
@@ -407,5 +409,13 @@ describe('Patch dossier — one patch, opened (rethink Ⓚ)', () => {
     await render('4.10', undefined, ROADMAP, undefined, 'l49');
     expect(root().querySelector('.hero .sel')).toBeNull();
     expect(root().querySelectorAll('#pd-contents .fc').length).toBe(2);
+  });
+
+  it('the release notes of an x.0 line are the patch itself, never "part of" it', async () => {
+    const news = [note('l50', 'Star Citizen Alpha 5.0 LIVE Release Notes', '2026-12-18T18:00:00Z'), ...FEED.news];
+    feed = { ...FEED, news } as VerseFeed;
+    await render('5.0', undefined, ROADMAP, undefined, 'l50');
+    expect(text('.hero .sel')).toContain('Star Citizen Alpha 5.0 LIVE Release Notes');
+    expect(text('.hero .sel')).not.toContain('Teil von');
   });
 });

@@ -12,6 +12,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { releaseLabel } from '../core/patch-label';
 import { AuthService } from '../auth/auth.service';
 import { onScrollTick } from '../core/scroll-tick';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -757,7 +758,7 @@ export class PatchDossierComponent implements OnInit, AfterViewInit, OnDestroy {
   /** The picked note's own version (4.10.3) — only when it is a point release, not the line itself. */
   readonly selectedVersion = computed<string | null>(() => {
     const e = this.selectedEntry();
-    return e?.version && e.version.replace(/(\.0)+$/, '') !== this.line() ? e.version : null;
+    return e?.version && releaseLabel(e.version) !== this.line() ? releaseLabel(e.version) : null;
   });
   /** The roadmap release is the MAIN line's content — a picked point release shows its own note instead. */
   readonly shownRelease = computed(() => (this.selectedEntry() ? null : this.card()?.release ?? null));
