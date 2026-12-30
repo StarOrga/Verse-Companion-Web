@@ -48,8 +48,8 @@ describe('budget', () => {
 
 it('facts only travel in the answer stage', () => {
   const facts = [{ command: 'gladius', text: 'crew 1' }];
-  assert.ok(!userMessage({ stage: 'plan', question: 'q?', locale: 'de', facts, history: [], commands: [] }).includes('crew'));
-  assert.ok(userMessage({ stage: 'answer', question: 'q?', locale: 'de', facts, history: [], commands: [] }).includes('crew 1'));
+  assert.ok(!userMessage({ stage: 'plan', question: 'q?', locale: 'de', facts, history: [], commands: [], offered: null }).includes('crew'));
+  assert.ok(userMessage({ stage: 'answer', question: 'q?', locale: 'de', facts, history: [], commands: [], offered: null }).includes('crew 1'));
 });
 
 describe('memory of the conversation', () => {
@@ -71,4 +71,12 @@ describe('memory of the conversation', () => {
     const answer = userMessage(parseRequest({ ...body, stage: 'answer' }));
     assert.ok(!answer.includes('bereit zum start') && answer.includes('<earlier>'));
   });
+});
+
+it('the answer knows which commands stand below it, and an older app that does not say is no empty list', () => {
+  const ask = (b) => userMessage(parseRequest({ stage: 'answer', question: 'abc', ...b }));
+  assert.ok(ask({ offered: ['forget abc', 7, 'x', 'y'] }).includes('<offered>["forget abc","x"]</offered>'));
+  assert.ok(ask({ offered: [] }).includes('<offered>[]</offered>'));
+  assert.ok(!ask({}).includes('<offered>'));
+  assert.ok(!userMessage(parseRequest({ stage: 'plan', question: 'abc', offered: ['x'] })).includes('<offered>'));
 });
