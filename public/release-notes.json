@@ -1,7 +1,46 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.331.4",
+  "current": "0.331.5",
   "releases": [
+    {
+      "version": "0.331.5",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Patches are written the same way everywhere: 5.0 or 4.10. The exact release, such as 4.10.3, stands only where that release is the subject: patch notes, test builds, verdicts and comparisons.",
+              "area": "patches"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News: \"Alles zu 5.1\" and the card of an announced patch open the page of that patch instead of the notes of the last test builds.",
+              "area": "news",
+              "link": "/verse/patches"
+            },
+            {
+              "title": "",
+              "text": "News: the release notes of 5.0 and 4.10.3 open with their contents and the day they were published.",
+              "area": "news"
+            },
+            {
+              "title": "",
+              "text": "News: the date beside a patch is the day that patch went live, no longer the day of its latest point release.",
+              "area": "news"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.331.4",
       "date": "2026-12-30",
