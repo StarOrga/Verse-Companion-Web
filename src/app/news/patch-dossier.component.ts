@@ -170,7 +170,10 @@ function scrollBehavior(): ScrollBehavior {
               <!-- ── Stabilität: the number, shown openly. ── -->
               @if (verdict(); as v) {
                 <section id="stabilitaet" class="sec" [class.flash]="flash() === 'stabilitaet'">
-                  <h3>{{ sectionKey('stabilitaet') | translate }}</h3>
+                  <h3>{{ sectionKey('stabilitaet') | translate }}
+                    <!-- A verdict is about one release: name it when it is not the patch's first one. -->
+                    @if (v.release && v.release !== v.line) { <small>{{ 'news.patch.line' | translate:{ version: v.release } }}</small> }
+                  </h3>
                   <sc-stability-long [verdict]="v" [live]="c.status === 'live'" [previous]="previous()" [withVote]="false" />
                 </section>
               }
@@ -186,7 +189,7 @@ function scrollBehavior(): ScrollBehavior {
               @case ('urteil') {
               <section id="pd-urteil" class="sec" [class.flash]="flash() === 'urteil'">
                 <h3>{{ sectionKey('urteil') | translate }}</h3>
-                <sc-community-verdict [line]="line()" [stability]="verdict()?.stability ?? null" part="vote" />
+                <sc-community-verdict [line]="line()" [label]="verdict()?.release ?? null" [stability]="verdict()?.stability ?? null" part="vote" />
               </section>
               }
 

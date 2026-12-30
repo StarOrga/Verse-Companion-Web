@@ -64,7 +64,7 @@ function roadmapStub(payload: RoadmapPayload | null) {
 describe('Patch board v2 — Live first', () => {
   let fixture: ComponentFixture<PatchBoardV2Component>;
 
-  async function render(url = '/verse/patches'): Promise<void> {
+  async function render(url = '/verse/patches', feed: VerseFeed = FEED, roadmap: RoadmapPayload = ROADMAP): Promise<void> {
     localStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -73,9 +73,9 @@ describe('Patch board v2 — Live first', () => {
         provideTranslateService(),
         provideRouter([{ path: 'verse/patches', children: [] }]),
         NewsService,
-        { provide: HttpClient, useValue: { get: () => of(FEED) } },
+        { provide: HttpClient, useValue: { get: () => of(feed) } },
         { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
-        { provide: RoadmapService, useValue: roadmapStub(ROADMAP) },
+        { provide: RoadmapService, useValue: roadmapStub(roadmap) },
       ],
     });
     const translate = TestBed.inject(TranslateService);
@@ -148,8 +148,33 @@ describe('Patch board v2 — Live first', () => {
     expect(rows[1].querySelector('.sv.top .sl')?.textContent).toContain('4.10.3');
     expect(rows[1].querySelector('.bundle')?.textContent).toContain('1 frühere Updates');
     expect(rows[0].querySelector('.pill')?.textContent).toContain('Als Nächstes');
-    // next row links to the PTU tab, never to a dossier
-    expect(rows[0].querySelector('a.card-link')?.getAttribute('href')).toContain('view=ptu');
+    // every card opens its own patch, the coming one too
+    expect(rows.map((r) => r.querySelector('a.card-link')?.getAttribute('href'))).toEqual(['/verse/patches/5.0', '/verse/patches/4.10', '/verse/patches/4.9']);
+  });
+
+  it('"Alles zu 5.1" opens 5.1 while it is only on the roadmap, not the test builds of 5.0 (2026-12-30)', async () => {
+    const shipped = { ...FEED, news: [...FEED.news, note('l50', 'Star Citizen Alpha 5.0 LIVE Release Notes', '2026-12-18T19:54:00Z')] };
+    await render('/verse/patches', shipped, { ...ROADMAP, next: { ...ROADMAP.next!, name: '5.1', patchLine: '5.1' } });
+    expect(text('.box.next .ver')).toBe('Alpha 5.1');
+    const all = root().querySelector('.box.next .acts a')!;
+    expect(all.textContent).toContain('Alles zu 5.1');
+    expect(all.getAttribute('href')).toBe('/verse/patches/5.1');
+    expect(root().querySelector('.tl > .row a.card-link')?.getAttribute('href')).toBe('/verse/patches/5.1');
+  });
+
+  it('the Live box shows the release and its day, not RSI\'s article or the hotfix thread', async () => {
+    const news = [
+      ...FEED.news,
+      note('l50', 'Star Citizen Alpha 5.0 LIVE Release Notes', '2026-12-18T19:54:00Z'),
+      note('h50', 'Star Citizen Alpha 5.0 LIVE - Hotfix Central (Updated 12.23.2026)', '2026-12-21T15:35:00Z'),
+      { ...note('21486', 'Star Citizen Alpha 5.0', '2026-12-27T12:17:00Z'), url: 'https://robertsspaceindustries.com/en/comm-link/Patch-Notes/21486-Star-Citizen-Alpha-50' },
+    ];
+    await render('/verse/patches', { ...FEED, news });
+    expect(text('.box.now .ver')).toContain('5.0');
+    expect(text('.box.now .when')).toContain('18. Dez. 2026');
+    expect(text('.box.now .when')).toContain('1 Hotfix am 21. Dez.');
+    expect(root().querySelector('.box.now .acts a')?.getAttribute('href')).toBe('/verse/patches/5.0?note=l50');
+    expect(root().innerHTML).not.toContain('note=21486');
   });
 
   describe('on a phone', () => {

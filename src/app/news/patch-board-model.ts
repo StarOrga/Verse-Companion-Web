@@ -68,6 +68,17 @@ export function liveLineView(rows: readonly SubVersionRow[]): LiveLineView {
   return { latest: live[0] ?? null, earlier: live.slice(1) };
 }
 
+/**
+ * The release the "just came to Live" box is about: the release notes of the newest version, never its
+ * rolling hotfix thread, whose date is not the day the patch went live. Only a line without any release
+ * notes falls back to its newest live note.
+ */
+export function releaseHead(rows: readonly SubVersionRow[]): SubVersionRow | null {
+  const { latest, earlier } = liveLineView(rows);
+  const live = latest ? [latest, ...earlier] : [];
+  return live.find((r) => !r.hotfix) ?? latest;
+}
+
 /** One build of the PTU tab. */
 export interface PtuRow {
   id: string;

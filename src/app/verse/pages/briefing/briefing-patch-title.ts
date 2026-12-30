@@ -1,3 +1,4 @@
+import { patchLabel, releaseLabel } from '../../../core/patch-label';
 import type { VerseChannelInfo, VerseDigestItem } from '../../data/verse.models';
 
 /** Hard limit of an AI teaser title; the edge function enforces the same number. */
@@ -14,6 +15,20 @@ export type HeroChannel = 'live' | 'ptu' | 'evocati' | 'hotfix' | 'eptu';
 /** "4.8.0-LIVE.1825000" -> "4.8.0": the version a reader knows, and the key of a teaser. */
 export function cleanVersion(v: string): string {
   return /^\d{1,2}\.\d{1,2}(?:\.\d{1,2})?/.exec(v.trim())?.[0] ?? v;
+}
+
+/** The page of the patch a story is about; the board when the name is no version ("Next"). */
+function patchUrl(version: string, query = ''): string {
+  return /^\d/.test(version) ? `/verse/patches/${patchLabel(version)}${query}` : '/verse/patches';
+}
+
+/**
+ * The digest links a test build to the bare board; it opens the build's own patch. The channel stays in the
+ * query: it keeps a hotfix story and the LIVE story of one patch apart (`uniqueStories` dedupes by link).
+ */
+export function patchItemUrl(item: Pick<VerseDigestItem, 'key' | 'url'>): string | null {
+  const [type, channel, version] = item.key.split(':');
+  return type === 'build' && channel && version ? patchUrl(version, `?channel=${channel}`) : item.url;
 }
 
 /** Stored teaser per full version ("4.10.3"), one string per UI language. */
@@ -66,7 +81,7 @@ export function patchTitleParts(
   const row = teasers[version];
   // A hotfix runs on the LIVE version: the LIVE teaser would be repeated under another channel word.
   const teaser = channel === 'hotfix' ? null : (lang === 'de' ? row?.de : row?.en)?.trim() || null;
-  return { channel, version, teaser: teaser && teaser.length <= TEASER_MAX ? teaser : null };
+  return { channel, version: releaseLabel(version), teaser: teaser && teaser.length <= TEASER_MAX ? teaser : null };
 }
 
 /**
@@ -85,7 +100,7 @@ export function plannedPatchItem(
   if (running) return null;
   if (liveLine && atOrBelow(line, liveLine)) return null;
   return {
-    key: `plan:${line}`, kind: 'patch', title: line, url: `/verse/patches?planned=${encodeURIComponent(line)}`,
+    key: `plan:${line}`, kind: 'patch', title: line, url: patchUrl(line),
     summary: null, image: null, at: null, pinned: false, score: 0, rank: Number.MAX_SAFE_INTEGER,
   };
 }
@@ -107,22 +122,14 @@ export function channelBuildItems(
     const key = `build:${channel}:${b.version}`;
     if (have.has(key)) continue;
     out.push({
-      key, kind: 'patch', title: b.version, url: `/verse/patches?channel=${channel}`,
+      key, kind: 'patch', title: b.version, url: patchItemUrl({ key, url: null }),
       summary: null, image: null, at: b.startedAt, pinned: false, score: 0, rank: Number.MAX_SAFE_INTEGER,
     });
   }
   return out;
 }
 
-/**
- * The LIVE version a LIVE release-notes slug names:
- * "star-citizen-alpha-4-10-2-live-release-notes" -> "4.10.2". Server twin: `liveVersionOfSlug`
- * in supabase/functions/patch-teaser/_sweep.ts.
- */
-export function liveVersionOfSlug(slug: string | null | undefined): string {
-  const m = /alpha-(\d{1,2})-(\d{1,2})(?:-(\d{1,2}))?-live/.exec((slug ?? '').toLowerCase());
-  return m ? [m[1], m[2], m[3]].filter((x) => x !== undefined).join('.') : '';
-}
+export { liveVersionOfSlug } from '../../../core/patch-label';
 
 /**
  * The digest's `channels` map is empty in production (nothing writes

@@ -51,7 +51,7 @@ import { toNewsCacheRows } from './news-cache.ts';
 import { rewardOfPost, type RewardKind } from './reward-signal.ts';
 import { rewardWindow, type RewardWindow } from './reward-window.ts';
 import { dropSpectrumDuplicates } from './spectrum-dedupe.ts';
-import { articleDescription, hubSupplement, knownCommLinkIds, patchNotesSupplement } from './rsi-hub.ts';
+import { articleDescription, hubSupplement, knownCommLinkIds, patchNoteDate, patchNotesSupplement } from './rsi-hub.ts';
 import { loadVariantThumbs, loadVariantWindow, type VariantRow } from './variant-window.ts';
 import { articleBodyUrl, bodyText, parseHubItems, type HubItem } from '../sc-events-sync/rsi-pages.ts';
 
@@ -255,13 +255,14 @@ async function fetchWikiCommLinks(): Promise<VerseNewsItem[]> {
       // Classified on the whole article body, not the 280-char summary (feedback #461).
       const body = channel === 'patch' ? '' : bodyOf(entry['translations']);
       const reward = channel === 'patch' ? undefined : rewardOfPost(title, body) ?? undefined;
+      const summary = summarizeTranslations(entry['translations'], series);
       return {
         id: String(entry['cig_id'] ?? entry['id'] ?? crypto.randomUUID()),
         title,
         url: normalizeRsiUrl(rawUrl, '/comm-link'),
-        publishedAt,
+        publishedAt: channel === 'patch' ? patchNoteDate(summary, publishedAt) : publishedAt,
         channel,
-        summary: summarizeTranslations(entry['translations'], series),
+        summary,
         thumbnail: firstImageUrl(entry['images']),
         images: allImageUrls(entry['images']),
         category: series && series !== 'None' ? series : undefined,

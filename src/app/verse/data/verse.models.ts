@@ -1,3 +1,5 @@
+import { patchLabel, releaseLabel } from '../../core/patch-label';
+
 /** The server-validated star pool (migration 20261009100000_verse_hub.sql). */
 export type VerseStarKey =
   | 'notes'
@@ -83,6 +85,17 @@ export interface VersePatchStatus {
   /** Running hotfix / ptu / evocati build per channel; absent on a digest from before the migration. */
   readonly channelInfo?: Readonly<Record<string, VerseChannelInfo>>;
   readonly status: 'live' | 'ptu';
+}
+
+/**
+ * When the digest's LIVE line went live (ms), NaN when it cannot say. Its `live_at` is the day of the line's
+ * NEWEST release: with 4.10.3 live it names November for a patch that came in August, so beside "4.10" the
+ * date is left out then.
+ */
+export function digestLineLiveAt(p: Pick<VersePatchStatus, 'line' | 'liveAt' | 'channels'>): number {
+  const live = releaseLabel(p.channels['live']);
+  if (!p.liveAt || (live && live !== p.line && patchLabel(live) === p.line)) return NaN;
+  return Date.parse(p.liveAt);
 }
 
 export interface VerseDigest {

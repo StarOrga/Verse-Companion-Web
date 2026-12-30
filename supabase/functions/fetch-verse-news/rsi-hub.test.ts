@@ -1,7 +1,7 @@
 // Tests for rsi-hub.ts — `node --test rsi-hub.test.ts` (Node 24 type stripping).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { articleDescription, commLinkIdOf, hubSupplement, knownCommLinkIds, patchNotesSupplement } from './rsi-hub.ts';
+import { articleDescription, commLinkIdOf, hubSupplement, knownCommLinkIds, patchNoteDate, patchNotesSupplement } from './rsi-hub.ts';
 import { parseHubItems } from '../sc-events-sync/rsi-pages.ts';
 import type { HubItem } from '../sc-events-sync/rsi-pages.ts';
 
@@ -74,6 +74,15 @@ test('the patch-notes supplement keeps only Patch-Notes permalinks and carries n
   assert.deepEqual(out.map((o) => o.id), ['21486']);
   assert.equal(out[0].thumbnail, undefined);
   assert.equal(out[0].images, undefined);
+});
+
+test('a patch article is dated by the release day it opens with, not by the wiki import', () => {
+  const imported = '2026-12-27T12:17:00.000Z';
+  assert.equal(patchNoteDate('December 18th, 2026 Star Citizen Alpha 5.0 LIVE New Horizons', imported), '2026-12-18T12:00:00.000Z');
+  assert.equal(patchNoteDate('November 12, 2026 Star Citizen Alpha 4.10.3 LIVE', imported), '2026-11-12T12:00:00.000Z');
+  assert.equal(patchNoteDate('Star Citizen Alpha 5.0 goes live on December 18th, 2026', imported), imported);
+  assert.equal(patchNoteDate('February 31st, 2026 …', imported), imported);
+  assert.equal(patchNoteDate(undefined, imported), imported);
 });
 
 test('the RSI patch-notes channel page parses with the hub parser', () => {

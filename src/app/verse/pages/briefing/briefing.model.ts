@@ -9,6 +9,7 @@ import {
   nextPatchDistance,
 } from '../../../news/patch-stats';
 import { compareLines } from './briefing-patch-state';
+import { digestLineLiveAt } from '../../data/verse.models';
 import type {
   VerseDigestItem,
   VerseDoor,
@@ -59,7 +60,7 @@ export function briefingStatus(
     };
   }
   if (!digest || behind(digest.line)) return liveLine ? { live: { line: liveLine, days: null }, next: null } : null;
-  const liveAt = digest.liveAt ? Date.parse(digest.liveAt) : NaN;
+  const liveAt = digestLineLiveAt(digest);
   return {
     live: { line: digest.line, days: Number.isFinite(liveAt) ? Math.max(0, Math.floor((now - liveAt) / DAY_MS)) : null },
     next: null,

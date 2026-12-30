@@ -15,6 +15,7 @@ import { daysUntil, type VerseEvent } from '../../../news/news-events';
 import { VerseEventsService } from '../../../news/verse-events.service';
 import { AuthService } from '../../../auth/auth.service';
 import { AnalyticsService } from '../../../core/analytics.service';
+import { ScPatchPipe } from '../../../core/patch-label';
 import { RewardBadgeComponent } from '../../../news/reward-badge.component';
 
 /** The mosaic's six slots under the gallery feature: one 2×2, one 2×1, four small; newer = bigger. */
@@ -39,7 +40,7 @@ export const MOSAIC_SLOTS = ['m1', 'm2', 's1', 's2', 's3', 's4'] as const;
 @Component({
   selector: 'sc-briefing-hub',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, NgTemplateOutlet, StabilityChipComponent, ScActionDirective, RewardBadgeComponent],
+  imports: [RouterLink, TranslatePipe, ScPatchPipe, NgTemplateOutlet, StabilityChipComponent, ScActionDirective, RewardBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './briefing-hub.component.html',
   styleUrl: './briefing-hub.component.scss',

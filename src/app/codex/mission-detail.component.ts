@@ -4,6 +4,7 @@
 // Titles are CIG's text with the runtime ~mission(...) placeholders removed;
 // the template as shipped is shown when it differs, never a guessed value.
 
+import { ScPatchPipe } from '../core/patch-label';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -46,7 +47,7 @@ export function missionDescription(text: string | null): string[] {
 @Component({
   selector: 'sc-mission-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, PageHeaderComponent, ScActionDirective],
+  imports: [TranslatePipe, ScPatchPipe, PageHeaderComponent, ScActionDirective],
   template: `
     <sc-page-header
       [crumbs]="crumbs()"
@@ -88,7 +89,7 @@ export function missionDescription(text: string | null): string[] {
             <dd>{{ 'codex.contract.variants' | translate: { n: m.variants } }}</dd>
           }
           @if (m.patch_version) {
-            <dt>{{ 'codex.contract.patch' | translate }}</dt><dd>{{ m.patch_version }}</dd>
+            <dt>{{ 'codex.contract.patch' | translate }}</dt><dd>{{ m.patch_version | scPatch }}</dd>
           }
         </dl>
       </section>
