@@ -4,7 +4,7 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.331.5] - 2026-12-30
+## [0.331.6] - 2026-12-30
 
 ### Added
 - Feedback panel: when nothing waits on the team, it shows how many topics are in progress or queued, when it is worth looking again, and offers that time for Google, Outlook, Apple and other calendars.
