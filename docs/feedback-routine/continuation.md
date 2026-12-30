@@ -180,7 +180,7 @@ ship, but the admin is *not* sent to look at something that is not there:
 #### Abnahme images: Vorher / Nachher (Feedback am Ort, R3)
 
 For a topic filed from the new panel (it carries `route` and `spot`) the admin
-signs off on the topic's card in the panel ("Du bist dran"), where the two images lie
+signs off on the topic's card in the panel ("Team ist dran"), where the two images lie
 on top of each other as one before/after slider. The
 routine produces them with `scripts/routine-review-capture.mjs`; it never blocks
 a ship and never writes anything else.
