@@ -344,6 +344,7 @@ def _real_extract(cfg: ExtractConfig) -> ExtractResult:
         workers=workers,
         raw_dcb=raw,
     )
+    extractor.on_item = events.item
     counts = extractor.run()
 
     # Map internal counts to the contract's counter keys (keep extras too).

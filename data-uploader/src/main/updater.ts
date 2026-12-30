@@ -596,6 +596,11 @@ function evaluateInstall(staged: string | null, feed: string | null): void {
   }, CLOSING_NOTICE_MS);
 }
 
+/** An uploader update is staged and goes in with the next quit. */
+export function updateGoesInOnQuit(): boolean {
+  return !IS_UNSIGNED_DEV_BUILD && !IS_PORTABLE_BUILD && stagedVersion() !== null;
+}
+
 /** The on-quit install (autoInstallOnAppQuit) is silent too — remember what it should produce. */
 export function noteQuitWithStagedUpdate(): void {
   if (IS_UNSIGNED_DEV_BUILD || IS_PORTABLE_BUILD) return;

@@ -12,7 +12,7 @@ from sc_extract.assets3d import items as items_mod
 def _builder(out):
     pkg = object.__new__(app._PackageBuilder)
     pkg.source, pkg.out, pkg.rows, pkg.failed, pkg.withheld = None, out, [], [], []
-    pkg.store = SimpleNamespace(unfinished=[], broken=[], checkpoint=lambda: None, flush=lambda: None, render_dir=None)
+    pkg.store = SimpleNamespace(unfinished=[], broken=[], misses=0, fresh=0, checkpoint=lambda: None, flush=lambda: None, render_dir=None)
     return pkg
 
 

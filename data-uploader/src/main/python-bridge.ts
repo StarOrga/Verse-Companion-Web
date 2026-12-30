@@ -60,7 +60,7 @@ export interface ExtractRequest {
  *  Kept in lockstep with the existing ExtractorEvent in lib/extractor.ts so
  *  the renderer doesn't need a second adapter. */
 export interface PythonExtractEvent {
-  type: 'phase' | 'progress' | 'file' | 'count' | 'log' | 'warning' | 'done' | 'error' | 'pulse';
+  type: 'phase' | 'progress' | 'file' | 'count' | 'log' | 'warning' | 'done' | 'error' | 'pulse' | 'item';
   phase?: 'discover' | 'plan' | 'extract' | 'validate' | 'bundle';
   pct?: number;
   // 'progress' event — live position within a phase ("how many of how many").
@@ -80,6 +80,13 @@ export interface PythonExtractEvent {
   // 'pulse' event — the sidecar's CPU seconds per wall second since the last
   // pulse (events.start_heartbeat). Drives the bar animation, never the watchdog.
   busy?: number;
+  // 'item' event — one object really built, its time and what took it (events.item).
+  // Only for the run metrics; main keeps it from the renderer.
+  kind?: string;
+  name?: string;
+  ms?: number;
+  steps?: Record<string, number>;
+  fresh?: number;
   // 'done' event includes a result payload
   result?: {
     channel: string;

@@ -47,6 +47,8 @@ import shutil
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+from .stage_timing import timed
+
 RENDER_VERSION = 1
 RENDER_DIR = "model-renders"
 INDEX_NAME = "index.json"
@@ -54,6 +56,10 @@ SIZE = 256                # edge of the emitted square WebP
 SUPERSAMPLE = 3           # drawn at SIZE * SUPERSAMPLE, then downscaled
 MAX_TRIANGLES = 60_000
 WEBP_QUALITY = 82
+# Not 6: on a picture with transparency libwebp then tries every alpha filter,
+# 5.59 s instead of 0.08 s per 256 px still for the same size (5,208 / 5,219
+# bytes) and the same picture. That was over half of the weapon + item stage.
+WEBP_METHOD = 4
 PADDING = 0.08            # share of the edge left free on every side
 
 # Neutral class colours (linear-ish sRGB 0..1). Hull is a light gunmetal so
@@ -160,6 +166,11 @@ def render_triangles(tris, colours, size: int = SIZE):
 
 def render_glb(glb: Path, out: Path, on_log: Optional[LogFn] = None) -> bool:
     """Raw (uncompressed) GLB -> ``out`` WebP. False on any failure."""
+    with timed("render"):
+        return _render_glb(glb, out, on_log)
+
+
+def _render_glb(glb: Path, out: Path, on_log: Optional[LogFn]) -> bool:
     try:
         import numpy as np
         from . import glb_materials
@@ -181,7 +192,7 @@ def render_glb(glb: Path, out: Path, on_log: Optional[LogFn] = None) -> bool:
             return False
         out.parent.mkdir(parents=True, exist_ok=True)
         tmp = out.with_suffix(".tmp.webp")
-        img.save(tmp, "WEBP", quality=WEBP_QUALITY, method=6)
+        img.save(tmp, "WEBP", quality=WEBP_QUALITY, method=WEBP_METHOD)
         tmp.replace(out)
         return True
     except Exception as exc:  # noqa: BLE001 — a render never costs the part

@@ -27,7 +27,7 @@ for _std in ("stdout", "stderr"):
     except Exception:  # noqa: BLE001 — best-effort; pytest-captured / non-reconfigurable streams no-op
         pass
 
-EventType = Literal["phase", "progress", "file", "count", "log", "warning", "done", "error", "pulse"]
+EventType = Literal["phase", "progress", "file", "count", "log", "warning", "done", "error", "pulse", "item"]
 LogLevel = Literal["info", "warn", "error"]
 Phase = Literal["discover", "plan", "extract", "validate", "bundle"]
 
@@ -227,6 +227,31 @@ def expected(key: str, value: int) -> None:
         return
     _expected_seen[key] = value
     emit_event("count", counter={"key": key, "value": _last_count.get(key, 0), "expected": value})
+
+
+#: Objects quicker than this are not reported one by one (tens of thousands are).
+ITEM_MIN_S = 0.2
+_ITEM_STEPS = 4
+
+
+def item(kind: str, name: str, seconds: float, steps: Optional[Dict[str, float]] = None,
+         fresh: Optional[int] = None) -> None:
+    """One object really built in this run (a ship, an outline, a weapon model):
+    how long it took and which steps took it. Never sent for a cache hit. The
+    host keeps the statistics and reports only what stands out
+    (`src/lib/run-insights.ts`), so nothing here decides what is slow.
+    ``fresh`` = files it wrote that were not there yet: 0 means the whole build
+    came out as before, which a working cache would have saved."""
+    if seconds < ITEM_MIN_S:
+        return
+    payload: Dict[str, Any] = {"kind": kind, "name": name, "ms": round(seconds * 1000)}
+    top = sorted((steps or {}).items(), key=lambda kv: -kv[1])[:_ITEM_STEPS]
+    known = {k: round(v * 1000) for k, v in top if v >= 0.05}
+    if known:
+        payload["steps"] = known
+    if fresh is not None:
+        payload["fresh"] = fresh
+    emit_event("item", **payload)
 
 
 def warning(message: str) -> None:

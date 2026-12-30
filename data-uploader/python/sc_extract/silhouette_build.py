@@ -149,6 +149,7 @@ def build_rows(
     grace_s: float = ABANDON_GRACE_S,
     live_workers: Optional[Callable[[], int]] = None,
     max_workers: int = 0,
+    on_item: Hook = None,
 ) -> Dict[str, Any]:
     """Build every silhouette row of a manifest.
 
@@ -166,9 +167,13 @@ def build_rows(
 
     ``live_workers`` is read all the time: the meshes at once follow the
     operator's limits while the run goes, up to ``max_workers``.
+
+    ``on_item(kind, class_name, seconds, steps)`` hears of every mesh that was
+    really converted, named after the first entity that uses it.
     """
     import time
     from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    from . import stage_timing
     from .silhouette_export import (SKIP_CONVERT_FAILED, SKIP_EMPTY, SKIP_NO_MESH,
                                     SilhouetteSkip, set_deadline)
 
@@ -181,7 +186,9 @@ def build_rows(
         by_mesh.setdefault(e["mesh"], []).append(e)
 
     total = len(entities)
-    stats = {"written": 0, "skipped": 0, "cached": 0, "ships": 0, "shipsWithoutAnchors": 0}
+    stats = {"written": 0, "skipped": 0, "cached": 0, "ships": 0, "shipsWithoutAnchors": 0,
+             "knownEmpty": 0}
+    known_empty = getattr(exporter, "known_empty", lambda _src: None)
     no_anchor: List[str] = []
     skips: List[Dict[str, Any]] = [dict(e) for e in (manifest_skips or [])]
     done_entities = 0
@@ -265,13 +272,19 @@ def build_rows(
     abandoned: List[str] = []
     poll_s = max(0.05, min(5.0, budget_s / 4))
 
+    def report_item(mesh: str, seconds: float) -> None:
+        booked = stage_timing.seconds(stage_timing.take_item())
+        if on_item:
+            e = by_mesh[mesh][0]
+            on_item(f"silhouette_{e['kind']}", e["class_name"], seconds, booked)
+
     def run(fut_box: List[Any], ready: Any, fn: Callable[..., Any], *args: Any,
-            note: Optional[str] = None) -> Any:
+            note: Optional[str] = None, mesh: str = "") -> Any:
         # Runs on a pool thread: stamps the start, arms the cooperative deadline.
         ready.wait()  # the submitting thread has stored the future in `fut_box`
         if not gate.acquire():
             return None  # the build is over; nobody reads this result
-        started[fut_box[0]] = time.monotonic()
+        t0 = started[fut_box[0]] = time.monotonic()
         set_deadline(time.monotonic() + budget_s)
         if note:
             log("info", note)
@@ -280,11 +293,12 @@ def build_rows(
         finally:
             set_deadline(None)
             gate.release()
+            report_item(mesh, time.monotonic() - t0)
 
-    def submit(pool: Any, fn: Callable[..., Any], *args: Any, note: Optional[str] = None) -> Any:
+    def submit(pool: Any, mesh: str, fn: Callable[..., Any], *args: Any, note: Optional[str] = None) -> Any:
         box: List[Any] = []
         ready = threading.Event()
-        fut = pool.submit(run, box, ready, fn, *args, note=note)
+        fut = pool.submit(run, box, ready, fn, *args, note=note, mesh=mesh)
         box.append(fut)
         ready.set()
         return fut
@@ -317,12 +331,17 @@ def build_rows(
             if hit is not None:
                 finish(mesh, hit, True)
                 continue
+            empty = known_empty(src)
+            if empty:
+                stats["knownEmpty"] += 1
+                finish(mesh, None, True, (SKIP_EMPTY, empty))
+                continue
             if lod1_sibling(mesh) and getattr(exporter, "known_bad", lambda _s: False)(src):
                 # Failed on an earlier run with this very mesh + converter: go straight to LOD1.
                 retry.append((mesh, (SKIP_CONVERT_FAILED, KNOWN_BAD_DETAIL)))
                 continue
             mesh_id = _safe_filename(Path(mesh).stem)
-            pending[submit(pool, exporter.compute, src, mesh_id, tolerance_m)] = mesh
+            pending[submit(pool, mesh, exporter.compute, src, mesh_id, tolerance_m)] = mesh
             # Bounded in flight: each queued job holds its mesh bytes (a big
             # hull + .cgam is tens of MB), so never read far ahead of the pool.
             while len(pending) >= target() * 2:
@@ -356,8 +375,13 @@ def build_rows(
                 log("info", f"{label} (cached)")
                 finish(mesh, hit, True, used_mesh=lod)
                 continue
+            empty = known_empty(src)
+            if empty:
+                stats["knownEmpty"] += 1
+                finish(mesh, None, True, (skip[0], f"{skip[1]}{_LOD1_TRY}{SKIP_EMPTY}: {empty}"))
+                continue
             mesh_id = _safe_filename(Path(lod).stem)
-            lod_jobs[submit(pool, exporter.compute, src, mesh_id, tolerance_m,
+            lod_jobs[submit(pool, mesh, exporter.compute, src, mesh_id, tolerance_m,
                             note=f"{label} started")] = (mesh, lod, skip)
 
         def finish_lod(fut: Any) -> None:
@@ -406,7 +430,8 @@ def build_rows(
                     + (" …" if len(ship_skips) > 40 else ""))
 
     log("info", f"silhouette build: {stats['written']} written ({stats['cached']} from cache), "
-                f"{stats['skipped']} skipped (no usable geometry), "
+                f"{stats['skipped']} skipped (no usable geometry, "
+                f"{stats['knownEmpty']} mesh(es) known empty), "
                 f"{len(by_mesh)} distinct mesh(es) on up to {gate.peak} worker(s)")
     if stats["shipsWithoutAnchors"]:
         log("warn", f"{stats['shipsWithoutAnchors']}/{stats['ships']} ship silhouettes without anchors: "

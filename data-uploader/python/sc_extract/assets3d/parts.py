@@ -7,7 +7,10 @@ and reused by every ship (and every run, via ``index.json``). Every index row
 also carries ``src`` — the content key of the P4K files the conversion read
 plus the pipeline tag (`build_cache`) — and is only reused while it still
 matches, which is what lets a new patch start from the previous patch's store
-(`build_cache.seed_from_previous`) without ever serving a changed mesh. The GLB origin
+(`build_cache.seed_from_previous`) without ever serving a changed mesh. The same
+row is also kept under that key (``src:<src>``): one mesh is used with several
+materials, and a single row per path let the variants displace each other, so
+they were converted again on every run. The GLB origin
 is the item's own model origin, which in CryEngine is its attach point, so a
 manifest placement transform positions it directly.
 
@@ -47,6 +50,21 @@ PART_FORMAT = "part-geometry-v2"
 #: those few parts are converted again on the next run.
 INDEX_SAVE_INTERVAL_S = 60.0
 
+
+#: Index keys of rows filed by content key, next to the ones filed by path.
+_BY_SRC = "src:"
+_BLOB_BY_SRC = "blob-src:"
+
+#: The one build version whose parts may also be found under a key WITHOUT a
+#: version. Uploaders up to 0.91.2 left it out whenever every ship was cached,
+#: so weapon, item and armor parts were filed that way for hours. Everything in
+#: those stores was made by `model3d@1` or later with the converter and glTF
+#: tools of this tag, and `model3d@2` only made meshes convert that had failed
+#: before: a part that exists is the same under both. Never add a tag here —
+#: from the next build version on such a row proves nothing.
+UNVERSIONED_OK_FOR = "9576dfca9c85ee80"
+#: `model3d@2` shipped. A body merged before it may lack a piece that failed.
+_MERGED_SINCE = 1_794_236_400.0  # 2026-11-09 15:00 UTC
 
 #: Stored for a mesh that converts fine and holds nothing to draw.
 NO_GEOMETRY = "no geometry"
@@ -92,6 +110,13 @@ class PartRef:
     bounds: Optional[dict] = None
     error: Optional[str] = None
     cached: bool = False
+
+
+def _age(path: Path) -> Tuple[float, str]:
+    try:
+        return path.stat().st_mtime, path.name
+    except OSError:
+        return 0.0, path.name
 
 
 def _mtl_key(material_path: Optional[str]) -> Optional[str]:
@@ -257,31 +282,66 @@ class PartStore:
         # a later run sees what all workers of the previous one built.
         self.index_path = self.dir / index_name
         self.index: Dict[str, dict] = _TrackedIndex()
-        for path in sorted(self.dir.glob("index*.json")):
-            try:
-                idx = json.loads(path.read_text(encoding="utf-8"))
-            except Exception:  # noqa: BLE001 — missing/corrupt index = cold cache
-                continue
-            if isinstance(idx, dict) and idx.get("_format") == PART_FORMAT:
-                self.index.update(idx)
+        # Node trees by content key, across all index files (`helpers`). In
+        # memory only: they are most of the index's size.
+        self._helpers_by_src: Dict[str, dict] = {}
+        self._read_at: Dict[str, Tuple[float, str]] = {}
+        self.refresh()
         self.index["_format"] = PART_FORMAT
         # What was just read is on disk already; only later rows need a write.
         self.index.dirty = False
         self._last_save = time.monotonic()
-        self.hits = self.misses = 0
+        # `fresh` = converted parts whose file did not exist yet.
+        self.hits = self.misses = self.fresh = 0
         # Pipeline tag folded into every content key (`build_cache.pipeline_tag`).
         self.pipeline = pipeline
-        self._src_memo: Dict[Tuple[str, Optional[str]], str] = {}
+        self._src_memo: Dict[Tuple[str, str, str], str] = {}
         # Raw converter output kept between `helpers()` and `export()` of the
         # same geometry: a parent item (turret, rack) is converted once for its
         # node tree and once more as a part otherwise.
         self._raw_cache: Dict[str, Tuple[Path, Optional[str], Path]] = {}
+
+    def refresh(self) -> None:
+        """Take in every index file written since the last look — the workers'
+        files once they are done: without it the packages built after them
+        convert the parts the ships just got a second time."""
+        dirty = self.index.dirty
+        # Oldest first, so the newest file wins a path. By name, the workers'
+        # files of an old run always won over a newer ``index.json``.
+        for path in sorted(self.dir.glob("index*.json"), key=_age):
+            age = _age(path)
+            if self._read_at.get(path.name) == age:
+                continue
+            try:
+                idx = json.loads(path.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001 — missing/corrupt index = cold cache
+                continue
+            self._read_at[path.name] = age
+            if isinstance(idx, dict) and idx.get("_format") == PART_FORMAT:
+                self.index.update(idx)
+                self._file_by_src(idx)
+        self.index.dirty = dirty  # these rows are on disk already
+
+    def _file_by_src(self, idx: Dict[str, dict]) -> None:
+        """File one index's rows by content key too. Which file wins a path
+        then no longer matters: a row lost there is still found here."""
+        for key, row in idx.items():
+            if key.startswith("helpers-src:"):
+                nodes = idx.get("helpers:" + key[len("helpers-src:"):])
+                if isinstance(row, str) and isinstance(nodes, dict):
+                    self._helpers_by_src[row] = nodes
+            elif key.startswith((_BY_SRC, _BLOB_BY_SRC, "helpers:")):
+                continue
+            elif isinstance(row, dict) and isinstance(row.get("src"), str):
+                prefix = _BLOB_BY_SRC if key.startswith("blob:") else _BY_SRC
+                self.index[prefix + row["src"]] = row
 
     def save_index(self) -> None:
         """Write the index now (atomically), changed or not."""
         tmp = self.index_path.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(self.index, indent=1, sort_keys=True), encoding="utf-8")
         tmp.replace(self.index_path)
+        self._read_at[self.index_path.name] = _age(self.index_path)
         self.index.dirty = False
         self._last_save = time.monotonic()
 
@@ -310,18 +370,43 @@ class PartStore:
     def path_of(self, sha: str) -> Path:
         return self.dir / f"{sha}.glb"
 
-    def src_key(self, paths: Sequence[Optional[str]], extra: str = "") -> str:
+    def src_key(self, paths: Sequence[Optional[str]], extra: str = "",
+                pipeline: Optional[str] = None) -> str:
         """Content key of the P4K files one conversion reads (memoized per run)."""
         from ..build_cache import content_key
-        memo = ("|".join((p or "").lower() for p in paths), extra)
+        tag = self.pipeline if pipeline is None else pipeline
+        memo = ("|".join((p or "").lower() for p in paths), extra, tag)
         key = self._src_memo.get(memo)
         if key is None:
-            key = content_key(self.read, self.exists, paths, self.pipeline, extra)
+            key = content_key(self.read, self.exists, paths, tag, extra)
             self._src_memo[memo] = key
         return key
 
+    def _stored(self, key: str, src: str, paths: Sequence[Optional[str]], extra: str = "",
+                since: float = 0.0) -> Optional[dict]:
+        """The reusable row for these inputs, or None. ``since``: a part filed
+        without a build version must have been made after this moment."""
+        row = self.index.get(_BY_SRC + src)
+        if self._hit(row, src):
+            return row
+        if self.pipeline != UNVERSIONED_OK_FOR:
+            return None
+        old = self.src_key(paths, extra, pipeline="")
+        row = self.index.get(_BY_SRC + old)
+        if not (self._hit(row, old) and row.get("sha256")):
+            return None
+        if since and self.path_of(row["sha256"]).stat().st_mtime < since:
+            return None
+        row = {**row, "src": src}
+        self.index[key] = self.index[_BY_SRC + src] = row
+        return row
+
     def part_src(self, geometry_path: str, material_path: Optional[str] = None) -> str:
-        return self.src_key([geometry_path, geometry_path + "m", material_path])
+        return self.src_key(self._inputs(geometry_path, material_path))
+
+    @staticmethod
+    def _inputs(geometry_path: str, material_path: Optional[str]) -> List[Optional[str]]:
+        return [geometry_path, geometry_path + "m", material_path]
 
     def _hit(self, row: object, src: str) -> bool:
         """A stored row is reusable: same inputs, and its blob is still there."""
@@ -333,8 +418,8 @@ class PartStore:
     def cached_blob(self, name: str, src: str, blob_dir: Path) -> Tuple[bool, Optional[Path]]:
         """(hit, path) for a named content-addressed output outside the part
         store (the interior layer). A hit with ``None`` = "known to be empty"."""
-        row = self.index.get("blob:" + name.lower())
-        if not (isinstance(row, dict) and row.get("src") == src):
+        row = self.index.get(_BLOB_BY_SRC + src)
+        if not isinstance(row, dict):
             return False, None
         sha = row.get("sha256")
         if sha is None:
@@ -343,8 +428,15 @@ class PartStore:
         return (True, path) if path.exists() else (False, None)
 
     def remember_blob(self, name: str, src: str, path: Optional[Path]) -> None:
-        self.index["blob:" + name.lower()] = {
-            "src": src, "sha256": path.stem if path is not None else None}
+        row = {"src": src, "sha256": path.stem if path is not None else None}
+        self.index["blob:" + name.lower()] = row
+        self.index[_BLOB_BY_SRC + src] = row
+
+    def _remember(self, key: str, src: str, ref: PartRef) -> None:
+        row = {"sha256": ref.sha256, "bytes": ref.bytes,
+               "bounds": ref.bounds, "error": ref.error, "src": src}
+        self.index[key] = row
+        self.index[_BY_SRC + src] = row
 
     def _give_up(self, path: str, exc: BaseException) -> None:
         """Count ``path`` as missing for the package being built now."""
@@ -359,9 +451,8 @@ class PartStore:
         """Part for one geometry path; cached by path, deduped by content."""
         key = geometry_path.lower()
         src = self.part_src(geometry_path, material_path)
-        row = self.index.get(key)
-        if self._hit(row, src):
-            assert isinstance(row, dict)
+        row = self._stored(key, src, self._inputs(geometry_path, material_path))
+        if row is not None:
             self.hits += 1
             self._note_broken(geometry_path, row.get("error"))
             return PartRef(sha256=row.get("sha256"), bytes=row.get("bytes", 0),
@@ -382,8 +473,7 @@ class PartStore:
                 self._give_up(geometry_path, exc)
                 return ref
         self._note_broken(geometry_path, ref.error)
-        self.index[key] = {"sha256": ref.sha256, "bytes": ref.bytes,
-                           "bounds": ref.bounds, "error": ref.error, "src": src}
+        self._remember(key, src, ref)
         return ref
 
     def helpers(self, geometry_path: str, material_path: Optional[str] = None) -> Dict[str, dict]:
@@ -397,15 +487,23 @@ class PartStore:
         same mesh twice (`release_raw` drops what no export claimed)."""
         key = "helpers:" + geometry_path.lower()
         row = self.index.get(key)
-        if isinstance(row, dict) and self.index.get("helpers-src:" + geometry_path.lower()) \
-                == self.helpers_src(geometry_path):
+        src = self.helpers_src(geometry_path)
+        if isinstance(row, dict) and self.index.get("helpers-src:" + geometry_path.lower()) == src:
+            return row
+        row = self._helpers_by_src.get(src)
+        if row is None and self.pipeline == UNVERSIONED_OK_FOR:
+            row = self._helpers_by_src.get(
+                self.src_key([geometry_path, geometry_path + "m"], pipeline="")) or None
+        if row is not None:
+            self.set_helpers(geometry_path, row)
             return row
         if geometry_path.lower() in self._given_up:
             self.unfinished.append(geometry_path)
             return {}
-        part_row = self.index.get(geometry_path.lower())
-        reuse = material_path is not None and not self._hit(
-            part_row, self.part_src(geometry_path, material_path))
+        reuse = False
+        if material_path is not None:
+            reuse = self._stored(geometry_path.lower(), self.part_src(geometry_path, material_path),
+                                 self._inputs(geometry_path, material_path)) is None
         scratch = self._scratch("part" if reuse else "nodes", geometry_path)
         shutil.rmtree(scratch, ignore_errors=True)
         kept = False
@@ -433,8 +531,10 @@ class PartStore:
 
     def set_helpers(self, geometry_path: str, nodes: Dict[str, dict]) -> None:
         """Store a mesh's node tree with the content key it was read from."""
+        src = self.helpers_src(geometry_path)
         self.index["helpers:" + geometry_path.lower()] = nodes
-        self.index["helpers-src:" + geometry_path.lower()] = self.helpers_src(geometry_path)
+        self.index["helpers-src:" + geometry_path.lower()] = src
+        self._helpers_by_src[src] = nodes
 
     def _scratch(self, prefix: str, geometry_path: str) -> Path:
         return self.work / f"{prefix}_{hashlib.sha1(geometry_path.lower().encode()).hexdigest()[:12]}"
@@ -505,14 +605,14 @@ class PartStore:
         Cached under ``key`` (normally the ``.cdf`` path) exactly like
         :meth:`export`, deduped by content into the same store."""
         k = key.lower()
-        row = self.index.get(k)
         paths: List[Optional[str]] = []
         for geo, mtl, _m in sources:
             paths += [geo, geo + "m", mtl]
-        src = self.src_key([*paths, *extra_files],
-                           extra=repr([m for _g, _t, m in sources]))
-        if self._hit(row, src):
-            assert isinstance(row, dict)
+        paths += extra_files
+        extra = repr([m for _g, _t, m in sources])
+        src = self.src_key(paths, extra)
+        row = self._stored(k, src, paths, extra, since=_MERGED_SINCE)
+        if row is not None:
             self.hits += 1
             self._note_broken(key, row.get("error"))
             return PartRef(sha256=row.get("sha256"), bytes=row.get("bytes", 0),
@@ -564,8 +664,7 @@ class PartStore:
             if not self.keep_work:
                 shutil.rmtree(scratch, ignore_errors=True)
         self._note_broken(key, ref.error)
-        self.index[k] = {"sha256": ref.sha256, "bytes": ref.bytes,
-                         "bounds": ref.bounds, "error": ref.error, "src": src}
+        self._remember(k, src, ref)
         return ref
 
     def _publish(self, raw: Path, scratch: Path, geometry_path: str) -> PartRef:
@@ -584,6 +683,7 @@ class PartStore:
             return PartRef(sha256=None, geometry_path=geometry_path, error=NO_GEOMETRY)
         sha = sha256_file(out)
         dest = self.path_of(sha)
+        self.fresh += not dest.exists()
         publish_blob(out, dest)
         if still is not None and self.render_dir is not None:
             from .. import model_render

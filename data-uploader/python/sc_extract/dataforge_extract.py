@@ -521,6 +521,8 @@ class CodexExtractor(EntityOutput):
         self.on_log = on_log
         self._bp_sources = None
         self.on_progress = on_progress
+        # (kind, class name, seconds) of every entity projected; set by the driver.
+        self.on_item: Optional[Callable[..., None]] = None
         self.dump_generic = dump_generic
         # Without the generic dump its slice of the bar belongs to the typed
         # projection, so the bar fills steadily instead of jumping 55 → 84.
@@ -1291,7 +1293,10 @@ class CodexExtractor(EntityOutput):
             if not _is_catalog_entity(_strip_type_prefix(r.name)):
                 n_skip += 1
                 continue
+            t0 = time.monotonic()
             self._guard("entities", r, write_one)
+            if self.on_item:
+                self.on_item("entity", _strip_type_prefix(r.name), time.monotonic() - t0)
 
             now = time.monotonic()
             if now - last_emit >= _COUNT_EMIT_S:
