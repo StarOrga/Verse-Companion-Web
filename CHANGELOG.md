@@ -4,6 +4,18 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.331.0] - 2026-12-30
+
+### Added
+- Data Uploader 0.92.0: after an uploader update restarts an interrupted run, the run continues with the power it had, for example full power, instead of the default setting.
+- Data Uploader 0.92.0: reports by itself what stood out in a run: unusually slow objects and steps, work done twice, power that stayed unused and why, warnings and errors.
+
+### Changed
+- Data Uploader 0.92.0: reads the extracted game files at once instead of one by one and saves preview pictures much faster.
+
+### Fixed
+- Data Uploader 0.92.0: unchanged 3D models are no longer built again after a restart, and unchanged ships are no longer uploaded again after a new game build. The first run after this update still converts some older parts once.
+
 ## [0.330.0] - 2026-12-30
 
 ### Added
