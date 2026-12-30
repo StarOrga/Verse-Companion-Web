@@ -148,7 +148,7 @@ const DAY_MS = 86_400_000;
       }
 
       @if (votable() && withVote()) {
-        <sc-community-verdict [line]="v.line" [stability]="v.stability" />
+        <sc-community-verdict [line]="v.line" [label]="v.release ?? null" [stability]="v.stability" />
       }
     }
   `,

@@ -4,6 +4,7 @@
 // (wave 1.5 user decision 3); adopting it into their own hangar still needs a
 // session. Rendered through `PublicLayoutComponent` (ungated route) so the
 // anonymous half actually works — see app.routes.ts.
+import { ScPatchPipe } from '../core/patch-label';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -21,7 +22,7 @@ type LandingState = 'loading' | 'available' | 'unavailable' | 'error';
 @Component({
   selector: 'sc-hangar-shared-loadout',
   standalone: true,
-  imports: [TranslatePipe, RouterLink, ScTooltipDirective, ScActionDirective],
+  imports: [TranslatePipe, ScPatchPipe, RouterLink, ScTooltipDirective, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -36,7 +37,7 @@ type LandingState = 'loading' | 'available' | 'unavailable' | 'error';
               <h1>{{ shipName(p) }}</h1>
               <div class="badges">
                 <span class="badge">{{ ('hangar.roles.' + (p.role ?? 'multipurpose')) | translate }}</span>
-                <span class="badge subtle">{{ p.channel }} · {{ p.patchVersion }}</span>
+                <span class="badge subtle">{{ p.channel }} · {{ p.patchVersion | scPatch }}</span>
               </div>
               <p class="byline">{{ 'hangar.shared.by' | translate: { name: p.ownerName ?? '—' } }}</p>
             </header>

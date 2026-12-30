@@ -1,3 +1,4 @@
+import { patchLabel } from '../core/patch-label';
 import { rankBySearch } from './codex-search';
 import { onScrollTick } from '../core/scroll-tick';
 import { CompareIconComponent } from './compare-icon.component';
@@ -1208,10 +1209,10 @@ export class CodexBrowseComponent implements OnInit {
     return out;
   });
 
-  /** "16 of 1346 weapons · 4.3.2" — filtered count, the area's size, the patch. */
+  /** "16 of 1346 weapons · 4.3" — filtered count, the area's size, the patch. */
   readonly subtitle = computed<string | null>(() => {
     this.dataLang();
-    const patch = this.svc.build()?.patchVersion ?? '';
+    const patch = patchLabel(this.svc.build()?.patchVersion);
     if (this.listLoading() && this.listLength() === 0) return patch || null;
     const total = this.isUpcoming() ? (this.rsi.feed()?.ships.length ?? null) : this.categoryCount(this.category());
     const params = { shown: this.listTotal(), total: total ?? this.listTotal(), patch };

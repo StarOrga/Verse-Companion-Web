@@ -9,7 +9,7 @@ import {
   nextLineInTesting,
 } from '../../news/patch-stats';
 import { VerseApiService } from '../data/verse-api.service';
-import { VersePatchStatus } from '../data/verse.models';
+import { VersePatchStatus, digestLineLiveAt } from '../data/verse.models';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -56,7 +56,7 @@ export function verseStatusView(
     };
   }
   if (!digest) return null;
-  const liveAt = digest.liveAt ? Date.parse(digest.liveAt) : NaN;
+  const liveAt = digestLineLiveAt(digest);
   return {
     line: digest.line,
     ptuLine: digest.status === 'ptu' ? (digest.channels['ptu'] ?? null) : null,

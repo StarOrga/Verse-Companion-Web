@@ -111,6 +111,21 @@ export interface PatchNotesNewsItem {
   source: 'patch-notes';
 }
 
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+/**
+ * The release day a Patch-Notes article opens with ("December 18th, 2026 Star Citizen Alpha 5.0 LIVE …"), at noon
+ * UTC so it is the same day in every time zone; `fallback` when it opens with none. The wiki's `created_at` is the
+ * day it mirrored the article: 4.10.3 (Nov 12) and 5.0 (Dec 18) both read Dec 27.
+ */
+export function patchNoteDate(body: string | undefined, fallback: string): string {
+  const m = /^\s*([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})\b/i.exec(body ?? '');
+  const month = m ? MONTHS.indexOf(m[1].toLowerCase()) : -1;
+  if (!m || month < 0) return fallback;
+  const at = new Date(Date.UTC(Number(m[3]), month, Number(m[2]), 12));
+  return at.getUTCMonth() === month ? at.toISOString() : fallback;
+}
+
 /** Only the newest few: older patch lines would otherwise open groups the patch board never showed. */
 export const PATCH_NOTES_PAGE_MAX = 3;
 
