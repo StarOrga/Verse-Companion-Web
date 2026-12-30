@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.331.5] - 2026-12-30
+
+### Changed
+- Patches are written the same way everywhere: 5.0 or 4.10. The exact release, such as 4.10.3, stands only where that release is the subject: patch notes, test builds, verdicts and comparisons.
+
+### Fixed
+- News: "Alles zu 5.1" and the card of an announced patch open the page of that patch instead of the notes of the last test builds. → /verse/patches
+- News: the release notes of 5.0 and 4.10.3 open with their contents and the day they were published.
+- News: the date beside a patch is the day that patch went live, no longer the day of its latest point release.
+
 ## [0.331.4] - 2026-12-30
 
 ### Fixed

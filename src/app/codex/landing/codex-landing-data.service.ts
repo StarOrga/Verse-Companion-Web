@@ -6,6 +6,7 @@ import { toErrorKey } from '../../core/describe-error';
 import { logWarn } from '../../core/log';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { NewsService } from '../../news/news.service';
+import { patchLabel, releaseLabel } from '../../core/patch-label';
 import { patchLineOf } from '../../news/patch-notes';
 import { CodexBuildDiffService } from '../codex-build-diff.service';
 import {
@@ -330,14 +331,21 @@ export function sortPaints(paints: readonly LandingPaint[]): LandingPaint[] {
   return [...paints].sort((a, b) => Date.parse(b.recencyAt) - Date.parse(a.recencyAt) || a.name.localeCompare(b.name));
 }
 
+/** An earlier patch's group header: "4.9", or the exact release while it belongs to the current patch ("4.10.2" under 4.10.3). */
+export function earlierLabel(earlier: string, current: string): string {
+  return patchLabel(earlier) === patchLabel(current) ? releaseLabel(earlier) : patchLabel(earlier);
+}
+
 /** Thread of exactly this patch, else the newest LIVE/any thread of its line, else null. */
 export function pickPatchThread(
-  groups: readonly { line: string; entries: readonly { version: string; stage: string | null; item: { url: string } }[] }[],
+  groups: readonly { line: string; entries: readonly { version: string; stage: string | null; hotfix?: boolean; item: { url: string } }[] }[],
   patchVersion: string,
 ): { url: string; exact: boolean } | null {
   const group = groups.find((g) => g.line === patchLineOf(patchVersion));
   if (!group) return null;
-  const exact = group.entries.find((e) => e.version === patchVersion);
+  // Our build says "5.0.0", RSI's thread "5.0": the same release. Its LIVE notes come before its test builds.
+  const same = group.entries.filter((e) => !!e.version && comparePatchVersion(e.version, patchVersion) === 0);
+  const exact = same.find((e) => e.stage === 'live' && !e.hotfix) ?? same[0];
   if (exact) return { url: exact.item.url, exact: true };
   const live = group.entries.find((e) => e.stage === 'live') ?? group.entries[0];
   return live ? { url: live.item.url, exact: false } : null;
@@ -632,7 +640,7 @@ export class CodexLandingDataService {
         }
       }),
     );
-    return { patch, categories };
+    return { patch: patch && patchLabel(patch), categories };
   }
 
   /**
@@ -663,7 +671,7 @@ export class CodexLandingDataService {
             name: entryName(r),
             route: ['/codex', KIND_OF[category], id],
             announced: false,
-            patch: g.patch,
+            patch: earlierLabel(g.patch, patch),
             ...(isNew ? { isNew: true } : { updated: true }),
           });
         }

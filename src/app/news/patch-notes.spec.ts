@@ -435,3 +435,26 @@ describe('filterPatchLinesByQuery — the third axis (961ab0a5)', () => {
     expect(after.hasLive).toBe(before.hasLive);
   });
 });
+
+describe('RSI\'s article of a release (comm-link) beside its Spectrum release notes', () => {
+  const article = (id: string, title: string): VerseNewsItem => ({
+    ...patch(id, title, '2026-12-27T12:17:00Z'), url: `https://robertsspaceindustries.com/en/comm-link/Patch-Notes/${id}-x`, thumbnail: `https://cdn/${id}.jpg`, images: [`https://cdn/${id}.jpg`],
+  });
+
+  it('is no note of its own: the release notes keep their day and take its picture', () => {
+    const [g] = groupPatchNotes([
+      article('21429', 'Star Citizen Alpha 4.10.3'),
+      patch('l4103', 'Star Citizen Alpha 4.10.3 LIVE Release Notes', '2026-11-12T15:17:47Z'),
+      patch('l410', 'Star Citizen Alpha 4.10 LIVE Release Notes', '2026-08-26T12:48:00Z'),
+    ]);
+    expect(g.entries.map((e) => e.item.id)).toEqual(['l4103', 'l410']);
+    expect(g.latestAt).toBe('2026-11-12T15:17:47Z');
+    expect(g.entries[0].item.images).toEqual(['https://cdn/21429.jpg']);
+    expect(g.entries[1].item.images).toBeUndefined();
+  });
+
+  it('stays while its release has no notes thread in the feed', () => {
+    const [g] = groupPatchNotes([article('21486', 'Star Citizen Alpha 5.0'), patch('p', '[Wave 1] Star Citizen Alpha 5.0 PTU Patch Notes', '2026-12-17T10:00:00Z')]);
+    expect(g.entries.map((e) => e.item.id)).toEqual(['21486', 'p']);
+  });
+});

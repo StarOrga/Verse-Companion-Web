@@ -114,9 +114,9 @@ export interface VoteSource {
               @if (locked()) { · {{ 'stability.vote.changeFrom' | translate: { time: lockedUntil() } }} }
             </p>
           } @else {
-            <p class="ask">{{ 'stability.vote.ask' | translate: { line: line() } }}</p>
+            <p class="ask">{{ 'stability.vote.ask' | translate: { line: label() || line() } }}</p>
           }
-          <div class="choices" role="group" [attr.aria-label]="'stability.vote.ask' | translate: { line: line() }">
+          <div class="choices" role="group" [attr.aria-label]="'stability.vote.ask' | translate: { line: label() || line() }">
             @for (w of voteWords(); track w) {
               <button type="button" class="vb" [attr.data-word]="w" [attr.aria-pressed]="own() === w"
                       [disabled]="src().saving() || (locked() && own() !== w) || own() === w" (click)="vote(w)">
@@ -197,6 +197,8 @@ export class CommunityVerdictComponent {
 
   /** The line being judged — or, with `source`, the build's label ("4.4.0 PTU") for the question. */
   readonly line = input.required<string>();
+  /** What the question names when it is more precise than `line`: the running release ("4.10.3"). */
+  readonly label = input<string | null>(null);
   /** The computed stability S (before the correction); null when the patch has no number yet. */
   readonly stability = input<number | null>(null);
   /** Votes of a Hotfix / PTU build (`ChannelBuildVotesService.source`); without it the card judges the LIVE `line`. */

@@ -1,3 +1,4 @@
+import { patchLabel } from '../../core/patch-label';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -1265,12 +1266,12 @@ export class FusionSearchComponent {
     return slug ? (this.silhouettes().get(slug.toLowerCase()) ?? null) : null;
   }
 
-  /** The patch version a hit is new in, or null. */
+  /** The patch a hit is new in ("5.0"), or null. */
   newIn(r: ViewRow): string | null {
     if (r.type !== 'hit') return null;
     const set = this.freshByKind().get(r.hit.kind);
     if (!set?.has(r.hit.classNameSlug.toLowerCase())) return null;
-    return this.codex.build()?.patchVersion ?? null;
+    return patchLabel(this.codex.build()?.patchVersion) || null;
   }
 
   private loadDecorations(rows: readonly ViewRow[]): void {

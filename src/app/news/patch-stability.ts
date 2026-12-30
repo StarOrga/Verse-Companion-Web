@@ -25,6 +25,8 @@
  * five-step ramp, so the verdict lands before the label is read.
  */
 
+import { liveVersionOfSlug, releaseLabel } from '../core/patch-label';
+
 export type StabilityLevel = 1 | 2 | 3 | 4 | 5;
 
 export interface StabilityTicket {
@@ -101,6 +103,8 @@ export interface StabilityDay {
 
 export interface StabilityVerdict {
   line: string;
+  /** The release the verdict is about: the one whose LIVE notes are measured and whose day `liveAt` is ("4.10.3"). */
+  release?: string;
   liveAt: string;
   daysLive: number;
   /** Null when `insufficient`. */
@@ -267,7 +271,7 @@ function hasEndState(patch: StabilityPatchRow): boolean {
  */
 function endStateVerdict(
   patch: StabilityPatchRow,
-  base: { line: string; liveAt: string; daysLive: number; early: boolean },
+  base: { line: string; release?: string; liveAt: string; daysLive: number; early: boolean },
 ): StabilityVerdict {
   const replies = patch.final_replies ?? 0;
   const components: StabilityComponents = {
@@ -320,6 +324,7 @@ export function computeVerdict(
   const daysLive = Math.max(0, daysBetween(patch.live_at, endAt));
   const base = {
     line: patch.patch_line,
+    release: releaseLabel(liveVersionOfSlug(patch.notes_slug) || patch.patch_line),
     liveAt: patch.live_at,
     daysLive,
     early: ctx.endAt === null && isEarly(daysBetween(patch.live_at, ctx.now)),

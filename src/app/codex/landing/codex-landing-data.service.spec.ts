@@ -22,6 +22,7 @@ import {
   overviewFor,
   paintRecency,
   freshPool, pickNewest,
+  earlierLabel,
   pickPatchThread,
   sortPaints,
   topValuesFor,
@@ -108,6 +109,17 @@ describe('codex-landing-data pure helpers', () => {
     expect(pickPatchThread(groups, '4.4.0')).toEqual({ url: 'https://rsi/440ptu', exact: true });
     expect(pickPatchThread(groups, '4.4.2')).toEqual({ url: 'https://rsi/441', exact: false });
     expect(pickPatchThread(groups, '4.5.0')).toBeNull();
+  });
+
+  it('pickPatchThread: our "5.0.0" is RSI\'s "5.0", and its release notes come before hotfixes and test builds', () => {
+    const e = (version: string, stage: string, id: string, hotfix = false) => ({ version, stage, hotfix, item: { url: `https://rsi/${id}` } });
+    const groups = [{ line: '5.0', entries: [e('5.0', 'live', 'hotfix', true), e('5.0', 'live', 'notes'), e('5.0', 'ptu', 'ptu')] }];
+    expect(pickPatchThread(groups, '5.0.0')).toEqual({ url: 'https://rsi/notes', exact: true });
+  });
+
+  it('earlierLabel: the patch, or the exact release while it belongs to the current patch', () => {
+    expect(earlierLabel('4.10.3', '5.0.0')).toBe('4.10');
+    expect(earlierLabel('4.10.2', '4.10.3')).toBe('4.10.2');
   });
 });
 

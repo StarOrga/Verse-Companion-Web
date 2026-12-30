@@ -70,7 +70,7 @@ export interface LandingCodexCategory {
 }
 
 export interface LandingCodex {
-  /** Patch version of the current LIVE build, null when unknown. */
+  /** The current LIVE build's patch as it is written on the page ("5.0"), null when unknown. */
   patch: string | null;
   categories: LandingCodexCategory[];
 }

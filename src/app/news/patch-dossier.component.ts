@@ -12,6 +12,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { releaseLabel } from '../core/patch-label';
 import { AuthService } from '../auth/auth.service';
 import { onScrollTick } from '../core/scroll-tick';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -170,7 +171,10 @@ function scrollBehavior(): ScrollBehavior {
               <!-- ── Stabilität: the number, shown openly. ── -->
               @if (verdict(); as v) {
                 <section id="stabilitaet" class="sec" [class.flash]="flash() === 'stabilitaet'">
-                  <h3>{{ sectionKey('stabilitaet') | translate }}</h3>
+                  <h3>{{ sectionKey('stabilitaet') | translate }}
+                    <!-- A verdict is about one release: name it when it is not the patch's first one. -->
+                    @if (v.release && v.release !== v.line) { <small>{{ 'news.patch.line' | translate:{ version: v.release } }}</small> }
+                  </h3>
                   <sc-stability-long [verdict]="v" [live]="c.status === 'live'" [previous]="previous()" [withVote]="false" />
                 </section>
               }
@@ -186,7 +190,7 @@ function scrollBehavior(): ScrollBehavior {
               @case ('urteil') {
               <section id="pd-urteil" class="sec" [class.flash]="flash() === 'urteil'">
                 <h3>{{ sectionKey('urteil') | translate }}</h3>
-                <sc-community-verdict [line]="line()" [stability]="verdict()?.stability ?? null" part="vote" />
+                <sc-community-verdict [line]="line()" [label]="verdict()?.release ?? null" [stability]="verdict()?.stability ?? null" part="vote" />
               </section>
               }
 
@@ -754,7 +758,7 @@ export class PatchDossierComponent implements OnInit, AfterViewInit, OnDestroy {
   /** The picked note's own version (4.10.3) — only when it is a point release, not the line itself. */
   readonly selectedVersion = computed<string | null>(() => {
     const e = this.selectedEntry();
-    return e?.version && e.version.replace(/(\.0)+$/, '') !== this.line() ? e.version : null;
+    return e?.version && releaseLabel(e.version) !== this.line() ? releaseLabel(e.version) : null;
   });
   /** The roadmap release is the MAIN line's content — a picked point release shows its own note instead. */
   readonly shownRelease = computed(() => (this.selectedEntry() ? null : this.card()?.release ?? null));

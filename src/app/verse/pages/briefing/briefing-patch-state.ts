@@ -1,4 +1,5 @@
 import type { PatchLineGroup } from '../../../news/patch-notes';
+import { releaseLabel } from '../../../core/patch-label';
 import { linesInTesting } from '../../../news/patch-stats';
 import type { VerseDigestItem, VersePatchStatus } from '../../data/verse.models';
 import { cleanVersion, type HeroChannel } from './briefing-patch-title';
@@ -145,15 +146,15 @@ export function patchFresh(
   const [type, a, b] = item.key.split(':');
   const full = cleanVersion(liveVersion ?? '');
   if (type === 'patch' && a) {
-    return { kind: 'live', version: lineOf(full) === lineOf(a) ? full : a };
+    return { kind: 'live', version: releaseLabel(lineOf(full) === lineOf(a) ? full : a) };
   }
   if (type === 'build' && a && b) {
     const version = cleanVersion(b);
-    if (full && version === full) return { kind: 'live', version };
+    if (full && version === full) return { kind: 'live', version: releaseLabel(version) };
     const channel: HeroChannel = a === 'eptu' ? 'eptu' : a === 'evocati' ? 'evocati' : a === 'hotfix' ? 'hotfix' : 'ptu';
     // A hotfix runs on the live line; any other test build of a shipped version is stale.
     if (channel !== 'hotfix' && isShipped(version, state, full)) return null;
-    return { kind: 'build', channel, version };
+    return { kind: 'build', channel, version: releaseLabel(version) };
   }
   return null;
 }
