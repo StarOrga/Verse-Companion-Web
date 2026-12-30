@@ -116,7 +116,7 @@ const list = (v: unknown, count: number, max: number): string[] =>
 
 export function parsePlan(reply: string): { lookups: string[]; actions: string[] } | null {
   const v = json(reply);
-  return v ? { lookups: list(v.lookups, MAX_FACTS, 160), actions: list(v.actions, 2, 80) } : null;
+  return v ? { lookups: list(v.lookups, MAX_FACTS, 160), actions: list(v.actions, 2, 160) } : null;
 }
 
 export function parseAnswer(reply: string): string | null {
