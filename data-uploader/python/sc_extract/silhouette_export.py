@@ -56,6 +56,8 @@ def _noop(level: str, msg: str) -> None:
 SKIP_NO_MESH = "no_mesh"                # no geometry path, or the path is not in the archive
 SKIP_CONVERT_FAILED = "convert_failed"  # cgf-converter / glb parse failed
 SKIP_EMPTY = "empty"                    # converted, but no triangles / no traceable outline
+EMPTY_NO_TRIANGLES = "converted mesh has no triangles"
+EMPTY_NO_OUTLINE = "trace found no outline"
 CONVERTER_NO_OUTPUT = "cgf-converter produced no usable glb"
 SKIP_REASONS = (SKIP_NO_MESH, SKIP_CONVERT_FAILED, SKIP_EMPTY)
 
@@ -500,14 +502,41 @@ class SilhouetteExporter:
         except OSError:
             pass  # an optimisation only
 
+    # ---- known-empty meshes ----------------------------------------------------
+    # Most items without an outline are meshes that hold nothing to draw (a bare
+    # helper node). That answer was never remembered, so every run converted all
+    # of them again only to skip them: 2,754 conversions and 2,483 worker
+    # seconds on LIVE 5.0.0 (2026-12-29) while every written outline came from
+    # the cache. Same key and converter fingerprint as `known_bad`.
+
+    def _empty_path(self, key: str) -> Path:
+        return self.cfg.cache_dir / f"{key}-{self.algo}.empty"
+
+    def known_empty(self, src: MeshSource) -> Optional[str]:
+        """The skip detail when this exact mesh already turned out to be empty
+        with this converter, else None."""
+        try:
+            fingerprint, _, detail = self._empty_path(src.key).read_text(encoding="utf-8").partition("\n")
+        except (OSError, ValueError):
+            return None
+        return detail if detail and fingerprint == self._converter_fingerprint() else None
+
+    def _mark_empty(self, src: MeshSource, detail: str) -> None:
+        try:
+            self.cfg.cache_dir.mkdir(parents=True, exist_ok=True)
+            self._empty_path(src.key).write_text(f"{self._converter_fingerprint()}\n{detail}",
+                                                 encoding="utf-8")
+        except OSError:
+            pass  # an optimisation only
+
     def prune_cache(self) -> int:
         """Drop cache entries written by OTHER versions of the silhouette code —
         they can never be hit again. Returns how many were removed."""
         removed = 0
-        suffix = f"-{self.algo}.json"
+        keep = tuple(f"-{self.algo}{ext}" for ext in (".json", ".bad", ".empty"))
         try:
-            for f in [*self.cfg.cache_dir.glob("*.json"), *self.cfg.cache_dir.glob("*.bad")]:
-                if not f.name.endswith(suffix) and not f.name.endswith(f"-{self.algo}.bad"):
+            for f in [f for ext in ("json", "bad", "empty") for f in self.cfg.cache_dir.glob(f"*.{ext}")]:
+                if not f.name.endswith(keep):
                     try:
                         f.unlink()
                         removed += 1
@@ -540,14 +569,17 @@ class SilhouetteExporter:
                 self._mark_bad(src)
             raise
         if not triangles:
-            raise SilhouetteSkip(SKIP_EMPTY, "converted mesh has no triangles")
+            self._mark_empty(src, EMPTY_NO_TRIANGLES)
+            raise SilhouetteSkip(SKIP_EMPTY, EMPTY_NO_TRIANGLES)
         silhouette = build_silhouette(triangles, tolerance_m=tolerance_m, on_log=self.cfg.on_log,
                                       item=src.item)
         # Should-fix "runtime" (wave1-redteam.md): the wall-clock cost of the
         # expensive part per mesh, so a real run's timing is provable.
         self.cfg.on_log("info", f"silhouette {mesh_id}: {time.monotonic() - t0:.2f}s "
                                 f"({len(triangles)} triangle(s))")
-        if silhouette is not None:
+        if silhouette is None:
+            self._mark_empty(src, EMPTY_NO_OUTLINE)
+        else:
             try:
                 tmp = self._cache_path(src.key).with_suffix(f".{os.getpid()}.{id(src)}.tmp")
                 tmp.write_text(json.dumps(silhouette, ensure_ascii=False), encoding="utf-8")

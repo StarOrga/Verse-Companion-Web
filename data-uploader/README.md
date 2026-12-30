@@ -38,7 +38,9 @@ selbst und zählt dann zum Upload; solange ein Update gesucht oder geladen wird,
 wartet der Upload (`lib/launch-countdown.ts`). ⚙ (Ctrl+,) ist ein Satz
 mit drei Lücken: Start (mit Windows — Default bei Neuinstallation / nur, wenn
 du ihn öffnest), Leistung für selbst gestartete Läufe (Start-Preset, Default
-„Ausgewogen“, nie über die Dock-Grenzen gespeichert) und „danach“ (offen /
+„Ausgewogen“, nie über die Dock-Grenzen gespeichert; unterbricht ein
+Uploader-Update einen Lauf, geht es danach mit der Leistung von vorher weiter,
+`lib/update-carry.ts`) und „danach“ (offen /
 beenden / herunterfahren); darunter App-Chips (Sprache, ✕ in den Tray,
 Fehlerberichte, Update-Ring nur Admin).
 Konzept: `docs/concepts/2026-09-20-data-uploader-one-screen.html` (Runden 1–3 + Abschlussbericht).
@@ -198,15 +200,19 @@ nicht beweisbar gleicht, wird neu gebaut.
 | Was | Wo | Schlüssel |
 |---|---|---|
 | Vorschaubilder (DDS → WebP) | `.sc-companion-extracts/preview-cache/` | DDS-Bytes + Ausgabe-Einstellungen; auf den aktuellen Satz beschnitten |
-| Silhouetten | `.sc-companion-extracts/silhouette-cache/` | Mesh + `.cgam` + Tuning + Hash des Silhouetten-Codes; Einträge älteren Codes werden gelöscht |
+| Silhouetten | `.sc-companion-extracts/silhouette-cache/` | Mesh + `.cgam` + Tuning + Rezept; auch „leer“ (`.empty`) und „nicht umwandelbar“ (`.bad`) werden gemerkt; Einträge älterer Rezepte werden gelöscht |
 | 3D-Hüllen | `skins-<patch>/<ship>/skins.json` (`hull_src`) | Hülle + `.cgam` + Lack-`.mtl` + Pipeline-Tag + Budget-Einstellungen |
-| 3D-Teile, Interieur | `skins-<patch>/_parts`, `_interiors` (+ Index-`src`) | dieselbe Art Schlüssel; ein neuer Patch-Ordner wird aus dem vorigen per Hardlink vorbefüllt |
+| 3D-Teile, Interieur | `skins-<patch>/_parts`, `_interiors` (+ Index-`src`) | dieselbe Art Schlüssel, gesucht wird nach Inhalt (`src:<Schlüssel>`), nicht nach Pfad: ein Mesh mit zwei Materialien hat zwei Einträge; ein neuer Patch-Ordner wird aus dem vorigen per Hardlink vorbefüllt |
 
-Der Pipeline-Tag (`python/sc_extract/build_cache.py`) umfasst den Python-Code
-des 3D-Pfads, das cgf-converter-Binary und die vom Host übergebenen Versionen
+Der Pipeline-Tag (`python/sc_extract/build_cache.py`) umfasst das Rezept
+(`lib/build-recipes.ts`; ohne Host den Python-Code des 3D-Pfads), das cgf-converter-Binary und die vom Host übergebenen Versionen
 von gltf-transform/meshoptimizer (`--cache-salt`). Beide Cache-Ordner neben den
 Extrakten überleben jede Aufräum-Runde (`PERSISTENT_CACHE_DIRS` in
-`main/cleanup.ts`).
+`main/cleanup.ts`). Er gilt für jeden Lauf, auch wenn kein Schiff mehr zu bauen
+ist: Bis 0.91.2 fehlte er dann, und jeder Neustart mit fertigen Schiffen baute
+alle Waffen-, Item- und Rüstungsteile neu. So abgelegte Teile werden einmalig
+übernommen (`UNVERSIONED_OK_FOR` in `assets3d/parts.py`). Baut ein Schritt viel
+und kommt nichts Neues heraus, meldet er es selbst (`repeat_work`).
 
 Außerdem bewusst **nicht** mehr getan:
 - **Kein Roh-Dump aller DataCore-Records** (`records/`, hunderttausende
