@@ -21,7 +21,7 @@ import { fileFinding, throttled, type Db } from '../_shared/guard-board.ts';
 import { billing, hogql, personalKey, projectId, setSaverFlag, getSaverFlag } from '../_shared/posthog-api.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import {
-  BILLING_URL, POSTHOG_HOST, buildItemBody, checkSignalSecret, funnelSignal, lcpSignal, parseBilling, quotaRef, quotaStatus,
+  BILLING_URL, POSTHOG_HOST, buildItemBody, checkSignalSecret, funnelSignal, hogIso, lcpSignal, parseBilling, quotaRef, quotaStatus,
   saverTarget, utcDay, type QuotaProduct,
 } from '../_shared/posthog-guard.ts';
 import { failedCompletely } from '../_shared/job-result.ts';
@@ -30,6 +30,10 @@ import { parseSignal } from './_webhook.ts';
 const FN = 'posthog-signal';
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const LOGIN_OK = Deno.env.get('POSTHOG_LOGIN_SUCCESS_SQL') ?? "(event like 'user_signed_in%' or event = 'auth:user_sign_in')";
+
+// Groups a shipped fix already covers do not use up the three reported per run, so more are read than reported.
+const ERROR_GROUPS_REPORTED = 3;
+const ERROR_GROUPS_READ = 20;
 
 const PRODUCT_NAME: Record<QuotaProduct, string> = { events: 'Ereignisse', exceptions: 'Fehler (Exceptions)', replay: 'Session-Replay', llm: 'KI-Ereignisse', flags: 'Feature-Flag-Abfragen' };
 
@@ -80,20 +84,26 @@ async function trends(db: Db): Promise<Response> {
     });
   }
 
-  const errs = await hogql(`select toString(properties.$exception_issue_id) i, any(toString(properties.$exception_types)) t, any(toString(properties.$exception_values)) m, count() c, min(timestamp) f
+  const errs = await hogql(`select toString(properties.$exception_issue_id) i, any(toString(properties.$exception_types)) t, any(toString(properties.$exception_values)) m, count() c, min(timestamp) f, max(timestamp) z
     from events where event = '$exception' and properties.$exception_issue_id is not null and timestamp >= now() - interval 30 day
-    group by i having f >= now() - interval 1 day order by c desc limit 3`, 'guard-new-errors');
-  out.newErrors = errs?.length ?? 'unreachable';
+    group by i having f >= now() - interval 1 day order by c desc limit ${ERROR_GROUPS_READ}`, 'guard-new-errors');
+  let reported = 0;
+  let suppressed = 0;
   for (const r of errs ?? []) {
+    if (reported >= ERROR_GROUPS_REPORTED) break;
     const id = String(r[0]);
     const title = [r[1], r[2]].filter(Boolean).join(': ').slice(0, 140) || 'Unbekannter Fehler';
     const url = await link(`/error_tracking/${id}`);
-    await fileFinding(db, {
-      origin: 'posthog', ref: `posthog:${id}`,
+    const filed = await fileFinding(db, {
+      origin: 'posthog', ref: `posthog:${id}`, lastSeen: hogIso(r[5]),
       body: buildItemBody({ title: `Neue Fehlergruppe: ${title}`, problem: 'In den letzten 24 Stunden ist eine neue Fehlergruppe aufgetaucht.', numbers: [`Vorkommen: ${r[3]}`], link: url }),
       line: `${title} (${r[3]}×) ${url}`,
     });
+    if (filed.action === 'suppressed') suppressed++;
+    else reported++;
   }
+  out.newErrors = errs == null ? 'unreachable' : reported;
+  out.fixedErrors = suppressed;
   if (failedCompletely([lcp, fun, errs].map((r) => (r == null ? 'failed' : 'ok')))) return json({ ok: false, error: 'posthog_unreachable', ...out }, 502);
   return json({ ok: true, ...out });
 }

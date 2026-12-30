@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildItemBody, canAutoCloseServiceItem, checkSignalSecret, constantTimeEqual, decideBoardAction, funnelSignal, intervalToSec,
+  buildItemBody, canAutoCloseServiceItem, checkSignalSecret, constantTimeEqual, decideBoardAction, fixedByShipping, funnelSignal, hogIso, intervalToSec,
   httpFailureNote, lcpSignal, nextHealth, parseBilling, quotaRef, quotaStatus, saverTarget, serviceLevel, serviceTransition, ROUTINE_LINE,
 } from './posthog-guard.ts';
-import { aiCard, parseBudgetUsd, attentionCount, errorsCard, hogIso, queryReachable, feedbackPrefill, quotaCard, servicesCard, sortCards, type Card } from '../telemetry-overview/_cards.ts';
+import { aiCard, parseBudgetUsd, attentionCount, errorsCard, queryReachable, feedbackPrefill, quotaCard, servicesCard, sortCards, type Card } from '../telemetry-overview/_cards.ts';
 
 const NOW = new Date('2026-11-15T12:00:00Z');
 
@@ -27,6 +27,30 @@ test('board decision: dedupe, cap, overflow, once per period', () => {
   assert.equal(decideBoardAction({ ...base, existingOpen: true, newToday: 9 }), 'append');
   assert.equal(decideBoardAction({ ...base, oncePerPeriod: true, existingAnyStatus: true }), 'skip');
   assert.equal(decideBoardAction({ ...base, oncePerPeriod: false, existingAnyStatus: true }), 'create');
+});
+
+test('board decision: a group whose fix has shipped is not filed again (#557)', () => {
+  // The real case: #551 shipped 20:13 UTC, the same group was filed again the next morning.
+  const lastShippedAt = '2026-12-29T20:13:35.260125+00:00';
+  const base = { existingOpen: false, existingAnyStatus: false, oncePerPeriod: false, newToday: 0, lastShippedAt };
+  const at = (lastSeen?: string | null) => decideBoardAction({ ...base, lastSeen });
+  assert.equal(at('2026-12-29T09:20:00Z'), 'suppress');
+  assert.equal(at('2026-12-29T20:28:35Z'), 'suppress', 'inside the 15 min deploy buffer');
+  assert.equal(at('2026-12-29T20:28:36Z'), 'create', 'after the buffer it is reported again');
+  assert.equal(at('2026-12-30T05:00:00Z'), 'create');
+  assert.equal(decideBoardAction({ ...base, lastSeen: '2026-12-29T09:20:00Z', newToday: 3 }), 'suppress', 'no overflow line either');
+  assert.equal(decideBoardAction({ ...base, lastSeen: '2026-12-30T05:00:00Z', newToday: 3 }), 'overflow');
+  assert.equal(decideBoardAction({ ...base, lastSeen: '2026-12-29T09:20:00Z', existingOpen: true }), 'append', 'an open item still gets its reply');
+  for (const bad of [undefined, null, '', 'nope']) assert.equal(at(bad), 'create', 'unknown last-seen reports');
+  assert.equal(decideBoardAction({ ...base, lastShippedAt: null, lastSeen: '2026-12-29T09:20:00Z' }), 'create', 'nothing shipped');
+});
+
+test('fixedByShipping reads times without an offset as UTC', () => {
+  const shipped = '2026-12-29T20:00:00+00:00';
+  assert.equal(fixedByShipping('2026-12-29 20:14:59', shipped), true);
+  assert.equal(fixedByShipping('2026-12-29 20:15:00', shipped), false);
+  assert.equal(fixedByShipping('2026-12-29T21:14:59+01:00', shipped), true);
+  assert.equal(fixedByShipping('2026-12-29T10:00:00Z', 'nope'), false);
 });
 
 test('item body carries problem, numbers, link and the routine line', () => {
