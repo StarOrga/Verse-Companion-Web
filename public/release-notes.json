@@ -1,7 +1,24 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.329.5",
+  "current": "0.330.0",
   "releases": [
+    {
+      "version": "0.330.0",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The Companion in the desktop app understands follow-up questions and corrections: its AI now knows the last few sentences. Nothing of it is stored.",
+              "area": "starscape"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.329.5",
       "date": "2026-12-29",
