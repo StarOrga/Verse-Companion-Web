@@ -1,7 +1,58 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.331.1",
+  "current": "0.331.4",
   "releases": [
+    {
+      "version": "0.331.4",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The PostHog guard no longer opens a second topic for an error that a shipped fix already covers.",
+              "area": "admin"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.3",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Database: the largest Codex table is compacted once at night and the store of server answers every Sunday, so the space of deleted rows is given back.",
+              "topic": "Database"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.2",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: the tab for everything that waits on the admins now reads \"Team ist dran\" (\"Team's turn\"), and its count looks the same for everyone and for a single person or group.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.331.1",
       "date": "2026-12-30",
