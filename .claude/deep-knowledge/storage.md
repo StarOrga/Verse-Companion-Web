@@ -88,10 +88,16 @@ copies the existing objects (dry run unless `--apply`); a change to
   until `20261229150000`, now **2** (`prune_codex_builds(2)`, same cron job, followed by `codex_gc_payloads()`
   for unreferenced bodies). The reclaim jobs vacuum the `*_rows` tables; `codex_payloads` gets **no**
   nightly VACUUM FULL (every codex read joins it — its lock would stall the
-  whole Codex), GC + autovacuum reuse the space. The `codex_entity_strings`
+  whole Codex), GC + autovacuum reuse the space; it is compacted **once** by `20261230115600` (below). The `codex_entity_strings`
   job is gone. Since `20261229150000` `codex_missions` (04:46) and `codex_silhouette_skips` (04:59) have a
   job too (26 and 22 MB on 2026-12-29). Measured before:
   259 MB with 2 builds (105 MB payload, 75 MB of it distinct; strings 47 MB).
+- **Payloads once, pg_net weekly (migration `20261230115600`, #556).** 508 MB on 2026-12-30, 392 MB after that
+  night's jobs; the bloat left sat in the two tables without a reclaim. `codex-storage-reclaim-codex_payloads-once`
+  runs `vacuum full` one time at the next 05:05 UTC after the push (est. 45 MB, codex reads wait ~20 s);
+  `…-once-cleanup` (daily 05:35) removes both jobs a day later, whether the run succeeded or not, because a pg_cron
+  date has no year. Needed again → a new migration with the same block. `net-http-response-reclaim` compacts
+  `net._http_response` on Sundays 05:25 UTC (18 MB for 45 rows); `postgres` may, as database owner.
 - `codex_locale_strings` moved to R2 (2026-10-03, § Localization strings).
   The table is now only an ingest's staging area, one language at a time (§ Localization strings, Staging).
 
