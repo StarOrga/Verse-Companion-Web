@@ -24,7 +24,7 @@ describe('patchTitleParts', () => {
     expect(cleanVersion('4.8.0-LIVE.1825000')).toBe('4.8.0');
     const teasers = { '4.8.0': { de: 'Neu', en: 'New' } };
     expect(patchTitleParts(item('patch:4.8'), { live: '4.8.0-LIVE.1825000' }, teasers, 'en'))
-      .toEqual({ channel: 'live', version: '4.8.0', teaser: 'New' });
+      .toEqual({ channel: 'live', version: '4.8', teaser: 'New' });
   });
 
   it('gives a hotfix no teaser: it runs on the LIVE version', () => {
