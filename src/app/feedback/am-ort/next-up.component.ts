@@ -31,7 +31,7 @@ const EVENT_MINUTES = 15;
   template: `
     @let up = coming();
     @if (parts().length) {
-      <p>{{ 'feedbackDock.panel.nextUp.title' | translate }} @for (p of parts(); track p.key) {<span>{{ 'feedbackDock.panel.nextUp.' + p.key | translate: { count: p.count } }}{{ $last ? '' : ', ' }}</span>}</p>
+      <p>{{ 'feedbackDock.panel.nextUp.title' | translate }} @for (p of parts(); track p.key) {<span>{{ 'feedbackDock.panel.nextUp.' + p.key | translate: { count: p.count } }}</span>{{ $last ? '' : ', ' }}}</p>
     } @else {
       <p>{{ 'feedbackDock.panel.nextUp.none' | translate }}</p>
     }
@@ -62,6 +62,7 @@ const EVENT_MINUTES = 15;
   styles: [`
     :host { display: flex; flex-direction: column; align-items: center; gap: 12px; box-sizing: border-box; width: min(440px, 100%); padding: 0 16px 16px; color: var(--sc-fg-1); text-align: center; }
     p { margin: 0; text-wrap: balance; }
+    p span { white-space: nowrap; }
     .look { color: var(--sc-fg-0); }
     ul { align-self: stretch; margin: 0; padding: 0; list-style: none; border: 1px solid color-mix(in srgb, var(--sc-accent) 22%, transparent); border-radius: 8px; overflow: hidden; }
     li + li { border-top: 1px solid color-mix(in srgb, var(--sc-accent) 14%, transparent); }
@@ -73,8 +74,8 @@ const EVENT_MINUTES = 15;
     small { flex: none; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .row sc-panel-icon { --icon: 16px; color: var(--sc-fg-2); }
     .cal { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
-    .cal span { color: var(--sc-fg-2); font-size: max(13px, var(--sc-fs-floor)); }
-    @media (max-width: 720px) { .row { min-height: 48px; } .cal span { flex-basis: 100%; } }
+    .cal span { flex-basis: 100%; color: var(--sc-fg-2); font-size: max(13px, var(--sc-fs-floor)); }
+    @media (max-width: 720px) { .row { min-height: 48px; } }
     @media (prefers-reduced-motion: reduce) { .row { transition: none; } }
   `],
 })
