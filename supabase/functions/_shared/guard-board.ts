@@ -18,9 +18,11 @@ export interface MachineFinding {
   line: string;
   /** Quota items: one per product per period, even after the first one was shipped. */
   oncePerPeriod?: boolean;
+  /** When the finding last occurred. Given: no new item if a shipped one for the ref is newer (fixedByShipping). */
+  lastSeen?: string;
 }
 
-export type FileResult = { action: 'created' | 'appended' | 'skipped' | 'overflow'; id?: string };
+export type FileResult = { action: 'created' | 'appended' | 'skipped' | 'suppressed' | 'overflow'; id?: string };
 
 async function addSystemMessage(db: Db, feedbackId: string, body: string) {
   const { error } = await db.from('admin_feedback_messages').insert({ feedback_id: feedbackId, author_id: null, is_system: true, body });
@@ -36,17 +38,25 @@ export async function fileFinding(db: Db, f: MachineFinding, now = new Date()): 
     const any = await db.from('admin_feedback').select('id').eq('external_ref', f.ref).limit(1);
     anyExists = !!any.data?.length;
   }
+  let lastShippedAt: string | null = null;
+  if (f.lastSeen && !existingOpen) {
+    const shipped = await db.from('admin_feedback').select('shipped_at').eq('external_ref', f.ref).eq('status', 'shipped')
+      .not('shipped_at', 'is', null).order('shipped_at', { ascending: false }).limit(1);
+    if (shipped.error) console.warn(`[guard-board] shipped lookup failed: ${shipped.error.message}`);
+    lastShippedAt = (shipped.data?.[0]?.shipped_at as string | undefined) ?? null;
+  }
   const since = `${day}T00:00:00.000Z`;
   const cnt = await db.from('admin_feedback').select('id, external_ref', { count: 'exact' }).neq('origin', 'human').gte('created_at', since);
   const newToday = ((cnt.data ?? []) as { external_ref: string | null }[]).filter((r) => !isSummaryRef(r.external_ref)).length;
 
-  const action = decideBoardAction({ existingOpen: !!existingOpen, existingAnyStatus: anyExists, oncePerPeriod: !!f.oncePerPeriod, newToday, cap: MAX_MACHINE_ITEMS_PER_DAY });
+  const action = decideBoardAction({ existingOpen: !!existingOpen, existingAnyStatus: anyExists, oncePerPeriod: !!f.oncePerPeriod, newToday, cap: MAX_MACHINE_ITEMS_PER_DAY, lastSeen: f.lastSeen, lastShippedAt });
 
   if (action === 'append' && existingOpen) {
     await addSystemMessage(db, existingOpen, `Erneut aufgetreten (${now.toISOString().slice(0, 16).replace('T', ' ')} UTC): ${f.line}`);
     return { action: 'appended', id: existingOpen };
   }
   if (action === 'skip') return { action: 'skipped' };
+  if (action === 'suppress') return { action: 'suppressed' };
   if (action === 'create') {
     const ins = await db.from('admin_feedback').insert({ author_id: null, body: f.body, status: 'open', origin: f.origin, external_ref: f.ref }).select('id').single();
     if (ins.error) {
