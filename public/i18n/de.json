@@ -6289,7 +6289,7 @@
   "adminFeedback": {
     "amOrt": {
       "retry": "Erneut laden",
-      "empty": "Nichts wartet gerade auf dich.",
+      "empty": "Gerade wartet nichts.",
       "noAssessment": "Die Routine hat dieses Thema noch nicht eingeschätzt.",
       "decline": "Ablehnen",
       "release": "Freigeben",
@@ -11398,12 +11398,14 @@
         "received": "Eingegangen",
         "in_progress": "In Arbeit",
         "turn": "Du bist dran",
+        "team": "Team ist dran",
         "live": "Live"
       },
       "short": {
         "received": "Eingang",
         "in_progress": "Arbeit",
         "turn": "Du bist dran",
+        "team": "Team dran",
         "live": "Live"
       },
       "question": "Rückfrage",
@@ -11437,7 +11439,7 @@
       "by": "Von {{name}}",
       "group": {
         "only": "nur {{name}}",
-        "empty": "{{name}}: Hier wartet gerade nichts auf dich.",
+        "empty": "{{name}}: Hier wartet gerade nichts.",
         "all": "alle Themen",
         "next": "Nächster Klick: {{what}}"
       },

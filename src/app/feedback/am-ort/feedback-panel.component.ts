@@ -43,9 +43,9 @@ const MAX_DROPS_PHONE = 3;
         @for (c of chips(); track c.station) {
           <!-- One count bubble per step instead of a drop per topic (#486); the pins on the page carry no number. -->
           <button type="button" class="chip" [attr.aria-pressed]="!dock.hiddenStations().has(c.station)" (click)="dock.toggleStation(c.station)"
-                  [attr.aria-label]="('feedbackDock.panel.tab.' + c.station | translate) + ', ' + ((c.count === 1 ? 'feedbackDock.panel.oneTopic' : 'feedbackDock.panel.topics') | translate: { count: c.count })">
+                  [attr.aria-label]="('feedbackDock.panel.tab.' + label(c.station) | translate) + ', ' + ((c.count === 1 ? 'feedbackDock.panel.oneTopic' : 'feedbackDock.panel.topics') | translate: { count: c.count })">
             <b [class]="'num t-' + c.tone" aria-hidden="true">{{ c.count > 99 ? '99+' : c.count }}</b>
-            <span class="is-l">{{ 'feedbackDock.panel.tab.' + c.station | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + c.station | translate }}</span>
+            <span class="is-l">{{ 'feedbackDock.panel.tab.' + label(c.station) | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + label(c.station) | translate }}</span>
           </button>
         }
       } @else {
@@ -55,7 +55,7 @@ const MAX_DROPS_PHONE = 3;
             @if (view === 'pages') {
               <!-- In the pages view a tab narrows the tiles to its step; the same tab again shows every page (#484). -->
               <button type="button" class="go" [attr.aria-pressed]="now" (click)="dock.togglePageStation(s.station)"
-                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + s.count"
+                      [attr.aria-label]="('feedbackDock.panel.tab.' + label(s.station) | translate) + ' ' + s.count"
                       [scTooltip]="now ? ('feedbackDock.panel.allPages' | translate) : ''" scTooltipTier="label">
                 <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
               </button>
@@ -63,26 +63,27 @@ const MAX_DROPS_PHONE = 3;
               <!-- The open „Du bist dran“ tab steps through the groups of authors (#539). -->
               @let who = now && s.station === 'turn' ? dock.turnGroup() : null;
               <button type="button" class="go" [attr.aria-current]="now ? 'true' : null" (click)="dock.openStation(s.station)"
-                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + (who ? groupCount(who) + ', ' + only(who) : s.count)"
+                      [attr.aria-label]="('feedbackDock.panel.tab.' + label(s.station) | translate) + ' ' + (who ? groupCount(who) + ', ' + only(who) : s.count)"
                       [scTooltip]="now && s.station === 'turn' ? stepHint() : ''" scTooltipTier="info">
                 @if (who) {
                   <!-- ds-new: a tab whose second line says what it is narrowed to; StarUI candidate "folder tabs". -->
-                  <span class="who"><span class="is-l">{{ 'feedbackDock.panel.tab.turn' | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.turn' | translate }}</span>
-                    <small><span [class]="'r-' + who.kind">{{ groupName(who) }}</span><b>{{ groupCount(who) }}</b></small></span>
+                  <span class="who"><span class="is-l">{{ 'feedbackDock.panel.tab.' + label('turn') | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + label('turn') | translate }}</span>
+                    <small [class]="'r-' + who.kind">{{ groupName(who) }}</small></span>
+                  <b>{{ groupCount(who) }}</b>
                 } @else {
                   <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
                 }
               </button>
             }
             @if (s.station === 'turn' && drops().shown.length) {
-              <span class="drops" [class.is-of]="!!dock.turnGroup()">
+              <span class="drops">
                 @for (t of drops().shown; track t.id) {
                   <button type="button" [class.is-cur]="t.id === current()" [attr.aria-current]="t.id === current() ? 'step' : null" (click)="dock.openTopic(t.id)"
                           [attr.aria-label]="(kind(t) | translate) + ': ' + t.title" [scTooltip]="(kind(t) | translate) + ': ' + t.title">
                     <i [class]="'drop t-' + tone(t)"></i>
                   </button>
                 }
-                @if (!dock.turnGroup() && drops().more; as n) { <small aria-hidden="true">+{{ n }}</small> }
+                @if (drops().more; as n) { <small aria-hidden="true">+{{ n }}</small> }
               </span>
             }
           </div>
@@ -123,7 +124,7 @@ const MAX_DROPS_PHONE = 3;
               }
             </ul>
           } @else if (dock.pageStation(); as st) {
-            <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.noPagesIn' | translate: { step: ('feedbackDock.panel.tab.' + st | translate) } }}
+            <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.noPagesIn' | translate: { step: ('feedbackDock.panel.tab.' + label(st) | translate) } }}
               <button type="button" scAction tier="secondary" (click)="dock.togglePageStation(null)">{{ 'feedbackDock.panel.allPages' | translate }}</button>
             </p>
           } @else {
@@ -177,7 +178,7 @@ const MAX_DROPS_PHONE = 3;
 
     <ng-template #tabFace let-s>
       <sc-panel-icon [name]="s.station" />
-      <span class="is-l">{{ 'feedbackDock.panel.tab.' + s.station | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + s.station | translate }}</span>
+      <span class="is-l">{{ 'feedbackDock.panel.tab.' + label(s.station) | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + label(s.station) | translate }}</span>
       <b>{{ s.count }}</b>
     </ng-template>
 
@@ -219,12 +220,10 @@ const MAX_DROPS_PHONE = 3;
     .is-now .go b { color: var(--sc-accent); }
     .is-you:has(.drops) .go b { display: none; }
     /* As wide as the tab was: a long name is cut, the tooltip and the label have it whole. */
-    .who { display: flex; flex-direction: column; max-width: 112px; line-height: 1.2; text-align: left; }
+    .who { display: flex; flex-direction: column; max-width: 96px; line-height: 1.2; text-align: left; }
     /* The name's colour is the role (#553). ds-new: the line stands on the canvas colour, on the tab's own blue red and copper stay below AA. */
-    .who small { display: flex; gap: 4px; padding: 0 4px; border-radius: 4px; background: var(--sc-bg-0); font-size: max(13px, var(--sc-fs-floor)); font-weight: 500; color: var(--sc-accent); }
+    .who small { align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; background: var(--sc-bg-0); font-size: max(13px, var(--sc-fs-floor)); font-weight: 500; }
     .who .r-admin { color: var(--sc-accent-hot); } .who .r-collaborator { color: var(--sc-accent-collab); } .who .r-viewer { color: var(--sc-accent); }
-    .who small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .is-you:has(.drops) .go .who b { display: block; }
     .drops { position: relative; display: flex; align-items: center; margin: 0 -4px 0 8px; }
     .drops button { display: grid; place-items: center; width: 20px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
     .drops .drop { transition: transform 0.16s ease; }
@@ -315,8 +314,7 @@ const MAX_DROPS_PHONE = 3;
       .tab:not(.is-now) :is(.is-s, .drops) { display: none; }
       .is-you:not(.is-now):has(.drops) .go b { display: block; color: var(--sc-accent-hot); }
       /* The drops repeat the cards below, so they stay small here; the cards and „Später“ are the full-size targets. */
-      /* A name needs the room of the drops; the count beside it says how many. */
-      .drops.is-of { display: none; }
+      .who { max-width: 84px; }
       .is-you { min-width: 0; } .drops { margin-left: 4px; min-width: 0; overflow: hidden; }
       .drops button { width: 18px; min-width: 0; height: 40px; min-height: 0; } .drops small { padding: 0 2px; }
       .board { width: 40px; min-width: 0; }
@@ -388,6 +386,11 @@ export class FeedbackPanelComponent {
     source: () => ({ open: this.dock.shownView() === 'topics' && this.dock.station() === 'turn', group: this.dock.turnGroup() }),
     computation: ({ open, group }, before) => (open ? (group ?? (before?.value ? 'all' : null)) : null),
   }).asReadonly();
+
+  /** What a step is called: an admin's „Du bist dran“ holds what waits on all admins, so it names the team (#553). */
+  protected label(station: PanelStation): PanelStation | 'team' {
+    return station === 'turn' && this.admin() ? 'team' : station;
+  }
 
   protected groupCount(g: TurnGroup): string {
     return stationCount(g.count);
