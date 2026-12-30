@@ -1,7 +1,24 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.331.0",
+  "current": "0.331.1",
   "releases": [
+    {
+      "version": "0.331.1",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The Companion in the desktop app no longer says it cannot do something while the button below does exactly that.",
+              "area": "starscape"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.331.0",
       "date": "2026-12-30",
