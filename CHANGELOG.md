@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.331.11] - 2026-12-31
+
+### Added
+- Files: a second way to deliver 3D models, images and codex data is ready (Backblaze behind the Vercel cache); the site does not use it yet.
+
 ## [0.331.10] - 2026-12-31
 
 ### Added
