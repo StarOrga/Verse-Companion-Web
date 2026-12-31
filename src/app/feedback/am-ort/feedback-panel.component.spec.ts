@@ -234,7 +234,7 @@ describe('FeedbackPanelComponent', () => {
     showBoard();
     expect(button('Später')).toBeUndefined();
     expect(text()).toContain('Die Köpfe kleben ruhig oben.');
-    expect(el().querySelector<HTMLAnchorElement>('sc-topic-card a.page')!.getAttribute('href')).toBe('/hq');
+    expect(el().querySelector<HTMLAnchorElement>('sc-topic-card h4 a')!.getAttribute('href')).toBe('/hq');
     button('Passt').click();
     expect(board.acceptReview).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }));
   });
@@ -514,7 +514,7 @@ describe('FeedbackPanelComponent', () => {
     const layer = TestBed.createComponent(FeedbackPinsLayerComponent);
     try {
       layer.detectChanges();
-      el().querySelector<HTMLAnchorElement>('sc-topic-card a.page')!.click();
+      el().querySelector<HTMLAnchorElement>('sc-topic-card h4 a')!.click();
       expect(dock.spotTopic()?.id).toBe('r1');
       const bubble = () => (layer.nativeElement as HTMLElement).querySelector<HTMLElement>('sc-topic-bubble');
       await vi.waitFor(() => {
