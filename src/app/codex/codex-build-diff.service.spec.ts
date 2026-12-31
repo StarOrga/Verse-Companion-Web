@@ -17,6 +17,9 @@ function row(cn: string): CodexListRow {
   return { classNameSlug: cn, nameLocalized: cn } as CodexListRow;
 }
 
+/** A page of the class-name diff, not the lookup of the names a known ship carries. */
+const isPage = (c: FakeCall): boolean => c.op === 'from' && chainArgs(c, 'select')?.[0] === 'class_name';
+
 function buildIdOf(call: FakeCall): string | undefined {
   return call.chain.find(([m, a]) => m === 'eq' && a[0] === 'build_id')?.[1][1] as string | undefined;
 }
@@ -88,7 +91,7 @@ describe('CodexBuildDiffService', () => {
   it('applies the default browse filters and selects only class_name', async () => {
     const { svc, sb } = setup({ builds: [CUR, PREV], names: { 'b-cur': ['A'], 'b-prev': [] } });
     await svc.addedShips();
-    const reads = sb.calls.filter((c) => c.op === 'from');
+    const reads = sb.calls.filter(isPage);
     expect(reads.length).toBe(2);
     for (const call of reads) {
       expect(call.target).toBe('codex_ships');
@@ -109,7 +112,7 @@ describe('CodexBuildDiffService', () => {
     });
     const rows = await svc.addedShips();
     expect(rows.map((r) => r.classNameSlug)).toEqual(many.slice(BUILD_DIFF_PAGE_SIZE + 2));
-    const curRanges = sb.calls.filter((c) => buildIdOf(c) === 'b-cur').map((c) => chainArgs(c, 'range'));
+    const curRanges = sb.calls.filter((c) => isPage(c) && buildIdOf(c) === 'b-cur').map((c) => chainArgs(c, 'range'));
     expect(curRanges).toEqual([
       [0, BUILD_DIFF_PAGE_SIZE - 1],
       [BUILD_DIFF_PAGE_SIZE, 2 * BUILD_DIFF_PAGE_SIZE - 1],
@@ -231,7 +234,7 @@ describe('CodexBuildDiffService', () => {
       expect((await svc.addedShips()).map((r) => r.classNameSlug)).toEqual(['KRIG_X']);
     });
 
-    it('patchFresh takes the patch record, and the two-build diff only when it is empty', async () => {
+    it('patchFresh takes the patch record', async () => {
       const recorded = setup({
         builds: [CUR, PREV],
         answer: (call) =>
@@ -240,6 +243,9 @@ describe('CodexBuildDiffService', () => {
             : { data: ['WRONG'] },
       });
       expect(await recorded.svc.patchFresh('weapon')).toEqual({ added: ['A'], changed: ['B'] });
+    });
+
+    it('patchFresh falls back to the two-build diff when the record is empty', async () => {
       const empty = setup({ builds: [CUR, PREV], answer: (call) => ({ data: call.target === 'codex_patch_news' ? [] : ['X'] }) });
       expect(await empty.svc.patchFresh('weapon')).toEqual({ added: ['X'], changed: ['X'] });
     });
