@@ -113,8 +113,7 @@
 //   to PostHog as server:ingest_timeout, not as an $exception).
 
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { bucketBytes, deleteObject, getObject, listObjects, putObject, r2FromEnv, readUsage } from '../ingest-skins/_r2.ts';
-import { usageGate } from '../ingest-skins/_r2-usage.ts';
+import { deleteObject, getObject, listObjects, putObject, r2FromEnv, writeRefusal } from '../ingest-skins/_r2.ts';
 import { BUILD_ID_RE, LANG_RE } from './_locale-shards.ts';
 import { publishLocale } from './_locale-publish.ts';
 import { type ListPublishDeps, publishLists } from './_list-publish.ts';
@@ -232,16 +231,8 @@ function afterResponse(p: Promise<unknown>): void {
  * § R2 cost guard): fail closed while usage is unknown, refuse near the free
  * tier or past the bucket quota. null = writes may go ahead.
  */
-async function r2WriteBlocked(r2: R2): Promise<{ status: number; code: string; message: string } | null> {
-  const { reading, error } = await readUsage(r2);
-  const gate = usageGate(reading, error, Date.now());
-  if (gate.kind === 'unknown') return { status: 503, code: 'r2_usage_unknown', message: gate.reason };
-  if (gate.kind === 'over') return { status: 507, code: 'r2_free_tier_guard', message: `R2 usage near the free tier: ${gate.over}` };
-  const used = await bucketBytes(r2);
-  if (used >= r2.quotaBytes) {
-    return { status: 507, code: 'storage_quota_exceeded', message: `R2 holds ${used} of ${r2.quotaBytes} bytes` };
-  }
-  return null;
+async function r2WriteBlocked(r2: R2): ReturnType<typeof writeRefusal> {
+  return await writeRefusal(r2);
 }
 
 function publishDeps(admin: Admin, r2: R2): PublishDeps {
@@ -267,6 +258,8 @@ function publishDeps(admin: Admin, r2: R2): PublishDeps {
     putJson: (key, body) => putObject(r2, key, body, 'application/json'),
     async readPublic(key) {
       try {
+        // B2 stands behind a CDN that refuses queries and would answer with its own copy: ask the bucket.
+        if (r2.book) return JSON.parse(new TextDecoder().decode(await getObject(r2, key, 16_000_000)));
         // The query string only defeats intermediate caches; the Worker keys on the path.
         const res = await fetch(`${base}/${key}?verify=${Date.now()}`, { signal: AbortSignal.timeout(15_000) });
         return res.ok ? await res.json() : null;
@@ -604,7 +597,7 @@ async function prepareSwitch(
   }
   let locale: unknown = null;
   if (plan.copyLocaleFrom) {
-    const r2 = r2FromEnv((k) => Deno.env.get(k));
+    const r2 = r2FromEnv((k) => Deno.env.get(k), 'publish');
     if (!r2) {
       locale = 'r2_not_configured';
     } else {
@@ -909,7 +902,7 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
         return json({ error: 'invalid_body', message: 'build_id (uuid), lang and rows (count) required' }, 400);
       }
       // Not staged is no error: the rows stay and are published after finalize.
-      const r2 = r2FromEnv((k) => Deno.env.get(k));
+      const r2 = r2FromEnv((k) => Deno.env.get(k), 'publish');
       if (!r2) return json({ ok: true, staged: false, reason: 'r2_not_configured' });
       const blocked = await r2WriteBlocked(r2);
       if (blocked) return json({ ok: true, staged: false, reason: blocked.code });
@@ -1227,7 +1220,7 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
         // Languages staged during the upload: their rows are gone, so their index must be
         // in place before the switch. Not behind the R2 usage gate: one small file per
         // language, and refusing it would leave a finished upload without its strings.
-        const r2 = r2FromEnv((k) => Deno.env.get(k));
+        const r2 = r2FromEnv((k) => Deno.env.get(k), 'publish');
         if (r2 && BUILD_ID_RE.test(buildId)) {
           const promoted = await promoteStaged(stageDeps(admin, r2), buildId).catch((e) => {
             throw new LocaleCopyError(`staged strings: ${(e as Error).message}`);
@@ -1271,7 +1264,7 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
           .then(async (r) => console.log(`ingest-catalog: patch summary ${buildId}: ${r.status} ${(await r.text()).slice(0, 120)}`))
           .catch((e) => publishFailed(`patch summary ${buildId} failed: ${(e as Error).message}`)),
       );
-      const r2 = r2FromEnv((k) => Deno.env.get(k));
+      const r2 = r2FromEnv((k) => Deno.env.get(k), 'publish');
       if (!r2) return json({ ok: true, current: true, ...replaced, locale_publish: 'r2_not_configured' });
       // The silhouettes as shard files: a chain of small calls of their own (this
       // worker has little CPU left after an ingest), started first so it is out
@@ -1299,7 +1292,7 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
       if (!BUILD_ID_RE.test(buildId) || (lang !== null && !LANG_RE.test(lang))) {
         return json({ error: 'invalid_body', message: 'build_id (uuid) and optional lang required' }, 400);
       }
-      const r2 = r2FromEnv((k) => Deno.env.get(k));
+      const r2 = r2FromEnv((k) => Deno.env.get(k), 'publish');
       if (!r2) return json({ error: 'r2_not_configured' }, 503);
       // detach (the function's own chain after finalize, service key only): answer
       // now, publish one language on this worker's own budget, hand the rest on.
@@ -1320,7 +1313,7 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
     if (op === 'lists_publish') {
       const buildId = String(body.build_id ?? '');
       if (!BUILD_ID_RE.test(buildId)) return json({ error: 'invalid_body', message: 'build_id (uuid) required' }, 400);
-      const r2 = r2FromEnv((k) => Deno.env.get(k));
+      const r2 = r2FromEnv((k) => Deno.env.get(k), 'publish');
       if (!r2) return json({ error: 'r2_not_configured' }, 503);
       // detach (the function's own call after finalize, service key only): answer now
       // and publish after the response, on this worker's own CPU budget.
@@ -1341,7 +1334,7 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
       if (!BUILD_ID_RE.test(buildId) || (gen !== null && (!SILHOUETTE_GEN_RE.test(gen) || !cursor))) {
         return json({ error: 'invalid_body', message: 'build_id (uuid) required; gen needs a cursor ({kind, from} or "commit")' }, 400);
       }
-      const r2 = r2FromEnv((k) => Deno.env.get(k));
+      const r2 = r2FromEnv((k) => Deno.env.get(k), 'publish');
       if (!r2) return json({ error: 'r2_not_configured' }, 503);
       const result: StepResult = await publishSilhouetteStep(buildId, gen, cursor, silhouettePublishDeps(admin, r2));
       if ('blocked' in result && result.blocked) {
@@ -1361,7 +1354,7 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
     if (op === 'locale_gc') {
       // Destructive and operator-only: the uploader gates must not reach it.
       if (!(authHeader && safeEqual(authHeader, `Bearer ${serviceKey}`))) return json({ error: 'forbidden', message: 'service role only' }, 403);
-      const r2 = r2FromEnv((k) => Deno.env.get(k));
+      const r2 = r2FromEnv((k) => Deno.env.get(k), 'publish');
       if (!r2) return json({ error: 'r2_not_configured' }, 503);
       const gcDeps = {
         async liveBuildIds() {

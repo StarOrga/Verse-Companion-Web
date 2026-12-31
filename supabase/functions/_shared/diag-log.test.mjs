@@ -17,7 +17,7 @@ const { diagLogWriter } = await import('./diag-log.ts');
 function r2() {
   const puts = [];
   const cfg = {
-    accountId: 'acc', bucket: 'b', quotaBytes: 1, analyticsToken: '',
+    origin: 'https://s3.test', book: null, accountId: 'acc', bucket: 'b', quotaBytes: 1, analyticsToken: '',
     client: { fetch: async (url, init) => { puts.push([init.method, url]); return new Response('', { status: 200 }); } },
   };
   return { cfg, puts };

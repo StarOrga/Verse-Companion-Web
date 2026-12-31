@@ -48,12 +48,14 @@ export function decrypt(blob, passphrase) {
   return Buffer.concat([decipher.update(blob.subarray(32, -16)), decipher.final()]);
 }
 
-// ---------------------------------------------------------------- R2 (S3, SigV4, region auto)
+// ---------------------------------------------------------------- the bucket (S3, SigV4): Backblaze B2 or Cloudflare R2
 const enc = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 export function r2Client({ accountId, bucket, accessKeyId, secretAccessKey, endpoint, fetchImpl = fetch }) {
   const base = endpoint ?? `https://${accountId}.r2.cloudflarestorage.com`;
   const host = new URL(base).host;
+  // B2 checks the region of the signature, R2 takes "auto".
+  const region = /^s3\.([a-z0-9-]+)\.backblazeb2\.com$/.exec(host)?.[1] ?? 'auto';
   async function call(method, key, { query = {}, body } = {}) {
     const amzDate = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
     const day = amzDate.slice(0, 8);
@@ -63,9 +65,9 @@ export function r2Client({ accountId, bucket, accessKeyId, secretAccessKey, endp
     const headers = { host, 'x-amz-content-sha256': payload, 'x-amz-date': amzDate };
     const names = Object.keys(headers).sort();
     const canonical = [method, path, qs, ...names.map((h) => `${h}:${headers[h]}`), '', names.join(';'), payload].join('\n');
-    const scope = `${day}/auto/s3/aws4_request`;
+    const scope = `${day}/${region}/s3/aws4_request`;
     const toSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256(canonical)].join('\n');
-    const signing = [day, 'auto', 's3', 'aws4_request'].reduce((k, part) => hmac(k, part), `AWS4${secretAccessKey}`);
+    const signing = [day, region, 's3', 'aws4_request'].reduce((k, part) => hmac(k, part), `AWS4${secretAccessKey}`);
     const signature = createHmac('sha256', signing).update(toSign).digest('hex');
     const { host: _host, ...sent } = headers;
     return fetchImpl(`${base}${path}${qs ? `?${qs}` : ''}`, {
@@ -87,7 +89,7 @@ export function r2Client({ accountId, bucket, accessKeyId, secretAccessKey, endp
       } catch (e) {
         problem = e.name;
       }
-      if (attempt >= 3) throw new Error(`R2 ${method} ${key || 'list'} failed: ${problem}`);
+      if (attempt >= 3) throw new Error(`storage ${method} ${key || 'list'} failed: ${problem}`);
       await new Promise((r) => setTimeout(r, attempt * 2000));
     }
   }
@@ -151,13 +153,20 @@ export function countRows(sql) {
 }
 
 export function settings(env = process.env) {
-  const names = ['BACKUP_R2_ACCOUNT_ID', 'BACKUP_R2_BUCKET', 'BACKUP_R2_ACCESS_KEY_ID', 'BACKUP_R2_SECRET_ACCESS_KEY', 'BACKUP_PASSPHRASE'];
+  // B2 as soon as its key is there; without it the bucket at Cloudflare, as before.
+  const b2 = !!env.BACKUP_B2_KEY_ID?.trim();
+  const names = b2
+    ? ['BACKUP_B2_ENDPOINT', 'BACKUP_B2_BUCKET', 'BACKUP_B2_KEY_ID', 'BACKUP_B2_APPLICATION_KEY', 'BACKUP_PASSPHRASE']
+    : ['BACKUP_R2_ACCOUNT_ID', 'BACKUP_R2_BUCKET', 'BACKUP_R2_ACCESS_KEY_ID', 'BACKUP_R2_SECRET_ACCESS_KEY', 'BACKUP_PASSPHRASE'];
   const missing = names.filter((n) => !env[n]?.trim());
   if (missing.length) throw new Error(`missing settings: ${missing.join(', ')} (docs/backup.md § Setup)`);
   if (env.BACKUP_PASSPHRASE.length < 20) throw new Error('BACKUP_PASSPHRASE needs at least 20 characters');
   return {
     passphrase: env.BACKUP_PASSPHRASE,
-    r2: r2Client({
+    r2: b2 ? r2Client({
+      endpoint: env.BACKUP_B2_ENDPOINT, bucket: env.BACKUP_B2_BUCKET,
+      accessKeyId: env.BACKUP_B2_KEY_ID, secretAccessKey: env.BACKUP_B2_APPLICATION_KEY,
+    }) : r2Client({
       accountId: env.BACKUP_R2_ACCOUNT_ID, bucket: env.BACKUP_R2_BUCKET, endpoint: env.BACKUP_R2_ENDPOINT,
       accessKeyId: env.BACKUP_R2_ACCESS_KEY_ID, secretAccessKey: env.BACKUP_R2_SECRET_ACCESS_KEY,
     }),

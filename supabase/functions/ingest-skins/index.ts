@@ -61,8 +61,8 @@
 //       Retry-After (R2 mode only: R2 refused or timed out; retry the call)
 //   507 storage_quota_exceeded | r2_free_tier_guard (R2 mode only)
 //
-// STORAGE BACKEND (storage plan 2026-09-24): with the R2_* secrets set (see
-// _r2.ts) objects go to Cloudflare R2 under `ship-skins/<ship>/<skin>.<ext>`
+// STORAGE BACKEND (storage plan 2026-09-24): with the B2_* or R2_* secrets set (see
+// _r2.ts) objects go to that bucket under `ship-skins/<ship>/<skin>.<ext>`
 // and are served by cloudflare/assets-worker; without them, to the Supabase
 // `ship-skins` bucket as before. The response shape is identical either way
 // (`signedUrl` is absolute for R2, `token` empty), so the uploader does not
@@ -72,15 +72,15 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import {
   SKINS_PREFIX,
-  bucketBytes,
   deleteObject,
   getObject,
   listObjects,
   presignPut,
   r2FromEnv,
-  readUsage,
+  settledSizes,
+  sizesOf,
+  writeRefusal,
 } from './_r2.ts';
-import { usageGate } from './_r2-usage.ts';
 import {
   MAX_HULL_BYTES,
   checkHull,
@@ -174,38 +174,14 @@ interface Body {
 
 type R2 = NonNullable<ReturnType<typeof r2FromEnv>>;
 
-/**
- * Cost kill-switch: no signature once this month's account-wide usage reaches
- * 80 % of any free allowance, or while usage cannot be read. A reading up to
- * 24 h old from the same month bridges an Analytics outage (usageGate); without
- * one it stays fail-closed. Also refuses past the bucket quota. null = go on.
- */
-/** Below this share of the quota a 60 s old bucket reading is trusted. */
-const BUCKET_CACHE_HEADROOM = 0.9;
-
+/** The storage's own guard (_r2.ts writeRefusal), as a reply. null = go on. */
 async function r2Gate(r2: R2): Promise<Response | null> {
-  const { reading, error } = await readUsage(r2);
-  const gate = usageGate(reading, error, Date.now());
-  if (gate.kind === 'unknown') return json({ error: 'r2_usage_unknown', message: gate.reason }, 503);
-  if (gate.stale && reading) {
-    console.warn(
-      `ingest-skins: analytics unreadable (${error}); deciding on a reading ${Math.round((Date.now() - reading.at) / 60000)} min old`,
-    );
-  }
-  if (gate.kind === 'over') {
-    return json({ error: 'r2_free_tier_guard', message: `R2 usage near the free tier: ${gate.over}` }, 507);
-  }
-  let used: number;
   try {
-    // A cached reading only counts with 10 % headroom under the quota (Codex review).
-    used = await bucketBytes(r2, Date.now(), r2.quotaBytes * BUCKET_CACHE_HEADROOM);
+    const refusal = await writeRefusal(r2);
+    return refusal ? json({ error: refusal.code, message: refusal.message }, refusal.status) : null;
   } catch (e) {
     return r2Failed('sign_failed', e);
   }
-  if (used >= r2.quotaBytes) {
-    return json({ error: 'storage_quota_exceeded', message: `R2 holds ${used} of ${r2.quotaBytes} bytes` }, 507);
-  }
-  return null;
 }
 
 /** Runs `fn` over `items` with at most `n` in flight; results keep the input order. */
@@ -231,12 +207,6 @@ async function mapLimit<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): 
  */
 function r2Failed(code: string, e: unknown, path?: string): Response {
   return r2Failure(code, e, CORS, path);
-}
-
-/** Stored size of one object below `ship-skins/`, or null when it is not there. */
-async function sizeOf(r2: R2, path: string): Promise<number | null> {
-  const key = SKINS_PREFIX + path;
-  return (await listObjects(r2, key)).find((x) => x.key === key)?.size ?? null;
 }
 
 interface PackageBody {
@@ -306,10 +276,11 @@ async function handlePackage(
     const refused = await r2Gate(r2);
     if (refused) return refused;
     try {
+      const stored = await sizesOf(r2, unique.map((o) => SKINS_PREFIX + o.path));
       const uploads = await mapLimit(unique, 8, async (o) => {
         const base = { type: o.type, sha256: o.sha, path: o.path };
-        if ((await sizeOf(r2, o.path)) !== null) return { ...base, signedUrl: '', exists: true };
-        return { ...base, signedUrl: await presignPut(r2, SKINS_PREFIX + o.path) };
+        if (stored.has(SKINS_PREFIX + o.path)) return { ...base, signedUrl: '', exists: true };
+        return { ...base, signedUrl: await presignPut(r2, SKINS_PREFIX + o.path, o.bytes) };
       });
       return json({ ok: true, uploads });
     } catch (e) {
@@ -327,8 +298,13 @@ async function handlePackage(
   let refs: ManifestRefs;
   let manifestBytes: number;
   try {
-    if ((await sizeOf(r2, manifestPath)) === null) return json({ error: 'manifest_missing', message: manifestPath }, 409);
-    const bytes = await getObject(r2, manifestKey, MAX_BYTES.manifest);
+    let bytes: Uint8Array;
+    try {
+      bytes = await getObject(r2, manifestKey, MAX_BYTES.manifest);
+    } catch (e) {
+      if (/HTTP 404$/.test((e as Error).message)) return json({ error: 'manifest_missing', message: manifestPath }, 409);
+      throw e;
+    }
     const check = await checkManifestBytes(bytes, manifestSha, kind, entityClass);
     if (!check.ok) {
       // A wrong manifest no row references yet must not stay under its address.
@@ -342,7 +318,11 @@ async function handlePackage(
     const needed = refs.parts.map((p) => ({ path: packagePath('part', p.sha), bytes: p.bytes }));
     if (refs.interiorSha) needed.push({ path: packagePath('interior', refs.interiorSha), bytes: refs.interiorBytes ?? 0 });
     if (kind === 'ship' && refs.rootSha) needed.push({ path: packagePath('hull', refs.rootSha), bytes: -1 });
-    const sizes = await mapLimit(needed, 8, async (n) => ({ n, size: await sizeOf(r2, n.path) }));
+    const settled = await settledSizes(r2, [
+      { key: manifestKey, expected: manifestBytes },
+      ...needed.map((n) => ({ key: SKINS_PREFIX + n.path, expected: n.bytes >= 0 ? n.bytes : null })),
+    ]);
+    const sizes = needed.map((n) => ({ n, size: settled.get(SKINS_PREFIX + n.path) ?? null }));
     const bad = sizes.find((x) => x.size === null || (x.n.bytes >= 0 && x.size !== x.n.bytes));
     if (bad) {
       return json(
@@ -406,10 +386,11 @@ async function handleBlueprint(
     const refused = await r2Gate(r2);
     if (refused) return refused;
     try {
+      const stored = await sizesOf(r2, objects.map((o) => SKINS_PREFIX + o.path));
       const uploads = await mapLimit(objects, 2, async (o) => {
         const base = { type: o.type, sha256: o.sha, path: o.path };
-        if ((await sizeOf(r2, o.path)) !== null) return { ...base, signedUrl: '', exists: true };
-        return { ...base, signedUrl: await presignPut(r2, SKINS_PREFIX + o.path) };
+        if (stored.has(SKINS_PREFIX + o.path)) return { ...base, signedUrl: '', exists: true };
+        return { ...base, signedUrl: await presignPut(r2, SKINS_PREFIX + o.path, o.bytes) };
       });
       return json({ ok: true, uploads });
     } catch (e) {
@@ -434,8 +415,9 @@ async function handleBlueprint(
     return count !== 0;
   };
   try {
+    const settled = await settledSizes(r2, wanted.map((w) => ({ key: SKINS_PREFIX + w.path, expected: null })));
     for (const w of wanted) {
-      const size = await sizeOf(r2, w.path);
+      const size = settled.get(SKINS_PREFIX + w.path) ?? null;
       if (size === null) return json({ error: 'blueprint_missing', message: w.path }, 409);
       const check = size > MAX_BLUEPRINT_BYTES[w.type]
         ? ({ ok: false, error: 'blueprint_too_large', message: String(size) } as const)
@@ -594,7 +576,7 @@ Deno.serve(withPosthog('ingest-skins', async (req: Request): Promise<Response> =
           if (sha) {
             // Content-addressed: the bytes behind this key are final.
             const key = SKINS_PREFIX + path;
-            if ((await listObjects(r2, key)).some((x) => x.key === key)) {
+            if ((await sizesOf(r2, [key])).has(key)) {
               uploads.push({ path, token: '', signedUrl: '', exists: true });
               continue;
             }
@@ -663,8 +645,8 @@ Deno.serve(withPosthog('ingest-skins', async (req: Request): Promise<Response> =
         const key = SKINS_PREFIX + p;
         let verdict: 'ok' | 'missing' | 'too_large' | 'hash_mismatch' = 'ok';
         try {
-          const obj = (await listObjects(r2, key)).find((x) => x.key === key);
-          if (!obj) {
+          const size = (await settledSizes(r2, [{ key, expected: null }])).get(key);
+          if (size === undefined) {
             verdict = 'missing';
           } else {
             const { count, error: refErr } = await adminClient
@@ -673,7 +655,7 @@ Deno.serve(withPosthog('ingest-skins', async (req: Request): Promise<Response> =
               .eq('model_path', p);
             if (refErr) throw new DbError(refErr.message);
             if (needsVerification(p, count)) {
-              verdict = await checkHull(p, obj.size, () => getObject(r2, key, MAX_HULL_BYTES));
+              verdict = await checkHull(p, size, () => getObject(r2, key, MAX_HULL_BYTES));
               // Unreferenced, so no other ship can be using these wrong bytes.
               if (verdict !== 'ok') await deleteObject(r2, key);
             }
