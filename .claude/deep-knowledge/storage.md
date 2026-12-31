@@ -114,7 +114,7 @@ tables stay the source and the client's fallback; nothing is deleted from them.
 
 `<name>` is `ship`, `ship-rank`, `weapon`, `component`, `item`, `ammunition`, `manufacturer`,
 `blueprint`, `facets`, `missile`, `weapon-rank`, `component-rank`, `names-de` or `rank-parts`. The Worker
-serves only these names (`LISTS_FILE_RE` in `cloudflare/assets-worker/src/index.js`): **a new name needs
+serves only these names (`LISTS_FILE_RE` in `assets-cdn/lib/keys.js`, which the Worker imports): **a new name needs
 `npx wrangler@4 deploy` there BEFORE the first publish that lists it**, or clients get a 404 for a file
 the index names. A kind file holds ALL rows of the build (variants
 included) in the database list order (`name_localized asc nulls last, class_name asc`),
@@ -535,6 +535,19 @@ one file at a time at low priority, cancelled on navigation and foreground
 loads. Each file is a Worker request, so it runs only on a desktop-class screen
 and connection (no save-data, no 2G/3G, no phone); files are immutable, so a
 browser pays the requests once per package.
+
+## Planned: Backblaze B2 instead of R2
+
+Ordered 2026-12-29 (R2 has no hard cap, B2 without a payment method is capped at $0). The site still reads
+R2; B2 holds nine test files.
+
+- Limits per day: 2 500 Class B (GET, HEAD), 2 500 Class C (list), 1 GB download; 10 GB storage. PUT and DELETE are
+  Class A. The tight ones are B and C, not storage: R2 held 2.1 GB in 28 470 objects.
+- Measured in R2 analytics, December 2026: site 180 to 1 950 reads a day of 20 to 140 different objects; translator
+  3 744 reads a day idle, 5 500 on a normal day, 16 400 on 2026-12-19; up to 23 900 list calls a day (2026-12-20).
+- Site read path: `assets-cdn/` (Vercel function behind the CDN, a project of its own).
+- B2 keeps all versions by default: an overwritten or deleted object still counts. `verse-companion-assets` has the
+  lifecycle "keep only the last version" (set 2026-12-31); `verse-companion-backup` still has the default.
 
 ## R2 cost guard (R2 has no hard spending cap)
 
