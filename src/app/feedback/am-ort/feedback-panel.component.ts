@@ -11,7 +11,7 @@ import { pinTone, sameRoutePath } from './dock-pins';
 import { FeedbackDockService } from './feedback-dock.service';
 import { NextUpComponent } from './next-up.component';
 import { PanelIconComponent } from './panel-icons.component';
-import { PANEL_STATIONS, PageTile, PanelStation, PanelTopic, isOwnCut, pageTiles, stationCount, stationTopics } from './panel-topics';
+import { PANEL_STATIONS, PageTile, PanelStation, PanelTopic, isOwnCut, pageTiles, placeOf, stationCount, stationTopics } from './panel-topics';
 import { TopicCardComponent } from './topic-card.component';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicPageComponent, TopicSincePipe, topicKindKey } from './topic-text';
@@ -116,7 +116,7 @@ const MAX_DROPS_PHONE = 3;
             <ul class="pages">
               @for (p of tiles(); track p.path) {
                 <li>
-                  @if (dock.linkOf(p.lead); as l) {
+                  @if (p.path && dock.linkOf(p.lead); as l) {
                     <a class="tile" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event, p)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></a>
                   } @else {
                     <button type="button" class="tile" (click)="openTile(p)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></button>
@@ -150,7 +150,7 @@ const MAX_DROPS_PHONE = 3;
                   <button type="button" class="row" (click)="dock.openTopic(t.id)">
                     <sc-topic-picture [image]="t.image" [spot]="t.spot" [tone]="tone(t)" [zoom]="2.6" [whole]="ownCut(t)" />
                     <span class="rx"><strong>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</strong>
-                      <small><sc-topic-page [route]="t.route" [here]="here(t)" /><span>{{ t.at | topicSince }}</span>
+                      <small><sc-topic-page [route]="place(t)" [here]="here(t)" /><span>{{ t.at | topicSince }}</span>
                         @if (t.state === 'declined') { <span>{{ 'feedbackDock.status.declined' | translate }}</span> }</small>
                     </span>
                     <sc-panel-icon name="next" />
@@ -431,8 +431,10 @@ export class FeedbackPanelComponent {
     return pinTone(t.state);
   }
 
+  protected readonly place = placeOf;
+
   protected here(t: PanelTopic): boolean {
-    return sameRoutePath(t.route, this.dock.route());
+    return sameRoutePath(placeOf(t), this.dock.route());
   }
 
   /** A page tile: the plain click goes there and switches to its pins, at the one it leads to. */

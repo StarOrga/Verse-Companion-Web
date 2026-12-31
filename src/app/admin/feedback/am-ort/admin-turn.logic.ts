@@ -167,3 +167,19 @@ export function shipChange(messages: readonly FeedbackMessage[] | undefined): st
   }
   return null;
 }
+
+/** The page named by the ship reply (verify-ship-live.mjs), on our live site only; a bare "/" is that script's default and names no page. */
+const LIVE_PAGE_RE = /Live (?:seit [^`\n]{1,40} )?auf `https:\/\/versecompanion-alpha\.vercel\.app(\/[^`\s]+)`/;
+
+/** The page a topic's latest ship changed (path + query), from the newest system message that names one (#549). */
+export function shipPage(messages: readonly FeedbackMessage[] | undefined): string | null {
+  let page: string | null = null;
+  let at = -Infinity;
+  for (const m of messages ?? []) {
+    const hit = m.is_system ? LIVE_PAGE_RE.exec(m.body ?? '') : null;
+    if (!hit || timeOf(m.created_at) < at) continue;
+    page = hit[1];
+    at = timeOf(m.created_at);
+  }
+  return page;
+}

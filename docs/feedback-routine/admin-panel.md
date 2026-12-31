@@ -404,10 +404,12 @@ The time goes into a calendar as a 15-minute event (`calendar-event.ts`): prefil
 and an `.ics` file for Apple Calendar, Windows and Android. It carries a fixed text and a link to the board,
 never a topic or a name. Emits `feedback:reminder_add` with the target.
 
-**The way to a topic's place (#549, #554).** Every card ("Hingehen", right under its title) and every
+**The way to a topic's place (#549, #554).** Every card (its title, and "Hingehen" right under it) and every
 row of a list links to the page the topic was filed on: the stored `route` with its query, in the mode
 its `view` names where the page reads one from the address (`topicLink`). Of the admin surface only the
-hub's own pages are linked, with nothing but their tab; a topic without a route shows no link. A plain
+hub's own pages are linked, with nothing but their tab; a topic without a route leads to
+the page its latest ship reply names (`shipPage`, page only: no pin, no tile), one with neither shows no
+link. A plain
 click opens that page in the pins view, scrolled to the spot, with the topic's **bubble** open at its pin
 (`sc-topic-bubble`: the same card, without picture and stack controls), so it is decided on the spot. A
 click on any pin of the pins view opens the same bubble; its list icon leads back to the card in the

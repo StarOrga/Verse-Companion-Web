@@ -7,7 +7,7 @@ import deCatalog from '../../../../public/i18n/de.json';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { TurnItem } from '../../admin/feedback/am-ort/admin-turn.logic';
 import { FeedbackComposerComponent } from '../../admin/feedback/feedback-composer.component';
-import type { FeedbackRow } from '../../admin/feedback/feedback.types';
+import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback.types';
 import { HeartbeatState, RoutineHeartbeatService } from '../../admin/feedback/routine-heartbeat.service';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
@@ -108,8 +108,8 @@ describe('FeedbackPanelComponent', () => {
   });
 
   /** The admin's dock: the board feeds the panel. */
-  function showBoard(): void {
-    const topics = boardTopics([...items().map((i) => i.row), ...rows()], new Map(), items());
+  function showBoard(threads: ReadonlyMap<string, FeedbackMessage[]> = new Map()): void {
+    const topics = boardTopics([...items().map((i) => i.row), ...rows()], threads, items());
     dock.setTopicSource({ topics: signal(topics), loaded: signal(true), error: signal(null), people, refresh: vi.fn() });
     dock.show('topics');
     render();
@@ -427,6 +427,41 @@ describe('FeedbackPanelComponent', () => {
     expect(go).toHaveBeenCalledWith('r1');
   });
 
+  it('makes the title the link to the place, a plain title without one (#549)', () => {
+    items.set([review('r1', 1, { route: '/hq?tab=a' }), review('r2', 2)]);
+    showBoard();
+    const title = el().querySelector<HTMLAnchorElement>('sc-topic-card h4 a')!;
+    expect([title.getAttribute('href'), title.textContent]).toEqual(['/hq?tab=a', 'Titel 1']);
+    const go = vi.spyOn(dock, 'goToSpot').mockImplementation(() => undefined);
+    const swallow = (ev: Event) => ev.preventDefault();
+    document.addEventListener('click', swallow);
+    title.dispatchEvent(new MouseEvent('click', { ctrlKey: true, bubbles: true, cancelable: true }));
+    document.removeEventListener('click', swallow);
+    expect(go).not.toHaveBeenCalled();
+    title.click();
+    expect(go).toHaveBeenCalledWith('r1');
+    dock.openTopic('r2');
+    render();
+    expect(el().querySelector('sc-topic-card h4')!.textContent).toBe('Titel 2');
+    expect(el().querySelector('sc-topic-card :is(h4 a, .way)')).toBeNull();
+  });
+
+  it('leads a topic without a stored page to the one its ship changed; its tile still opens the card (#549)', () => {
+    items.set([review('r1', 1)]);
+    showBoard(new Map([['r1', [{
+      id: 'm', feedback_id: 'r1', author_id: null, is_system: true, created_at: '2026-11-22T10:00:00Z', author: null,
+      body: 'Live seit 14:05 auf `https://versecompanion-alpha.vercel.app/hq/storage` — das',
+    }]]]));
+    const hrefs = [...el().querySelectorAll('sc-topic-card :is(h4, .way) a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(['/hq/storage', '/hq/storage']);
+    expect(el().querySelector('.way')!.textContent).toContain('HQ · Lager');
+    dock.show('pages');
+    render();
+    expect(el().querySelector('.tile')!.tagName).toBe('BUTTON');
+    dock.goToSpot('r1');
+    expect(dock.shownView()).toBe('pins');
+  });
+
   it('has the way to its place on every row of a list, a finished topic included (#554)', () => {
     const done = { reviewed_at: '2026-11-25T10:00:00Z' };
     rows.set([row('l1', 1, { ...done, route: '/hq/storage?bestand=alles' }), row('l2', 2, done)]);
@@ -461,7 +496,7 @@ describe('FeedbackPanelComponent', () => {
         layer.detectChanges();
         expect(bubble()?.querySelector('h4')?.textContent).toBe('Titel 1');
       });
-      expect(bubble()!.querySelector('.way')).toBeNull();
+      expect(bubble()!.querySelector(':is(h4 a, .way)')).toBeNull();
       expect(bubble()!.querySelector('textarea')!.value).toBe('Gibt es schon');
       expect(dock.note()).toBeNull();
       bubble()!.querySelector<HTMLButtonElement>('.go')!.click();

@@ -2,7 +2,7 @@ import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback
 import { buildTurnItems } from '../../admin/feedback/am-ort/admin-turn.logic';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import {
-  boardTopics, fitPicture, isOwnCut, ownTopics, pageGroup, pageName, pageTiles, panelPins, stackOf, stationCount, stationTopics, topicLink, topicPicture, withOwnQuestions,
+  boardTopics, fitPicture, isOwnCut, ownTopics, pageGroup, pageName, pageTiles, panelPins, placeOf, stackOf, stationCount, stationTopics, topicLink, topicPicture, withOwnQuestions,
 } from './panel-topics';
 
 const SPOT = { selector: '#x', label: 'X', rect: { x: 600, y: 400, w: 100, h: 50 }, viewport: { w: 1200, h: 800 } };
@@ -43,6 +43,19 @@ describe('boardTopics (an admin sees the whole board)', () => {
     });
     expect(topics.find((t) => t.id === 'no')).toMatchObject({ text: 'Gibt es schon', quote: false });
     expect(stationTopics(topics, 'turn').map((t) => t.id)).toEqual(['release', 'held', 'review']);
+  });
+
+  it('leads to the page of the ship reply when no route is stored, without a pin or a tile there (#549)', () => {
+    const says = (id: string): FeedbackMessage[] => [{
+      id: `m-${id}`, feedback_id: id, author_id: null, is_system: true, created_at: '2026-11-22T11:00:00Z', author: null,
+      body: 'Geändert: x.\n\nLive seit 14:05 auf `https://versecompanion-alpha.vercel.app/hq/storage` — das',
+    }];
+    const shipped = { status: 'shipped' as const, shipped_at: '2026-11-22T10:00:00Z' };
+    const topics = board([row('old', shipped), row('new', { ...shipped, route: '/codex' }), row('bare', shipped)], new Map([['old', says('old')], ['new', says('new')]]));
+    const by = (id: string) => topics.find((t) => t.id === id)!;
+    expect(['old', 'new', 'bare'].map((id) => placeOf(by(id)))).toEqual(['/hq/storage', '/codex', null]);
+    expect(panelPins(topics).map((p) => p.topicId)).toEqual(['new']);
+    expect(pageTiles(topics, '/').map((t) => t.path)).toEqual(['/codex', '']);
   });
 
   it('carries the pair of a review, and only a full pair', () => {
