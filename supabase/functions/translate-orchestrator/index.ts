@@ -8,6 +8,7 @@
 //   POST { op: 'sync_sources' }                      daily pg_cron (publishable key) or admin: starts a pass per changed source
 //   POST { op: 'learn', lang }                       admin, starts a learning pass
 // import_seed / sync_sources / learn only start a pass (translation_passes); later ticks run it in slices.
+//   POST { op: 'llm', call, … }                      the worker's calls to the provider (_llm_proxy.ts), service key only
 //   POST { op: 'draft_outreach', source_id }         admin, maintainer message DRAFT (never sent)
 //   POST { op: 'app_translate', product, lang, items } admin, one synchronous slice of our own app strings
 //                                                    (_apps.ts); booked as ledger kind 'app' under the same monthly cap
@@ -33,16 +34,13 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { deleteObject, getObject, listObjects, putObject, r2FromEnv } from '../ingest-skins/_r2.ts';
 import { BUILD_ID_RE, LANG_RE } from '../ingest-catalog/_locale-shards.ts';
 import { makeLlm } from './_anthropic.ts';
-import { makeDb } from './_db.ts';
+import { makeDeps } from './_deps.ts';
+import { serveLlm } from './_llm_proxy.ts';
 import { approve, cancel, startFull, tickAll } from './_machine.ts';
 import { errMessage, failureResponse } from './_transient.ts';
-import type { Deps } from './_machine.ts';
 import type { Store } from './_io.ts';
 import { requestLearning } from './_learn_pass.ts';
-import { makePassDb, PASS_STEPS } from './_pass_db.ts';
-import { draftOutreach, makeSourceDb, startImport, syncSources } from './_sources.ts';
-import { writeAlerts } from './_alerts.ts';
-import { makeLearnDb } from './_learn_db.ts';
+import { draftOutreach, startImport, syncSources } from './_sources.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { classifyToken, publicTickClaim } from './_auth.ts';
 import { callClaude } from '../_shared/ai-ledger.ts';
@@ -59,11 +57,6 @@ function logError(msg: string, data?: Record<string, unknown>): void {
 // sync_sources by a public-key caller (the daily cron): at most one run per 6 h, claimed atomically (claim_run).
 const SYNC_SOURCES_PUBLIC_MIN_MS = 6 * 3600_000;
 const SOURCE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
-// The heavy-work lock (lock_claim / lock_release). It is given back when the request has done its slices; the
-// time to live only frees it after a request that was killed, so it is as long as the platform lets a request live.
-const HEAVY_LOCK = 'translate-orchestrator:heavy';
-const HEAVY_LOCK_TTL = '150 seconds';
-
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -133,7 +126,12 @@ Deno.serve(withPosthog('translate-orchestrator', async (req) => {
     }
   }
 
-  const r2 = r2FromEnv((k) => Deno.env.get(k));
+  const apiKey = (Deno.env.get('TRANSLATE_ANTHROPIC_API_KEY') ?? '').trim();
+  const llm = apiKey ? makeLlm(apiKey) : null;
+  // The worker's calls to the provider: the key stays here (service key only, see classifyToken).
+  if (op === 'llm') return kind === 'service' ? await serveLlm(llm, body, CORS) : json({ error: 'forbidden' }, 403);
+
+  const r2 = r2FromEnv((k) => Deno.env.get(k), 'translate');
   if (!r2) return json({ error: 'translate.r2_not_configured' }, 503);
   const store: Store = {
     async getJson(key) {
@@ -149,37 +147,13 @@ Deno.serve(withPosthog('translate-orchestrator', async (req) => {
     deleteKey: (key) => deleteObject(r2, key),
     list: async (prefix) => (await listObjects(r2, prefix)).map((o) => o.key),
   };
-  const apiKey = (Deno.env.get('TRANSLATE_ANTHROPIC_API_KEY') ?? '').trim();
-  const deps: Deps = {
-    db: makeDb(admin, () => new Date()),
-    store,
-    llm: apiKey ? makeLlm(apiKey) : null,
-    now: () => new Date(),
-    log: (msg, data) => logWarn(msg, data),
-    learn: makeLearnDb(admin, () => new Date()),
-    alerts: async (lang, buildId, rows) => {
-      await writeAlerts(admin, lang, buildId, rows);
-    },
-    passes: makePassDb(admin, () => new Date()),
-    passSteps: PASS_STEPS,
-    sources: makeSourceDb(admin, { ghToken: Deno.env.get('GITHUB_TOKEN') ?? undefined }),
-    lock: {
-      // Fails closed: when the rpc errors nobody slices (a slice that runs twice at once is worse than one that waits).
-      claim: async () => {
-        const { data, error } = await admin.rpc('lock_claim', { p_name: HEAVY_LOCK, p_ttl: HEAVY_LOCK_TTL });
-        if (error) logWarn('lock_claim failed', { error: error.message });
-        return typeof data === 'string' && data ? data : null;
-      },
-      release: async (token) => {
-        const { error } = await admin.rpc('lock_release', { p_name: HEAVY_LOCK, p_token: token });
-        if (error) logWarn('lock_release failed', { error: error.message });
-      },
-    },
-  };
+  const deps = makeDeps(admin, store, llm, { ghToken: Deno.env.get('GITHUB_TOKEN') ?? undefined, log: logWarn });
 
   try {
     switch (op) {
       case 'tick': {
+        // With Backblaze B2 the slices run in worker.ts: read one by one, their files would use up the day's reads.
+        if (r2.book) return json({ ok: true, moved: 'worker', jobs: [], passes: [], learned: [], swept: [], heavy: false });
         const fast = body.fast === true;
         const claim = publicTickClaim(fast);
         if (publicKeyCaller && !(await claimRun(admin, claim.name, claim.minMs))) {

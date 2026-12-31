@@ -15,7 +15,7 @@
 // edge request and run one at a time behind a lock; see `tickAll`.
 
 import { runVerdict, WORKER_LIMIT_KEY } from './_attempts.ts';
-import { TranslateError } from './_errors.ts';
+import { isPause, TranslateError } from './_errors.ts';
 import { sweepPrefix } from './_io.ts';
 import { openTable } from './_scan.ts';
 import { addStats, groupsOf, jobPrefix, LostRace, MAX_ATTEMPTS, monthOf, OPEN_STATUSES, round4, TERMINAL_STATUSES } from './_job.ts';
@@ -160,6 +160,11 @@ export async function advance(deps: Deps, job: Job): Promise<Status> {
     ok = true;
   } catch (e) {
     if (e instanceof LostRace) return (await deps.db.getJob(job.id))?.status ?? cur.status;
+    if (isPause(e)) {
+      const fresh = (await deps.db.getJob(job.id)) ?? cur;
+      if (fresh.stats?.run_at) await deps.db.cas(fresh, { stats: addStats(fresh, { run_at: undefined }) });
+      return fresh.status;
+    }
     if (e instanceof TranslateError) {
       await fail(deps, (await deps.db.getJob(job.id)) ?? cur, e.key);
     } else {

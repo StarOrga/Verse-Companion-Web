@@ -33,7 +33,7 @@
     "posttest:gate": "node scripts/run-gate-tests.mjs scripts/boot-splash-compositor.test.mjs",
     "test:assets-worker": "node scripts/run-gate-tests.mjs cloudflare/assets-worker/test/index.test.mjs assets-cdn/test/handler.test.mjs supabase/functions/ingest-skins/_r2-usage.test.mjs supabase/functions/starscape-summary/once-until-success.test.ts supabase/functions/api/public-docs.test.ts",
     "test:functions": "node scripts/run-gate-tests.mjs \"supabase/functions/**/*.test.ts\" \"supabase/functions/**/*.test.mjs\"",
-    "typecheck:functions": "deno check --config scripts/deno.functions.json supabase/functions/*/index.ts",
+    "typecheck:functions": "deno check --config scripts/deno.functions.json supabase/functions/*/index.ts supabase/functions/translate-orchestrator/worker.ts",
     "gate:mobile": "node scripts/mobile-gate.mjs",
     "gate:mobile:quick": "node scripts/mobile-gate.mjs --quick",
     "gate:mobile:auth": "node scripts/mobile-gate.mjs --auth",
