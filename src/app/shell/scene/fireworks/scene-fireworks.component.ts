@@ -170,6 +170,7 @@ export class SceneFireworksComponent {
   private halt(): void {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    this.slowFrames = 0;
   }
 
   private runs(now: number): boolean {
@@ -205,6 +206,12 @@ export class SceneFireworksComponent {
   private lighten(ms: number): void {
     // Only the show itself is judged, not a sky the reader has filled.
     if (this.light || this.renderer!.air.used > this.show!.full * 0.5) return;
+    // Behind or beside another window (a game, a throttling browser) slow frames are not this device's
+    // verdict, and the lighter show would stay for good (#564).
+    if (!this.motion.focused()) {
+      this.slowFrames = 0;
+      return;
+    }
     this.slowFrames = ms > SLOW_FRAME_MS && ms < 250 ? this.slowFrames + 1 : 0;
     if (this.slowFrames < SLOW_FRAMES) return;
     this.light = true;

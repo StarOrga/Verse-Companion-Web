@@ -43,6 +43,9 @@ describe('AmbientMotionService', () => {
     expect(motion.running()).toBe(true);
     expect(paused()).toBe(false);
     expect(seen).toEqual([]);
+    expect(motion.focused(), 'what measures the device can still tell').toBe(false);
+    focus();
+    expect(motion.focused()).toBe(true);
   });
 
   it('stands still while the page is hidden, class and listeners alike', () => {

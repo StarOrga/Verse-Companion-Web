@@ -28,7 +28,12 @@ export class AmbientMotionService {
   private readonly zone = inject(NgZone);
   private readonly injector = inject(Injector);
   private readonly visible = signal(typeof document === 'undefined' || document.visibilityState !== 'hidden');
-  private readonly focused = signal(true);
+  private readonly focus = signal(true);
+  /**
+   * Whether this window has the focus. Not a reason to stop (that is {@link running}): only for what
+   * measures this device, whose frames say little while another window, maybe a game, takes the GPU.
+   */
+  readonly focused = this.focus.asReadonly();
   /**
    * Resolved at the first blur, the first moment the choice matters: the scene and its specs
    * must not spin up the account (and a Supabase client) just because something moves.
@@ -50,11 +55,11 @@ export class AmbientMotionService {
       // Focus moving into an embedded frame blurs the window too; the user is still here.
       if (document.activeElement instanceof HTMLIFrameElement) return;
       if (!this.prefs()) this.prefs.set(this.injector.get(MotionPrefsService));
-      this.focused.set(false);
+      this.focus.set(false);
       this.tell();
     };
     const onFocus = (): void => {
-      this.focused.set(true);
+      this.focus.set(true);
       this.tell();
     };
     this.zone.runOutsideAngular(() => {
