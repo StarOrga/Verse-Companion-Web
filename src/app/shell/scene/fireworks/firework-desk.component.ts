@@ -7,14 +7,14 @@ import { ScPopupComponent } from '../../../shared/popup/sc-popup.component';
 import { ScTooltipDirective } from '../../../shared/tooltip/sc-tooltip.directive';
 import { PageCornerService } from '../../corners/page-corner.service';
 import { ACTS } from './firework-acts';
-import { FireworkDeskService, TEMPO_MAX, TEMPO_MIN } from './firework-desk.service';
+import { AMOUNT_MAX, AMOUNT_MIN, FireworkDeskService, TEMPO_MAX, TEMPO_MIN } from './firework-desk.service';
 
 const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M18.4 5.6l-2.9 2.9M8.5 15.5l-2.9 2.9';
 
 /**
  * The firework desk: a quiet button at the bottom of the hub on New Year's. It opens a small panel
  * to send up towns, rockets, the HQ salute and giants by hand, as often as one likes, to switch
- * each of them off, and to slow time down. It stays open beside the show until it is closed. Where
+ * each of them off, to choose how much goes up by itself, and to slow time down. It stays open beside the show until it is closed. Where
  * the Tools dial is drawn (phone, tablet) the button is one of its entries instead.
  */
 @Component({
@@ -47,8 +47,14 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
                     </button>
                   </div>
                 }
-                <label class="tempo">
-                  <span>{{ 'fireworks.tempo' | translate }}</span>
+                <label class="slide">
+                  <span class="name">{{ 'fireworks.amount' | translate }}</span>
+                  <input type="range" [min]="amountMin" [max]="amountMax" step="0.1" [value]="desk.amount()"
+                         [attr.aria-valuetext]="amountPercent()" (input)="desk.setAmount(+$any($event.target).value)" />
+                  <span class="value">{{ amountPercent() }}</span>
+                </label>
+                <label class="slide">
+                  <span class="name">{{ 'fireworks.tempo' | translate }}</span>
                   <input type="range" [min]="min" [max]="max" step="0.1" [value]="desk.tempo()"
                          [attr.aria-valuetext]="percent()" (input)="desk.setTempo(+$any($event.target).value)" />
                   <span class="value">{{ percent() }}</span>
@@ -90,8 +96,9 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
     .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--sc-fg-2); transition: transform 0.16s; }
     .sw[aria-checked='true'] .track { background: color-mix(in srgb, var(--sc-accent) 35%, transparent); border-color: var(--sc-accent); }
     .sw[aria-checked='true'] .knob { transform: translateX(16px); background: var(--sc-accent); }
-    .tempo { display: flex; align-items: center; gap: var(--sc-space-2); min-height: var(--_d); color: var(--sc-fg-1); font-size: max(13px, var(--sc-fs-floor)); }
-    .tempo input { flex: 1; min-width: 0; height: var(--_d); accent-color: var(--sc-accent); }
+    .slide { display: flex; align-items: center; gap: var(--sc-space-2); min-height: var(--_d); color: var(--sc-fg-1); font-size: max(13px, var(--sc-fs-floor)); }
+    .name { flex: none; min-width: 7ch; }
+    .slide input { flex: 1; min-width: 0; height: var(--_d); accent-color: var(--sc-accent); }
     .value { width: 6ch; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     /* Phone: the panel is a bar of the transient row, beside the launcher's lane. */
     :host-context(html[data-sc-phone]) .wrap, :host-context(html[data-sc-compact]) .wrap {
@@ -110,10 +117,14 @@ export class FireworkDeskComponent {
   protected readonly icon = ICON;
   protected readonly min = TEMPO_MIN;
   protected readonly max = TEMPO_MAX;
+  protected readonly amountMin = AMOUNT_MIN;
+  protected readonly amountMax = AMOUNT_MAX;
   protected readonly open = signal(false);
   /** The Tools dial takes the button in (the same condition as FabDialComponent.shown). */
   protected readonly inDial = computed(() => this.mode.phone() || this.mode.compact() || this.mode.tablet());
   protected readonly percent = computed(() => `${Math.round(this.desk.tempo() * 100)} %`);
+
+  protected readonly amountPercent = computed(() => `${Math.round(this.desk.amount() * 100)} %`);
 
   constructor() {
     effect((onCleanup) => {
