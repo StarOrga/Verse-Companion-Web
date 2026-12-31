@@ -4,15 +4,22 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
+import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback.types';
 import { AnalyticsService } from '../../core/analytics.service';
 import { FeedbackComposerSeedService } from '../feedback-composer-seed.service';
 import { PanelNavigationService } from '../panel-navigation.service';
 import { routePath } from './dock-pins';
-import { BOARD_PATH, PanelTopic, TopicLink, placeLink, placeOf } from './panel-topics';
+import { BOARD_PATH, PanelTopic, TopicLink, boardPlace, placeLink, placeOf } from './panel-topics';
 import { SpotFlashComponent, followSpot, pageTick } from './spot-follow';
 import { SpotJump, jumpAfter, startJump } from './spot-jump';
 
 export type TopicPlace = Pick<PanelTopic, 'id' | 'route' | 'shipRoute' | 'view' | 'spot' | 'panel'>;
+
+/** A topic's place with the link that leads there; `route` names the page. */
+export interface TopicWay extends TopicLink {
+  place: TopicPlace;
+  route: string | null;
+}
 
 /**
  * „Hingehen“ of the classic feedback board (#549), in the corner panel and on /admin/feedback: the page is opened by
@@ -64,6 +71,17 @@ export class SpotJumpService {
   /** Where a topic's link leads. One about the feedback panel itself (#561) has none: the reader is in it. */
   linkOf(place: TopicPlace): TopicLink | null {
     return place.panel ? null : placeLink(place, this.url()?.urlAfterRedirects ?? this.router.url);
+  }
+
+  /** The way to every board topic's place; a topic without a reachable one is not in it. */
+  waysOf(rows: readonly FeedbackRow[], threads: ReadonlyMap<string, readonly FeedbackMessage[]>): Map<string, TopicWay> {
+    const ways = new Map<string, TopicWay>();
+    for (const row of rows) {
+      const place = boardPlace(row, threads.get(row.id));
+      const link = this.linkOf(place);
+      if (link) ways.set(row.id, { ...link, place, route: placeOf(place) });
+    }
+    return ways;
   }
 
   /** A plain click on a topic's link: the panel steps aside, the spot is pointed out once its page is there. */

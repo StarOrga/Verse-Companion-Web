@@ -63,7 +63,6 @@ import {
   declineReasonLabelKey,
   declineReasonTextKey,
   deliveredByDay,
-  doneTime,
   feedbackBucket,
   flightPosition,
   isArchived,
@@ -110,10 +109,8 @@ import { isPlainLeftClick } from '../../core/modified-click.util';
 import { PanelNavigationService } from '../../feedback/panel-navigation.service';
 import { FeedbackContextService, insertTopic } from '../../feedback/feedback-context.service';
 import { FeedbackComposerSeedService } from '../../feedback/feedback-composer-seed.service';
-import { PanelIconComponent } from '../../feedback/am-ort/panel-icons.component';
-import { TopicLink, boardPlace, placeOf } from '../../feedback/am-ort/panel-topics';
-import { SpotJumpService, TopicPlace } from '../../feedback/am-ort/spot-jump.service';
-import { TopicPageComponent } from '../../feedback/am-ort/topic-text';
+import { SpotJumpService } from '../../feedback/am-ort/spot-jump.service';
+import { TopicWayComponent } from './topic-way.component';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ScDateRelativePipe } from '../../core/locale/sc-relative-date.pipe';
 import { formatScDate, relativeDayBucket } from '../../core/locale/date-format';
@@ -239,8 +236,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     ScTooltipDirective,
     CharCounterComponent,
     ScActionDirective,
-    PanelIconComponent,
-    TopicPageComponent,
+    TopicWayComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -661,15 +657,11 @@ type AvatarTone = 'adm' | 'col' | 'usr';
             </span>
           </button>
 
+          @let way = ways().get(m.id);
+          @if (!feed && way) { <sc-topic-way [way]="way" (leave)="goToPlace(m)" /> }
           <!-- Delivered rows carry their two links right on the card: go and
                look at it in the app, and the PR / issue behind it. A shipped
                topic still waiting for its sign-off gets the ✓ right here. -->
-          @let way = placeLink(m);
-          @if (!feed && way) {
-            <div class="card-links">
-              <ng-container [ngTemplateOutlet]="goThere" [ngTemplateOutletContext]="{ $implicit: m, way }"></ng-container>
-            </div>
-          }
           @if (feed) {
             <div class="card-links">
               @if (inReview(m)) {
@@ -677,9 +669,8 @@ type AvatarTone = 'adm' | 'col' | 'usr';
                   ✓ {{ 'adminFeedback.review.accept' | translate }}
                 </button>
               }
-              <!-- The exact place wins over the start page of the topic's area. -->
               @if (way) {
-                <ng-container [ngTemplateOutlet]="goThere" [ngTemplateOutletContext]="{ $implicit: m, way }"></ng-container>
+                <sc-topic-way [way]="way" (leave)="goToPlace(m)" />
               } @else if (areaLink(m); as href) {
                 <a scAction tier="secondary" [routerLink]="href" (click)="onViewInApp($event)" [scTooltip]="'adminFeedback.stream.viewTitle' | translate: { area: (areaLabelKey(areaOf(m)!) | translate) }">
                   ▸ {{ 'adminFeedback.stream.view' | translate }}
@@ -689,15 +680,6 @@ type AvatarTone = 'adm' | 'col' | 'usr';
             </div>
           }
         </article>
-      </ng-template>
-
-      <!-- "Hingehen" (#549): the page the topic is about, at its spot. Beside the card's
-           toggle, never inside it: an anchor in a button is no link. -->
-      <ng-template #goThere let-m let-way="way">
-        <a class="go" [routerLink]="way.path" [queryParams]="way.query" (click)="goToPlace($event, m)">
-          <b>{{ 'feedbackDock.panel.goTo' | translate }}</b><sc-topic-page [route]="way.route" /><sc-panel-icon name="go" />
-        </a>
-        <span class="go-lost" role="status">@if (spots.lostSpot() === m.id) { {{ 'feedbackDock.pin.gone' | translate }} }</span>
       </ng-template>
 
       <!-- Role-coloured avatar: admin red (elevated access), collaborator light
@@ -851,11 +833,8 @@ type AvatarTone = 'adm' | 'col' | 'usr';
           <header class="sh-head">
             <button type="button" class="sh-btn" (click)="closeTopic()" [attr.aria-label]="'adminFeedback.sheet.close' | translate" [scTooltip]="'adminFeedback.sheet.close' | translate">←</button>
             @if (topicNo(m); as no) { <span class="topic-no">#{{ no }}</span> }
-            @if (placeLink(m); as way) {
-              <div class="sh-lead">
-                <a class="sh-title" [routerLink]="way.path" [queryParams]="way.query" (click)="goToPlace($event, m)" [scTooltip]="'adminFeedback.sheet.toPlace' | translate">{{ cardTitle(m, 120) }}</a>
-                <div class="sh-way"><ng-container [ngTemplateOutlet]="goThere" [ngTemplateOutletContext]="{ $implicit: m, way }"></ng-container></div>
-              </div>
+            @if (ways().get(m.id); as way) {
+              <sc-topic-way [way]="way" [heading]="cardTitle(m, 120)" (leave)="goToPlace(m)" />
             } @else {
               <span class="sh-title">{{ cardTitle(m, 120) }}</span>
             }
@@ -1474,17 +1453,6 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .sh-btn:hover { background: var(--sc-bg-2); color: var(--sc-fg-0); }
     .sh-btn.text { font-size: max(0.78rem, var(--sc-fs-floor)); padding: 0 10px; color: var(--sc-accent); }
     .sh-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 0.9rem; }
-    .sh-lead { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-    a.sh-title { flex: none; border-radius: 4px; color: inherit; text-decoration: underline 1px color-mix(in srgb, var(--sc-accent) 60%, transparent); text-underline-offset: 4px; }
-    a.sh-title:hover { color: var(--sc-accent); text-decoration-color: currentColor; }
-    .sh-way { display: flex; align-items: center; gap: 0 12px; min-width: 0; }
-    .go { display: inline-flex; align-items: center; gap: 4px; min-width: 0; border-radius: 4px; color: var(--sc-accent); font-size: max(14px, var(--sc-fs-floor)); text-decoration: none; white-space: nowrap; --icon: 16px; }
-    .go b { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
-    .go sc-topic-page { overflow: hidden; text-overflow: ellipsis; }
-    .go:hover :is(b, sc-topic-page) { text-decoration: underline; text-underline-offset: 4px; }
-    .go-lost { flex: none; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-    .go-lost:empty { display: none; }
-    @media (pointer: coarse) { .card-links .go { min-height: 44px; } }
     .sh-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sc-gap-2); padding: var(--sc-pad-2); scrollbar-width: thin; }
     /* The sticky reply bar. Its top border is the ONLY frame down here (admin
        feedback 187574ed) — the composer inside runs frameless — and the
@@ -2210,39 +2178,17 @@ export class AdminFeedbackComponent implements OnInit {
     return true;
   }
 
-  // ---- The way to a topic's place (#549) --------------------------------------
+  /** The way to each topic's place (#549); on a delivered card it wins over the area's start page. */
+  private readonly spots = inject(SpotJumpService);
+  protected readonly ways = computed(() => this.spots.waysOf(this.messages(), this.threads()));
 
-  protected readonly spots = inject(SpotJumpService);
-
-  /** Every topic's place with its link; a topic without a reachable one is not in here. */
-  private readonly places = computed(() => {
-    const out = new Map<string, { place: TopicPlace; way: TopicLink & { route: string | null } }>();
-    for (const m of this.messages()) {
-      const place = boardPlace(m, this.threads().get(m.id));
-      const link = this.spots.linkOf(place);
-      if (link) out.set(m.id, { place, way: { ...link, route: placeOf(place) } });
-    }
-    return out;
-  });
-
-  placeLink(m: FeedbackRow): (TopicLink & { route: string | null }) | null {
-    return this.places().get(m.id)?.way ?? null;
-  }
-
-  /**
-   * A plain click on "Hingehen": the link opens the page, the spot blinks there. The corner panel folds away with this
-   * topic open in it, so it is what the next click on the launcher shows. Every other click is the browser's.
-   */
-  goToPlace(event: MouseEvent, m: FeedbackRow): void {
-    const place = this.places().get(m.id)?.place;
-    if (!place || !isPlainLeftClick(event)) return;
+  /** "Hingehen": the corner panel folds away with this topic open in it, so the next click on the launcher shows it. */
+  goToPlace(m: FeedbackRow): void {
+    const place = this.ways().get(m.id)!.place;
     this.spots.go(place, this.embedded());
-    if (this.embedded()) {
-      if (this.openId() !== m.id) this.openTopic(m.id);
-    } else if (this.spots.onBoard(place) && !this.twoPane()) {
-      // The place is this very page: the opened topic would cover it.
-      this.dismissSheets();
-    }
+    if (this.embedded() && this.openId() !== m.id) this.openTopic(m.id);
+    // The place is this very page: the opened topic would cover it.
+    if (!this.embedded() && !this.twoPane() && this.spots.onBoard(place)) this.dismissSheets();
   }
 
   closeTopic(): void {
