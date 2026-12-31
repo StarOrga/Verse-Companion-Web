@@ -238,7 +238,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     <!-- #549, #562: the heading is the way to the place, wherever there is one. -->
     <ng-template #head let-text>
       @if (!atSpot() && link(); as l) {
-        <a scTitleLink [text]="text" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)" [scTooltip]="linkHint()"></a>
+        <a sc-title-link [text]="text" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)" [scTooltip]="linkHint()"><sc-panel-icon name="go" /></a>
       } @else {
         <ng-container>{{ text }}</ng-container>
       }
@@ -270,7 +270,8 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     .t-accent { color: var(--sc-accent); } .t-hot { color: var(--sc-accent-hot); } .t-warning { color: var(--sc-warning); } .t-muted { color: var(--sc-fg-1); }
     .lost { flex: none; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .lost:empty { display: none; }
-    .txt { flex: 0 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; }
+    /* The box reaches past its text, so the focus ring of the title is not cut off. */
+    .txt { flex: 0 1 auto; min-height: 0; margin: -4px -8px 0; padding: 4px 8px 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; }
     h4, p, blockquote { flex: none; margin: 0; overflow-wrap: anywhere; }
     h4 { font: 600 18px / 1.35 var(--sc-font-body); letter-spacing: 0; text-transform: none; color: var(--sc-fg-0); text-wrap: balance; }
     h4.ask { color: var(--sc-warning); }

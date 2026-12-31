@@ -404,8 +404,9 @@ The time goes into a calendar as a 15-minute event (`calendar-event.ts`): prefil
 and an `.ics` file for Apple Calendar, Windows and Android. It carries a fixed text and a link to the board,
 never a topic or a name. Emits `feedback:reminder_add` with the target.
 
-**The way to a topic's place (#549, #554).** Every card by its title (`a[scTitleLink]`:
-an arrow after the last word, no underline; the tooltip names the page, #562) and every row of a list links to the page the topic is about: the routine's `target` when it set one (below), else the
+**The way to a topic's place (#549, #554).** Every card by its title (`a[sc-title-link]`:
+an arrow after the last word, no underline; the tooltip names the page, #562) and every row of a list links
+to the page the topic is about: the routine's `target` when it set one (below), else the
 page it was filed on, the stored `route` with its query, in the mode
 its `view` names where the page reads one from the address (`topicLink`). Of the admin surface only the
 hub's own pages are linked, with nothing but their tab; a topic without a route leads to

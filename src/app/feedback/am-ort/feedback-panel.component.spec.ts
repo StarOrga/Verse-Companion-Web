@@ -14,6 +14,7 @@ import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
 import { LocaleService } from '../../core/locale/locale.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
+import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { FeedbackAttachmentSignerService } from '../feedback-attachment-signer.service';
 import { FeedbackDraftService } from '../feedback-draft.service';
 import { PageScreenshotService } from '../page-screenshot.service';
@@ -69,6 +70,8 @@ describe('FeedbackPanelComponent', () => {
   const text = () => el().textContent!.replace(/\s+/g, ' ');
   const button = (label: string) => [...el().querySelectorAll('button')].find((b) => b.textContent!.includes(label))!;
   const render = () => fixture.detectChanges();
+  /** What the title's tooltip says: the page and what a click does. */
+  const titleHint = () => fixture.debugElement.query(By.css('sc-topic-card h4 a')).injector.get(ScTooltipDirective).scTooltip();
 
   beforeEach(() => {
     items.set([]);

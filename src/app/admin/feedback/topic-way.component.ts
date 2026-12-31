@@ -20,7 +20,7 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
   template: `
     @let w = way();
     @if (heading(); as text) {
-      <a scTitleLink class="lead" [text]="text" [oneLine]="true" [routerLink]="w.path" [queryParams]="w.query" (click)="visit($event)" [scTooltip]="'adminFeedback.sheet.toPlace' | translate"></a>
+      <a sc-title-link class="lead" [text]="text" [oneLine]="true" [routerLink]="w.path" [queryParams]="w.query" (click)="visit($event)" [scTooltip]="'adminFeedback.sheet.toPlace' | translate"><sc-panel-icon name="go" /></a>
     }
     <div class="way">
       <a class="go" [routerLink]="w.path" [queryParams]="w.query" (click)="visit($event)">
