@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { isPlainLeftClick } from '../../core/modified-click.util';
 import { PanelIconComponent } from '../../feedback/am-ort/panel-icons.component';
 import { SpotJumpService, TopicWay } from '../../feedback/am-ort/spot-jump.service';
+import { TitleLinkComponent } from '../../feedback/am-ort/title-link.component';
 import { TopicPageComponent } from '../../feedback/am-ort/topic-text';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 
@@ -14,12 +15,12 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
  */
 @Component({
   selector: 'sc-topic-way',
-  imports: [RouterLink, TranslatePipe, PanelIconComponent, ScTooltipDirective, TopicPageComponent],
+  imports: [RouterLink, TranslatePipe, PanelIconComponent, ScTooltipDirective, TitleLinkComponent, TopicPageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let w = way();
     @if (heading(); as text) {
-      <a class="lead" [routerLink]="w.path" [queryParams]="w.query" (click)="visit($event)" [scTooltip]="'adminFeedback.sheet.toPlace' | translate">{{ text }}</a>
+      <a scTitleLink class="lead" [text]="text" [oneLine]="true" [routerLink]="w.path" [queryParams]="w.query" (click)="visit($event)" [scTooltip]="'adminFeedback.sheet.toPlace' | translate"></a>
     }
     <div class="way">
       <a class="go" [routerLink]="w.path" [queryParams]="w.query" (click)="visit($event)">
@@ -31,9 +32,7 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
   styles: [`
     :host { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     :host(:has(.lead)) { flex: 1 1 auto; }
-    .lead { overflow: hidden; border-radius: 4px; font-weight: 600; font-size: 0.9rem; white-space: nowrap; text-overflow: ellipsis; color: inherit;
-      text-decoration: underline 1px color-mix(in srgb, var(--sc-accent) 60%, transparent); text-underline-offset: 4px; }
-    .lead:hover { color: var(--sc-accent); text-decoration-color: currentColor; }
+    .lead { font-weight: 600; font-size: 0.9rem; }
     .way { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; font-size: max(14px, var(--sc-fs-floor)); }
     .go { display: inline-flex; align-items: center; gap: 4px; min-width: 0; border-radius: 4px; color: var(--sc-accent); text-decoration: none; white-space: nowrap; --icon: 16px; }
     .go b { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }

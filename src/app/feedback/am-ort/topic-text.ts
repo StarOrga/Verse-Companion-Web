@@ -32,6 +32,12 @@ export class TopicPageComponent {
   readonly name = computed(() => pageName(this.route()));
 }
 
+/** The name of a page as text, worded like `sc-topic-page`; `say` translates a key. */
+export function pageLabel(route: string, say: (key: string) => string): string {
+  const { key, detail, parent } = pageName(route);
+  return [parent && say(parent), detail ?? (key && say(key))].filter(Boolean).join(' · ');
+}
+
 /** i18n key of what a topic waits for ("Abnahme", "Freigabe", "Rückfrage") or where it stands. */
 export function topicKindKey(topic: PanelTopic): string {
   return topic.state === 'waiting' ? 'feedbackDock.panel.question' : `feedbackDock.status.${topic.state}`;
