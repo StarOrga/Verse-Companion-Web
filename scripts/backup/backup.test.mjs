@@ -52,6 +52,23 @@ test('settings name what is missing and never print a value', () => {
   assert.throws(() => settings({ BACKUP_R2_BUCKET: 'b' }), (e) => /BACKUP_PASSPHRASE/.test(e.message) && !/BACKUP_R2_BUCKET/.test(e.message));
 });
 
+test('the B2 key switches the bucket, and B2 gets a signature for its region', async () => {
+  const seen = [];
+  const pass = { BACKUP_PASSPHRASE: 'x'.repeat(20) };
+  const r2Env = { BACKUP_R2_ACCOUNT_ID: 'acc', BACKUP_R2_BUCKET: 'old', BACKUP_R2_ACCESS_KEY_ID: 'i', BACKUP_R2_SECRET_ACCESS_KEY: 's' };
+  const b2Env = { BACKUP_B2_ENDPOINT: 'https://s3.eu-central-003.backblazeb2.com', BACKUP_B2_BUCKET: 'new', BACKUP_B2_KEY_ID: 'i', BACKUP_B2_APPLICATION_KEY: 's' };
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { seen.push([url, /\/(auto|eu-central-003)\/s3/.exec(init.headers.authorization)[1]]); return new Response(''); };
+  try {
+    await settings({ ...pass, ...r2Env, BACKUP_B2_ENDPOINT: b2Env.BACKUP_B2_ENDPOINT, BACKUP_B2_BUCKET: 'new' }).r2.get('k');
+    await settings({ ...pass, ...r2Env, ...b2Env }).r2.get('k');
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.deepEqual(seen, [['https://acc.r2.cloudflarestorage.com/old/k', 'auto'], ['https://s3.eu-central-003.backblazeb2.com/new/k', 'eu-central-003']]);
+  assert.throws(() => settings({ ...pass, BACKUP_B2_KEY_ID: 'i' }), /BACKUP_B2_APPLICATION_KEY/);
+});
+
 test('the R2 client signs, pages and retries a 503 but not a 403', async () => {
   const calls = [];
   const answers = [
