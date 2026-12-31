@@ -95,6 +95,11 @@ export class FeedbackComposerSeedService {
     this._topicRequests.update((n) => n + 1);
   }
 
+  /** Keep a topic for the board that opens next, without asking for one (#549: the reader went to its place). */
+  parkTopic(id: string): void {
+    this._pendingTopic.set(id);
+  }
+
   /** Take (and clear) the requested topic id; null when there is none. */
   takeTopic(): string | null {
     const id = this._pendingTopic();

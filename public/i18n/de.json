@@ -6626,6 +6626,7 @@
       "viewer": "Nutzer"
     },
     "sheet": {
+      "toPlace": "Seite an der Stelle öffnen, um die es geht",
       "pickTopic": "Wähle links ein Thema, um seinen Verlauf hier zu lesen und zu antworten.",
       "close": "Zurück zur Liste",
       "showOneMore": "1 weitere einblenden ({{count}} dazwischen)",

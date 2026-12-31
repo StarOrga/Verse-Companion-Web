@@ -1,11 +1,11 @@
-import { Event, NavigationCancel, NavigationCancellationCode, NavigationEnd, NavigationError } from '@angular/router';
+import { Event, NavigationCancel, NavigationCancellationCode, NavigationEnd, NavigationError, Router } from '@angular/router';
 import type { FeedbackSpot } from '../feedback-context';
 import { routePath, sameRoutePath } from './dock-pins';
 import { locateSpot } from './pin-placement';
 
 /**
  * „Hingehen“ (#549, #554): the way from a topic's card or a page tile to the place it is about. Pure parts; the
- * state is in `FeedbackDockService`, the scrolling and the flash in `sc-feedback-pins-layer`.
+ * state is in `FeedbackDockService` (classic board: `SpotJumpService`), the scrolling and the flash in `spot-follow.ts`.
  */
 
 /** How long a spot that is not on its page yet (lazy data) is waited for, from the page's arrival (ms). */
@@ -30,6 +30,12 @@ export interface SpotJump {
   redirecting: boolean;
   /** The topic's bubble opens at the spot (from its card); a page tile only points the pin out. */
   bubble: boolean;
+}
+
+/** The jump a link starts. The router skips a navigation to the address on screen, so there the page is reached at once. */
+export function startJump(router: Router, link: { path: string; query: Record<string, string> }, to: Pick<SpotJump, 'topicId' | 'route' | 'spot' | 'bubble'>): SpotJump {
+  const target = router.serializeUrl(router.createUrlTree([link.path], { queryParams: link.query }));
+  return { ...to, page: target === router.url ? routePath(router.url) : null, redirecting: false };
 }
 
 /** The jump after a router event; null = the reader went somewhere else, or the page did not open. */
