@@ -1,7 +1,7 @@
 # User-data backup
 
 Nightly (01:40 UTC) and before every `npm run db:push`, `.github/workflows/user-data-backup.yml` copies what only
-users can give us into a private R2 bucket of our own. Kept: 30 days, and never fewer than the newest seven.
+users can give us into a private bucket of our own (Backblaze B2; until its key is set, Cloudflare R2). Kept: 30 days, and never fewer than the newest seven.
 
 | Stored | Content |
 |---|---|
@@ -21,15 +21,14 @@ empty database built from the migrations, every row count is compared, and a ran
 
 Works in the browser alone, also on a phone.
 
-1. [Create the bucket](https://dash.cloudflare.com/115d75098864fcf13d36dc1aec1d874a/r2/new) with the name
-   `vc-user-backup`. No public access, no custom domain, no jurisdiction (that would be another endpoint).
-2. [R2 API tokens](https://dash.cloudflare.com/115d75098864fcf13d36dc1aec1d874a/r2/api-tokens): token with "Object
-   Read & Write" for this one bucket only, no expiry. Cloudflare shows the access key id and the secret once.
+1. Backblaze B2: a **private** bucket (`verse-companion-backup`), lifecycle "keep only the last version" - otherwise an
+   expired backup is only hidden and stays readable.
+2. An application key for this one bucket, "Read and Write". Backblaze shows it once.
 3. Make a passphrase (at least 20 characters) and store it in the password manager **first**. Without it no backup can
    be read, by nobody.
 4. [Add three repository secrets](https://github.com/StarOrga/Verse-Companion-Web/settings/secrets/actions/new):
-   `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`, `BACKUP_PASSPHRASE` (or `gh secret set <name>`, which asks
-   for the value). Another account or bucket name: `BACKUP_R2_ACCOUNT_ID`, `BACKUP_R2_BUCKET`.
+   `BACKUP_B2_KEY_ID`, `BACKUP_B2_APPLICATION_KEY`, `BACKUP_PASSPHRASE` (or `gh secret set <name>`, which asks for the
+   value). Endpoint and bucket name stand in the workflow. Without the two B2 secrets the old `BACKUP_R2_*` ones count.
 5. First run including the trial restore: `gh workflow run user-data-backup.yml -f reason=first -f drill=true`
 
 Whether the live database and the private files can be read, without a bucket and without storing anything:
@@ -40,7 +39,7 @@ Until `BACKUP_PASSPHRASE` exists the nightly run fails (on purpose, a missing ba
 
 ## Restore
 
-Set the five `BACKUP_*` values in the shell, then:
+Set `BACKUP_B2_ENDPOINT`, `BACKUP_B2_BUCKET`, the two key values and `BACKUP_PASSPHRASE` in the shell, then:
 
 ```
 node scripts/backup/restore.mjs --list

@@ -536,18 +536,26 @@ loads. Each file is a Worker request, so it runs only on a desktop-class screen
 and connection (no save-data, no 2G/3G, no phone); files are immutable, so a
 browser pays the requests once per package.
 
-## Planned: Backblaze B2 instead of R2
+## Backblaze B2 (replaces R2)
 
-Ordered 2026-12-29 (R2 has no hard cap, B2 without a payment method is capped at $0). The site still reads
-R2; B2 holds nine test files.
+Ordered 2026-12-29: R2 has no hard cap, B2 without a payment method is capped at $0. Built in steps; what a function
+talks to is decided by its secrets alone (`ingest-skins/_r2.ts` `r2FromEnv`): all four `B2_*` set = B2, otherwise R2.
+Taking them away again is the way back while the R2 bucket exists. The names keep "R2" until R2 is gone.
 
-- Limits per day: 2 500 Class B (GET, HEAD), 2 500 Class C (list), 1 GB download; 10 GB storage. PUT and DELETE are
-  Class A. The tight ones are B and C, not storage: R2 held 2.1 GB in 28 470 objects.
-- Measured in R2 analytics, December 2026: site 180 to 1 950 reads a day of 20 to 140 different objects; translator
-  3 744 reads a day idle, 5 500 on a normal day, 16 400 on 2026-12-19; up to 23 900 list calls a day (2026-12-20).
-- Site read path: `assets-cdn/` (Vercel function behind the CDN, a project of its own).
-- B2 keeps all versions by default: an overwritten or deleted object still counts. `verse-companion-assets` has the
-  lifecycle "keep only the last version" (set 2026-12-31); `verse-companion-backup` still has the default.
+- **Limits per day** (reset 00:00 UTC, both buckets together): 2 500 Class B (GET, HEAD), 2 500 Class C (list), 1 GB
+  download; 10 GB storage. PUT and DELETE are Class A, free. Tight are B and C, not storage (2.2 GB, 28 644 objects).
+- **Site**: `assets-cdn/`, a Vercel function behind the CDN, a project of its own. It needs the larger half of B.
+- **Edge functions** book every GET, HEAD and list first (`storage_spend`, shares in `_storage-book.ts` `DAILY_SHARE`).
+  A used-up share is a 503 `transient`, the same call works after 00:00 UTC. Look: `select * from storage_days`.
+- **No list call per object any more**: `storage_objects` holds what lies under `ship-skins/`. Sign and prune read it;
+  a commit asks the bucket once per new object (HEAD) and writes it down. Uploads are signed for their exact length.
+- **Once a day** `service-health` lists the bucket (about 30 calls), makes the books equal to it, stores the bucket's size
+  for the quota gate (`storage_state`, older than 7 days = nothing may be written) and drops diagnostic logs past 30 days.
+- **Lifecycle "keep only the last version"** on both buckets. The B2 default keeps every version: a deleted file would
+  go on counting, and an expired backup would stay readable.
+- **Translator**: does not fit (about 45 000 reads on 2026-12-29: work files and translation memory, read again in every
+  slice). It must move off per-file reads before the switch.
+- **Backup**: `verse-companion-backup`, a key of its own ([backup.md](../../docs/backup.md)).
 
 ## R2 cost guard (R2 has no hard spending cap)
 

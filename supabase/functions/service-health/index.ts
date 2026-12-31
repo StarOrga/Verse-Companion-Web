@@ -8,6 +8,7 @@
 // passive ai_calls error rate of the last 24 h. Levels follow d-thresh (posthog-guard.ts serviceLevel).
 // A service turning red files an origin='service' board item (same cap/dedupe as posthog-signal); turning ok again posts
 // a system message and sets the item to shipped ("Dienst wieder erreichbar") only while no human touched it.
+// Once a day it lists the asset bucket and corrects its books (_shared/storage-check.ts; only with Backblaze B2).
 // Also looks at the database itself (RPC db_health: size from 400 MB on, SQL jobs whose last run failed) and at the
 // published files of a fresh live build (missing lists are published again once before anything is filed); each finding is a board item, repeated at most once a day while it lasts.
 // verify_jwt=false (config.toml): pg_cron has only the publishable key; the run is throttled via guard_runs (50 min),
@@ -19,6 +20,8 @@ import { fileFinding, throttled, type Db } from '../_shared/guard-board.ts';
 import { buildsToCheck, checkPublished, databaseFindings, type DbHealth, type HealthFinding } from '../_shared/db-health.ts';
 import { callOwnOp } from '../ingest-catalog/_self-call.ts';
 import { pingProject, personalKey } from '../_shared/posthog-api.ts';
+import { r2FromEnv } from '../ingest-skins/_r2.ts';
+import { checkStorage } from '../_shared/storage-check.ts';
 import { captureServerException, withPosthog } from '../_shared/posthog.ts';
 import {
   SERVICES, buildItemBody, canAutoCloseServiceItem, checkSignalSecret, fromDbHealth, httpFailureNote, nextHealth, serviceTransition, toDbHealth,
@@ -160,6 +163,26 @@ async function checkDatabase(db: Db, now: Date, url: string, key: string): Promi
   return findings.map((f) => f.ref);
 }
 
+/** The daily listing of the bucket. A failed one gives its turn back, so the next hour tries again. */
+async function checkBucket(db: Db, now: Date): Promise<string> {
+  const cfg = r2FromEnv((k) => Deno.env.get(k), 'check');
+  if (!cfg?.book) return 'off';
+  if (await throttled(db, 'storage-check', 23 * 3600_000, now)) return 'throttled';
+  try {
+    const done = await checkStorage(cfg, async (args) => {
+      const { data, error } = await db.rpc('storage_reconcile', args);
+      if (error) throw new Error(`storage_reconcile: ${error.message}`);
+      return data as { gone: number; added_or_fixed: number };
+    }, now);
+    // `gone` = a row whose object never arrived or was lost: worth a line, the model it belongs to is broken.
+    if (done.gone) console.warn(`[${FN}] storage books: ${done.gone} entries without an object removed`);
+    return `ok ${done.objects} objects`;
+  } catch (e) {
+    await db.from('guard_runs').delete().eq('mode', 'storage-check');
+    throw e;
+  }
+}
+
 const handler = async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
   const url = Deno.env.get('SUPABASE_URL');
@@ -188,7 +211,11 @@ const handler = async (req: Request): Promise<Response> => {
       await captureServerException(FN, e);
       return ['check_failed'];
     });
-    return json({ ok: true, services: summary, findings });
+    const storage = await checkBucket(db, now).catch(async (e) => {
+      await captureServerException(FN, e);
+      return 'failed';
+    });
+    return json({ ok: true, services: summary, findings, storage });
   } catch (e) {
     await captureServerException(FN, e);
     console.warn(`[${FN}] ${(e as Error).message}`);
