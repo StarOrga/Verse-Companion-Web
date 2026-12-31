@@ -1,5 +1,5 @@
 import { AuthorQuestionDraft, FeedbackMessage, FeedbackRow, FeedbackStatus } from '../feedback.types';
-import { buildTurnItems, isRefusedRoute, shipChange, splitRoute } from './admin-turn.logic';
+import { buildTurnItems, isRefusedRoute, shipChange, shipPage, splitRoute } from './admin-turn.logic';
 
 function row(id: string, status: FeedbackStatus, extra: Partial<FeedbackRow> = {}): FeedbackRow {
   return {
@@ -165,6 +165,25 @@ describe('buildTurnItems sign-off gating', () => {
   it('offers the sign-off once the routine has replied and nothing is left to do', () => {
     const thread = [say('noch was?', false, '2026-12-19T13:04:00Z'), say('✅ live', true, '2026-12-19T13:54:00Z')];
     expect(reviews([shipped('ok', { review_reply_pending: false })], new Map([['ok', thread]]))).toEqual(['ok']);
+  });
+});
+
+describe('shipPage (#549)', () => {
+  const msg = (body: string, day: number, isSystem = true): FeedbackMessage =>
+    ({ id: `m${day}`, feedback_id: 't', author_id: null, is_system: isSystem, body, created_at: `2026-12-0${day}T10:00:00Z`, author: null });
+  const live = (url: string) => `✅ Geshipped in #9. Geändert: x.\n\nLive seit 14:05 auf \`${url}\` — das Production-Deployment für die`;
+  const site = 'https://versecompanion-alpha.vercel.app';
+
+  it('reads the page of the newest ship reply, in both wordings', () => {
+    expect(shipPage([msg(live(`${site}/hq/storage?tab=a`), 2), msg(live(`${site}/codex`), 1)])).toBe('/hq/storage?tab=a');
+    expect(shipPage([msg(live(`${site}/codex`), 1), msg(`Live auf \`${site}/verse/news\` (geprüft 14:05): die Seite`, 3)])).toBe('/verse/news');
+  });
+
+  it('takes no other site, no bare root and no human message', () => {
+    expect(shipPage(undefined)).toBeNull();
+    expect(shipPage([
+      msg(live('https://evil.example/hq'), 1), msg(live(`${site}.evil.example/hq`), 2), msg(live(`${site}/`), 3), msg(live(`${site}/hq`), 4, false),
+    ])).toBeNull();
   });
 });
 

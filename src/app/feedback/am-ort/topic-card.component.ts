@@ -21,7 +21,7 @@ import { feedbackErrorKey } from './dock-errors';
 import { CardNote, FeedbackDockService } from './feedback-dock.service';
 import { FeedbackStatusPathComponent } from './feedback-status-path.component';
 import { PanelIconComponent } from './panel-icons.component';
-import { PanelTopic, isOwnCut } from './panel-topics';
+import { PanelTopic, isOwnCut, placeOf } from './panel-topics';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicPageComponent, TopicSincePipe, topicAuthor, topicKindKey } from './topic-text';
 
@@ -98,7 +98,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       <div class="txt">
         @if (t.item?.draft; as draft) {
           <blockquote>{{ t.text || t.title }}</blockquote>
-          <h4 class="ask">{{ draft.body }}</h4>
+          <h4 class="ask"><ng-container [ngTemplateOutlet]="head" [ngTemplateOutletContext]="{ $implicit: draft.body }" /></h4>
           <ng-container [ngTemplateOutlet]="way" />
           @if (draft.options.length) {
             <ul class="opts" [attr.aria-label]="'adminFeedback.amOrt.options' | translate">
@@ -107,14 +107,14 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
           }
         } @else if (question(); as q) {
           <blockquote>{{ t.text || t.title }}</blockquote>
-          <h4 class="ask">{{ q.body }}</h4>
+          <h4 class="ask"><ng-container [ngTemplateOutlet]="head" [ngTemplateOutletContext]="{ $implicit: q.body }" /></h4>
           <ng-container [ngTemplateOutlet]="way" />
         } @else if (ask()) {
-          <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
+          <h4><ng-container [ngTemplateOutlet]="head" [ngTemplateOutletContext]="{ $implicit: t.title || ('feedbackDock.pin.untitled' | translate) }" /></h4>
           <ng-container [ngTemplateOutlet]="way" />
           @if (askHtml(); as html) { <div class="md" [innerHTML]="html"></div> }
         } @else {
-          <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
+          <h4><ng-container [ngTemplateOutlet]="head" [ngTemplateOutletContext]="{ $implicit: t.title || ('feedbackDock.pin.untitled' | translate) }" /></h4>
           <ng-container [ngTemplateOutlet]="way" />
           @if (noteHtml(); as html) { <div class="md" [innerHTML]="html"></div> } @else if (t.text) { <p [class.is-quote]="t.quote">{{ t.text }}</p> }
           @if (t.state === 'approval' && !t.row?.summary) { <p class="mute">{{ 'adminFeedback.amOrt.noAssessment' | translate }}</p> }
@@ -234,6 +234,15 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       }
     </div>
 
+    <!-- #549: the heading itself leads to the place too, wherever there is one. -->
+    <ng-template #head let-text>
+      @if (!atSpot() && link(); as l) {
+        <a class="lead" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)" [scTooltip]="'feedbackDock.panel.toSpot' | translate">{{ text }}</a>
+      } @else {
+        <ng-container>{{ text }}</ng-container>
+      }
+    </ng-template>
+
     <!-- #549: the way to the place the topic is about, right under its title. In the bubble at its pin (#554) the reader is there. -->
     <ng-template #way>
       @if (atSpot()) {
@@ -242,7 +251,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         <div class="way">
           <a class="page" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"
              [scTooltip]="'feedbackDock.panel.toSpot' | translate">
-            <b>{{ 'feedbackDock.panel.goTo' | translate }}</b><sc-topic-page [route]="topic().route" /><sc-panel-icon name="go" />
+            <b>{{ 'feedbackDock.panel.goTo' | translate }}</b><sc-topic-page [route]="place()" /><sc-panel-icon name="go" />
           </a>
           <span class="lost" role="status">@if (dock.lostSpot() === topic().id) { {{ 'feedbackDock.pin.gone' | translate }} }</span>
         </div>
@@ -266,9 +275,9 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     .meta b { font-weight: 600; }
     .when { overflow: hidden; text-overflow: ellipsis; }
     .t-accent { color: var(--sc-accent); } .t-hot { color: var(--sc-accent-hot); } .t-warning { color: var(--sc-warning); } .t-muted { color: var(--sc-fg-1); }
-    .way { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; font-size: max(13px, var(--sc-fs-floor)); }
+    .way { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; font-size: max(14px, var(--sc-fs-floor)); }
     .page { display: inline-flex; align-items: center; gap: 4px; min-width: 0; border-radius: 4px; color: var(--sc-accent); text-decoration: none; white-space: nowrap; --icon: 16px; }
-    .page b { font-weight: 600; }
+    .page b { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
     .lost { flex: none; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .lost:empty { display: none; }
     .page sc-topic-page { overflow: hidden; text-overflow: ellipsis; }
@@ -277,6 +286,8 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     h4, p, blockquote { flex: none; margin: 0; overflow-wrap: anywhere; }
     h4 { font: 600 18px / 1.35 var(--sc-font-body); letter-spacing: 0; text-transform: none; color: var(--sc-fg-0); text-wrap: balance; }
     h4.ask { color: var(--sc-warning); }
+    .lead { border-radius: 4px; color: inherit; text-decoration: underline 1px color-mix(in srgb, var(--sc-accent) 60%, transparent); text-underline-offset: 4px; }
+    .lead:hover { color: var(--sc-accent); text-decoration-color: currentColor; }
     p { color: var(--sc-fg-1); text-wrap: pretty; }
     blockquote { padding: 0; border: 0; font-size: 15px; color: var(--sc-fg-1); }
     blockquote::before, .is-quote::before { content: '„'; } blockquote::after, .is-quote::after { content: '“'; }
@@ -306,7 +317,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     textarea { box-sizing: border-box; width: 100%; min-height: 72px; padding: 8px; border: 1px solid var(--sc-dock-line); border-radius: 4px; background: transparent; color: inherit;
       font: inherit; font-size: max(14px, var(--sc-fs-input, 0px)); resize: none; }
     textarea:focus { outline: none; border-color: var(--sc-accent); }
-    :is(.grow, .page, .quiet, .reasons button, textarea):focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
+    :is(.grow, .page, .lead, .quiet, .reasons button, textarea):focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
     /* ds-new: picture card (#516) — the topic's picture fills the whole card, a scrim of the canvas colour under the text
        darkens it so the text stays readable (92% canvas keeps --sc-fg-2 above 4.5:1 even over a white shot). StarUI candidate "picture card". */
     :host(.is-backdrop) { position: relative; --card-scrim: color-mix(in srgb, var(--sc-bg-0) 92%, transparent); }
@@ -378,6 +389,7 @@ export class TopicCardComponent {
   /** Who filed the topic (feedback #485); only board topics carry it. */
   protected readonly author = computed(() => topicAuthor(this.topic().row, this.auth.user()?.id ?? null));
   protected readonly link = computed(() => this.dock.linkOf(this.topic()));
+  protected readonly place = computed(() => placeOf(this.topic()));
   /** "eingereicht vor …" only when the line's time is another moment than the filing (#516). */
   protected readonly filedApart = computed(() => {
     const t = this.topic();

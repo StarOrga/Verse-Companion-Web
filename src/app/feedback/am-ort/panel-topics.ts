@@ -1,6 +1,6 @@
 import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback.types';
 import { displayTitle, feedbackBucket, isArchived, plainText, timeOf, topicNumber } from '../../admin/feedback/feedback.types';
-import { TurnItem, splitRoute, turnSince } from '../../admin/feedback/am-ort/admin-turn.logic';
+import { TurnItem, shipPage, splitRoute, turnSince } from '../../admin/feedback/am-ort/admin-turn.logic';
 import { hqPageOfUrl } from '../../hq/hq-routes';
 import { splitViewMarker } from '../feedback-area.types';
 import type { FeedbackSpot } from '../feedback-context';
@@ -29,6 +29,8 @@ export interface PanelTopic {
   /** `text` is the author's own words (drawn as a quote), not the routine's. */
   quote: boolean;
   route: string | null;
+  /** Without a stored `route`: the page its latest ship changed (#549), only to lead there; it hangs no pin and fills no tile. */
+  shipRoute?: string | null;
   /** The modes the page was in (`admin_feedback.view`, #552); board topics only. */
   view?: string | null;
   spot: FeedbackSpot | null;
@@ -93,6 +95,7 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
     text: words,
     quote: !!words,
     route: row.route ?? null,
+    shipRoute: row.route ? null : shipPage(replies),
     view: row.view ?? null,
     spot: row.spot ?? null,
     image: row.review_after_url ?? sent.image,
@@ -221,6 +224,11 @@ export function stackOf(
 }
 
 // ---- Pages --------------------------------------------------------------------------------
+
+/** The page a topic's link leads to: the stored one, else the one its latest ship changed. */
+export function placeOf(topic: Pick<PanelTopic, 'route' | 'shipRoute'>): string | null {
+  return topic.route || topic.shipRoute || null;
+}
 
 export interface TopicLink {
   path: string;

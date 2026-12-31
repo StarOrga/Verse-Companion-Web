@@ -20,7 +20,7 @@ import { logWarn } from '../../core/log';
 import { ClipboardImage, firstPicture, orNullAfter, readClipboardImage } from './clipboard-offer';
 import { feedbackErrorKey } from './dock-errors';
 import { DockPin, pinEventState, pinsOnPage, routePath, sameRoutePath } from './dock-pins';
-import { PageTile, PanelStation, PanelTopic, TopicLink, ownTopics, panelPins, pinOf, stackOf, stationTopics, topicLink } from './panel-topics';
+import { PageTile, PanelStation, PanelTopic, TopicLink, ownTopics, panelPins, pinOf, placeOf, stackOf, stationTopics, topicLink } from './panel-topics';
 import { spotOf } from './pin-placement';
 import { SpotJump, jumpAfter } from './spot-jump';
 import { TurnGroup, TurnPeople, nextTurnGroup, turnGroups } from './turn-groups';
@@ -443,10 +443,11 @@ export class FeedbackDockService {
 
   /**
    * Where a topic's link leads: its page in the mode it was filed in. On that page already, the mode stays as it is
-   * (the pages read it only when they open).
+   * (the pages read it only when they open). A topic without a stored page leads to the one its ship changed (#549).
    */
-  linkOf(topic: Pick<PanelTopic, 'route' | 'view'>): TopicLink | null {
-    return topicLink(topic.route, sameRoutePath(topic.route, this.route()) ? null : topic.view);
+  linkOf(topic: Pick<PanelTopic, 'route' | 'shipRoute' | 'view'>): TopicLink | null {
+    const place = placeOf(topic);
+    return topicLink(place, sameRoutePath(place, this.route()) ? null : topic.view);
   }
 
   /** A page tile: the pins view of its page, at the pin of the topic it leads to. */
@@ -465,7 +466,8 @@ export class FeedbackDockService {
 
   private goTo(topic: PanelTopic, bubble: boolean): boolean {
     const link = this.linkOf(topic);
-    if (!topic.route || !link) return false;
+    const route = placeOf(topic);
+    if (!route || !link) return false;
     const target = this.router.serializeUrl(this.router.createUrlTree([link.path], { queryParams: link.query }));
     // Already there: the router skips the navigation.
     const page = target === this.router.url ? routePath(this.router.url) : null;
@@ -473,7 +475,7 @@ export class FeedbackDockService {
     this.lastTopicId.set(topic.id);
     this.hiddenStations.set(new Set());
     this.at.set({ topicId: topic.id, page, open: bubble });
-    this.jump.set({ topicId: topic.id, route: topic.route, spot: topic.spot, page, redirecting: false, bubble });
+    this.jump.set({ topicId: topic.id, route, spot: topic.spot, page, redirecting: false, bubble });
     this.view.set('pins');
     return true;
   }
