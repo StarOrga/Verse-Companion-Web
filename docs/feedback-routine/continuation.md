@@ -190,10 +190,16 @@ a ship and never writes anything else.
 | Vorher | `admin_feedback.review_before_url` | STEP 4 item 1b, **before** the squash-merge | Production still serves the old build: after the deploy the old state is gone. |
 | Jetzt live (Nachher) | `admin_feedback.review_after_url` | 1. by the **worker** from its own dev server (`after --serve`) once its PR is green; 2. again by the routine after `verify:ship-live` printed ✅, before the review reply | The admin asked (#463, 2026-12-12) for "Jetzt live" to come from the test server during development: the card has its image the moment the PR exists, whatever the deploy does. The live shot replaces it; on ⏳ the dev-server image stays. |
 
-How: the script reads `route` + `spot` of the topic with the service key (in memory only)
+How: the script reads the topic's `target`, else its `route` + `spot`, with the service key (in memory only)
 and opens the route in headless Chromium as the **test account**
 (`scripts/playwright/test-session.cjs`, `.claude/deep-knowledge/test-account.md`: a script reads
 the credential, the model never sees a password or token).
+
+**The place is what the topic is about, not where the author stood (#561).** Set `target` before `before`
+runs. With one, the shot opens its route and frames its `selector` (none: the viewport), never the author's
+spot. A topic about the feedback panel itself (`panel: true`) gets no image, `reason: "panel-target"`: a
+picture of the page behind the panel is worse than none, and the panel with everybody's topics in it does
+not go into the bucket.
 
 **Still or animation.** A still proves a change only when the change is visible in a single
 frame: a colour, a label, a layout, a spacing at rest. A **behaviour** topic shows nothing in a

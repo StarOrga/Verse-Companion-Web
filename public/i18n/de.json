@@ -11426,6 +11426,8 @@
       "toSpot": "Seite an dieser Stelle öffnen, mit der Nadel des Themas",
       "here": "diese Seite",
       "noPage": "Ohne Stelle",
+      "self": "Feedback-Panel",
+      "toPanel": "Feedback-Panel mit diesem Thema öffnen",
       "oneTopic": "1 Thema",
       "topics": "{{count}} Themen",
       "more": "{{count}} weitere zeigen",

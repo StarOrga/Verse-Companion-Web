@@ -28,7 +28,10 @@ export interface PanelTopic {
   text: string;
   /** `text` is the author's own words (drawn as a quote), not the routine's. */
   quote: boolean;
+  /** The page the topic is about: the routine's correction (`target`, #561), else the one the author stood on. */
   route: string | null;
+  /** The topic is about the feedback panel itself (#561): it hangs no pin, has a tile of its own, and its link opens the panel. */
+  panel?: boolean;
   /** Without a stored `route`: the page its latest ship changed (#549), only to lead there; it hangs no pin and fills no tile. */
   shipRoute?: string | null;
   /** The modes the page was in (`admin_feedback.view`, #552); board topics only. */
@@ -59,12 +62,13 @@ const IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 /**
  * The pictures of a body. `page` is the automatic page screenshot; `image` is the one that shows what
  * the topic is about: that screenshot when there is a spot to cut it to, else the first picture the
- * author added themselves (#530: on "Ganze Seite" only their own cut says where to look).
+ * author added themselves (#530: on "Ganze Seite" only their own cut says where to look). `elsewhere`:
+ * the topic is about another place than the screenshot shows (#561), so only an added picture counts.
  */
-export function topicPicture(body: string | null | undefined, spot: FeedbackSpot | null | undefined): { image: string | null; page: string | null } {
+export function topicPicture(body: string | null | undefined, spot: FeedbackSpot | null | undefined, elsewhere = false): { image: string | null; page: string | null } {
   const all = [...(body ?? '').matchAll(IMAGE_RE)];
   const isPage = (m: RegExpMatchArray) => m[1].startsWith('screenshot-');
-  const page = all.find(isPage)?.[2] ?? null;
+  const page = elsewhere ? null : (all.find(isPage)?.[2] ?? null);
   const added = all.find((m) => !isPage(m))?.[2] ?? null;
   return { image: spotArea(spot) ? (page ?? added) : (added ?? page), page };
 }
@@ -84,23 +88,36 @@ const TURN_STATE: Record<TurnItem['kind'], DockPinState> = { release: 'approval'
 
 const TITLE_MAX = 120;
 
+/**
+ * The place a board topic is about: the routine's `target` as a whole (#561), else where the author stood. A target
+ * carries no measured box, so its spot is found by the selector alone.
+ */
+function placeOfRow(row: FeedbackRow): Pick<PanelTopic, 'route' | 'view' | 'spot' | 'panel'> {
+  const to = row.target;
+  if (!to?.route) return { route: row.route ?? null, view: row.view ?? null, spot: row.spot ?? null };
+  if (to.panel) return { route: to.route, view: null, spot: null, panel: true };
+  const spot = to.selector ? { selector: to.selector, label: '', rect: { x: 0, y: 0, w: 0, h: 0 }, viewport: { w: 0, h: 0 } } : null;
+  return { route: to.route, view: to.view ?? null, spot };
+}
+
 function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | undefined, item: TurnItem | undefined): PanelTopic {
   const title = displayTitle(row, TITLE_MAX);
   const words = wordsOf(row.body, title);
-  const sent = topicPicture(row.body, row.spot);
+  const place = placeOfRow(row);
+  const sent = topicPicture(row.body, place.spot, !!row.target);
+  // A review shot shows a page; none of them shows the panel.
+  const [before, after] = place.panel ? [null, null] : [row.review_before_url, row.review_after_url];
   const base = {
     id: row.id,
     number: topicNumber(row),
     title,
     text: words,
     quote: !!words,
-    route: row.route ?? null,
-    shipRoute: row.route ? null : shipPage(replies),
-    view: row.view ?? null,
-    spot: row.spot ?? null,
-    image: row.review_after_url ?? sent.image,
-    pageImage: row.review_after_url ?? sent.page,
-    before: row.review_before_url && row.review_after_url ? row.review_before_url : null,
+    ...place,
+    shipRoute: place.route ? null : shipPage(replies),
+    image: after ?? sent.image,
+    pageImage: after ?? sent.page,
+    before: before && after ? before : null,
     row,
     filer: topicFiler(row),
   };
@@ -179,14 +196,20 @@ export function ownTopics(rows: readonly AuthorFeedbackRow[]): PanelTopic[] {
 
 /**
  * The board plus the admin's own questions: a topic this admin filed through the user channel and
- * was asked about is theirs to answer, so its own side wins over the board's.
+ * was asked about is theirs to answer, so its own side wins over the board's. Only the board knows the
+ * place the routine corrected (#561), so that comes along.
  */
 export function withOwnQuestions(board: readonly PanelTopic[], own: readonly PanelTopic[]): PanelTopic[] {
   const asked = own.filter((t) => t.state === 'waiting');
   if (!asked.length) return [...board];
   const ids = new Set(asked.map((t) => t.id));
   const known = new Map(board.map((t) => [t.id, t]));
-  return [...asked.map((t) => ({ ...t, number: known.get(t.id)?.number ?? null, filer: known.get(t.id)?.filer })), ...board.filter((t) => !ids.has(t.id))];
+  const side = (t: PanelTopic): PanelTopic => {
+    const b = known.get(t.id);
+    const place = b?.row?.target ? { route: b.route, view: b.view, spot: b.spot, panel: b.panel, image: b.image, pageImage: b.pageImage } : {};
+    return { ...t, ...place, number: b?.number ?? null, filer: b?.filer };
+  };
+  return [...asked.map(side), ...board.filter((t) => !ids.has(t.id))];
 }
 
 export function stationTopics(topics: readonly PanelTopic[], station: PanelStation): PanelTopic[] {
@@ -198,10 +221,10 @@ export function stationCount(n: number): string {
   return n > 99 ? '99+' : String(n);
 }
 
-/** The pins of the open topics; a topic without a page hangs nowhere. */
+/** The pins of the open topics; a topic without a page, or about the panel itself, hangs nowhere. */
 export function panelPins(topics: readonly PanelTopic[]): DockPin[] {
   return topics
-    .filter((t) => isOpenPinState(t.state) && !!t.route)
+    .filter((t) => isOpenPinState(t.state) && !!t.route && !t.panel)
     .map(pinOf);
 }
 
@@ -225,7 +248,7 @@ export function stackOf(
 
 // ---- Pages --------------------------------------------------------------------------------
 
-/** The page a topic's link leads to: the stored one, else the one its latest ship changed. */
+/** The page a topic's link leads to: the one it is about, else the one its latest ship changed. */
 export function placeOf(topic: Pick<PanelTopic, 'route' | 'shipRoute'>): string | null {
   return topic.route || topic.shipRoute || null;
 }
@@ -269,6 +292,15 @@ function queryOf(route: string | null | undefined): URLSearchParams {
 }
 
 export const BOARD_PATH = '/admin/feedback';
+
+/** `?feedback=<topic id>`: the panel opens on that topic's card (#561), so a topic about the panel has an address, in a new tab too. */
+export const PANEL_PARAM = 'feedback';
+
+/** The topic an address asks the panel to open. */
+export function linkedTopic(url: string): string | null {
+  const id = queryOf(url).get(PANEL_PARAM);
+  return id && /^[\w-]{1,64}$/.test(id) ? id : null;
+}
 
 export interface PageName {
   /** i18n key of the page; null when `detail` names it. */
@@ -395,7 +427,7 @@ function spell(slug: string, ship: boolean): string {
 }
 
 export interface PageTile {
-  /** The page all its topics lie on (`pageGroup`); '' = topics without a page. */
+  /** The page all its topics lie on (`pageGroup`); '' = topics without a page, `PANEL_TILE` = topics about the panel itself. */
   path: string;
   /** The route its name comes from (path and query). */
   route: string | null;
@@ -410,6 +442,11 @@ export interface PageTile {
   whole: boolean;
 }
 
+/** The tile of the topics about the feedback panel itself (#561): no page of the app, so it never takes one's name or picture. */
+export const PANEL_TILE = '#panel';
+
+const tileOf = (t: PanelTopic): string => (t.panel ? PANEL_TILE : pageGroup(t.route));
+
 /**
  * The open topics by page: the page on screen first, then the pages that wait on this person, then
  * the fullest; topics without a page close the overview. `station` narrows the tiles to the topics
@@ -419,13 +456,13 @@ export function pageTiles(topics: readonly PanelTopic[], route: string, station:
   const groups = new Map<string, PanelTopic[]>();
   for (const t of topics) {
     if (station ? t.station !== station : t.station === 'live') continue;
-    const page = pageGroup(t.route);
+    const page = tileOf(t);
     groups.set(page, [...(groups.get(page) ?? []), t]);
   }
   // A finished topic still shows what its page looks like.
   const pictures = new Map<string, string>();
   for (const t of [...topics].sort(newestFirst)) {
-    const page = pageGroup(t.route);
+    const page = tileOf(t);
     if (t.pageImage && page && !pictures.has(page)) pictures.set(page, t.pageImage);
   }
   const tiles = [...groups].map(([path, list]): PageTile => {

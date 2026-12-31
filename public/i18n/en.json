@@ -11426,6 +11426,8 @@
       "toSpot": "Open the page at this spot, with the topic's pin",
       "here": "this page",
       "noPage": "No spot",
+      "self": "Feedback panel",
+      "toPanel": "Open the feedback panel at this topic",
       "oneTopic": "1 topic",
       "topics": "{{count}} topics",
       "more": "Show {{count}} more",

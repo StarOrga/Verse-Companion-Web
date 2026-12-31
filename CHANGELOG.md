@@ -4,6 +4,21 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.331.10] - 2026-12-31
+
+### Added
+- Feedback panel: a topic can lead to the place it is about instead of the page its author stood on; a topic about the panel itself opens the panel on its card.
+
+## [0.331.9] - 2026-12-31
+
+### Fixed
+- Patch headlines: the daily run repeats its first reads when the database briefly refuses a fresh token, instead of ending.
+
+## [0.331.8] - 2026-12-31
+
+### Fixed
+- Events: a short outage of the comm-link source no longer ends the event sync; each page is tried three times with pauses in between.
+
 ## [0.331.7] - 2026-12-31
 
 ### Changed

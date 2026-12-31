@@ -355,6 +355,9 @@ Star Citizen Wiki comm-links against the known event families and upserts throug
 app reads `rpc/sc_events_feed` (authenticated only) and `sc_events_health()`. Migration `20261016120000` is
 older than `20261016125100`: on an environment that already applied the later one, `db push` needs `--include-all`.
 
+The wiki API drops out for seconds at a time (404 on every page, feedback #559): each page gets three attempts with
+pauses of 2 s and 8 s, all pages together at most 45 s (`page-retry.ts`). Only a longer outage answers 502 `source_unusable`.
+
 ### Side posts never stand for the event (feedback #535)
 
 "Twitch Drops: Luminalia 2956" names the family and has a date range, so it competed with "Luminalia 2956 - Glow & Behold" (the gift calendar) for the one Luminalia row. The matcher clamps publish dates by id, both ended up with the same one, and the higher id won the tie: the row linked to the Drops and ran until January 2 instead of December 22. `isSidePost` (Drops, contest, giveaway, referral, bundle, warbond, ship sale; title or permalink slug) now ranks such a post below every other source. It still fills an estimated row while nothing better exists, and the event's own post corrects a row filed from a side post whatever the dates say. A row that gets another post has its picture looked up again in the same run.

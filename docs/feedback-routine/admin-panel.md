@@ -405,7 +405,8 @@ and an `.ics` file for Apple Calendar, Windows and Android. It carries a fixed t
 never a topic or a name. Emits `feedback:reminder_add` with the target.
 
 **The way to a topic's place (#549, #554).** Every card (its title, and "Hingehen" right under it) and every
-row of a list links to the page the topic was filed on: the stored `route` with its query, in the mode
+row of a list links to the page the topic is about: the routine's `target` when it set one (below), else the
+page it was filed on, the stored `route` with its query, in the mode
 its `view` names where the page reads one from the address (`topicLink`). Of the admin surface only the
 hub's own pages are linked, with nothing but their tab; a topic without a route leads to
 the page its latest ship reply names (`shipPage`, page only: no pin, no tile), one with neither shows no
@@ -419,6 +420,20 @@ scrolled above it. A finished topic has its pin while its bubble is asked for.
 "Seiten" has one tile per page path ("HQ · Lager", "Social · Mollywator"), never one per area: until #554
 the topics of `/hq/storage` stood under "HQ" and led to `/hq`. A tile goes the same way to the pin of the
 newest topic that waits on this person, else the newest one; its bubble stays closed.
+
+**When the author stood somewhere else (#561).** A topic about the feedback panel, written on the storage
+page, is not about the storage page. The routine then sets `admin_feedback.target` (`docs/feedback-routine.md`,
+"The place it is about"), and the panel follows it as a whole instead of `route` / `view` / `spot`: link, page
+name, pin and tile.
+
+- **Another page** (`{route, view?, selector?}`): the topic hangs as a pin on that page, at `selector` or at the
+  page top, and counts in that page's tile. Nothing of it stays on the page the author stood on.
+- **The panel itself** (`{route, panel: true}`): the place reads "Feedback-Panel", it hangs no pin anywhere and
+  has the tile "Feedback-Panel" in "Seiten", which opens the topic in place. Its link is
+  `<route>?feedback=<topic id>`: the panel unfolds on that topic's card and blinks once, also in a new tab and
+  also when the reader is on that page already. The dock takes the parameter out of the address
+  (`FeedbackDockService.takeLink`).
+- An author sees their own topic at the place they reported from: `my_feedback` does not carry the target.
 
 How the place is found (`src/app/feedback/am-ort/spot-jump.ts`, `sc-feedback-pins-layer`):
 
@@ -435,6 +450,8 @@ the card back. A topic's link emits `feedback:spot_open`.
 **Which picture a topic shows** (`topicPicture`, `fitPicture` in
 `src/app/feedback/am-ort/panel-topics.ts`), in this order:
 
+0. With a `target` the automatic `screenshot-*` never counts (it shows where the author stood), and a topic
+   about the panel itself shows no review shot either: what is left is a picture the author added.
 1. The review shot (`review_after_url`), when there is one.
 2. With a spot on the page: the automatic `screenshot-*`, cut to the spot; without one, the
    picture the author added.

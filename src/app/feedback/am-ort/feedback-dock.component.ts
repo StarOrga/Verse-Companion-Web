@@ -285,6 +285,12 @@ export class FeedbackDockComponent {
       if (!this.gate.active()) untracked(() => this.dock.minimize());
     });
 
+    // A link to a topic about the panel itself (#561).
+    effect(() => {
+      this.dock.route();
+      if (this.gate.active()) untracked(() => this.dock.takeLink());
+    });
+
     // Ctrl+Alt+click on the page opens a bubble right there (sc-feedback-capture
     // owns the gesture rules, #540).
     const sink = (el: Element) => {

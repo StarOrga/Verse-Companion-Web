@@ -463,6 +463,27 @@ describe('FeedbackPanelComponent', () => {
     expect([dock.shownView(), dock.spotTopic()?.id]).toEqual(['pins', 'r1']);
   });
 
+  it('leads a topic about the panel itself into the panel, by name, link and tile (#561)', () => {
+    items.set([review('r1', 1, { route: '/hq/storage', target: { route: '/', panel: true } })]);
+    showBoard();
+    const links = [...el().querySelectorAll<HTMLAnchorElement>('sc-topic-card :is(h4, .way) a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/?feedback=r1', '/?feedback=r1']);
+    expect(el().querySelector('.way')!.textContent).toContain('Feedback-Panel');
+    expect(text()).not.toContain('HQ · Lager');
+    expect(text()).not.toContain('ohne Stelle gemeldet');
+    dock.pointed.set(true);
+    render();
+    el().querySelector('.hit')!.dispatchEvent(new Event('animationend'));
+    render();
+    expect([dock.pointed(), el().querySelector('.hit')]).toEqual([false, null]);
+    dock.show('pages');
+    render();
+    const tile = el().querySelector<HTMLButtonElement>('button.tile')!;
+    expect(tile.textContent).toContain('Feedback-Panel');
+    tile.click();
+    expect([dock.shownView(), dock.shownTopic()?.id]).toEqual(['topics', 'r1']);
+  });
+
   it('has the way to its place on every row of a list, a finished topic included (#554)', () => {
     const done = { reviewed_at: '2026-11-25T10:00:00Z' };
     rows.set([row('l1', 1, { ...done, route: '/hq/storage?bestand=alles' }), row('l2', 2, done)]);
