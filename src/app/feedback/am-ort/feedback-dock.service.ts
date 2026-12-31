@@ -19,7 +19,7 @@ import { UserFeedbackService } from '../user-feedback.service';
 import { logWarn } from '../../core/log';
 import { ClipboardImage, firstPicture, orNullAfter, readClipboardImage } from './clipboard-offer';
 import { feedbackErrorKey } from './dock-errors';
-import { DockPin, pinEventState, pinsOnPage, routePath, sameRoutePath } from './dock-pins';
+import { DockPin, pinEventState, pinsOnPage, routePath } from './dock-pins';
 import { PANEL_PARAM, PageTile, PanelStation, PanelTopic, TopicLink, linkedTopic, ownTopics, panelPins, pinOf, placeLink, placeOf, stackOf, stationTopics } from './panel-topics';
 import { spotOf } from './pin-placement';
 import { SpotJump, jumpAfter, startJump } from './spot-jump';
