@@ -51,6 +51,8 @@ describe('SettingsComponent layout', () => {
     } as unknown as User;
   }
 
+  const motionPause = signal(false);
+
   interface ConfigureOpts {
     isAdmin?: boolean;
     invoke?: Mock;
