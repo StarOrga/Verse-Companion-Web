@@ -352,8 +352,8 @@ a dot (`sc-feedback-heartbeat-dot`, same `RoutineHeartbeatService` row, same
 state words in its tooltip) and links to the board at the end of its tab row.
 
 The panel docked on the bar is a card index ("Kartei", concept 20261215-2258): tabs Eingegangen / In Arbeit
-/ Du bist dran / Live over the topics of every page. What waits on an admin is
-the card stack of "Du bist dran" (`sc-topic-card` in
+/ Team ist dran / Live over the topics of every page (over a person's own topics the third tab is "Du bist dran").
+What waits on an admin is the card stack of "Team ist dran" (`sc-topic-card` in
 `src/app/feedback/am-ort/topic-card.component.ts`, state in `AdminTurnService`,
 derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
 
@@ -375,23 +375,62 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
   "Später" brings the next card forward; a decided card leaves the stack and the
   next one takes its slot. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
 
-**Whose topics the stack shows (#539).** A click on the open "Du bist dran" tab steps through the
-authors: everyone, each admin by name, all collaborators, all viewers, everyone again
-(`src/app/feedback/am-ort/turn-groups.ts`). Only groups with a waiting topic are steps, and when
-one group filed everything the click changes nothing. The tab names the group and its count, the drops and
-the stack hold only its topics. Automatic topics (guard, service, AI) show under everyone only; a
-deleted account and an unknown role count as viewers. Settling a group's last topic or leaving the tab
-leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
+**Whose topics the stack shows (#539, #553).** A click on the open "Team ist dran" tab steps through a
+fixed ring: everyone, the signed-in admin, each other admin by name, all collaborators, all viewers,
+everyone again (`src/app/feedback/am-ort/turn-groups.ts`). A group nothing waits from is a step too and
+says so. The admins come from `list_users_for_admin` (id and names only); one without a username and without
+a waiting topic never finished its profile and is left out. If that read fails, the ring has the signed-in
+admin and the admins known from the topics, and the next poll tries again. The tab names the group (username,
+else display name; the colour is the role, the tooltip and label say it in words); the drops, the count
+(looking the same as for everyone) and the stack hold only its topics. Automatic topics (guard, service, AI) show under everyone only; a
+deleted account and an unknown role count as viewers. Settling a group's last topic keeps the group; leaving
+the tab leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
 
-**"Hingehen" (#549).** Right under its title every card links to the page the topic was filed on
-(stored `route` with its query; `topicLink` refuses the admin pages, so those topics and topics without
-a route show no link). A plain click keeps the topic open, scrolls the pinned element (`spot.selector`)
-into view and blinks a frame around it (`sc-feedback-pins-layer`; `prefers-reduced-motion`: a still
-frame). An element that renders late is waited for up to 6 s after the page arrived; leaving the page
-ends the jump (`src/app/feedback/am-ort/spot-jump.ts`). Without a spot the link leads to the page only;
-a spot that is gone reads "Stelle nicht mehr da" beside the link. On a phone, from the large card, and
-wherever the panel would cover the spot, the card folds to one line on the bar, "Zurück zum Thema"; it
-stays mounted, so a text being written is kept. It emits `feedback:spot_open`.
+**What comes next, on the empty tab (#558).** When nothing waits (for everyone or the group on show),
+`sc-next-up` says under the empty line what is on its way: how many topics are in work, queued or waiting
+for their sender's answer, and the next three, each opening its card. Admin side only. Below stands when to
+look again, i.e. when the **first** of them is likely here (`src/app/feedback/am-ort/next-up.ts`):
+
+- A topic's time runs from the last word of a person (filed, or the newest human reply before the ship) to
+  `shipped_at`, over the topics shipped in the last 30 days. `created_at` would make every topic sent back
+  later look days slow, `shipped_at` is overwritten on each re-ship (median 3 h instead of 6 h on 2026-12-30).
+- Of the finished topics of its kind (complex or not; under 8 of them: all) that took longer than this one
+  already has, the median is its likely total. One that outlasts them all gets half the usual time on top,
+  so the answer never lies in the past. Under 8 finished topics in all there is no estimate.
+- It is rounded up to a half hour, a night hour becomes 9:00; more than 6 hours ahead only the part of the
+  day is said. With the heartbeat paused, late or unknown the line says that instead of a time.
+
+The time goes into a calendar as a 15-minute event (`calendar-event.ts`): prefilled pages of Google and Outlook,
+and an `.ics` file for Apple Calendar, Windows and Android. It carries a fixed text and a link to the board,
+never a topic or a name. Emits `feedback:reminder_add` with the target.
+
+**The way to a topic's place (#549, #554).** Every card (its title, and "Hingehen" right under it) and every
+row of a list links to the page the topic was filed on: the stored `route` with its query, in the mode
+its `view` names where the page reads one from the address (`topicLink`). Of the admin surface only the
+hub's own pages are linked, with nothing but their tab; a topic without a route leads to
+the page its latest ship reply names (`shipPage`, page only: no pin, no tile), one with neither shows no
+link. A plain
+click opens that page in the pins view, scrolled to the spot, with the topic's **bubble** open at its pin
+(`sc-topic-bubble`: the same card, without picture and stack controls), so it is decided on the spot. A
+click on any pin of the pins view opens the same bubble; its list icon leads back to the card in the
+panel, a reason being written goes along. On a phone the bubble is a sheet on the dock and the spot is
+scrolled above it. A finished topic has its pin while its bubble is asked for.
+
+"Seiten" has one tile per page path ("HQ · Lager", "Social · Mollywator"), never one per area: until #554
+the topics of `/hq/storage` stood under "HQ" and led to `/hq`. A tile goes the same way to the pin of the
+newest topic that waits on this person, else the newest one; its bubble stays closed.
+
+How the place is found (`src/app/feedback/am-ort/spot-jump.ts`, `sc-feedback-pins-layer`):
+
+1. The element (`spot.selector`), waited for up to 6 s after the page arrived, is scrolled into view and
+   framed for a moment (`prefers-reduced-motion`: a still frame).
+2. One taller than the view, above all "Ganze Seite" (`#sc-main`), is put at the author's scroll position
+   (`rect.y`; in proportion on another width), and pulled after while the page is still filling in.
+3. One that is gone reads "Stelle nicht mehr da"; the page goes to the nearest box around it that is still
+   there, else to the recorded scroll position (`spot.scroll`, stored since #554).
+
+Leaving the page ends the jump, back on it the bubble is there again; a page that does not open brings
+the card back. A topic's link emits `feedback:spot_open`.
 
 **Which picture a topic shows** (`topicPicture`, `fitPicture` in
 `src/app/feedback/am-ort/panel-topics.ts`), in this order:

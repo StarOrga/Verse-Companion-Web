@@ -19,6 +19,11 @@
 //   POST { op: "clear_ingredients",build_id }                          -> { ok }
 //   POST { op: "strings",          build_id, rows: [...] }             -> { upserted }
 //   POST { op: "locale_strings",   build_id, rows: [...] }             -> { upserted }
+//   POST { op: "locale_stage",     build_id, lang, rows }              -> { staged, reason? }
+//        (every row of this language is sent, `rows` of them: write its shards to
+//         R2 and delete the rows, without an index, so nobody can read it before
+//         finalize publishes it. Optional: a language never staged is published
+//         after finalize as before. _locale-stage.ts)
 //   POST { op: "silhouettes",      build_id, rows: [...] }             -> { upserted }
 //        (rows: {kind, class_name, view_box, path, bbox, anchors, unresolved,
 //         meta, generated_at} — Holotable outline contract, see wave0-research
@@ -121,6 +126,8 @@ import { WORKER_ID, callOwnOp } from './_self-call.ts';
 import { orderLangs, parseLocaleChain, readLangsRetrying } from './_locale-chain.ts';
 import type { LocaleChainBody, LocaleStepResult } from './_locale-chain.ts';
 import { enqueueTranslationJobs } from './_translation-enqueue.ts';
+import { promoteStaged, settleStaged, stagedLangs, stageLocale } from './_locale-stage.ts';
+import type { StageDeps } from './_locale-stage.ts';
 import { gcLocalePrefixes } from './_locale-gc.ts';
 import {
   type ConstellationRow,
@@ -284,15 +291,29 @@ function publishDeps(admin: Admin, r2: R2): PublishDeps {
   };
 }
 
+/** Deps of the per-language staging (_locale-stage.ts). A failed read throws: it must never look like "not staged". */
+function stageDeps(admin: Admin, r2: R2): StageDeps {
+  return {
+    ...publishDeps(admin, r2),
+    readBucket: async (key) => JSON.parse(new TextDecoder().decode(await getObject(r2, key, 1_000_000))),
+    async isStaging(buildId) {
+      const { data, error } = await admin.from('codex_builds').select('finalized_at').eq('id', buildId).maybeSingle();
+      if (error) throw error;
+      return !!data && (data as { finalized_at: string | null }).finalized_at === null;
+    },
+  };
+}
+
 /** Deps of the catalog-list publish (_list-publish.ts): reads the tables, writes R2. */
 function listPublishDeps(admin: Admin, r2: R2): ListPublishDeps {
   const base = publishDeps(admin, r2);
   return {
-    async readRows(buildId, kind, from, limit) {
+    async readRowNames(buildId, kind, from, limit) {
       // The database's list order (codex.service.ts): name asc, nulls last, then class_name.
       // weapon-rank / component-rank stop at name + is_variant; the client's third filter
       // (name_localized not like '!*', getItemRankCohort) is applied on the file by the client.
-      let q = admin.from(LIST_TABLES[kind]).select(selectFor(kind)).eq('build_id', buildId);
+      // Names only: the payload in this select would be opened for every row of the build (rowsOfPage).
+      let q = admin.from(LIST_TABLES[kind]).select('class_name').eq('build_id', buildId);
       const filter = LIST_FILTERS[kind];
       for (const [col, val] of Object.entries(filter?.eq ?? {})) q = q.eq(col, val);
       for (const col of filter?.notNull ?? []) q = q.not(col, 'is', null);
@@ -300,6 +321,15 @@ function listPublishDeps(admin: Admin, r2: R2): ListPublishDeps {
         .order('name_localized', { ascending: true, nullsFirst: false })
         .order('class_name', { ascending: true })
         .range(from, from + limit - 1);
+      if (error) throw error;
+      return ((data ?? []) as { class_name: string }[]).map((r) => r.class_name);
+    },
+    async readRowsByName(buildId, kind, classNames) {
+      const { data, error } = await admin
+        .from(LIST_TABLES[kind])
+        .select(selectFor(kind))
+        .eq('build_id', buildId)
+        .in('class_name', classNames);
       if (error) throw error;
       return (data ?? []) as unknown as Record<string, unknown>[];
     },
@@ -461,7 +491,9 @@ async function localeChainStep(
         if (error) throw error;
         return data;
       }, isStatementTimeout, (ms) => new Promise((r) => setTimeout(r, ms)));
-      list = orderLangs(((data ?? []) as { lang: string }[]).map((r) => r.lang).filter((l) => LANG_RE.test(l)));
+      // Languages staged during the upload have no rows left (or only replayed ones).
+      const staged = await stagedLangs(stageDeps(admin, r2), buildId);
+      list = orderLangs([...((data ?? []) as { lang: string }[]).map((r) => r.lang).filter((l) => LANG_RE.test(l)), ...staged]);
     }
     if (list.length === 0) {
       if (step.done.length) await translationAfterPublish(admin, supabaseUrl, serviceKey, buildId, step.done);
@@ -597,7 +629,7 @@ async function prepareSwitch(
   return { plan, locale };
 }
 
-/** Publishes the given languages (null = every language the build has rows for). */
+/** Publishes the given languages (null = every language the build has rows for or staged during its upload). */
 async function publishBuildLocales(
   admin: Admin,
   r2: R2,
@@ -610,15 +642,19 @@ async function publishBuildLocales(
     const blocked = await r2WriteBlocked(r2);
     if (blocked) throw new Error(`${blocked.code}: ${blocked.message}`);
   }
+  const deps = stageDeps(admin, r2);
   let list = langs;
   if (!list) {
     const { data, error } = await admin.rpc('codex_locale_langs', { p_build_id: buildId });
     if (error) throw error;
-    list = ((data ?? []) as { lang: string }[]).map((r) => r.lang).filter((l) => LANG_RE.test(l));
+    const withRows = ((data ?? []) as { lang: string }[]).map((r) => r.lang).filter((l) => LANG_RE.test(l));
+    list = orderLangs([...withRows, ...await stagedLangs(deps, buildId)]);
   }
-  const deps = publishDeps(admin, r2);
   const results: PublishResult[] = [];
-  for (const lang of list) results.push(await publishLocale(deps, buildId, lang, { deleteSource }));
+  for (const lang of list) {
+    // A staged language is complete in R2; rows it still has are a replayed chunk and must not replace it.
+    results.push(await settleStaged(deps, buildId, lang) ?? await publishLocale(deps, buildId, lang, { deleteSource }));
+  }
   return results;
 }
 
@@ -863,6 +899,23 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
         .upsert(rows, { onConflict: 'build_id,lang,key' });
       if (error) throw error;
       return json({ ok: true, upserted: rows.length });
+    }
+
+    if (op === 'locale_stage') {
+      const buildId = String(body.build_id ?? '');
+      const lang = String(body.lang ?? '');
+      const rows = body.rows;
+      if (!BUILD_ID_RE.test(buildId) || !LANG_RE.test(lang) || !Number.isInteger(rows) || (rows as number) < 1) {
+        return json({ error: 'invalid_body', message: 'build_id (uuid), lang and rows (count) required' }, 400);
+      }
+      // Not staged is no error: the rows stay and are published after finalize.
+      const r2 = r2FromEnv((k) => Deno.env.get(k));
+      if (!r2) return json({ ok: true, staged: false, reason: 'r2_not_configured' });
+      const blocked = await r2WriteBlocked(r2);
+      if (blocked) return json({ ok: true, staged: false, reason: blocked.code });
+      const result = await stageLocale(stageDeps(admin, r2), buildId, lang, rows as number);
+      console.log(`ingest-catalog: locale stage ${buildId} ${lang} (worker ${WORKER_ID}): ${JSON.stringify(result)}`);
+      return json({ ok: true, ...result });
     }
 
     if (op === 'preview') {
@@ -1171,6 +1224,16 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
       let prepared: Awaited<ReturnType<typeof prepareSwitch>>;
       try {
         prepared = await prepareSwitch(admin, buildId);
+        // Languages staged during the upload: their rows are gone, so their index must be
+        // in place before the switch. Not behind the R2 usage gate: one small file per
+        // language, and refusing it would leave a finished upload without its strings.
+        const r2 = r2FromEnv((k) => Deno.env.get(k));
+        if (r2 && BUILD_ID_RE.test(buildId)) {
+          const promoted = await promoteStaged(stageDeps(admin, r2), buildId).catch((e) => {
+            throw new LocaleCopyError(`staged strings: ${(e as Error).message}`);
+          });
+          if (promoted.length) console.log(`ingest-catalog: finalize ${buildId} promoted ${promoted.join(', ')}`);
+        }
       } catch (e) {
         if (!(e instanceof LocaleCopyError)) throw e;
         console.error(`ingest-catalog: finalize ${buildId} waits, locale copy failed: ${e.message}`);

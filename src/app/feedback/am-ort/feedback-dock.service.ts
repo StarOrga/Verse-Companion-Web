@@ -6,11 +6,11 @@ import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
 import { toErrorKey } from '../../core/describe-error';
-import { ViewportModeService } from '../../core/viewport-mode';
+import type { DeclineReasonId } from '../../admin/feedback/feedback.types';
 import type { ComposerPayload } from '../../admin/feedback/feedback-composer.component';
-import { FeedbackAreaService } from '../feedback-area.service';
 import { ComposerSeed, FeedbackComposerSeedService } from '../feedback-composer-seed.service';
-import { FeedbackSpot, captureFeedbackContext } from '../feedback-context';
+import { FeedbackSpot } from '../feedback-context';
+import { FeedbackContextService } from '../feedback-context.service';
 import { DraftEntry, FeedbackDraftService } from '../feedback-draft.service';
 import { draftScopes, isEmptyDraft, isPinScope } from '../feedback-draft.types';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
@@ -19,11 +19,11 @@ import { UserFeedbackService } from '../user-feedback.service';
 import { logWarn } from '../../core/log';
 import { ClipboardImage, firstPicture, orNullAfter, readClipboardImage } from './clipboard-offer';
 import { feedbackErrorKey } from './dock-errors';
-import { DockPin, pinEventState, pinsOnPage, routePath } from './dock-pins';
-import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics, topicLink } from './panel-topics';
+import { DockPin, pinEventState, pinsOnPage, routePath, sameRoutePath } from './dock-pins';
+import { PageTile, PanelStation, PanelTopic, TopicLink, ownTopics, panelPins, pinOf, placeOf, stackOf, stationTopics, topicLink } from './panel-topics';
 import { spotOf } from './pin-placement';
 import { SpotJump, jumpAfter } from './spot-jump';
-import { TurnGroup, nextTurnGroup, turnGroups } from './turn-groups';
+import { TurnGroup, TurnPeople, nextTurnGroup, turnGroups } from './turn-groups';
 
 /** A clipboard read longer than this waits on the browser's permission prompt: sending stops waiting for it (#531). */
 const CLIPBOARD_PROMPT_MS = 800;
@@ -42,6 +42,8 @@ export interface TopicSource {
   loaded: Signal<boolean>;
   /** An i18n error key while the last read failed. */
   error: Signal<string | null>;
+  /** Whose groups „Du bist dran“ steps through, with or without topics (#553). */
+  people: Signal<TurnPeople>;
   refresh: () => void;
 }
 
@@ -68,14 +70,22 @@ export interface OpenBubble {
   docked?: boolean;
 }
 
+/** The note form of a topic's card, handed over when the topic opens in its other place (panel card, bubble at the pin). */
+export interface CardNote {
+  topicId: string;
+  form: 'decline' | 'reopen' | 'comment' | 'answer';
+  text: string;
+  reason: DeclineReasonId | null;
+}
+
 /**
  * State of "Feedback am Ort" (A1, A7, A8, A10) — one root service so the dock,
  * the crosshair, the pins, the bubble and the panel agree without inputs
  * threaded through the shell.
  *
  * Pins only show while the dock is expanded (r2-pins = dock): all of them in
- * the pins view, in the topics view the one of the card on show. They are the
- * panel's topics: `my_feedback` via `UserFeedbackService`, an admin's the board.
+ * the pins view (a clicked one opens its topic in a bubble there, #554), in the
+ * topics view the one of the card on show. They are the panel's topics: `my_feedback` via `UserFeedbackService`, an admin's the board.
  *
  * UNSENT TEXT IS CARRIED, NEVER A DRAFT (#480). The text bubble's composer
  * writes to one `user:pin:<uuid>` scope per bubble session. Re-aiming (the
@@ -94,11 +104,10 @@ export class FeedbackDockService {
   private readonly feedback = inject(UserFeedbackService);
   private readonly seeds = inject(FeedbackComposerSeedService);
   private readonly screenshots = inject(PageScreenshotService);
-  private readonly areas = inject(FeedbackAreaService);
+  private readonly contexts = inject(FeedbackContextService);
   private readonly analytics = inject(AnalyticsService);
   private readonly beta = inject(BetaService);
   private readonly undo = inject(UndoToastService);
-  private readonly viewport = inject(ViewportModeService);
 
   private readonly nav = toSignal(
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
@@ -125,7 +134,7 @@ export class FeedbackDockService {
   readonly pageStation = signal<PanelStation | null>(null);
   /** Steps switched off in the pins view's filter line. */
   readonly hiddenStations = signal<ReadonlySet<PanelStation>>(new Set());
-  /** „Hingehen“ (#549): the topic on its way to its spot, until the spot was pointed out. */
+  /** „Hingehen“ (#549) or a page tile (#554): the topic on its way to its spot, until the spot was pointed out. */
   private readonly jump = signal<SpotJump | null>(null);
   /** The jump once the router shows its page: the pins layer looks for the spot and points it out. */
   readonly arrivedJump = computed(() => {
@@ -134,8 +143,13 @@ export class FeedbackDockService {
   });
   /** The topic whose spot the last jump did not find on its page. */
   readonly lostSpot = signal<string | null>(null);
-  /** The open card made way for the page, a line on the bar leads back to it. */
-  private readonly steppedAside = signal(false);
+  /**
+   * The topic the pins view was opened for or whose pin was clicked (#554): its pin shows whatever its step, `open` =
+   * its bubble too. `page`: the path it lies on, where the way there ended; null while the page is still loading.
+   */
+  private readonly at = signal<{ topicId: string; page: string | null; open: boolean } | null>(null);
+  /** A note half written on a topic's card, for the card that takes over. */
+  readonly note = signal<CardNote | null>(null);
   /** The topic opened last (null after a fresh pick): the board link preselects it when no card shows (#474). */
   readonly lastTopicId = signal<string | null>(null);
   /** Taking the page screenshot for a fresh pick. */
@@ -177,9 +191,12 @@ export class FeedbackDockService {
   });
   /** What waits on this person. */
   readonly turn = computed(() => stationTopics(this.topics(), 'turn'));
-  /** Who filed what waits (#539): the steps of a repeated click on „Du bist dran“. Empty on a person's own topics. */
-  readonly turnGroups = computed(() => turnGroups(this.turn()));
-  /** The group the stack is narrowed to; null = everyone. A group whose last topic is settled gives way to everyone for good. */
+  /** The steps of a repeated click on „Du bist dran“ (#539, #553), also the groups nothing waits from. Empty on a person's own topics. */
+  readonly turnGroups = computed(() => {
+    const board = this.board();
+    return board ? turnGroups(this.turn(), board.people()) : [];
+  });
+  /** The group the stack is narrowed to; null = everyone. It stays when its last topic is settled; a group that leaves the ring gives way to everyone. */
   private readonly turnGroupKey = linkedSignal<TurnGroup[], string | null>({
     source: this.turnGroups,
     computation: (groups, before) => (groups.some((g) => g.key === before?.value) ? (before?.value ?? null) : null),
@@ -197,7 +214,17 @@ export class FeedbackDockService {
 
   /** Every pin: the panel's open topics. */
   readonly pins = computed<DockPin[]>(() => panelPins(this.topics()));
-  readonly pagePins = computed(() => pinsOnPage(this.pins(), this.route()));
+  /** The topic of {@link at}, while its page is on screen. */
+  private readonly atTopic = computed(() => {
+    const at = this.at();
+    return at?.page && at.page === routePath(this.route()) ? (this.topics().find((t) => t.id === at.topicId) ?? null) : null;
+  });
+  readonly pagePins = computed(() => {
+    const pins = pinsOnPage(this.pins(), this.route());
+    const topic = this.atTopic();
+    // Also a finished topic, and one whose old address now leads to this page.
+    return topic && !pins.some((p) => p.topicId === topic.id) ? [...pins, pinOf(topic)] : pins;
+  });
   /** Topics hang on this page: only then the bar offers „Nadeln“. */
   readonly hasPins = computed(() => this.pagePins().length > 0);
   readonly shownView = computed<DockView | null>(() => {
@@ -218,7 +245,8 @@ export class FeedbackDockService {
     return this.station() === 'turn' ? this.front() : this.detail();
   });
   readonly large = computed(() => this.grown() && !!this.shownTopic());
-  readonly aside = computed(() => this.steppedAside() && !!this.shownTopic());
+  /** The topic whose bubble stands open at its pin. */
+  readonly spotTopic = computed(() => (this.shownView() === 'pins' && this.at()?.open ? this.atTopic() : null));
   /**
    * The pins to draw: all of the page in the pins view (minus the steps filtered out), in the topics
    * view the one on the card.
@@ -228,13 +256,22 @@ export class FeedbackDockService {
     const view = this.shownView();
     const hidden = this.hiddenStations();
     const shown = this.shownTopic()?.id;
-    return this.pagePins().filter((p) => (view === 'pins' ? !hidden.has(p.station) : !!shown && p.topicId === shown));
+    return this.pagePins().filter((p) => (view === 'pins' ? !hidden.has(p.station) || p.topicId === this.spotTopic()?.id : !!shown && p.topicId === shown));
   });
 
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
       const jump = this.jump();
-      if (jump) this.jump.set(jumpAfter(jump, e));
+      if (!jump) return;
+      const next = jumpAfter(jump, e);
+      this.jump.set(next);
+      if (jump.page !== null) return;
+      if (next?.page != null) this.at.update((at) => at && { ...at, page: next.page });
+      // The page did not open (refused, failed): back to where the reader came from.
+      else if (!next && !(e instanceof NavigationEnd)) {
+        if (jump.bubble) this.openTopic(jump.topicId);
+        else this.show('pages');
+      }
     });
   }
 
@@ -314,8 +351,7 @@ export class FeedbackDockService {
 
   /** The bar's switch: the active view closes again. */
   toggleView(view: DockView): void {
-    if (view === 'topics' && this.aside()) this.stepBack();
-    else if (this.shownView() === view) this.close();
+    if (this.shownView() === view) this.close();
     else this.show(view);
   }
 
@@ -324,8 +360,7 @@ export class FeedbackDockService {
     // A crosshair still out gives its parked text back first, so closing offers it in the undo toast.
     this.cancelAim();
     this.collapse();
-    this.endJump();
-    this.stepBack();
+    this.leaveSpot();
     this.detailId.set(null);
     this.grown.set(false);
     this.turnGroupKey.set(null);
@@ -341,19 +376,17 @@ export class FeedbackDockService {
     this.turnGroupKey.set(null);
     this.detailId.set(null);
     this.grown.set(false);
-    this.endJump();
-    this.stepBack();
+    this.leaveSpot();
     this.lostSpot.set(null);
   }
 
   /** A tab of the topics view. „Du bist dran“ while it is open: the next group of authors (#539). */
   openStation(station: PanelStation): void {
-    if (station === 'turn' && this.station() === 'turn' && this.shownView() === 'topics' && (this.nextTurnGroup() || this.turnGroup())) {
+    if (station === 'turn' && this.station() === 'turn' && this.shownView() === 'topics' && this.turnGroups().length) {
       this.stepTurnGroup();
       return;
     }
-    this.endJump();
-    this.stepBack();
+    this.leaveSpot();
     this.turnGroupKey.set(null);
     this.station.set(station);
     this.detailId.set(null);
@@ -379,8 +412,7 @@ export class FeedbackDockService {
     void this.expand();
     this.cancelAim();
     this.collapse();
-    this.endJump();
-    this.stepBack();
+    this.leaveSpot();
     this.lastTopicId.set(id);
     this.station.set(topic.station);
     this.grown.set(false);
@@ -401,48 +433,51 @@ export class FeedbackDockService {
     if (next) this.card.set({ id: next.id, index: this.turnStack().findIndex((t) => t.id === next.id) });
   }
 
-  /** Escape: one step back, from the line to the card, from the large card to the small one, to the list, to the closed bar. */
+  /** Escape: one step back, from the bubble at a pin to the pins, from the large card to the small one, to the list, to the closed bar. */
   back(): void {
-    if (this.aside()) this.stepBack();
+    if (this.spotTopic()) this.closeSpot();
     else if (this.large()) this.grown.set(false);
     else if (this.detailId()) this.detailId.set(null);
     else this.close();
   }
 
-  /** The reader opens a page tile: the pins view takes over there. */
-  goToPage(): void {
-    this.endJump();
-    this.stepBack();
-    this.turnGroupKey.set(null);
-    this.detailId.set(null);
-    this.grown.set(false);
-    this.hiddenStations.set(new Set());
-    this.view.set('pins');
-    this.trackView('pins');
+  /**
+   * Where a topic's link leads: its page in the mode it was filed in. On that page already, the mode stays as it is
+   * (the pages read it only when they open). A topic without a stored page leads to the one its ship changed (#549).
+   */
+  linkOf(topic: Pick<PanelTopic, 'route' | 'shipRoute' | 'view'>): TopicLink | null {
+    const place = placeOf(topic);
+    return topicLink(place, sameRoutePath(place, this.route()) ? null : topic.view);
+  }
+
+  /** A page tile: the pins view of its page, at the pin of the topic it leads to. */
+  goToPage(tile: PageTile): void {
+    if (this.goTo(tile.lead, false)) this.trackView('pins');
   }
 
   /**
-   * „Hingehen“ on a topic's card (#549): the link navigates, the card stays open to decide on right
-   * after, and once the page is there the pins layer points the spot out. On a phone, and from the
-   * large card, the panel makes way at once; elsewhere only when it covers the spot.
+   * „Hingehen“ on a topic (#549, #554): its page in the pins view, scrolled to the spot, with the topic's bubble open
+   * there, so it can be decided on the spot. The link navigates; the pins layer does the rest once the page is there.
    */
   goToSpot(topicId: string): void {
     const topic = this.topics().find((t) => t.id === topicId);
-    const link = topicLink(topic?.route);
-    if (!topic?.route || !link) return;
+    if (topic && this.goTo(topic, true)) this.analytics.track('feedback:spot_open', { has_spot: !!topic.spot });
+  }
+
+  private goTo(topic: PanelTopic, bubble: boolean): boolean {
+    const link = this.linkOf(topic);
+    const route = placeOf(topic);
+    if (!route || !link) return false;
     const target = this.router.serializeUrl(this.router.createUrlTree([link.path], { queryParams: link.query }));
-    this.lostSpot.set(null);
-    if (this.viewport.phone() || this.viewport.compact() || this.large()) this.stepAside();
-    this.grown.set(false);
-    this.jump.set({
-      topicId,
-      route: topic.route,
-      spot: topic.spot,
-      // Already there: the router skips the navigation.
-      page: target === this.router.url ? routePath(this.router.url) : null,
-      redirecting: false,
-    });
-    this.analytics.track('feedback:spot_open', { has_spot: !!topic.spot });
+    // Already there: the router skips the navigation.
+    const page = target === this.router.url ? routePath(this.router.url) : null;
+    this.close();
+    this.lastTopicId.set(topic.id);
+    this.hiddenStations.set(new Set());
+    this.at.set({ topicId: topic.id, page, open: bubble });
+    this.jump.set({ topicId: topic.id, route, spot: topic.spot, page, redirecting: false, bubble });
+    this.view.set('pins');
+    return true;
   }
 
   /** The spot was pointed out, or the reader does something else. */
@@ -450,13 +485,15 @@ export class FeedbackDockService {
     this.jump.set(null);
   }
 
-  stepAside(): void {
-    this.steppedAside.set(true);
+  /** The bubble at the pin closes, the pins stay. */
+  closeSpot(): void {
+    this.endJump();
+    this.at.update((at) => at && { ...at, open: false });
   }
 
-  /** The card comes back from its line. */
-  stepBack(): void {
-    this.steppedAside.set(false);
+  private leaveSpot(): void {
+    this.endJump();
+    this.at.set(null);
   }
 
   toggleLarge(): void {
@@ -572,8 +609,8 @@ export class FeedbackDockService {
     this.analytics.track('feedback:spot_select', { via });
     const scope = carried?.scope ?? draftScopes.userPin(crypto.randomUUID());
     const route = this.route();
-    // The β switches go with the spot: the review capture opens the page in the same view (#464).
-    const spot = spotOf(el, label, window, this.beta.state());
+    // The β switches and the page's modes go with the spot: the review capture opens the page in the same view (#464).
+    const spot = this.contexts.mark(spotOf(el, label, window, this.beta.state()));
     this.drafts.placePin(scope, route, spot);
     this.lastTopicId.set(null);
     this.bubble.set({ pinId: `text:${scope}`, scope, spot, route, anchor, docked: via === 'page' });
@@ -659,10 +696,16 @@ export class FeedbackDockService {
     return this.pick(main, label, 'page', anchor);
   }
 
-  /** A pin was clicked: its topic's card comes up in the panel. */
+  /** A pin was clicked: in the pins view its bubble opens there (again: closes), beside a card that card comes up. */
   openPin(pin: DockPin): void {
+    if (this.spotTopic()?.id === pin.topicId) return this.closeSpot();
     this.analytics.track('feedback:pin_open', { state: pinEventState(pin.state) });
-    this.openTopic(pin.topicId);
+    if (this.shownView() !== 'pins') return this.openTopic(pin.topicId);
+    this.cancelAim();
+    this.collapse();
+    this.endJump();
+    this.lastTopicId.set(pin.topicId);
+    this.at.set({ topicId: pin.topicId, page: routePath(this.route()), open: true });
   }
 
   /**
@@ -715,10 +758,7 @@ export class FeedbackDockService {
    * the pin's own route and spot, and written as columns with the topic.
    */
   async submit(bubble: OpenBubble, payload: ComposerPayload): Promise<boolean> {
-    const ctx = captureFeedbackContext(bubble.route, {
-      view: this.areas.currentView(),
-      spot: bubble.spot,
-    });
+    const ctx = this.contexts.of(bubble);
     const ok = await this.feedback.submitAtSpot(payload, ctx, this.roles.isAdmin());
     // A page that shows "already a topic" (telemetry) looks again, as after a topic from the board (#533).
     if (ok) this.seeds.noteCreated();

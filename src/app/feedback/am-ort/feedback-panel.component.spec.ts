@@ -1,19 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, input, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import deCatalog from '../../../../public/i18n/de.json';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { TurnItem } from '../../admin/feedback/am-ort/admin-turn.logic';
 import { FeedbackComposerComponent } from '../../admin/feedback/feedback-composer.component';
-import type { FeedbackRow } from '../../admin/feedback/feedback.types';
+import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback.types';
+import { HeartbeatState, RoutineHeartbeatService } from '../../admin/feedback/routine-heartbeat.service';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
 import { LocaleService } from '../../core/locale/locale.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
-import { FeedbackAreaService } from '../feedback-area.service';
 import { FeedbackAttachmentSignerService } from '../feedback-attachment-signer.service';
 import { FeedbackDraftService } from '../feedback-draft.service';
 import { PageScreenshotService } from '../page-screenshot.service';
@@ -21,8 +21,10 @@ import { UserFeedbackService } from '../user-feedback.service';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import { FeedbackDockService } from './feedback-dock.service';
 import { FeedbackPanelComponent } from './feedback-panel.component';
+import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
 import { boardTopics } from './panel-topics';
 import { TopicCardComponent } from './topic-card.component';
+import type { TurnPeople } from './turn-groups';
 
 /** The text box has its own spec; here only the card around it counts. */
 @Component({ selector: 'sc-feedback-composer', template: '' })
@@ -54,7 +56,10 @@ describe('FeedbackPanelComponent', () => {
   const items = signal<TurnItem[]>([]);
   const rows = signal<FeedbackRow[]>([]);
   const own = signal<AuthorFeedbackRow[]>([]);
+  const people = signal<TurnPeople>({ me: { id: 'b', username: 'Bea', display_name: null }, admins: [{ id: 'a', username: 'Ada', display_name: 'ada.mail' }, { id: 'z', username: 'Zoe', display_name: null }] });
+  const heartbeat = { state: signal<HeartbeatState>('online'), checkedAt: signal(Date.now()) };
   const board = {
+    boardRows: rows, boardThreads: signal(new Map()),
     busyId: signal<string | null>(null), acceptReview: vi.fn(async () => true), release: vi.fn(async () => true), decline: vi.fn(async () => true),
     reopenReview: vi.fn(async () => true), reopenTopic: vi.fn(async () => true), comment: vi.fn(async () => true), answer: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
   };
@@ -76,7 +81,8 @@ describe('FeedbackPanelComponent', () => {
         provideTranslateService({ fallbackLang: 'de' }),
         { provide: AdminTurnService, useValue: board },
         { provide: FeedbackAttachmentSignerService, useValue: { urlFor: () => null, failed: () => false } },
-        { provide: LocaleService, useValue: { intlLocale: signal('de-DE') } },
+        { provide: LocaleService, useValue: { intlLocale: signal('de-DE'), language: signal('de'), region: signal('DE') } },
+        { provide: RoutineHeartbeatService, useValue: heartbeat },
         { provide: FeedbackDraftService, useValue: { entries: signal(new Map()), loaded: signal(true), ready: () => Promise.resolve(), flush: () => Promise.resolve() } },
         {
           provide: UserFeedbackService,
@@ -88,7 +94,6 @@ describe('FeedbackPanelComponent', () => {
         { provide: PageScreenshotService, useValue: {} },
         { provide: AnalyticsService, useValue: { track: vi.fn() } },
         { provide: BetaService, useValue: { state: () => ({}) } },
-        { provide: FeedbackAreaService, useValue: { currentView: signal(null) } },
         { provide: RoleService, useValue: { isAdmin: signal(true) } },
         { provide: ScConfirmService, useValue: { confirm: async () => true } },
       ],
@@ -103,9 +108,9 @@ describe('FeedbackPanelComponent', () => {
   });
 
   /** The admin's dock: the board feeds the panel. */
-  function showBoard(): void {
-    const topics = boardTopics([...items().map((i) => i.row), ...rows()], new Map(), items());
-    dock.setTopicSource({ topics: signal(topics), loaded: signal(true), error: signal(null), refresh: vi.fn() });
+  function showBoard(threads: ReadonlyMap<string, FeedbackMessage[]> = new Map()): void {
+    const topics = boardTopics([...items().map((i) => i.row), ...rows()], threads, items());
+    dock.setTopicSource({ topics: signal(topics), loaded: signal(true), error: signal(null), people, refresh: vi.fn() });
     dock.show('topics');
     render();
   }
@@ -130,7 +135,7 @@ describe('FeedbackPanelComponent', () => {
       ({ origin: 'human', source: 'admin', author_id: id, author: { display_name: name, username: null, role } }) as Partial<FeedbackRow>;
     const tab = () => el().querySelector<HTMLButtonElement>('.is-you .go')!;
     const said = () => el().querySelector('[role="status"].sc-sr-only')!.textContent!.trim();
-    const titles = () => [el().querySelector('sc-topic-card h4'), ...el().querySelectorAll('.peek strong')].map((h) => h!.textContent);
+    const titles = () => [...el().querySelectorAll('sc-topic-card h4, .peek strong')].map((h) => h.textContent);
     const step = () => {
       tab().click();
       render();
@@ -140,38 +145,64 @@ describe('FeedbackPanelComponent', () => {
       review('r4', 4, by('c', 'collaborator', 'Cleo')), review('r5', 5, by('a', 'admin', 'Ada')),
     ];
 
-    it('steps through each admin, collaborators, viewers and back to everyone, seen and said', () => {
+    it('steps through me, the other admins, collaborators, viewers and back to everyone, seen and said', () => {
       items.set(five());
       showBoard();
-      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Du bist dran 5', '']);
+      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Team ist dran 5', '']);
       const seen: unknown[] = [];
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 5; i++) {
         step();
-        seen.push([el().querySelector('.who small span')!.textContent, tab().getAttribute('aria-label'), said(), titles()]);
+        seen.push([el().querySelector('.who small')!.textContent, el().querySelector('.who small')!.className, tab().getAttribute('aria-label'), said(), titles()]);
         expect(el().querySelector('.who')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(el().querySelector('.head')!.getBoundingClientRect().bottom);
       }
       expect(seen).toEqual([
-        ['Ada', 'Du bist dran 2, nur Ada', 'nur Ada, 2', ['Titel 3', 'Titel 5']],
-        ['Bea', 'Du bist dran 1, nur Bea', 'nur Bea, 1', ['Titel 2']],
-        ['Collaborator', 'Du bist dran 1, nur Collaborator', 'nur Collaborator, 1', ['Titel 4']],
-        ['Viewer', 'Du bist dran 1, nur Viewer', 'nur Viewer, 1', ['Titel 1']],
+        ['Bea', 'r-admin', 'Team ist dran 1, nur Bea (Admin)', 'nur Bea (Admin), 1', ['Titel 2']],
+        ['Ada', 'r-admin', 'Team ist dran 2, nur Ada (Admin)', 'nur Ada (Admin), 2', ['Titel 3', 'Titel 5']],
+        ['Zoe', 'r-admin', 'Team ist dran 0, nur Zoe (Admin)', 'nur Zoe (Admin), 0', []],
+        ['Collaborator', 'r-collaborator', 'Team ist dran 1, nur Collaborator', 'nur Collaborator, 1', ['Titel 4']],
+        ['Viewer', 'r-viewer', 'Team ist dran 1, nur Viewer', 'nur Viewer, 1', ['Titel 1']],
       ]);
       step();
       expect(el().querySelector('.who')).toBeNull();
-      expect([tab().getAttribute('aria-label'), said(), titles().length]).toEqual(['Du bist dran 5', 'alle Themen', 4]);
+      expect([tab().getAttribute('aria-label'), said(), titles().length]).toEqual(['Team ist dran 5', 'alle Themen', 4]);
     });
 
-    it('returns to everyone, and says so, when the last topic of the group is settled', () => {
-      const topics = signal(boardTopics(five().map((i) => i.row), new Map(), five()));
-      dock.setTopicSource({ topics, loaded: signal(true), error: signal(null), refresh: vi.fn() });
+    it('shows the count of a group like the count of everyone: drops and "+N", else the plain number', () => {
+      items.set([1, 2, 3, 4, 5, 6].map((n) => review(`r${n}`, n, by('b', 'admin', 'Bea'))));
+      showBoard();
+      const count = () => {
+        const more = el().querySelector('.drops > small')!;
+        const { fontSize, fontWeight, color, backgroundColor } = getComputedStyle(more);
+        return [el().querySelectorAll('.drops button').length, more.textContent, getComputedStyle(tab().querySelector('b')!).display, fontSize, fontWeight, color, backgroundColor];
+      };
+      const everyone = count();
+      expect(everyone.slice(0, 3)).toEqual([4, '+2', 'none']);
+      step();
+      expect(el().querySelector('.who small')!.textContent).toBe('Bea');
+      expect(count()).toEqual(everyone);
+      step(); // Ada: nothing waits
+      expect([el().querySelector('.drops'), tab().querySelector('b')!.textContent, tab().querySelector('.who b')]).toEqual([null, '0', null]);
+    });
+
+    it('speaks to the person, not the team, over their own topics', () => {
+      fixture.componentRef.setInput('admin', false);
       dock.show('topics');
       render();
-      step();
+      expect(tab().getAttribute('aria-label')).toBe('Du bist dran 0');
+    });
+
+    it('stays with the group, and says it is empty, when its last topic is settled', () => {
+      const topics = signal(boardTopics(five().map((i) => i.row), new Map(), five()));
+      dock.setTopicSource({ topics, loaded: signal(true), error: signal(null), people, refresh: vi.fn() });
+      dock.show('topics');
+      render();
       step();
       expect(titles()).toEqual(['Titel 2']);
       topics.update((all) => all.filter((t) => t.id !== 'r2'));
       render();
-      expect([tab().getAttribute('aria-label'), said(), dock.turnGroup()]).toEqual(['Du bist dran 4', 'alle Themen', null]);
+      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Team ist dran 0, nur Bea (Admin)', 'nur Bea (Admin), 0']);
+      expect(el().querySelector('.empty')!.textContent).toBe('Bea: Hier wartet gerade nichts.');
+      expect(el().querySelector('.list')).toBeNull();
     });
 
     it('forgets the group when another tab opens', () => {
@@ -185,11 +216,13 @@ describe('FeedbackPanelComponent', () => {
       expect([dock.station(), dock.turnGroup(), said()]).toEqual(['turn', null, '']);
     });
 
-    it('stays as it is when one person filed everything', () => {
+    it('steps on when one admin filed everything', () => {
       items.set([review('r1', 1, by('a', 'admin', 'Ada')), review('r2', 2, by('a', 'admin', 'Ada'))]);
       showBoard();
       step();
-      expect([dock.turnGroup(), said(), titles()]).toEqual([null, '', ['Titel 1', 'Titel 2']]);
+      expect([dock.turnGroup()?.name, titles()]).toEqual(['Bea', []]);
+      step();
+      expect([dock.turnGroup()?.name, titles()]).toEqual(['Ada', ['Titel 1', 'Titel 2']]);
     });
   });
 
@@ -377,30 +410,105 @@ describe('FeedbackPanelComponent', () => {
 
   it('says so when nothing waits', () => {
     showBoard();
-    expect(text()).toContain('Nichts wartet gerade auf dich.');
+    expect(text()).toContain('Gerade wartet nichts.');
   });
 
-  it('folds the card to a line while the page shows its spot, and brings it back with its link focused (#549)', async () => {
-    items.set([review('r1', 1, { route: '/hq?tab=a' })]);
+  it('leads from the card to its place, and says so when that is gone (#549, #554)', () => {
+    items.set([review('r1', 1, { route: '/hq?tab=a', view: 'hq=classic' })]);
     showBoard();
     const link = el().querySelector<HTMLAnchorElement>('sc-topic-card h4 + .way a')!;
-    expect(link.getAttribute('href')).toBe('/hq?tab=a');
+    expect(link.getAttribute('href')).toBe('/hq?tab=a&view=classic');
     expect(link.textContent).toContain('Hingehen');
-    const card = el().querySelector('sc-topic-card');
-    dock.stepAside();
-    render();
-    expect(getComputedStyle(el().querySelector('.sheet')!).display).toBe('none');
-    const line = el().querySelector<HTMLButtonElement>('.return')!;
-    expect(line.textContent).toContain('Zurück zum Thema');
-    expect(line.textContent).toContain('Titel 1');
-    line.click();
-    render();
-    await fixture.whenStable();
-    expect(el().querySelector('.return')).toBeNull();
-    expect(el().querySelector('sc-topic-card')).toBe(card);
     dock.lostSpot.set('r1');
     render();
     expect(el().querySelector('.lost')!.textContent).toContain('Stelle nicht mehr da');
+    const go = vi.spyOn(dock, 'goToSpot');
+    link.click();
+    expect(go).toHaveBeenCalledWith('r1');
+  });
+
+  it('makes the title the link to the place, a plain title without one (#549)', () => {
+    items.set([review('r1', 1, { route: '/hq?tab=a' }), review('r2', 2)]);
+    showBoard();
+    const title = el().querySelector<HTMLAnchorElement>('sc-topic-card h4 a')!;
+    expect([title.getAttribute('href'), title.textContent]).toEqual(['/hq?tab=a', 'Titel 1']);
+    const go = vi.spyOn(dock, 'goToSpot').mockImplementation(() => undefined);
+    const swallow = (ev: Event) => ev.preventDefault();
+    document.addEventListener('click', swallow);
+    title.dispatchEvent(new MouseEvent('click', { ctrlKey: true, bubbles: true, cancelable: true }));
+    document.removeEventListener('click', swallow);
+    expect(go).not.toHaveBeenCalled();
+    title.click();
+    expect(go).toHaveBeenCalledWith('r1');
+    dock.openTopic('r2');
+    render();
+    expect(el().querySelector('sc-topic-card h4')!.textContent).toBe('Titel 2');
+    expect(el().querySelector('sc-topic-card :is(h4 a, .way)')).toBeNull();
+  });
+
+  it('leads a topic without a stored page to the one its ship changed; its tile still opens the card (#549)', async () => {
+    items.set([review('r1', 1)]);
+    showBoard(new Map([['r1', [{
+      id: 'm', feedback_id: 'r1', author_id: null, is_system: true, created_at: '2026-11-22T10:00:00Z', author: null,
+      body: 'Live seit 14:05 auf `https://versecompanion-alpha.vercel.app/hq/storage` — das',
+    }]]]));
+    const hrefs = [...el().querySelectorAll('sc-topic-card :is(h4, .way) a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(['/hq/storage', '/hq/storage']);
+    expect(el().querySelector('.way')!.textContent).toContain('HQ · Lager');
+    dock.show('pages');
+    render();
+    expect(el().querySelector('.tile')!.tagName).toBe('BUTTON');
+    dock.goToSpot('r1');
+    await TestBed.inject(Router).navigateByUrl('/hq/storage');
+    expect([dock.shownView(), dock.spotTopic()?.id]).toEqual(['pins', 'r1']);
+  });
+
+  it('has the way to its place on every row of a list, a finished topic included (#554)', () => {
+    const done = { reviewed_at: '2026-11-25T10:00:00Z' };
+    rows.set([row('l1', 1, { ...done, route: '/hq/storage?bestand=alles' }), row('l2', 2, done)]);
+    showBoard();
+    button('Live').click();
+    render();
+    expect(el().querySelectorAll('.row').length).toBe(2);
+    const links = [...el().querySelectorAll<HTMLAnchorElement>('a.to')];
+    expect(links.map((a) => [a.getAttribute('href'), a.getAttribute('aria-label')])).toEqual([['/hq/storage?bestand=alles', 'Hingehen: Titel 1']]);
+    expect(text()).toContain('HQ · Lager');
+  });
+
+  it('opens a topic in a bubble at its pin, decides it there, and takes a half-written reason along (#554)', async () => {
+    const spot = { selector: '#bubble-spot', label: 'X', rect: { x: 0, y: 0, w: 200, h: 40 }, viewport: { w: 1280, h: 720 } };
+    const page = document.createElement('main');
+    page.innerHTML = '<div id="bubble-spot" style="width:200px;height:40px"></div>';
+    document.body.prepend(page);
+    items.set([{ kind: 'release', row: row('r1', 1, { status: 'open', route: '/', spot }) }]);
+    showBoard();
+    button('Ablehnen').click();
+    render();
+    const note = el().querySelector<HTMLTextAreaElement>('textarea')!;
+    note.value = 'Gibt es schon';
+    note.dispatchEvent(new Event('input'));
+    const layer = TestBed.createComponent(FeedbackPinsLayerComponent);
+    try {
+      layer.detectChanges();
+      el().querySelector<HTMLAnchorElement>('sc-topic-card a.page')!.click();
+      expect(dock.spotTopic()?.id).toBe('r1');
+      const bubble = () => (layer.nativeElement as HTMLElement).querySelector<HTMLElement>('sc-topic-bubble');
+      await vi.waitFor(() => {
+        layer.detectChanges();
+        expect(bubble()?.querySelector('h4')?.textContent).toBe('Titel 1');
+      });
+      expect(bubble()!.querySelector(':is(h4 a, .way)')).toBeNull();
+      expect(bubble()!.querySelector('textarea')!.value).toBe('Gibt es schon');
+      expect(dock.note()).toBeNull();
+      bubble()!.querySelector<HTMLButtonElement>('.go')!.click();
+      expect(board.decline).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), 'Gibt es schon');
+      bubble()!.querySelector<HTMLButtonElement>('[aria-label="Schließen"]')!.click();
+      layer.detectChanges();
+      expect([bubble(), dock.shownView()]).toEqual([null, 'pins']);
+    } finally {
+      layer.destroy();
+      page.remove();
+    }
   });
 
   it('offers no way to a topic without a page', () => {
@@ -426,10 +534,10 @@ describe('FeedbackPanelComponent', () => {
     dock.show('pages');
     render();
     expect([...el().querySelectorAll('.cap')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['HQ 1 Thema', 'Ohne Stelle 1 Thema']);
+    expect(el().querySelector('a.tile')!.getAttribute('href')).toBe('/hq');
     const go = vi.spyOn(dock, 'goToPage');
     el().querySelector<HTMLAnchorElement>('a.tile')!.click();
-    expect(go).toHaveBeenCalledOnce();
-    expect(el().querySelector('a.tile')!.getAttribute('href')).toBe('/hq');
+    expect(go).toHaveBeenCalledWith(expect.objectContaining({ path: '/hq' }));
   });
 
   it('narrows the pages to the tab picked above them, and shows every page again from the same tab (#484)', () => {
@@ -441,10 +549,10 @@ describe('FeedbackPanelComponent', () => {
     const caps = () => [...el().querySelectorAll('.cap')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
     const tab = (label: string) => [...el().querySelectorAll<HTMLButtonElement>('.go')].find((b) => b.textContent!.includes(label))!;
     expect(caps()).toEqual(['Verse 1 Thema', 'HQ 2 Themen']);
-    tab('Du bist dran').click();
+    tab('Team ist dran').click();
     render();
     expect(caps()).toEqual(['Verse 1 Thema']);
-    expect(tab('Du bist dran').getAttribute('aria-pressed')).toBe('true');
+    expect(tab('Team ist dran').getAttribute('aria-pressed')).toBe('true');
     expect(dock.shownView()).toBe('pages');
     tab('Live').click();
     render();
@@ -474,6 +582,66 @@ describe('FeedbackPanelComponent', () => {
     render();
     expect(chips()[0].getAttribute('aria-pressed')).toBe('false');
     expect(chips()[0].querySelector('.num')!.textContent!.trim()).toBe('4');
+  });
+
+  describe('what is on its way when nothing waits (#558)', () => {
+    const NOW = new Date(2026, 11, 30, 14, 10);
+    const ago = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
+    /** Eight topics that took three hours each. */
+    const history = () => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => row(`h${n}`, n, { reviewed_at: ago(1), created_at: ago(24 + n), shipped_at: ago(21 + n) }));
+    const nextUp = () => el().querySelector('sc-next-up')!;
+    const lines = () => [...nextUp().querySelectorAll('p')].map((p) => p.textContent!.trim());
+    const links = () => [...nextUp().querySelectorAll('a')];
+
+    beforeEach(() => {
+      heartbeat.state.set('online');
+      heartbeat.checkedAt.set(NOW.getTime());
+      rows.set([
+        ...history(), row('w', 9, { status: 'in_progress', shipped_at: null, created_at: ago(1), summary: 'Geheimer Titel' }),
+        row('q', 10, { status: 'open', shipped_at: null, created_at: ago(0.5) }),
+      ]);
+    });
+
+    it('says how many come, when to look again, and offers that time for the calendar without naming a topic', () => {
+      showBoard();
+      expect(lines()).toEqual(['Auf dem Weg hierher: 1 in Arbeit, 1 in der Warteschlange', 'Schau gegen 16:30 noch mal rein, dann ist das nächste Thema wahrscheinlich hier.']);
+      expect(links().map((a) => [a.textContent!.trim(), a.target, a.rel])).toEqual([['Google', '_blank', 'noopener noreferrer'], ['Outlook', '_blank', 'noopener noreferrer']]);
+      const start = new Date(2026, 11, 30, 16, 30).toISOString().slice(0, 19);
+      expect(decodeURIComponent(links()[0].href)).toContain(start.replace(/[-:]/g, ''));
+      expect(decodeURIComponent(links()[1].href)).toContain(start);
+      for (const a of links()) expect(decodeURIComponent(a.href)).not.toContain('Geheim');
+    });
+
+    it('opens a coming topic', () => {
+      showBoard();
+      nextUp().querySelector<HTMLButtonElement>('.row')!.click();
+      render();
+      expect([dock.station(), dock.detail()?.id]).toEqual(['in_progress', 'w']);
+    });
+
+    it('gives no time and no calendar while the routine is paused or not seen, or with too little history', () => {
+      heartbeat.state.set('paused');
+      showBoard();
+      expect(lines()[1]).toBe('Die Routine pausiert gerade, deshalb gibt es keine Zeitschätzung.');
+      heartbeat.state.set('offline');
+      render();
+      expect(lines()[1]).toBe('Die Routine meldet sich gerade nicht, deshalb gibt es keine Zeitschätzung.');
+      heartbeat.state.set('running');
+      rows.update((all) => all.slice(3));
+      render();
+      expect(lines()[1]).toBe('Für eine Zeitschätzung sind noch zu wenige Themen fertig.');
+      expect(nextUp().querySelector('.cal')).toBeNull();
+    });
+
+    it('stays calm with nothing on its way, and is not there over a person\'s own topics', () => {
+      rows.set(history());
+      showBoard();
+      expect(lines()).toEqual(['Auch unterwegs ist gerade nichts.']);
+      expect(nextUp().querySelector('ul, .cal')).toBeNull();
+      fixture.componentRef.setInput('admin', false);
+      render();
+      expect(el().querySelector('sc-next-up')).toBeNull();
+    });
   });
 
   it('opens the tile without a page on its one topic', () => {

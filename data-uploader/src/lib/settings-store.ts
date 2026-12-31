@@ -9,6 +9,7 @@
  * Pure logic + injected I/O so it is unit-testable without Electron.
  */
 
+import type { UpdateCarry } from './update-carry.js';
 import { isReleaseRing, isRingPref, type ReleaseRing, type RingPref } from './update-ring.js';
 
 export interface Settings {
@@ -66,6 +67,8 @@ export interface Settings {
    * the operator (or that migration) sets them.
    */
   resourceLimits?: StoredResourceLimits;
+  /** Limits of the run an uploader update interrupted, for the start right after it (`lib/update-carry.ts`). */
+  updateCarry?: UpdateCarry;
   /**
    * LEGACY: the former operator switch "use the GPU". Superseded by the GPU
    * limit `resourceLimits.gpuPct` (sidecar env `SC_USE_GPU` / `SC_GPU_SHARE`
@@ -133,6 +136,14 @@ function readResourceLimits(raw: unknown): StoredResourceLimits | undefined {
     if (typeof v === 'number' && Number.isFinite(v)) out[key] = v;
   }
   return out;
+}
+
+function readUpdateCarry(raw: unknown): UpdateCarry | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { limits, fromVersion, at } = raw as Record<string, unknown>;
+  const read = readResourceLimits(limits);
+  if (!read || typeof fromVersion !== 'string' || typeof at !== 'number' || !Number.isFinite(at)) return undefined;
+  return { limits: read, fromVersion, at };
 }
 
 /** Injectable text persistence (file-backed in production). */
@@ -219,6 +230,7 @@ export class SettingsStore {
       ...(readResourceLimits(parsed?.resourceLimits)
         ? { resourceLimits: readResourceLimits(parsed?.resourceLimits) }
         : {}),
+      ...(readUpdateCarry(parsed?.updateCarry) ? { updateCarry: readUpdateCarry(parsed?.updateCarry) } : {}),
       useGpu: typeof parsed?.useGpu === 'boolean' ? parsed.useGpu : false,
       pkgFps: parsed?.pkgFps === true,
       pkgItems: parsed?.pkgItems === true,

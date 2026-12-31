@@ -162,7 +162,8 @@ export function groupPatchNotes(news: readonly VerseNewsItem[]): PatchLineGroup[
   }
 
   const groups: PatchLineGroup[] = [];
-  for (const [line, entries] of byLine) {
+  for (const [line, all] of byLine) {
+    const entries = foldCommLinkTwins(all);
     entries.sort((a, b) => {
       const byDate = Date.parse(b.item.publishedAt) - Date.parse(a.item.publishedAt);
       if (Number.isFinite(byDate) && byDate !== 0) return byDate;
@@ -188,6 +189,34 @@ export function groupPatchNotes(news: readonly VerseNewsItem[]): PatchLineGroup[
   const current = groups.find((g) => g.line && g.hasLive);
   if (current) current.isCurrentLive = true;
   return groups;
+}
+
+/** True for RSI's own article of a release ("Star Citizen Alpha 5.0", /comm-link/Patch-Notes/…), not a Spectrum thread. */
+function isCommLinkNote(e: PatchNoteEntry): boolean {
+  return /\/comm-link\//i.test(e.item.url);
+}
+
+/**
+ * RSI publishes a release twice: the Spectrum thread "… 4.10.3 LIVE Release Notes" with the changes, and a
+ * comm-link article of the same name with the key art. As a row of its own the article opened an empty note
+ * (its text is not readable here) and carried the day the wiki mirrored it, so 5.0 read "live since Dec 27"
+ * (2026-12-30). With the thread at hand the article only lends it its pictures.
+ */
+function foldCommLinkTwins(entries: readonly PatchNoteEntry[]): PatchNoteEntry[] {
+  const out = entries.filter((e) => !isCommLinkNote(e));
+  for (const twin of entries.filter(isCommLinkNote)) {
+    const at = out.findIndex((e) => e.facet === 'live' && !!e.version && compareVersionsDesc(e.segments, twin.segments) === 0);
+    if (at < 0) {
+      out.push(twin);
+      continue;
+    }
+    const { item } = out[at];
+    out[at] = {
+      ...out[at],
+      item: { ...item, thumbnail: item.thumbnail ?? twin.item.thumbnail, images: item.images?.length ? item.images : twin.item.images },
+    };
+  }
+  return out;
 }
 
 /** Newest publication date in a set of entries. */

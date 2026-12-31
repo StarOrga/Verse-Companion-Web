@@ -13,6 +13,7 @@ import { safeSend } from '../lib/safe-send.js';
 import * as runs from './run-tracker.js';
 import { outcomeOf, sumCounts, type MetricOutcome } from '../lib/run-metrics.js';
 import { collectDiagnostic, newJobDiagnostics, type JobDiagnostics, type JobOutcome } from '../lib/job-diagnostics.js';
+import { autoRunPreset, noteLimitsForUpdate } from './update-carry.js';
 import { classifyExtractAbort, classifyUploadFailure, type ExtractAbortReason } from '../lib/telemetry.js';
 import { discoverAll, discoverManual, setRememberedInstall } from '../lib/discovery.js';
 import { PROFILES, DEFAULT_PROFILE, SELECTABLE_PROFILES, estimateForSize } from '../lib/performance.js';
@@ -79,6 +80,7 @@ import {
   getCachedSnapshot,
   runSync,
 } from './session.js';
+import { installRootOf, pauseIfGameMovedOn, registerInstallWatch } from './install-watch.js';
 import { holdForRunningInstall, holdingForInstall } from './install-guard.js';
 import * as uploadJob from './upload-session.js';
 import * as resources from './resources.js';
@@ -740,7 +742,7 @@ ipcMain.handle('sc:estimate', (_e, profileId: keyof typeof PROFILES, sizeBytes: 
 ipcMain.handle('sc:resources:get', () => resources.view());
 ipcMain.handle('sc:resources:set', (_e, partial: unknown) => resources.setLimits(partial));
 ipcMain.handle('sc:resources:preset', (_e, id: unknown) => resources.applyPreset(id));
-ipcMain.handle('sc:resources:autoRunPreset', (_e, id: unknown) => resources.applyAutoRunPreset(id));
+ipcMain.handle('sc:resources:autoRunPreset', (_e, id: unknown) => autoRunPreset(id));
 ipcMain.handle('sc:resources:restoreOperator', () => resources.restoreOperatorLimits());
 ipcMain.handle('sc:resources:detectDisk', (_e, path: unknown, workPath?: unknown) => resources.detectDisk(path, workPath));
 // Compat shim: the GPU limit `gpuPct` (sc:resources:set) replaced the switch.
@@ -973,6 +975,7 @@ ipcMain.on('sc:update:check-silent', () => checkForUpdatesSilently());
 // build - or an upload run is in flight (the catalog upload is no activeJob, and
 // between pipeline steps no child runs while the run is still going), the
 // request stays standing and installs once the work ended or was paused.
+registerInstallWatch({ hub, jobsRunning: () => activeJobs.size > 0 });
 setWorkBusyProbe(() => activeJobs.size > 0 || uploadJob.isRunInFlight());
 // The renderer forgets its own run flags when it is reloaded (render-process-gone
 // below) while main keeps working; its auto-run asks here first so a reloaded UI
@@ -1051,17 +1054,6 @@ function reportJobLog(
 /** Output dirs of every job running right now — the purge's keep-list. */
 function liveJobOutDirs(): string[] {
   return [...activeJobs.values()].map((j) => j.outDir).filter((d): d is string => !!d);
-}
-
-/**
- * The install root behind an extract dir (`<root>/.sc-companion-extracts/<run>`),
- * as a 0- or 1-element list to hand the purge as an extra root. Keeps the
- * current install in scope even when discovery finds nothing.
- */
-function installRootOf(outDir: string | undefined | null): string[] {
-  if (!outDir) return [];
-  const root = dirname(dirname(outDir));
-  return root && root !== '.' ? [root] : [];
 }
 
 /**
@@ -1200,6 +1192,7 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
     });
   }
 
+  void resources.detectDisk(req.p4kPath);
   hub.start('extract');
   runs.setIdentity({ gameChannel: req.channel, patchVersion: req.patchVersion, buildNumber: req.buildNumber });
   runs.startRun('extract');
@@ -1215,6 +1208,8 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
       return;
     }
     petJobStall(stall, ev); // every event is a sign of life — reset the stall timer
+    timer.observe(ev);
+    if (ev.type === 'item') return; // timing for the metrics, nothing to show
     collectDiagnostic(job.diagnostics, ev, Date.now() - job.startedAt);
     // Mirror into main's hub so the tray shows extraction progress even while
     // the window is hidden.
@@ -1222,10 +1217,7 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
     if (typeof e.phase === 'string' || typeof e.pct === 'number') {
       // Remember the last position too: if the run is aborted, this is the only
       // clue the telemetry row has about HOW FAR it got.
-      if (typeof e.phase === 'string') {
-        job.lastPhase = e.phase;
-        timer.mark(e.phase);
-      }
+      if (typeof e.phase === 'string') job.lastPhase = e.phase;
       if (typeof e.pct === 'number') job.lastPct = e.pct;
       hub.update('extract', e.phase ?? null, typeof e.pct === 'number' ? e.pct : null);
     }
@@ -1309,6 +1301,7 @@ ipcMain.handle('sc:skin:ensureTools', async (event) => {
 });
 
 ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<SkinExportFinal> => {
+  if (await pauseIfGameMovedOn(hub)) return { ok: false, error: 'paused' };
   const jobId = `skin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   // Parallelism follows the limits, also while the build runs.
   // Which extra 3D package kinds to build is the operator's persisted choice
@@ -1328,8 +1321,13 @@ ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<S
   const stall = watchJobStall('skin', jobId);
   const timer = runs.startPhase('skin_build');
   const job = newActiveJob('skin', req.outDir);
+  // A resumed run never passes the Install step, which is where the drive was
+  // looked up: it then ran on the disk budget of an unknown, slow drive.
+  void resources.detectDisk(req.p4kPath);
   const handle = startSkinExport(req, (ev) => {
     petJobStall(stall, ev);
+    timer.observe(ev);
+    if (ev.type === 'item') return;
     collectDiagnostic(job.diagnostics, ev, Date.now() - job.startedAt);
     safeSend(event.sender, 'sc:skin:event', { jobId, ...ev });
   });
@@ -1480,6 +1478,7 @@ ipcMain.handle(
 ipcMain.handle(
   'sc:silhouette:start',
   async (event, req: SilhouetteBuildRequest): Promise<SilhouetteBuildFinal> => {
+    if (await pauseIfGameMovedOn(hub)) return { ok: false, error: 'paused' };
     const jobId = `silhouette-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const stall = watchJobStall('silhouette', jobId);
     // Conversions at once follow the limits, also while the build runs.
@@ -1487,8 +1486,11 @@ ipcMain.handle(
     req = { ...req, workers: live.workers, maxWorkers: live.maxWorkers, liveLimitsPath: live.path };
     const job = newActiveJob('silhouette', req.outDir);
     const timer = runs.startPhase('silhouette_build');
+    void resources.detectDisk(req.p4kPath);
     const handle = startSilhouetteBuild(req, (ev) => {
       petJobStall(stall, ev);
+      timer.observe(ev);
+      if (ev.type === 'item') return;
       collectDiagnostic(job.diagnostics, ev, Date.now() - job.startedAt);
       safeSend(event.sender, 'sc:silhouette:event', { jobId, ...ev });
     });
@@ -1498,6 +1500,7 @@ ipcMain.handle(
     startJobStall(stall);
     try {
       const final = await handle.promise;
+      if (final.result) timer.fresh = final.result.written - final.result.cached;
       timer.finish(outcomeOf(final, final.ok ? null : uploadJob.view().signal), {
         items: final.result ? final.result.written + final.result.skipped + final.result.cached : null,
         written: final.result?.written ?? null,
@@ -1801,6 +1804,7 @@ app.on('before-quit', (e) => {
   // must let go instead of hiding into the tray, which would abort the quit.
   quitting = true;
   noteQuitWithStagedUpdate();
+  if (!quitDeferredForTelemetry) noteLimitsForUpdate(activeJobs.size > 0 || uploadJob.view().resumable);
   // Quitting mid-extraction throws away the whole scan, so it is reported —
   // but the process would normally die before the POST leaves. Hold the quit
   // for a bounded grace window, exactly once, then go regardless of outcome.

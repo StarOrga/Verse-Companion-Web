@@ -38,7 +38,9 @@ selbst und zählt dann zum Upload; solange ein Update gesucht oder geladen wird,
 wartet der Upload (`lib/launch-countdown.ts`). ⚙ (Ctrl+,) ist ein Satz
 mit drei Lücken: Start (mit Windows — Default bei Neuinstallation / nur, wenn
 du ihn öffnest), Leistung für selbst gestartete Läufe (Start-Preset, Default
-„Ausgewogen“, nie über die Dock-Grenzen gespeichert) und „danach“ (offen /
+„Ausgewogen“, nie über die Dock-Grenzen gespeichert; unterbricht ein
+Uploader-Update einen Lauf, geht es danach mit der Leistung von vorher weiter,
+`lib/update-carry.ts`) und „danach“ (offen /
 beenden / herunterfahren); darunter App-Chips (Sprache, ✕ in den Tray,
 Fehlerberichte, Update-Ring nur Admin).
 Konzept: `docs/concepts/2026-09-20-data-uploader-one-screen.html` (Runden 1–3 + Abschlussbericht).
@@ -198,15 +200,19 @@ nicht beweisbar gleicht, wird neu gebaut.
 | Was | Wo | Schlüssel |
 |---|---|---|
 | Vorschaubilder (DDS → WebP) | `.sc-companion-extracts/preview-cache/` | DDS-Bytes + Ausgabe-Einstellungen; auf den aktuellen Satz beschnitten |
-| Silhouetten | `.sc-companion-extracts/silhouette-cache/` | Mesh + `.cgam` + Tuning + Hash des Silhouetten-Codes; Einträge älteren Codes werden gelöscht |
+| Silhouetten | `.sc-companion-extracts/silhouette-cache/` | Mesh + `.cgam` + Tuning + Rezept; auch „leer“ (`.empty`) und „nicht umwandelbar“ (`.bad`) werden gemerkt; Einträge älterer Rezepte werden gelöscht |
 | 3D-Hüllen | `skins-<patch>/<ship>/skins.json` (`hull_src`) | Hülle + `.cgam` + Lack-`.mtl` + Pipeline-Tag + Budget-Einstellungen |
-| 3D-Teile, Interieur | `skins-<patch>/_parts`, `_interiors` (+ Index-`src`) | dieselbe Art Schlüssel; ein neuer Patch-Ordner wird aus dem vorigen per Hardlink vorbefüllt |
+| 3D-Teile, Interieur | `skins-<patch>/_parts`, `_interiors` (+ Index-`src`) | dieselbe Art Schlüssel, gesucht wird nach Inhalt (`src:<Schlüssel>`), nicht nach Pfad: ein Mesh mit zwei Materialien hat zwei Einträge; ein neuer Patch-Ordner wird aus dem vorigen per Hardlink vorbefüllt |
 
-Der Pipeline-Tag (`python/sc_extract/build_cache.py`) umfasst den Python-Code
-des 3D-Pfads, das cgf-converter-Binary und die vom Host übergebenen Versionen
+Der Pipeline-Tag (`python/sc_extract/build_cache.py`) umfasst das Rezept
+(`lib/build-recipes.ts`; ohne Host den Python-Code des 3D-Pfads), das cgf-converter-Binary und die vom Host übergebenen Versionen
 von gltf-transform/meshoptimizer (`--cache-salt`). Beide Cache-Ordner neben den
 Extrakten überleben jede Aufräum-Runde (`PERSISTENT_CACHE_DIRS` in
-`main/cleanup.ts`).
+`main/cleanup.ts`). Er gilt für jeden Lauf, auch wenn kein Schiff mehr zu bauen
+ist: Bis 0.91.2 fehlte er dann, und jeder Neustart mit fertigen Schiffen baute
+alle Waffen-, Item- und Rüstungsteile neu. So abgelegte Teile werden einmalig
+übernommen (`UNVERSIONED_OK_FOR` in `assets3d/parts.py`). Baut ein Schritt viel
+und kommt nichts Neues heraus, meldet er es selbst (`repeat_work`).
 
 Außerdem bewusst **nicht** mehr getan:
 - **Kein Roh-Dump aller DataCore-Records** (`records/`, hunderttausende
@@ -249,6 +255,18 @@ nicht wegwerfen.
   Function), hilft Wiederholen nie — der **Batch wird halbiert** und beide
   Hälften gehen raus. Die reduzierte Größe gilt für den Rest der Phase weiter.
   Alle Ops sind idempotente Upserts, das Aufteilen kostet also nichts.
+- **Ein Spiel-Update überholt einen unterbrochenen Upload.** Solange das Fenster
+  offen ist, liest der Uploader die Installationen alle 10 s neu (Build-Nummer,
+  nicht nur x.y.z). Gehört der Job zu einem ersetzten Build, werden Job-Datei und
+  Extrakt lokal gelöscht, auf dem Server nichts. Solange der RSI-Launcher laut
+  seinem Log noch an der Data.p4k schreibt, startet und verwirft der Uploader
+  nichts (`lib/launcher-update.ts`, `jobInstallFit` in `lib/resume-compat.ts`).
+- **Fertige Sprachen verlassen die Datenbank sofort (ab 0.91.2).** Nach der letzten
+  Zeile einer Sprache ruft der Uploader `locale_stage` mit deren Zeilenzahl auf. Nur
+  wenn die Datenbank genau so viele Zeilen hat, legt der Server die Sprache in R2 ab
+  und löscht ihre Zeilen; sichtbar wird sie erst mit `finalize`. Kennt die Function den
+  Schritt nicht oder scheitert er zweimal, läuft der Upload ohne ihn weiter und die
+  Texte werden wie bisher nach `finalize` veröffentlicht.
 - **Ein gescheiterter Codex-Schritt bleibt fortsetzbar.** Der Job wird als
   `error` markiert, aber weder die Job-Datei noch das `out_dir` werden gelöscht
   — „Upload fortsetzen" macht am gespeicherten Cursor weiter. Aufgeräumt wird

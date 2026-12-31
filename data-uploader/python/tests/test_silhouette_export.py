@@ -304,3 +304,21 @@ def test_a_too_deep_work_dir_falls_back_to_a_short_scratch_root(tmp_path):
     root = silhouette_export._short_scratch_root(deep)
     assert len(str(root)) < 200
     assert silhouette_export._short_scratch_root(tmp_path) == tmp_path
+
+
+# ---- known-empty meshes: a mesh with nothing to draw is converted once -------
+
+def test_an_empty_mesh_is_remembered_until_mesh_or_converter_change(tmp_path, monkeypatch):
+    exp, converter = _failing_exporter(tmp_path, monkeypatch, {"node.cga": b"mesh"}, [])
+    monkeypatch.setattr(exp, "_triangles", lambda *_a: [])
+    src = exp.source("node.cga", 0.15)
+    assert exp.known_empty(src) is None
+    with pytest.raises(silhouette_export.SilhouetteSkip):
+        exp.compute_local(src, "node", 0.15)
+    assert exp.known_empty(src) == silhouette_export.EMPTY_NO_TRIANGLES
+    assert exp.known_empty(exp.source("node.cga", 0.30)) is None
+    assert exp.prune_cache() == 0
+    converter.write_bytes(b"v2-longer")
+    assert exp.known_empty(src) is None
+    exp.algo = "other"
+    assert exp.prune_cache() == 1

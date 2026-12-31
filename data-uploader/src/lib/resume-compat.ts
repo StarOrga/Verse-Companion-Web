@@ -121,3 +121,26 @@ export function catalogAlreadyLanded(
   if (!String(job.nat.buildNumber ?? '').trim()) return false;
   return !plan.pending.some((k) => (CATALOG_SUBTHEMES as readonly SubthemeKey[]).includes(k));
 }
+
+/** How an interrupted job relates to the game build installed right now. */
+export type JobInstallFit = 'fits' | 'updating' | 'superseded';
+
+/**
+ * Can the job still be finished from the installed game?
+ *
+ * Its extract belongs to one build, but silhouettes and 3D models are built
+ * from the install's `Data.p4k`. Once the launcher replaced that build, going
+ * on would hang new outlines on the old build's row. Only two known, different
+ * build numbers prove that: hotfixes keep the x.y.z, and an unreadable
+ * manifest proves nothing.
+ */
+export function jobInstallFit(
+  job: Pick<UploadJobState, 'nat'>,
+  install: { buildNumber?: string | null; updating?: boolean } | null,
+): JobInstallFit {
+  if (!install) return 'fits';
+  if (install.updating) return 'updating';
+  const have = String(install.buildNumber ?? '').trim();
+  const want = String(job.nat.buildNumber ?? '').trim();
+  return have && want && have !== want ? 'superseded' : 'fits';
+}

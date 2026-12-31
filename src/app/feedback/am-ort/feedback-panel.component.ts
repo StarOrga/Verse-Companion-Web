@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -9,8 +9,9 @@ import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { pinTone, sameRoutePath } from './dock-pins';
 import { FeedbackDockService } from './feedback-dock.service';
+import { NextUpComponent } from './next-up.component';
 import { PanelIconComponent } from './panel-icons.component';
-import { PANEL_STATIONS, PageTile, PanelStation, PanelTopic, isOwnCut, pageTiles, stationCount, stationTopics } from './panel-topics';
+import { PANEL_STATIONS, PageTile, PanelStation, PanelTopic, isOwnCut, pageTiles, placeOf, stationCount, stationTopics } from './panel-topics';
 import { TopicCardComponent } from './topic-card.component';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicPageComponent, TopicSincePipe, topicKindKey } from './topic-text';
@@ -32,28 +33,20 @@ const MAX_DROPS_PHONE = 3;
 @Component({
   selector: 'sc-feedback-panel',
   imports: [
-    NgTemplateOutlet, RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, PanelIconComponent,
+    NgTemplateOutlet, RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, NextUpComponent, PanelIconComponent,
     TopicCardComponent, TopicPictureComponent, TopicPageComponent, TopicSincePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.is-aside]': 'dock.aside()' },
   template: `
     @let view = dock.shownView();
-    @if (dock.aside() && dock.shownTopic(); as t) {
-      <!-- #549: the card made way for its spot; it stays mounted behind this line, so a text being written is still there. -->
-      <button #aside type="button" class="return" (click)="comeBack()">
-        <sc-panel-icon name="up" /><b>{{ 'feedbackDock.panel.backToTopic' | translate }}</b>
-        <span>{{ dock.lostSpot() === t.id ? ('feedbackDock.pin.gone' | translate) : t.title }}</span>
-      </button>
-    }
     <nav class="head" [class.is-filter]="view === 'pins'" [attr.aria-label]="(view === 'topics' ? 'feedbackDock.panel.steps' : view === 'pages' ? 'feedbackDock.panel.pageFilter' : 'feedbackDock.panel.filter') | translate">
       @if (view === 'pins') {
         @for (c of chips(); track c.station) {
           <!-- One count bubble per step instead of a drop per topic (#486); the pins on the page carry no number. -->
           <button type="button" class="chip" [attr.aria-pressed]="!dock.hiddenStations().has(c.station)" (click)="dock.toggleStation(c.station)"
-                  [attr.aria-label]="('feedbackDock.panel.tab.' + c.station | translate) + ', ' + ((c.count === 1 ? 'feedbackDock.panel.oneTopic' : 'feedbackDock.panel.topics') | translate: { count: c.count })">
+                  [attr.aria-label]="('feedbackDock.panel.tab.' + label(c.station) | translate) + ', ' + ((c.count === 1 ? 'feedbackDock.panel.oneTopic' : 'feedbackDock.panel.topics') | translate: { count: c.count })">
             <b [class]="'num t-' + c.tone" aria-hidden="true">{{ c.count > 99 ? '99+' : c.count }}</b>
-            <span class="is-l">{{ 'feedbackDock.panel.tab.' + c.station | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + c.station | translate }}</span>
+            <span class="is-l">{{ 'feedbackDock.panel.tab.' + label(c.station) | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + label(c.station) | translate }}</span>
           </button>
         }
       } @else {
@@ -63,7 +56,7 @@ const MAX_DROPS_PHONE = 3;
             @if (view === 'pages') {
               <!-- In the pages view a tab narrows the tiles to its step; the same tab again shows every page (#484). -->
               <button type="button" class="go" [attr.aria-pressed]="now" (click)="dock.togglePageStation(s.station)"
-                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + s.count"
+                      [attr.aria-label]="('feedbackDock.panel.tab.' + label(s.station) | translate) + ' ' + s.count"
                       [scTooltip]="now ? ('feedbackDock.panel.allPages' | translate) : ''" scTooltipTier="label">
                 <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
               </button>
@@ -71,26 +64,27 @@ const MAX_DROPS_PHONE = 3;
               <!-- The open „Du bist dran“ tab steps through the groups of authors (#539). -->
               @let who = now && s.station === 'turn' ? dock.turnGroup() : null;
               <button type="button" class="go" [attr.aria-current]="now ? 'true' : null" (click)="dock.openStation(s.station)"
-                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + (who ? groupCount(who) + ', ' + ('feedbackDock.panel.group.only' | translate: { name: groupName(who) }) : s.count)"
+                      [attr.aria-label]="('feedbackDock.panel.tab.' + label(s.station) | translate) + ' ' + (who ? groupCount(who) + ', ' + only(who) : s.count)"
                       [scTooltip]="now && s.station === 'turn' ? stepHint() : ''" scTooltipTier="info">
                 @if (who) {
                   <!-- ds-new: a tab whose second line says what it is narrowed to; StarUI candidate "folder tabs". -->
-                  <span class="who"><span class="is-l">{{ 'feedbackDock.panel.tab.turn' | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.turn' | translate }}</span>
-                    <small><span>{{ groupName(who) }}</span><b>{{ groupCount(who) }}</b></small></span>
+                  <span class="who"><span class="is-l">{{ 'feedbackDock.panel.tab.' + label('turn') | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + label('turn') | translate }}</span>
+                    <small [class]="'r-' + who.kind">{{ groupName(who) }}</small></span>
+                  <b>{{ groupCount(who) }}</b>
                 } @else {
                   <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
                 }
               </button>
             }
             @if (s.station === 'turn' && drops().shown.length) {
-              <span class="drops" [class.is-of]="!!dock.turnGroup()">
+              <span class="drops">
                 @for (t of drops().shown; track t.id) {
                   <button type="button" [class.is-cur]="t.id === current()" [attr.aria-current]="t.id === current() ? 'step' : null" (click)="dock.openTopic(t.id)"
                           [attr.aria-label]="(kind(t) | translate) + ': ' + t.title" [scTooltip]="(kind(t) | translate) + ': ' + t.title">
                     <i [class]="'drop t-' + tone(t)"></i>
                   </button>
                 }
-                @if (!dock.turnGroup() && drops().more; as n) { <small aria-hidden="true">+{{ n }}</small> }
+                @if (drops().more; as n) { <small aria-hidden="true">+{{ n }}</small> }
               </span>
             }
           </div>
@@ -105,7 +99,7 @@ const MAX_DROPS_PHONE = 3;
     </nav>
     @if (admin()) {
       @let said = stepSaid();
-      <span class="sc-sr-only" role="status" aria-atomic="true">{{ said === 'all' ? ('feedbackDock.panel.group.all' | translate) : said ? ('feedbackDock.panel.group.only' | translate: { name: groupName(said) }) + ', ' + groupCount(said) : '' }}</span>
+      <span class="sc-sr-only" role="status" aria-atomic="true">{{ said === 'all' ? ('feedbackDock.panel.group.all' | translate) : said ? only(said) + ', ' + groupCount(said) : '' }}</span>
     }
 
     @if (view !== 'pins') {
@@ -122,8 +116,8 @@ const MAX_DROPS_PHONE = 3;
             <ul class="pages">
               @for (p of tiles(); track p.path) {
                 <li>
-                  @if (p.path && p.link; as l) {
-                    <a class="tile" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></a>
+                  @if (p.path && dock.linkOf(p.lead); as l) {
+                    <a class="tile" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event, p)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></a>
                   } @else {
                     <button type="button" class="tile" (click)="openTile(p)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></button>
                   }
@@ -131,7 +125,7 @@ const MAX_DROPS_PHONE = 3;
               }
             </ul>
           } @else if (dock.pageStation(); as st) {
-            <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.noPagesIn' | translate: { step: ('feedbackDock.panel.tab.' + st | translate) } }}
+            <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.noPagesIn' | translate: { step: ('feedbackDock.panel.tab.' + label(st) | translate) } }}
               <button type="button" scAction tier="secondary" (click)="dock.togglePageStation(null)">{{ 'feedbackDock.panel.allPages' | translate }}</button>
             </p>
           } @else {
@@ -156,11 +150,16 @@ const MAX_DROPS_PHONE = 3;
                   <button type="button" class="row" (click)="dock.openTopic(t.id)">
                     <sc-topic-picture [image]="t.image" [spot]="t.spot" [tone]="tone(t)" [zoom]="2.6" [whole]="ownCut(t)" />
                     <span class="rx"><strong>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</strong>
-                      <small><sc-topic-page [route]="t.route" [here]="here(t)" /><span>{{ t.at | topicSince }}</span>
+                      <small><sc-topic-page [route]="place(t)" [here]="here(t)" /><span>{{ t.at | topicSince }}</span>
                         @if (t.state === 'declined') { <span>{{ 'feedbackDock.status.declined' | translate }}</span> }</small>
                     </span>
                     <sc-panel-icon name="next" />
                   </button>
+                  @if (dock.linkOf(t); as l) {
+                    <!-- #554: every topic leads to its place, also without opening its card first. -->
+                    <a scAction tier="tertiary" class="to" [routerLink]="l.path" [queryParams]="l.query" (click)="goTo($event, t)"
+                       [attr.aria-label]="('feedbackDock.panel.goTo' | translate) + ': ' + t.title" [scTooltip]="'feedbackDock.panel.toSpot' | translate"><sc-panel-icon name="go" /></a>
+                  }
                 </li>
               }
             </ul>
@@ -170,15 +169,21 @@ const MAX_DROPS_PHONE = 3;
               <p>{{ key | translate }}</p>
             }
           </div>
+        } @else if (dock.station() === 'turn') {
+          @let g = dock.turnGroup();
+          <div class="idle">
+            <p class="empty"><sc-panel-icon name="done" />{{ g ? ('feedbackDock.panel.group.empty' | translate: { name: groupName(g) }) : ('adminFeedback.amOrt.empty' | translate) }}</p>
+            @if (admin()) { <sc-next-up /> }
+          </div>
         } @else {
-          <p class="empty"><sc-panel-icon name="done" />{{ (dock.station() === 'turn' ? 'adminFeedback.amOrt.empty' : 'feedbackDock.panel.empty') | translate }}</p>
+          <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.empty' | translate }}</p>
         }
       </div>
     }
 
     <ng-template #tabFace let-s>
       <sc-panel-icon [name]="s.station" />
-      <span class="is-l">{{ 'feedbackDock.panel.tab.' + s.station | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + s.station | translate }}</span>
+      <span class="is-l">{{ 'feedbackDock.panel.tab.' + label(s.station) | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + label(s.station) | translate }}</span>
       <b>{{ s.count }}</b>
     </ng-template>
 
@@ -188,7 +193,7 @@ const MAX_DROPS_PHONE = 3;
         <em>@for (t of p.topics.slice(0, 6); track t.id) { <i [class]="'drop t-' + tone(t)"></i> }</em>
       </span>
       <span class="cap"><strong><sc-topic-page [route]="p.route" /></strong>
-        <small>{{ p.here ? ('feedbackDock.panel.here' | translate) : ((p.topics.length === 1 ? 'feedbackDock.panel.oneTopic' : 'feedbackDock.panel.topics') | translate: { count: p.topics.length }) }}</small></span>
+        <small>{{ p.here ? ('feedbackDock.panel.here' | translate) : ((p.topics.length === 1 ? 'feedbackDock.panel.oneTopic' : 'feedbackDock.panel.topics') | translate: { count: p.topics.length }) }}@if (p.hint) { · {{ p.hint }} }</small></span>
     </ng-template>
   `,
   styles: [`
@@ -220,10 +225,10 @@ const MAX_DROPS_PHONE = 3;
     .is-now .go b { color: var(--sc-accent); }
     .is-you:has(.drops) .go b { display: none; }
     /* As wide as the tab was: a long name is cut, the tooltip and the label have it whole. */
-    .who { display: flex; flex-direction: column; max-width: 112px; line-height: 1.2; text-align: left; }
-    .who small { display: flex; gap: 4px; font-size: max(13px, var(--sc-fs-floor)); font-weight: 500; color: var(--sc-accent); }
-    .who small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .is-you:has(.drops) .go .who b { display: block; }
+    .who { display: flex; flex-direction: column; max-width: 96px; line-height: 1.2; text-align: left; }
+    /* The name's colour is the role (#553). ds-new: the line stands on the canvas colour, on the tab's own blue red and copper stay below AA. */
+    .who small { align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; background: var(--sc-bg-0); font-size: max(13px, var(--sc-fs-floor)); font-weight: 500; }
+    .who .r-admin { color: var(--sc-accent-hot); } .who .r-collaborator { color: var(--sc-accent-collab); } .who .r-viewer { color: var(--sc-accent); }
     .drops { position: relative; display: flex; align-items: center; margin: 0 -4px 0 8px; }
     .drops button { display: grid; place-items: center; width: 20px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
     .drops .drop { transition: transform 0.16s ease; }
@@ -248,16 +253,14 @@ const MAX_DROPS_PHONE = 3;
     .chip[aria-pressed='true'] .num.t-hot { background: var(--sc-accent-hot); color: var(--sc-fg-0); }
     .chip:hover { background: color-mix(in srgb, var(--sc-accent) 20%, transparent); }
 
-    /* ds-new: a docked panel folded to one line that leads back to its card; StarUI candidate "docked panel line". */
-    .return { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 16px; border: 0; background: none; color: var(--sc-fg-1); text-align: left; white-space: nowrap; cursor: pointer; }
-    .return:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
-    .return :is(sc-panel-icon, b) { flex: none; color: var(--sc-accent); font-weight: 600; }
-    .return span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    :host(.is-aside) :is(.head, .sheet) { display: none; }
     .sheet { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--tab), #0f2c3e); }
     .err { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px 0 16px; color: var(--sc-danger); }
     .empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; color: var(--sc-fg-1); text-align: center; --icon: 40px; --icon-stroke: 1.4; }
     .empty sc-panel-icon { color: var(--sc-success); }
+    /* Nothing waits: the empty line and what comes next stand in the middle together. */
+    .idle { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; display: flex; flex-direction: column; align-items: center; }
+    .idle .empty:has(+ sc-next-up) { margin-bottom: 0; }
+    .idle sc-next-up { flex: none; margin-bottom: auto; }
 
     .deck { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 12px; }
     .deck sc-topic-card { position: relative; z-index: 4; flex: 1 1 0; min-height: 0; }
@@ -274,6 +277,7 @@ const MAX_DROPS_PHONE = 3;
     .list { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
     ul { margin: 0; padding: 0; list-style: none; }
     .list ul { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+    .list li { position: relative; }
     .row { display: flex; align-items: center; width: 100%; height: 88px; padding: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 8px;
       background: var(--sc-bg-0); box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.6); color: var(--sc-fg-0); text-align: left; cursor: pointer; transition: border-color 0.16s ease, background 0.16s ease; }
     .row:hover { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 8%, var(--sc-bg-0)); }
@@ -281,6 +285,9 @@ const MAX_DROPS_PHONE = 3;
     .rx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .rx strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-weight: 600; font-size: 15px; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; }
     .rx small { display: flex; gap: 12px; overflow: hidden; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); white-space: nowrap; }
+    /* The link lies on the row, before its chevron. */
+    .to { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); }
+    .list li:has(.to) .rx { padding-right: 48px; }
     .row > sc-panel-icon { margin: 0 12px; color: var(--sc-fg-2); transition: transform 0.16s ease, color 0.16s ease; }
     .row:hover > sc-panel-icon { color: var(--sc-accent); transform: translateX(4px); }
     .list p { margin: 0; padding: 0 16px 16px; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
@@ -298,11 +305,11 @@ const MAX_DROPS_PHONE = 3;
     .shot .drop { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--sc-bg-0); }
     .cap { flex: none; display: flex; flex-direction: column; }
     .cap strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-    .cap small { font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .cap small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
 
-    :is(.go, .drops button, .board, .chip, .peek, .row, .tile, .return):focus-visible { outline: none; }
+    :is(.go, .drops button, .board, .chip, .peek, .row, .tile):focus-visible { outline: none; }
     .go:focus-visible::before { border-radius: 8px 8px 0 0; box-shadow: var(--sc-focus-ring-inset); }
-    :is(.drops button, .board, .chip, .peek, .tile, .return):focus-visible { border-radius: 4px; box-shadow: var(--sc-focus-ring-inset); }
+    :is(.drops button, .board, .chip, .peek, .tile):focus-visible { border-radius: 4px; box-shadow: var(--sc-focus-ring-inset); }
     .chip:focus-visible { border-radius: 999px; }
     .row:focus-visible { border-color: var(--sc-accent); box-shadow: var(--sc-focus-ring-inset); }
 
@@ -316,8 +323,7 @@ const MAX_DROPS_PHONE = 3;
       .tab:not(.is-now) :is(.is-s, .drops) { display: none; }
       .is-you:not(.is-now):has(.drops) .go b { display: block; color: var(--sc-accent-hot); }
       /* The drops repeat the cards below, so they stay small here; the cards and „Später“ are the full-size targets. */
-      /* A name needs the room of the drops; the count beside it says how many. */
-      .drops.is-of { display: none; }
+      .who { max-width: 84px; }
       .is-you { min-width: 0; } .drops { margin-left: 4px; min-width: 0; overflow: hidden; }
       .drops button { width: 18px; min-width: 0; height: 40px; min-height: 0; } .drops small { padding: 0 2px; }
       .board { width: 40px; min-width: 0; }
@@ -338,18 +344,6 @@ export class FeedbackPanelComponent {
   readonly admin = input(false);
 
   private readonly translate = inject(TranslateService);
-  private readonly injector = inject(Injector);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly asideBtn = viewChild<ElementRef<HTMLElement>>('aside');
-
-  constructor() {
-    // The link that was pressed is gone with the card: the way back takes the focus, unless it is elsewhere on the page.
-    effect(() => {
-      const btn = this.asideBtn()?.nativeElement;
-      const at = document.activeElement;
-      if (btn && (!at || at === document.body || this.host.contains(at))) btn.focus({ preventScroll: true });
-    });
-  }
 
   protected readonly step = LIST_STEP;
   protected readonly kind = topicKindKey;
@@ -380,7 +374,8 @@ export class FeedbackPanelComponent {
   protected readonly boardQuery = computed(() => ({ [BOARD_FOLD_PARAM]: 1, topic: this.dock.shownTopic()?.id ?? this.dock.lastTopicId() }));
 
   protected readonly card = computed(() => (this.dock.station() === 'turn' ? this.dock.front() : this.dock.detail()));
-  private readonly all = computed(() => stationTopics(this.dock.topics(), this.dock.station()));
+  /** „Du bist dran“ keeps to its group: a group without topics shows the empty line, never everyone's list (#553). */
+  private readonly all = computed(() => (this.dock.station() === 'turn' ? this.dock.turnStack() : stationTopics(this.dock.topics(), this.dock.station())));
   protected readonly rows = computed(() => this.all().slice(0, this.limit()));
   protected readonly rest = computed(() => Math.max(0, this.all().length - this.limit()));
   protected readonly hintKey = computed(() => {
@@ -394,18 +389,23 @@ export class FeedbackPanelComponent {
 
   /**
    * What the open „Du bist dran“ tab is narrowed to, for assistive tech: the group, or 'all' once a
-   * group gave way to everyone, by a click or because its last topic is settled. Null until a first step.
+   * group gave way to everyone. Null until a first step.
    */
   protected readonly stepSaid = linkedSignal<{ open: boolean; group: TurnGroup | null }, TurnGroup | 'all' | null>({
     source: () => ({ open: this.dock.shownView() === 'topics' && this.dock.station() === 'turn', group: this.dock.turnGroup() }),
     computation: ({ open, group }, before) => (open ? (group ?? (before?.value ? 'all' : null)) : null),
   }).asReadonly();
 
+  /** What a step is called: an admin's „Du bist dran“ holds what waits on all admins, so it names the team (#553). */
+  protected label(station: PanelStation): PanelStation | 'team' {
+    return station === 'turn' && this.admin() ? 'team' : station;
+  }
+
   protected groupCount(g: TurnGroup): string {
     return stationCount(g.count);
   }
 
-  /** The admin's name, or what the joint group is called. */
+  /** The admin's username, or what the joint group is called. */
   protected groupName(g: TurnGroup): string {
     return g.name ?? (this.translate.instant(`profile.roles.${g.kind}`) as string);
   }
@@ -421,27 +421,30 @@ export class FeedbackPanelComponent {
     return now ? `${this.only(now)}. ${then}` : then;
   }
 
-  private only(g: TurnGroup): string {
-    return this.translate.instant('feedbackDock.panel.group.only', { name: this.groupName(g) }) as string;
+  /** "nur Ada (Admin)": the role is told by the name's colour, here in words for assistive tech and the tooltip. */
+  protected only(g: TurnGroup): string {
+    const role = this.translate.instant(`profile.roles.${g.kind}`) as string;
+    return this.translate.instant('feedbackDock.panel.group.only', { name: g.name ? `${g.name} (${role})` : role }) as string;
   }
 
   protected tone(t: PanelTopic) {
     return pinTone(t.state);
   }
 
+  protected readonly place = placeOf;
+
   protected here(t: PanelTopic): boolean {
-    return sameRoutePath(t.route, this.dock.route());
+    return sameRoutePath(placeOf(t), this.dock.route());
   }
 
-  /** The card comes back, with the focus on the link that led away from it. */
-  protected comeBack(): void {
-    this.dock.stepBack();
-    afterNextRender(() => (this.host.querySelector<HTMLElement>('sc-topic-card a.page') ?? this.host).focus({ preventScroll: true }), { injector: this.injector });
+  /** A page tile: the plain click goes there and switches to its pins, at the one it leads to. */
+  protected visit(ev: MouseEvent, tile: PageTile): void {
+    if (isPlainLeftClick(ev)) this.dock.goToPage(tile);
   }
 
-  /** A page tile: the plain click goes there and switches to its pins. */
-  protected visit(ev: MouseEvent): void {
-    if (isPlainLeftClick(ev)) this.dock.goToPage();
+  /** The link on a row: the topic's page with its bubble open (#554). */
+  protected goTo(ev: MouseEvent, t: PanelTopic): void {
+    if (isPlainLeftClick(ev)) this.dock.goToSpot(t.id);
   }
 
   /** The tile without a page: its one topic, or the step its newest topic is in. A stack opens on that very card. */

@@ -8902,6 +8902,7 @@
     "chart": {
       "aria": "Yerlerinin yıldız haritası",
       "systems": "Yıldız sistemi",
+      "gate": "{{system}} atlama noktası",
       "stop": "Durak {{n}}",
       "places": "Yerlerin",
       "all": "Tüm yerleri göster",
@@ -11310,6 +11311,7 @@
       "withdraw": "Geri çek",
       "grow": "Kartı büyüt",
       "shrink": "Kartı küçült",
+      "goTo": "Oraya git",
       "toSpot": "Sayfayı aç ve pinini göster",
       "here": "bu sayfa",
       "noPage": "Nokta yok",

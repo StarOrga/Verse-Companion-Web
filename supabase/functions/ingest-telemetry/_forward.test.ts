@@ -135,6 +135,21 @@ test('uploader run metric maps to desktop:uploader_run', () => {
   assert.equal(e.properties.catalog_ms, 3);
 });
 
+test('uploader finding keeps its subject and a longer message', () => {
+  const message = `hardpoints: # ship(s) with ports resolved only to the hull origin (no position emitted): <name>, … ${'x'.repeat(80)}`;
+  const e = mapEvent(ctx({ type: 'usage', product: 'data-uploader' }), {
+    metric: 'uploader_finding',
+    value: 61000,
+    detail: { phase: 'silhouette_build', finding: 'slow_item', subject: 'RSI_Constellation_Andromeda', reason: 'silhouette.convert', factor: 6.1, is_new: true, message },
+  });
+  assert.equal(e.event, 'desktop:uploader_finding');
+  assert.equal(e.properties.subject, 'RSI_Constellation_Andromeda');
+  assert.equal(e.properties.factor, 6.1);
+  assert.equal(e.properties.is_new, true);
+  assert.ok(String(e.properties.message).startsWith('hardpoints: # ship(s) with ports resolved'));
+  assert.ok(String(e.properties.message).length <= 141);
+});
+
 test('uploader metric names from another product stay a plain usage metric', () => {
   const e = mapEvent(ctx({ type: 'usage', product: 'starscape' }), { metric: 'uploader_run', value: 1, detail: {} });
   assert.equal(e.event, 'desktop:usage_metric');

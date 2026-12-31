@@ -1,3 +1,4 @@
+import { patchLabel } from '../core/patch-label';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -198,7 +199,7 @@ export class UpcomingShipsNoticeComponent implements OnInit {
         key, source: 'patch', name: s.name, maker: null, role: null,
         route: ['/codex/ship', s.className], src: art[step[key] ?? 0] ?? '',
         accent: makerAccent(manufacturerCode(s.className)),
-        tagKey: 'news.upcomingShips.tagPatch', tagParams: { patch: p!.patch }, wished: false,
+        tagKey: 'news.upcomingShips.tagPatch', tagParams: { patch: patchLabel(p!.patch) }, wished: false,
       });
     }
     for (const s of this.wishedUpdates()) out.push(this.announced(s, 'wished', step));
@@ -213,7 +214,7 @@ export class UpcomingShipsNoticeComponent implements OnInit {
     this.lang();
     const parts: string[] = [];
     const p = this.patch();
-    if (p) parts.push(this.translate.instant(p.ships.length === 1 ? 'news.upcomingShips.patchOne' : 'news.upcomingShips.patchMany', { count: p.ships.length, patch: p.patch }));
+    if (p) parts.push(this.translate.instant(p.ships.length === 1 ? 'news.upcomingShips.patchOne' : 'news.upcomingShips.patchMany', { count: p.ships.length, patch: patchLabel(p.patch) }));
     const n = this.added().length;
     if (n) parts.push(this.translate.instant(n === 1 ? 'news.upcomingShips.addedOne' : 'news.upcomingShips.addedMany', { count: n }));
     const w = this.wishedUpdates().length;

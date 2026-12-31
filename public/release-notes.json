@@ -1,7 +1,351 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.328.2",
+  "current": "0.331.5",
   "releases": [
+    {
+      "version": "0.331.5",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Patches are written the same way everywhere: 5.0 or 4.10. The exact release, such as 4.10.3, stands only where that release is the subject: patch notes, test builds, verdicts and comparisons.",
+              "area": "patches"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News: \"Alles zu 5.1\" and the card of an announced patch open the page of that patch instead of the notes of the last test builds.",
+              "area": "news",
+              "link": "/verse/patches"
+            },
+            {
+              "title": "",
+              "text": "News: the release notes of 5.0 and 4.10.3 open with their contents and the day they were published.",
+              "area": "news"
+            },
+            {
+              "title": "",
+              "text": "News: the date beside a patch is the day that patch went live, no longer the day of its latest point release.",
+              "area": "news"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.4",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The PostHog guard no longer opens a second topic for an error that a shipped fix already covers.",
+              "area": "admin"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.3",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Database: the largest Codex table is compacted once at night and the store of server answers every Sunday, so the space of deleted rows is given back.",
+              "topic": "Database"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.2",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: the tab for everything that waits on the admins now reads \"Team ist dran\" (\"Team's turn\"), and its count looks the same for everyone and for a single person or group.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.1",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The Companion in the desktop app no longer says it cannot do something while the button below does exactly that.",
+              "area": "starscape"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.0",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.92.0: after an uploader update restarts an interrupted run, the run continues with the power it had, for example full power, instead of the default setting.",
+              "area": "uploader"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.92.0: reports by itself what stood out in a run: unusually slow objects and steps, work done twice, power that stayed unused and why, warnings and errors.",
+              "area": "uploader"
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.92.0: reads the extracted game files at once instead of one by one and saves preview pictures much faster.",
+              "area": "uploader"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.92.0: unchanged 3D models are no longer built again after a restart, and unchanged ships are no longer uploaded again after a new game build. The first run after this update still converts some older parts once.",
+              "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.330.0",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The Companion in the desktop app understands follow-up questions and corrections: its AI now knows the last few sentences. Nothing of it is stored.",
+              "area": "starscape"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.5",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: every topic with a known page links to it. The page opens in the pins view at the exact spot, with the topic's bubble open.",
+              "area": "feedback"
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: \"Pages\" shows a tile for every sub-page instead of one per area, and opens it where the topic was filed.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.4",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: clicking \"Your turn\" again now steps through you, every other admin by user name, all collaborators and all viewers, also when nothing waits there. The colour of the name shows the role.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.3",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex lists of a new patch are read in small, fast steps and tried again when the database is busy. If they are still missing later, the hourly check publishes them once more by itself.",
+              "area": "codex"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.2",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Storage in the HQ (beta): the ships open the page as large pictures with the flagship up front, the Hangar tab uses the same picture cards, sets show their pieces, and empty kinds and an empty load log no longer leave blank space.",
+              "area": "hangar"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback: every new topic now records the mode of the page (for example star chart or classic view) and the beta switches, whichever way it is sent.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.1",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.91.2: a patch upload needs far less room in the database. The game texts of each language move to file storage as soon as that language is complete, instead of waiting there until the end.",
+              "area": "uploader"
+            },
+            {
+              "title": "",
+              "text": "The database keeps two game versions per channel instead of three, plus the previous patch for the comparison, and two more tables give their free space back every night."
+            },
+            {
+              "title": "",
+              "text": "The warning about a full database now names the real limits and an unfinished upload as the likely cause."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.329.0",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Preparation for smarter answers of the Companion in the desktop app: it can hand questions it cannot answer itself to Verse Companion on the web. Switched off for now, nothing visible changes.",
+              "area": "starscape"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.328.4",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.91.1: notices when the RSI Launcher has updated the game while the uploader is open, also when only the build number changed. It waits until the game files are complete.",
+              "area": "uploader"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.91.1: an interrupted upload of a replaced game build is cleared on your PC and no longer offered to resume. Nothing is deleted on the server.",
+              "area": "uploader"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.91.1: one status light at the top right instead of two.",
+              "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.328.3",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Languages: the last three missing texts are translated in all 13 languages: \"Go there\" and \"Back to the topic\" in the feedback panel and the jump point label on the star chart.",
+              "topic": "Languages"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.328.2",
       "date": "2026-12-29",

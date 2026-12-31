@@ -17,6 +17,8 @@ import { followFullscreen } from '../../core/fullscreen-follow';
 import { ImpersonationService } from '../../auth/impersonation.service';
 import { ScDialogDirective } from '../../shared/dialog/sc-dialog.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { AuthService } from '../../auth/auth.service';
+import { ProfileService } from '../../auth/profile.service';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { FeedbackHeartbeatDotComponent } from '../../admin/feedback/am-ort/heartbeat-dot.component';
 import { UserFeedbackService } from '../user-feedback.service';
@@ -77,7 +79,7 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
       @let view = dock.shownView();
       <div class="wrap" [class.open]="dock.expanded()" [class.has-panel]="!!view" [class.is-large]="dock.large()" (keydown.escape)="onEscape($event)">
         @if (view) {
-          <sc-feedback-panel class="panel" animate.enter="panel-in" [class.is-line]="view === 'pins' || dock.aside()" [admin]="admin()"
+          <sc-feedback-panel class="panel" animate.enter="panel-in" [class.is-line]="view === 'pins'" [admin]="admin()"
                              scDialog [scDialogModal]="false" scDialogInitialFocus="container" (scDialogEscape)="dock.back()"
                              role="dialog" [attr.aria-label]="'feedbackDock.title' | translate" />
         }
@@ -212,6 +214,8 @@ export class FeedbackDockComponent {
   private readonly roles = inject(RoleService);
   private readonly imp = inject(ImpersonationService);
   private readonly turn = inject(AdminTurnService);
+  private readonly auth = inject(AuthService);
+  private readonly profile = inject(ProfileService);
   private readonly spots = inject(FeedbackSpotService);
   private readonly feedback = inject(UserFeedbackService);
   private readonly translate = inject(TranslateService);
@@ -245,6 +249,10 @@ export class FeedbackDockComponent {
     ),
     loaded: this.turn.loaded,
     error: this.turn.errorKey,
+    people: computed(() => {
+      const id = this.auth.user()?.id;
+      return { me: id ? { id, username: this.profile.username(), display_name: null } : null, admins: this.turn.admins() };
+    }),
     refresh: () => void this.turn.refresh(),
   };
 
@@ -334,9 +342,10 @@ export class FeedbackDockComponent {
     return n ? `${name}, ${this.translate.instant('feedbackDock.waiting', { count: n })}` : name;
   }
 
-  /** A topic's pin brings its card up: focus goes there too, so Escape closes it and Tab goes on inside. */
+  /** A topic's pin brings its topic up, with the focus, so Escape closes it and Tab goes on inside (a bubble takes it itself). */
   openPin(pin: DockPin): void {
     this.dock.openPin(pin);
+    if (this.dock.shownView() === 'pins') return;
     afterNextRender(() => this.panel()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 

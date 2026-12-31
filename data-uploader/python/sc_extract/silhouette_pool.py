@@ -144,6 +144,7 @@ class ProcessCompute:
             for level, msg in logs:
                 self._log(level, msg)
             stage_timing.absorb(booked)
+            stage_timing.note_item(booked)
             if outcome[0] == "ok":
                 return outcome[1]
             if outcome[0] == "skip":

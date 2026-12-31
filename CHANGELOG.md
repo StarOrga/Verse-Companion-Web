@@ -4,6 +4,113 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.331.7] - 2026-12-31
+
+### Changed
+- Feedback panel: the title of a topic leads to the place it is about. Shipped topics without a remembered page lead to the page their change went live on.
+
+## [0.331.6] - 2026-12-30
+
+### Added
+- Feedback panel: when nothing waits on the team, it shows how many topics are in progress or queued, when it is worth looking again, and offers that time for Google, Outlook, Apple and other calendars.
+
+## [0.331.5] - 2026-12-30
+
+### Changed
+- Patches are written the same way everywhere: 5.0 or 4.10. The exact release, such as 4.10.3, stands only where that release is the subject: patch notes, test builds, verdicts and comparisons.
+
+### Fixed
+- News: "Alles zu 5.1" and the card of an announced patch open the page of that patch instead of the notes of the last test builds. → /verse/patches
+- News: the release notes of 5.0 and 4.10.3 open with their contents and the day they were published.
+- News: the date beside a patch is the day that patch went live, no longer the day of its latest point release.
+
+## [0.331.4] - 2026-12-30
+
+### Fixed
+- The PostHog guard no longer opens a second topic for an error that a shipped fix already covers.
+
+## [0.331.3] - 2026-12-30
+
+### Fixed
+- Database: the largest Codex table is compacted once at night and the store of server answers every Sunday, so the space of deleted rows is given back.
+
+## [0.331.2] - 2026-12-30
+
+### Changed
+- Feedback panel: the tab for everything that waits on the admins now reads "Team ist dran" ("Team's turn"), and its count looks the same for everyone and for a single person or group.
+
+## [0.331.1] - 2026-12-30
+
+### Fixed
+- The Companion in the desktop app no longer says it cannot do something while the button below does exactly that.
+
+## [0.331.0] - 2026-12-30
+
+### Added
+- Data Uploader 0.92.0: after an uploader update restarts an interrupted run, the run continues with the power it had, for example full power, instead of the default setting.
+- Data Uploader 0.92.0: reports by itself what stood out in a run: unusually slow objects and steps, work done twice, power that stayed unused and why, warnings and errors.
+
+### Changed
+- Data Uploader 0.92.0: reads the extracted game files at once instead of one by one and saves preview pictures much faster.
+
+### Fixed
+- Data Uploader 0.92.0: unchanged 3D models are no longer built again after a restart, and unchanged ships are no longer uploaded again after a new game build. The first run after this update still converts some older parts once.
+
+## [0.330.0] - 2026-12-30
+
+### Added
+- The Companion in the desktop app understands follow-up questions and corrections: its AI now knows the last few sentences. Nothing of it is stored.
+
+## [0.329.5] - 2026-12-29
+
+### Added
+- Feedback panel: every topic with a known page links to it. The page opens in the pins view at the exact spot, with the topic's bubble open.
+
+### Changed
+- Feedback panel: "Pages" shows a tile for every sub-page instead of one per area, and opens it where the topic was filed.
+
+## [0.329.4] - 2026-12-29
+
+### Changed
+- Feedback panel: clicking "Your turn" again now steps through you, every other admin by user name, all collaborators and all viewers, also when nothing waits there. The colour of the name shows the role.
+
+## [0.329.3] - 2026-12-29
+
+### Fixed
+- Codex lists of a new patch are read in small, fast steps and tried again when the database is busy. If they are still missing later, the hourly check publishes them once more by itself.
+
+## [0.329.2] - 2026-12-29
+
+### Changed
+- Storage in the HQ (beta): the ships open the page as large pictures with the flagship up front, the Hangar tab uses the same picture cards, sets show their pieces, and empty kinds and an empty load log no longer leave blank space.
+
+### Fixed
+- Feedback: every new topic now records the mode of the page (for example star chart or classic view) and the beta switches, whichever way it is sent.
+
+## [0.329.1] - 2026-12-29
+
+### Fixed
+- Data Uploader 0.91.2: a patch upload needs far less room in the database. The game texts of each language move to file storage as soon as that language is complete, instead of waiting there until the end.
+- The database keeps two game versions per channel instead of three, plus the previous patch for the comparison, and two more tables give their free space back every night.
+- The warning about a full database now names the real limits and an unfinished upload as the likely cause.
+
+## [0.329.0] - 2026-12-29
+
+### Added
+- Preparation for smarter answers of the Companion in the desktop app: it can hand questions it cannot answer itself to Verse Companion on the web. Switched off for now, nothing visible changes.
+
+## [0.328.4] - 2026-12-29
+
+### Fixed
+- Data Uploader 0.91.1: notices when the RSI Launcher has updated the game while the uploader is open, also when only the build number changed. It waits until the game files are complete.
+- Data Uploader 0.91.1: an interrupted upload of a replaced game build is cleared on your PC and no longer offered to resume. Nothing is deleted on the server.
+- Data Uploader 0.91.1: one status light at the top right instead of two.
+
+## [0.328.3] - 2026-12-29
+
+### Fixed
+- Languages: the last three missing texts are translated in all 13 languages: "Go there" and "Back to the topic" in the feedback panel and the jump point label on the star chart.
+
 ## [0.328.2] - 2026-12-29
 
 ### Changed

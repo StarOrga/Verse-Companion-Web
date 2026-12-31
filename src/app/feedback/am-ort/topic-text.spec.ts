@@ -11,12 +11,12 @@ function row(over: Partial<FeedbackRow> = {}): FeedbackRow {
 }
 
 describe('topicAuthor (who filed a topic, feedback #485)', () => {
-  it('names a person by their display name', () => {
-    expect(topicAuthor(row(), 'me')).toEqual({ name: 'Nova' });
+  it('names a person by their username', () => {
+    expect(topicAuthor(row(), 'me')).toEqual({ name: 'nova' });
   });
 
-  it('falls back to the @handle without a display name', () => {
-    expect(topicAuthor(row({ author: { display_name: '  ', username: 'nova' } }), 'me')).toEqual({ name: '@nova' });
+  it('falls back to the display name without a username', () => {
+    expect(topicAuthor(row({ author: { display_name: ' Nova ', username: null } }), 'me')).toEqual({ name: 'Nova' });
   });
 
   it('says "you" on the reader\'s own topic', () => {

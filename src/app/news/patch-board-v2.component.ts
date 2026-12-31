@@ -6,6 +6,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { toDateOrNull } from '../core/locale/date-format';
+import { releaseLabel } from '../core/patch-label';
 import { LocaleService } from '../core/locale/locale.service';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
@@ -14,7 +15,7 @@ import { findInStack, findTotal, type FindGroup } from './patch-find';
 import { PatchFindResultsComponent } from './patch-find-results.component';
 import {
   cardImage, cardsInBucket, channelTimes, daysBetween, headlineBullets, liveLineView, ms, previewCards, ptuRows,
-  roadmapChips, standInLabel, type PtuRow, type RoadmapBucket,
+  releaseHead, roadmapChips, standInLabel, type PtuRow, type RoadmapBucket,
 } from './patch-board-model';
 import { PatchReadService } from './patch-read.service';
 import { buildPatchStack, stackCards, type StackCard } from './patch-stack';
@@ -88,10 +89,11 @@ const DAY_MS = 86_400_000;
                     <h2 id="pb-now-h">{{ 'news.patchBoard.now.title' | translate }}</h2>
                     @if (liveUnread()) { <span class="newbadge">{{ 'news.patchBoard.newForYou' | translate }}</span> }
                   </div>
-                  <p class="ver"><b>{{ h.version || live()!.line }}</b> <span class="tag live">{{ 'news.patch.status.live' | translate }}</span></p>
+                  <p class="ver"><b>{{ releaseLabel(h.version || live()!.line) }}</b> <span class="tag live">{{ 'news.patch.status.live' | translate }}</span></p>
                   <p class="when">
                     {{ 'news.patchBoard.now.since' | translate:{ date: dateLong(h.publishedAt) } }}
                     · {{ since(h.publishedAt) }}
+                    @if (liveHotfix(); as hf) { · {{ 'news.patch.stack.hotfixOne' | translate:{ date: dateShort(hf.publishedAt) } }} }
                   </p>
                   @if (liveBullets().length) {
                     <ul class="list">
@@ -106,7 +108,7 @@ const DAY_MS = 86_400_000;
                       <button scAction tier="secondary" type="button" (click)="confirm('live')">✓ {{ 'news.patchBoard.markRead' | translate }}</button>
                     } @else {
                       <span class="readnote">✓ {{ 'news.patchBoard.readOn' | translate:{ date: readOn('live') } }}</span>
-                      <button scAction tier="secondary" type="button" (click)="unconfirm('live', h)">{{ 'news.patchBoard.readAgain' | translate }}</button>
+                      <button scAction tier="secondary" type="button" (click)="unconfirm('live', liveNewest() ?? h)">{{ 'news.patchBoard.readAgain' | translate }}</button>
                     }
                   </div>
                 </div>
@@ -162,7 +164,7 @@ const DAY_MS = 86_400_000;
                     </div>
                   }
                   <div class="acts">
-                    <a scAction tier="secondary" [routerLink]="['/verse/patches']" [queryParams]="{ view: 'ptu' }" queryParamsHandling="merge">
+                    <a scAction tier="secondary" [routerLink]="['/verse/patches', n.line]">
                       {{ 'news.patchBoard.allAbout' | translate:{ line: n.line } }} →
                     </a>
                   </div>
@@ -183,13 +185,10 @@ const DAY_MS = 86_400_000;
                 <div class="card">
                   <ng-container [ngTemplateOutlet]="art" [ngTemplateOutletContext]="{ img: imageOf(card), label: stand(card), fade: true }" />
                   <div class="ch">
-                    @if (isNext(card)) {
-                      <a class="card-link" [attr.aria-label]="'news.patchBoard.allAbout' | translate:{ line: card.line }"
-                         [routerLink]="['/verse/patches']" [queryParams]="{ view: 'ptu' }" queryParamsHandling="merge"></a>
-                    } @else {
-                      <a class="card-link" [attr.aria-label]="'news.patch.stack.openDossier' | translate:{ name: ('news.patch.line' | translate:{ version: card.line }) }"
-                         [routerLink]="['/verse/patches', card.line]"></a>
-                    }
+                    <!-- Every card opens its own patch. The PTU tab is no stand-in for a patch without a test build:
+                         it then lists the newest builds of the patch before it ("Alles zu 5.1" showed 5.0). -->
+                    <a class="card-link" [attr.aria-label]="'news.patch.stack.openDossier' | translate:{ name: ('news.patch.line' | translate:{ version: card.line }) }"
+                       [routerLink]="['/verse/patches', card.line]"></a>
                     <span class="pill" [attr.data-status]="card.status">{{ pill(card) }}</span>
                     <span class="cver">{{ 'news.patch.line' | translate:{ version: card.line } }}</span>
                     <span class="sent">{{ sentence(card) }}</span>
@@ -501,6 +500,7 @@ export class PatchBoardV2Component implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute, { optional: true });
 
   protected readonly ms = ms;
+  protected readonly releaseLabel = releaseLabel;
   readonly olderOpen = signal(false);
   private readonly openLines = signal<ReadonlySet<string>>(new Set());
   private readonly ptuToggled = signal<ReadonlySet<string>>(new Set());
@@ -548,9 +548,16 @@ export class PatchBoardV2Component implements OnInit, OnDestroy {
     for (const c of stackCards(this.stack())) map.set(c.line, subVersionRows(c, null));
     return map;
   });
-  readonly liveHead = computed<SubVersionRow | null>(() => {
-    const c = this.live();
-    return c ? (liveLineView(this.rowMap().get(c.line) ?? []).latest) : null;
+  private readonly liveRows = computed(() => this.rowMap().get(this.live()?.line ?? '') ?? []);
+  /** The release the Live box shows: its version, its date, its changes. */
+  readonly liveHead = computed<SubVersionRow | null>(() => releaseHead(this.liveRows()));
+  /** The newest live note of the line, a hotfix included: what the read state is about. */
+  readonly liveNewest = computed<SubVersionRow | null>(() => liveLineView(this.liveRows()).latest);
+  /** The hotfix thread that followed the shown release, null without one. */
+  readonly liveHotfix = computed<SubVersionRow | null>(() => {
+    const h = this.liveHead();
+    const n = this.liveNewest();
+    return h && n?.hotfix && ms(n.publishedAt) > ms(h.publishedAt) ? n : null;
   });
   readonly liveImage = computed(() => (this.live() ? cardImage(this.live()!) : null));
   readonly nextImage = computed(() => (this.next() ? cardImage(this.next()!) : null));
@@ -558,7 +565,7 @@ export class PatchBoardV2Component implements OnInit, OnDestroy {
   readonly liveTimes = computed(() => channelTimes(this.svc.patchLines(), 'live'));
   readonly ptuTimes = computed(() => channelTimes(this.svc.patchLines(), 'ptu'));
   readonly liveUnread = computed(() => {
-    const h = this.liveHead();
+    const h = this.liveNewest();
     return !!h && !this.read.isRead('live', ms(h.publishedAt));
   });
   readonly ptu = computed<PtuRow[]>(() => ptuRows(this.svc.patchLines()));

@@ -2424,6 +2424,23 @@
         ]
       }
     ],
+    "data-uploader/python/sc_extract/model_render.py›render_glb›webp method": [
+      {
+        "ship": "#1277",
+        "by": "Jerry",
+        "value": "method=6"
+      },
+      {
+        "ship": "#1536",
+        "by": "JerryT2T",
+        "value": "method=4 (same size and picture, 0.08 s instead of 5.59 s per still)",
+        "decided": true,
+        "at": "2026-12-30T10:03:12.964Z",
+        "hunks": [
+          "97b5abcd718c"
+        ]
+      }
+    ],
     "data-uploader/python/sc_extract/silhouette_export.py›_stderr_tail›body": [
       {
         "ship": "#1106",

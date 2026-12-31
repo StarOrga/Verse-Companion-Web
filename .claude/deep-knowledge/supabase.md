@@ -76,6 +76,8 @@ Cloud project: **`hcnqhvzlavdycidqyaai`** (region `eu-central-1`, free tier, org
 | `20261228140600_codex_strings_old_desktop_sync.sql` | Signed-in reads of the view `codex_entity_strings` answer empty instead of 403, so released desktop apps stop re-syncing; signed-out reads still fail |
 | `20261228140700_registration_keeps_role.sql` | `profiles_role_write_guard()`: the role of an approved account changes through `set_user_role()` only, so "Registrieren" cannot demote an existing account |
 | `20261228140800_reset_empties_duel_numbers.sql` | `reset_my_account()` also empties the duel numbers taken today |
+| `20261229150000_codex_keep_two_builds.sql` | Retention keeps two builds instead of three (`prune_codex_builds` default and the 03:30 job; current build and patch-diff baseline still stay), nightly `VACUUM FULL` for `codex_missions` (04:46) and `codex_silhouette_skips` (04:59), `db_health()` also returns `open_uploads` (#550, see `storage.md`) |
+| `20261230115600_reclaim_payloads_and_http_responses.sql` | `VACUUM FULL` for the two tables without a reclaim (#556, see `storage.md`): `codex_payloads` once at the next 05:05 UTC (`codex-storage-reclaim-codex_payloads-once`, removed a day later by its `-cleanup` job, daily 05:35), `net._http_response` on Sundays 05:25 (`net-http-response-reclaim`) |
 
 ### RLS summary
 
@@ -675,3 +677,5 @@ response size measured on the table:
 - **A policy never reads its own table** (42P17 on every write); count through a SECURITY DEFINER helper.
 - `db_health()` (service role only) feeds `service-health`: size from 400 MB, SQL jobs whose last run failed, live builds
   without published texts or lists. One board item per finding, repeated at most daily (`guard_runs`, mode `finding:<ref>`).
+  Missing lists are first published again, once per build (`guard_runs`, mode `lists-retry:<build>`; `checkPublished` in
+  `_shared/db-health.ts`); lists still missing an hour later are reported (#551).

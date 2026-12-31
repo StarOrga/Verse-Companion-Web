@@ -46,6 +46,7 @@ import {
 } from '../lib/catalog-map.js';
 import { refusalOf } from '../lib/http-refusal.js';
 import { collapseErrorBody } from '../lib/error-body.js';
+import { readJsonFiles } from '../lib/read-json-files.js';
 import { isCarryTable, planCarry, rowsToSend } from '../lib/catalog-carry.js';
 
 const CHUNK = 500; // entity/string rows per request
@@ -265,19 +266,16 @@ function endpoint(): string {
   return `${API_BASE.replace(/\/$/, '')}/functions/v1/ingest-catalog`;
 }
 
+/** Preview images sent at the same time. */
+const PREVIEWS_AT_ONCE = 6;
+
 async function readJsonDir(outDir: string, sub: string): Promise<Record<string, unknown>[]> {
   const dir = join(outDir, sub);
   if (!existsSync(dir)) return [];
   const files = (await readdir(dir)).filter((f) => f.endsWith('.json'));
-  const out: Record<string, unknown>[] = [];
-  for (const f of files) {
-    try {
-      out.push(JSON.parse(await readFile(join(dir, f), 'utf-8')));
-    } catch (e) {
-      log.warn(`[catalog] skip ${sub}/${f}: ${(e as Error).message}`);
-    }
-  }
-  return out;
+  return readJsonFiles(files, (f) => readFile(join(dir, f), 'utf-8'), (f, e) =>
+    log.warn(`[catalog] skip ${sub}/${f}: ${e.message}`),
+  );
 }
 
 /**
@@ -636,6 +634,10 @@ export async function uploadCatalog(
     // goes live first, and its outlines follow once they are built. They go to
     // the SAME build row, so the catalog run never sends them
     // (`mode: 'silhouettes'` is the only path that does).
+    // Read once, used by the outlines and by the constellation below.
+    let silhouetteList: Promise<Record<string, unknown>[]> | null = null;
+    const silhouetteRows = (): Promise<Record<string, unknown>[]> =>
+      (silhouetteList ??= readJsonDir(outDir, join('silhouettes', 'rows')));
     const sendSilhouettes = async (): Promise<void> => {
       // 10b. silhouettes (ships + weapons/components/armor tile art) ----------
       // Incremental like the entity tables: unchanged outlines are kept or
@@ -648,7 +650,7 @@ export async function uploadCatalog(
       // where the silhouette build step did not execute) just sends nothing —
       // never invents rows for entities without geometry.
       {
-        const list = await readJsonDir(outDir, join('silhouettes', 'rows'));
+        const list = await silhouetteRows();
         const rows = mapSilhouettes(list, tag);
         const keys = rows.map((r) => [r.kind, r.class_name]).filter((k) => k.every((v) => typeof v === 'string' && v));
         // The clear skipped for carry is owed once carry turns out to be
@@ -709,7 +711,7 @@ export async function uploadCatalog(
       // a server without the op (or without verse_constellations) must not fail
       // the catalog run, so a failure here is only a warning.
       {
-        const list = await readJsonDir(outDir, join('silhouettes', 'rows'));
+        const list = await silhouetteRows();
         const candidates = mapConstellationCandidates(list);
         if (candidates.length > 0) {
           try {
@@ -737,21 +739,50 @@ export async function uploadCatalog(
     {
       const dir = join(outDir, 'localization');
       const localeRows: { build_id: string; lang: string; key: string; value: string }[] = [];
+      // The last row of each language -> what the server needs to check it is complete.
+      const langEnds = new Map<unknown, { lang: string; rows: number }>();
       if (existsSync(dir)) {
         for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json'))) {
           const lang = f.replace(/\.json$/, '');
           const table = JSON.parse(await readFile(join(dir, f), 'utf-8')) as Record<string, unknown>;
+          const from = localeRows.length;
           for (const [key, value] of Object.entries(table)) {
             if (value == null) continue;
             localeRows.push({ build_id: buildId, lang, key, value: String(value) });
           }
+          if (localeRows.length > from) langEnds.set(localeRows.at(-1), { lang, rows: localeRows.length - from });
         }
       }
+      // A finished language moves out of the database at once instead of waiting for
+      // finalize. Only an optimization: whatever is not moved is published after
+      // finalize, so a refusal or failure never stops the upload.
+      // An older ingest-catalog (unknown op) or a second failure turns it off for this run.
+      let stageEnabled = true;
+      let stageFailures = 0;
+      const stageFinished = async (slice: unknown[]): Promise<void> => {
+        for (const row of slice) {
+          const end = langEnds.get(row);
+          if (!end || !stageEnabled) continue;
+          try {
+            const res = await post('locale_stage', { build_id: buildId, ...end });
+            if (res.staged !== true) log.info(`[catalog] ${end.lang} strings stay staged: ${String(res.reason)}`);
+          } catch (err) {
+            if (isInterrupt(err)) throw err;
+            stageEnabled = !isUnknownOp(err) && ++stageFailures < 2;
+            log.warn(
+              `[catalog] ${end.lang} strings stay staged${stageEnabled ? '' : ', moving languages is off for this run'}: ${(err as Error).message}`,
+            );
+          }
+        }
+      };
       counts.locale_strings = await sendChunks(
         'codex_locale_strings',
         localeRows,
         LOCALE_CHUNK,
-        (slice) => post('locale_strings', { rows: slice }),
+        async (slice) => {
+          await post('locale_strings', { rows: slice });
+          await stageFinished(slice);
+        },
       );
     }
 
@@ -908,16 +939,20 @@ export async function uploadCatalog(
       const dir = join(outDir, 'previews');
       if (existsSync(dir)) {
         const files = (await readdir(dir)).filter((f) => f.endsWith('.webp'));
-        // One image per request (they are large) — chunk size 1 makes every
-        // preview its own resume point.
-        counts.previews = await sendChunks('codex_previews', files, 1, async (slice) => {
-          const name = String(slice[0]);
-          const bytes = await readFile(join(dir, name));
-          await post('preview', {
-            build_number: nat.build_number,
-            name,
-            content_base64: bytes.toString('base64'),
-          });
+        // One image per request (they are large), a few requests at once: one
+        // after the other spent ~0.5 s per image waiting on the round trip. The
+        // cursor counts images, so a resume repeats at most one such group
+        // (an upsert to the same path).
+        counts.previews = await sendChunks('codex_previews', files, PREVIEWS_AT_ONCE, async (slice) => {
+          await Promise.all(slice.map(async (f) => {
+            const name = String(f);
+            const bytes = await readFile(join(dir, name));
+            await post('preview', {
+              build_number: nat.build_number,
+              name,
+              content_base64: bytes.toString('base64'),
+            });
+          }));
         });
       }
     }

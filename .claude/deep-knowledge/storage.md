@@ -7,7 +7,7 @@ built in by design.
 
 | Data | Home | Why |
 |---|---|---|
-| Relational: users, social, hangar, feedback, telemetry, codex catalog | Supabase Postgres (Free, 500 MB) | RLS, RPCs, Realtime. Blocks (402) at its limit, never bills |
+| Relational: users, social, hangar, feedback, telemetry, codex catalog | Supabase Postgres (Free, 500 MB) | RLS, RPCs, Realtime. May answer every request with 402 above its limit, never bills; see § Database budget |
 | RLS-gated files (feedback attachments — private since `20260928211217`, shown via signed URLs, 1 h), codex previews | Supabase Storage (Free, 1 GB) | RLS per owner cannot be rebuilt elsewhere |
 | Game Telemetry recordings (`game-telemetry-recordings`, private, since `20261222120000`) | Supabase Storage, same 1 GB | Encrypted by the VC app, owner folder via RLS. 50 MB per file and no cap per player: check the bucket size when storage gets tight |
 | Codex localization strings (`codex-locale/`, since 2026-10-03) | R2, same bucket and Worker | ~31 MB per build, immutable per build; see § Localization strings |
@@ -34,16 +34,21 @@ copies the existing objects (dry run unless `--apply`); a change to
 ## Database budget — the codex is the only thing that grows
 
 - One LIVE codex build is ~160 MB after VACUUM (locale strings alone ~69 MB).
-  The Free plan allows 500 MB for the whole database.
+  The Free plan allows 500 MB.
+- **What the 500 MB mean.** They do not block writes. They count as the daily average over the billing period,
+  summed over all projects of the organization; above it Supabase may refuse every request (402). Read-only
+  mode is a different limit: 95 % of the 2 GB disk. The `service-health` alarm (`_shared/db-health.ts`, from
+  400 MB) says so and names a build whose upload is not finalized (`db_health().open_uploads`).
 - 2026-09-24: 952 MB with six builds. The four obsolete ones were deleted by
   hand and every `codex_*` table got `VACUUM FULL` → 349 MB.
 - `codex_missions` (migration `20261103130000`, ingest op `missions`; since uploader subtheme `codex_extra` 6 also the ~690 career/list contracts that award a blueprint, class `contract_<debugName>`, `sc_extract/blueprint_sources.py`): ~2 700
   released contracts per build, ~2.4 MB JSON before TOAST, plain table outside
   the `codex_payloads` dedupe, cascades with its build. Read only through
   `search_missions()` / `codex_mission()` (current LIVE build).
-- `prune_codex_builds(3)` runs nightly (pg_cron job `codex-build-retention`,
-  migration `20260925010000`): per channel the three newest builds stay, the
-  `is_current` one always stays. The Holotable patch selector and
+- `prune_codex_builds(2)` (3 until `20261229150000`, #550) runs nightly (pg_cron job `codex-build-retention`,
+  migration `20260925010000`): per channel the two newest builds stay, the
+  `is_current` one always stays, and so does the newest build of another patch
+  (the diff baseline, `20261109160000`), so rebuilds of one patch can make it three. The Holotable patch selector and
   the inline patch diff read the previous build.
 - Since `20260928231143` (plan D02) only **finalized** builds count:
   `codex_builds.finalized_at` is set by `set_current_codex_build` (ingest
@@ -57,8 +62,7 @@ copies the existing objects (dry run unless `--apply`); a change to
   hour (cron `codex-superseded-prune`, hourly at :20). For that hour the DB
   holds one extra build's rows (bodies are shared via `codex_payloads`).
 - **Deleting rows does not shrink `pg_database_size`.** Autovacuum makes the
-  pages reusable for the next ingest, so steady state is about three builds'
-  worth of disk (~480–510 MB). Only `VACUUM FULL` gives space back, and it takes
+  pages reusable for the next ingest, so the file keeps its peak size. Only `VACUUM FULL` gives space back, and it takes
   an ACCESS EXCLUSIVE lock.
 - **Nightly reclaim (migration `20261023120000`).** Measured 2026-10-23: 434 MB
   (limit 500) → **241 MB** with builds 4.10.0 and 4.10.2 intact, by a manual
@@ -80,15 +84,22 @@ copies the existing objects (dry run unless `--apply`); a change to
   `_blueprints`, `_manufacturers`, `_ammunition`, `codex_silhouettes`) are
   views over `<name>_rows` + `codex_payloads(sha, body)`; a build that changes
   ~10 % of the catalog adds only those bodies. `codex_entity_strings` is a view
-  derived from the payloads (no table). Retention is therefore **3** builds
-  (`prune_codex_builds(3)`, same cron job, followed by `codex_gc_payloads()`
+  derived from the payloads (no table). Retention was **3** builds
+  until `20261229150000`, now **2** (`prune_codex_builds(2)`, same cron job, followed by `codex_gc_payloads()`
   for unreferenced bodies). The reclaim jobs vacuum the `*_rows` tables; `codex_payloads` gets **no**
   nightly VACUUM FULL (every codex read joins it — its lock would stall the
-  whole Codex), GC + autovacuum reuse the space. The `codex_entity_strings`
-  job is gone. Measured before:
+  whole Codex), GC + autovacuum reuse the space; it is compacted **once** by `20261230115600` (below). The `codex_entity_strings`
+  job is gone. Since `20261229150000` `codex_missions` (04:46) and `codex_silhouette_skips` (04:59) have a
+  job too (26 and 22 MB on 2026-12-29). Measured before:
   259 MB with 2 builds (105 MB payload, 75 MB of it distinct; strings 47 MB).
+- **Payloads once, pg_net weekly (migration `20261230115600`, #556).** 508 MB on 2026-12-30, 392 MB after that
+  night's jobs; the bloat left sat in the two tables without a reclaim. `codex-storage-reclaim-codex_payloads-once`
+  runs `vacuum full` one time at the next 05:05 UTC after the push (est. 45 MB, codex reads wait ~20 s);
+  `…-once-cleanup` (daily 05:35) removes both jobs a day later, whether the run succeeded or not, because a pg_cron
+  date has no year. Needed again → a new migration with the same block. `net-http-response-reclaim` compacts
+  `net._http_response` on Sundays 05:25 UTC (18 MB for 45 rows); `postgres` may, as database owner.
 - `codex_locale_strings` moved to R2 (2026-10-03, § Localization strings).
-  The table is now only an ingest's staging area.
+  The table is now only an ingest's staging area, one language at a time (§ Localization strings, Staging).
 
 ## Catalog lists (R2 per build)
 
@@ -172,6 +183,12 @@ this one file and never the publish. Why not the finished cohort
 instead: scoring the fleet takes 5.7 s of CPU on a desktop (the function has 2 s) and runs through
 `codex-loadout-stats`, `codex-power`, `codex-em-model` and more of the Angular source, which the
 function cannot import.
+
+**Page reads: names first, then rows by name** (#551). `readRowNames` sorts and pages `class_name` alone,
+`readRowsByName` reads the rows in blocks (`nameBlocks`: at most 200 names and 7 500 URL characters). With the
+payload in the sorted select Postgres opens it for EVERY row of the build on every page: LIVE 5.0.0 2.7 s per
+component page and 8.6 s per item page, against 7 / 59 ms for the names and 5 to 470 ms per 200 rows (warm to cold cache). Every
+database read of the publish is tried up to three times on a statement timeout (5 s, then 10 s pause).
 
 Publish (`_list-publish.ts`; put order ship, ship-rank, the other kinds, facets, missile, weapon-rank,
 component-rank, names-de, index, then rank-parts and the index again): one file at a time (pages of 1000, one file, then
@@ -338,8 +355,8 @@ rows; the script took 164 s, the self-calling chain 120 s for its 34 slices. The
 names included): ship list 2 → 0 database, 15 files; weapons 2 → 0, 6; components 2 → 0, 8;
 items 2 → 0, 5; a ship detail 2 → 0, 3. The same number of outlines is drawn before and
 after, and 167 sampled rows rebuilt from the shards are deep-equal to the table's rows.
-Cost guard: one publish is ~500 Class A writes and ~38 MB per build (three builds kept:
-~115 MB of the 8 GB gate); a page costs the Worker 3-15 requests once per browser and build
+Cost guard: one publish is ~500 Class A writes and ~38 MB per build (two to three builds kept:
+up to ~115 MB of the 8 GB gate); a page costs the Worker 3-15 requests once per browser and build
 against its 100k a day.
 
 **A Worker deploy replaces the whole script.** On the same day a second session deployed
@@ -384,9 +401,21 @@ the budget is unchanged; the staging rows are deleted after a verified publish.
 After a verified publish, if `translation_settings.enabled`, it also opens
 `translation_jobs` per approved language and pokes `translate-orchestrator`.
 
-**Write path.** The uploader is unchanged: it still sends row chunks
-(`locale_strings` op), so the table stays the staging area of a running
-ingest (~95 MB for one build while it runs). After `finalize` answers,
+**Staging per language (#550, uploader 0.91.2).** The uploader still sends row chunks (`locale_strings` op) and,
+after a language's last row, `locale_stage` with that language's row count (`_locale-stage.ts`). When the table
+holds exactly that many rows, the function writes the shards and a `staged.json` (the future index) to R2 and
+deletes the rows, so the table holds about one language instead of all (~83 MB on 2026-12-29). Deleted rows are
+reusable only after autovacuum, so the file may still grow past one language. Rules:
+
+- No `index.json` before `finalize`, and the Worker does not serve `staged.json`: nothing of an open build is readable.
+- `finalize` turns every `staged.json` into `index.json` BEFORE the switch; a failure answers 503
+  `locale_copy_failed` and the live build stays. This step skips the usage gate (one small file per language).
+- A language with a `staged.json` is complete. Rows it has again (a resumed run replays a chunk) are deleted, never published.
+- Not staged (older uploader, count differs, gate closed, R2 down) = the rows stay and publish after `finalize` as below.
+- After uploads with 0.91.2 do not roll `ingest-catalog` back to a version without this while a build is open:
+  it would finalize without the staged languages.
+
+**Write path of the rows left at `finalize`.** After `finalize` answers,
 ingest-catalog publishes every language (`EdgeRuntime.waitUntil`): keyset-paged
 export RPC (`codex_locale_export`, 20k rows per call — the authenticator's
 8 s statement_timeout: the whole English export took 5.0 s, its delete

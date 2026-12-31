@@ -6289,7 +6289,7 @@
   "adminFeedback": {
     "amOrt": {
       "retry": "Erneut laden",
-      "empty": "Nichts wartet gerade auf dich.",
+      "empty": "Gerade wartet nichts.",
       "noAssessment": "Die Routine hat dieses Thema noch nicht eingeschätzt.",
       "decline": "Ablehnen",
       "release": "Freigeben",
@@ -7981,6 +7981,16 @@
         "results": "Aus deinem Lager baubare Blaupausen"
       },
       "deck": {
+        "allShips": "Alle {{n}} Schiffe",
+        "open": {
+          "title": "Noch frei",
+          "ships": "Dein Hangar, von Hand oder importiert.",
+          "materials": "Erze, Metalle und Handelsware mit Ort und Qualität.",
+          "weapons": "Waffen, die du im Lager oder am Schiff hast.",
+          "armor": "Helme, Rüstungen und Anzüge.",
+          "sets": "Ausrüstung, die zusammengehört.",
+          "sammlung": "Blaupausen, die du besitzt."
+        },
         "modeAria": "Ansicht",
         "mode": {
           "deck": "Übersicht",
@@ -11388,12 +11398,14 @@
         "received": "Eingegangen",
         "in_progress": "In Arbeit",
         "turn": "Du bist dran",
+        "team": "Team ist dran",
         "live": "Live"
       },
       "short": {
         "received": "Eingang",
         "in_progress": "Arbeit",
         "turn": "Du bist dran",
+        "team": "Team dran",
         "live": "Live"
       },
       "question": "Rückfrage",
@@ -11408,9 +11420,10 @@
       "withdraw": "Zurückziehen",
       "grow": "Karte groß zeigen",
       "shrink": "Karte verkleinern",
+      "detailPage": "Detailseite",
+      "toCard": "Karte im Panel zeigen",
       "goTo": "Hingehen",
-      "toSpot": "Seite öffnen und die Stelle kurz aufblinken lassen",
-      "backToTopic": "Zurück zum Thema",
+      "toSpot": "Seite an dieser Stelle öffnen, mit der Nadel des Themas",
       "here": "diese Seite",
       "noPage": "Ohne Stelle",
       "oneTopic": "1 Thema",
@@ -11426,8 +11439,45 @@
       "by": "Von {{name}}",
       "group": {
         "only": "nur {{name}}",
+        "empty": "{{name}}: Hier wartet gerade nichts.",
         "all": "alle Themen",
         "next": "Nächster Klick: {{what}}"
+      },
+      "nextUp": {
+        "title": "Auf dem Weg hierher:",
+        "working": "{{count}} in Arbeit",
+        "queued": "{{count}} in der Warteschlange",
+        "asked": "{{count}} mit Rückfrage beim Absender",
+        "none": "Auch unterwegs ist gerade nichts.",
+        "look": "Schau {{when}} noch mal rein, dann ist das nächste Thema wahrscheinlich hier.",
+        "when": {
+          "clock": "gegen {{time}}",
+          "today": {
+            "morning": "heute Vormittag",
+            "afternoon": "heute Nachmittag",
+            "evening": "heute Abend"
+          },
+          "tomorrow": {
+            "morning": "morgen Vormittag",
+            "afternoon": "morgen Nachmittag",
+            "evening": "morgen Abend"
+          },
+          "later": {
+            "morning": "am {{day}}vormittag",
+            "afternoon": "am {{day}}nachmittag",
+            "evening": "am {{day}}abend"
+          }
+        },
+        "paused": "Die Routine pausiert gerade, deshalb gibt es keine Zeitschätzung.",
+        "unseen": "Die Routine meldet sich gerade nicht, deshalb gibt es keine Zeitschätzung.",
+        "noData": "Für eine Zeitschätzung sind noch zu wenige Themen fertig.",
+        "calendar": "Im Kalender merken:",
+        "google": "Google",
+        "outlook": "Outlook",
+        "file": "Apple & andere",
+        "fileHint": "Kalenderdatei (.ics) für Apple Kalender, Windows und Android",
+        "eventTitle": "Verse Companion: noch mal reinschauen",
+        "eventText": "Das nächste Feedback-Thema ist jetzt wahrscheinlich da."
       },
       "byYou": "Von dir",
       "byNoAccount": "Von einem gelöschten Konto",

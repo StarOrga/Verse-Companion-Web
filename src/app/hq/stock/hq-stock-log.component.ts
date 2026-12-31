@@ -110,6 +110,9 @@ export const LOG_VISIBLE = 3;
       .more { min-height: 30px; padding: 0; border: 0; background: none; color: var(--sc-accent); font: inherit; font-size: 0.8125rem; cursor: pointer; }
       .more:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .none { margin: 0; color: var(--sc-fg-2); font-size: 0.8125rem; }
+      /* Nothing logged yet: one quiet line. */
+      :host(.slim) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px var(--sc-space-4, 16px); padding: var(--sc-space-2, 8px) var(--sc-space-4, 16px); background: transparent; }
+      :host(.slim) .flt { display: none; }
       @media (pointer: coarse) { .more { min-height: 48px; } }
     `,
   ],

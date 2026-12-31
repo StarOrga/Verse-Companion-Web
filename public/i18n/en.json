@@ -6289,7 +6289,7 @@
   "adminFeedback": {
     "amOrt": {
       "retry": "Reload",
-      "empty": "Nothing is waiting for you right now.",
+      "empty": "Nothing is waiting right now.",
       "noAssessment": "The routine has not assessed this topic yet.",
       "decline": "Decline",
       "release": "Release",
@@ -7981,6 +7981,16 @@
         "results": "Blueprints craftable from your stock"
       },
       "deck": {
+        "allShips": "All {{n}} ships",
+        "open": {
+          "title": "Still free",
+          "ships": "Your hangar, entered by hand or imported.",
+          "materials": "Ore, metals and goods with place and quality.",
+          "weapons": "Weapons you keep in storage or on a ship.",
+          "armor": "Helmets, armour and suits.",
+          "sets": "Gear that belongs together.",
+          "sammlung": "Blueprints you own."
+        },
         "modeAria": "View",
         "mode": {
           "deck": "Overview",
@@ -11388,12 +11398,14 @@
         "received": "Received",
         "in_progress": "In progress",
         "turn": "Your turn",
+        "team": "Team's turn",
         "live": "Live"
       },
       "short": {
         "received": "New",
         "in_progress": "Work",
         "turn": "Your turn",
+        "team": "Team's turn",
         "live": "Live"
       },
       "question": "Question",
@@ -11408,9 +11420,10 @@
       "withdraw": "Withdraw",
       "grow": "Enlarge card",
       "shrink": "Shrink card",
+      "detailPage": "detail page",
+      "toCard": "Show the card in the panel",
       "goTo": "Go there",
-      "toSpot": "Open the page and flash the spot",
-      "backToTopic": "Back to the topic",
+      "toSpot": "Open the page at this spot, with the topic's pin",
       "here": "this page",
       "noPage": "No spot",
       "oneTopic": "1 topic",
@@ -11426,8 +11439,45 @@
       "by": "By {{name}}",
       "group": {
         "only": "only {{name}}",
+        "empty": "{{name}}: nothing is waiting here right now.",
         "all": "all topics",
         "next": "Next click: {{what}}"
+      },
+      "nextUp": {
+        "title": "On the way here:",
+        "working": "{{count}} in progress",
+        "queued": "{{count}} in the queue",
+        "asked": "{{count}} waiting for the sender's answer",
+        "none": "Nothing is on its way either.",
+        "look": "Look in again {{when}}: the next topic is probably here by then.",
+        "when": {
+          "clock": "around {{time}}",
+          "today": {
+            "morning": "this morning",
+            "afternoon": "this afternoon",
+            "evening": "this evening"
+          },
+          "tomorrow": {
+            "morning": "tomorrow morning",
+            "afternoon": "tomorrow afternoon",
+            "evening": "tomorrow evening"
+          },
+          "later": {
+            "morning": "on {{day}} morning",
+            "afternoon": "on {{day}} afternoon",
+            "evening": "on {{day}} evening"
+          }
+        },
+        "paused": "The routine is paused right now, so there is no time estimate.",
+        "unseen": "There is no sign of the routine right now, so there is no time estimate.",
+        "noData": "Too few topics are finished yet for a time estimate.",
+        "calendar": "Put it in your calendar:",
+        "google": "Google",
+        "outlook": "Outlook",
+        "file": "Apple & others",
+        "fileHint": "Calendar file (.ics) for Apple Calendar, Windows and Android",
+        "eventTitle": "Verse Companion: look in again",
+        "eventText": "The next feedback topic is probably here by now."
       },
       "byYou": "By you",
       "byNoAccount": "By a deleted account",

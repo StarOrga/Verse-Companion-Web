@@ -72,7 +72,7 @@
           <span class="feat-c">
             <span class="feat-k"><b>● {{ 'verse.hub.channel.live' | translate }}</b>@if (liveDays(); as d) { · {{ sinceKey(d) | translate: { n: d } }}} @else if (liveDays() === 0) { · {{ 'verse.hub.liveSinceToday' | translate }}}</span>
             <span class="feat-h">
-              <span class="feat-t">{{ 'verse.hub.patchTitle' | translate: { v: lv.version } }}</span>
+              <span class="feat-t">{{ 'verse.hub.patchTitle' | translate: { v: (lv.version | scPatch) } }}</span>
               @if (lv.chip) { <sc-stability-chip [data]="lv.chip" [live]="true" [linked]="false" /> }
             </span>
           </span>

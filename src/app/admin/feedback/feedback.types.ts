@@ -1272,7 +1272,7 @@ export function neededInput(row: FeedbackRow, replies?: readonly FeedbackMessage
 }
 
 /** Median of an unsorted list of numbers; `null` for an empty list. */
-function median(values: readonly number[]): number | null {
+export function median(values: readonly number[]): number | null {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = sorted.length >> 1;

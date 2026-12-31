@@ -5,6 +5,9 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { SupabaseClientProvider } from '../../core/supabase.client';
+import { ShipBlueprintService } from '../../codex/ship-blueprint/ship-blueprint.service';
+import { UpcomingShipsService } from '../../codex/upcoming-ships.service';
+import { SilThumbsService } from '../../shared/sil-thumb/sil-thumbs.service';
 import { AccountPrefsService } from '../../core/account-prefs.service';
 import { SearchWishlistService } from '../../codex/search/search-wishlist.service';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
@@ -91,6 +94,9 @@ describe('HqStockComponent · Frachtdeck', () => {
         { provide: HqLiveService, useValue: { state: signal(null), events: signal([]) } },
         { provide: BlueprintLinkService, useValue: { blueprintsOf: () => [], load: () => Promise.resolve() } },
         { provide: ScrapInfoService, useValue: { info: () => ({ state: 'unknown' }), load: () => Promise.resolve() } },
+        { provide: UpcomingShipsService, useValue: { feed: signal(null), artFor: () => [], ensureLoaded: () => Promise.resolve() } },
+        { provide: ShipBlueprintService, useValue: { load: () => Promise.resolve(), urls: () => null, drawing: () => Promise.resolve(null) } },
+        { provide: SilThumbsService, useValue: { thumbOf: () => null, request: () => undefined } },
         { provide: FriendsService, useValue: { graph: signal({ friends: [] }) } },
         { provide: NachschubTargetPicker, useValue: picker },
         { provide: HqMoveDialog, useValue: moveDialog },
@@ -399,7 +405,7 @@ describe('HqStockComponent · Frachtdeck', () => {
     expect(chip(el, 'origin.loan')!.classList).toContain('zero');
     expect(chip(el, 'allRoles')).toBeTruthy();
     expect(el.querySelector('.bar a.wishes')?.textContent).toContain('wishCount');
-    expect(el.querySelector('.tile.ship .where')?.textContent).toContain('variants');
+    expect(el.querySelector('.cell.ship .where')?.textContent).toContain('variants');
     click(el.querySelector('.menu-wrap button'));
     expect(el.querySelector('.menu a[href="/hq/hangar/import"]')).not.toBeNull();
     expect(el.querySelector('.menu button.danger')).not.toBeNull();
@@ -415,8 +421,24 @@ describe('HqStockComponent · Frachtdeck', () => {
   it('Alles: one deck with the ship and Sammlung lanes too (F1)', () => {
     const { el } = mount({ bestand: 'alles' });
     expect(chip(el, 'kind.ships')).toBeTruthy();
-    expect(el.querySelectorAll('.deck .pad').length).toBe(2);
+    expect(el.querySelectorAll('.deck sc-hq-stock-fleet sc-hq-ship-bay').length).toBe(2);
+    // The first ship is the large picture; what the stock does not hold yet stands below as an invitation (#552).
+    expect(el.querySelectorAll('sc-hq-ship-bay.lead').length).toBe(1);
+    expect([...el.querySelectorAll('.slot b')].map((b) => b.textContent)).toEqual(['hq.bestand.deck.kind.weapons']);
     expect(el.querySelectorAll('.deck .lock').length).toBe(1);
+  });
+
+  it('the open kinds leave with the first filter; the mix of roles leads into the Hangar (#552)', () => {
+    const { el, inv, fixture } = mount({ bestand: 'alles' });
+    inv.kinds.set(new Map([['aegs_gladius', { area: null, sub: null, role: 'combat' }], ['misc_freelancer', { area: null, sub: null, role: 'transport' }]]) as unknown as ReadonlyMap<string, BestandKind>);
+    fixture.detectChanges();
+    const mix = [...el.querySelectorAll<HTMLAnchorElement>('sc-hq-stock-fleet .mix a')].map((a) => a.getAttribute('href'));
+    expect(mix.length).toBe(2);
+    expect(mix.every((h) => h?.includes('bestand=hangar') && /rolle=(combat|transport)/.test(h))).toBe(true);
+    fixture.componentInstance.q.set('pfeil');
+    fixture.detectChanges();
+    expect(el.querySelector('.slot')).toBeNull();
+    expect(el.querySelector('sc-hq-ship-bay.lead')).toBeNull();
   });
 
   it('empty Inventar: one sentence, one primary, one second way, no 0 and no pager (F5)', () => {

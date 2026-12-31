@@ -24,6 +24,7 @@ import { BetaService } from '../../core/beta.service';
 import { claimRootAttr } from '../../core/root-var';
 import { WindowFocusService } from '../../core/window-focus.service';
 import { AuthService } from '../../auth/auth.service';
+import { patchLabel } from '../../core/patch-label';
 import { NewsListComponent } from '../../news/news-list.component';
 import { NewsService, VerseNewsItem } from '../../news/news.service';
 import { PatchStabilityService } from '../../news/patch-stability.service';
@@ -61,7 +62,7 @@ import {
 } from './briefing/briefing.model';
 import { HUB_NEWS, hubChannel, hubChannels, fillGallery, holoBody, holoTitle, kickerVersion, patchImages } from './briefing/briefing-hub';
 import { DockState, wireDock } from './briefing/briefing-dock';
-import { channelBuildItems, plannedPatchItem, patchTitleParts, withLiveVersion } from './briefing/briefing-patch-title';
+import { channelBuildItems, patchItemUrl, plannedPatchItem, patchTitleParts, withLiveVersion } from './briefing/briefing-patch-title';
 import { patchFresh, patchLineState, patchesHook, type MoonCopy, type PatchFresh } from './briefing/briefing-patch-state';
 import { PatchTeaserService } from './briefing/briefing-patch-teaser.service';
 import { RoadmapService } from '../../news/roadmap.service';
@@ -330,7 +331,7 @@ export class VerseBriefingComponent {
     const have = new Set(rest.map((i) => i.key));
     const builds = channelBuildItems(this.api.digest()?.patch?.channelInfo, have);
     const candidates = themesFirst([...this.top(), ...rest, ...builds, ...(planned ? [planned] : []), ...this.feedNews()]);
-    return uniqueStories(candidates, (i) => verseItemLink(i.url), linkKey, HERO_STORIES).map(({ item, link }) => ({
+    return uniqueStories(candidates, (i) => verseItemLink(patchItemUrl(i)), linkKey, HERO_STORIES).map(({ item, link }) => ({
       item: this.withPatchTitle(item, channels),
       link,
       unseen: !seen.has(item.key),
@@ -556,7 +557,7 @@ export class VerseBriefingComponent {
     }
     else if (lv) {
       out.push({
-        key: `patch:${lv.version}`, door: 'patches', title: holoTitle(t('verse.hub.patchTitle', { v: lv.version })), body: holoBody(pHook),
+        key: `patch:${lv.version}`, door: 'patches', title: holoTitle(t('verse.hub.patchTitle', { v: patchLabel(lv.version) })), body: holoBody(pHook),
         internal: true, path: `/verse/patches/${lv.line}`, query: null,
       });
     }
@@ -777,7 +778,7 @@ export class VerseBriefingComponent {
   }
 
   private txItem(item: VerseDigestItem, door: VerseDoor, fallback: string): TransmitItem {
-    const l = verseItemLink(item.url);
+    const l = verseItemLink(patchItemUrl(item));
     return {
       key: item.key, door, title: holoTitle(item.title), body: holoBody(item.summary || fallback),
       internal: l?.internal ?? true, path: l?.path ?? `/verse/${door}`, query: (l?.query as Record<string, string> | null) ?? null, at: Date.parse(item.at ?? '') || 0,
@@ -1178,7 +1179,7 @@ export class VerseBriefingComponent {
   }
 
   itemLink(item: VerseDigestItem): VerseItemLink | null {
-    return verseItemLink(item.url);
+    return verseItemLink(patchItemUrl(item));
   }
 
   reload(): void {

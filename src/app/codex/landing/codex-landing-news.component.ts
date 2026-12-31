@@ -1,3 +1,4 @@
+import { ScPatchPipe } from '../../core/patch-label';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
@@ -12,18 +13,18 @@ import { PatchSummaryView } from './codex-landing-data.types';
 @Component({
   selector: 'sc-codex-landing-news',
   standalone: true,
-  imports: [TranslatePipe, ScPopupComponent, ScActionDirective],
+  imports: [TranslatePipe, ScPatchPipe, ScPopupComponent, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (summary(); as s) {
       <button type="button" class="news" [class.on]="open()" [attr.aria-expanded]="open()" aria-haspopup="dialog"
-              [attr.aria-label]="'codex.landing.news.open' | translate: { patch: s.patchVersion }" (click)="toggle()">
+              [attr.aria-label]="'codex.landing.news.open' | translate: { patch: (s.patchVersion | scPatch) }" (click)="toggle()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
         @if (unread()) { <i class="dot"></i><span class="sc-sr-only">{{ 'codex.landing.news.unread' | translate }}</span> }
-        <span aria-hidden="true">{{ 'codex.landing.news.button' | translate }}</span> <b aria-hidden="true">{{ s.patchVersion }}</b>
+        <span aria-hidden="true">{{ 'codex.landing.news.button' | translate }}</span> <b aria-hidden="true">{{ s.patchVersion | scPatch }}</b>
       </button>
       @if (open()) {
-        <sc-popup class="pop" kind="panel" [title]="'codex.landing.news.title' | translate: { patch: s.patchVersion }"
+        <sc-popup class="pop" kind="panel" [title]="'codex.landing.news.title' | translate: { patch: (s.patchVersion | scPatch) }"
                   (closed)="open.set(false)">
           <ul>
             @for (line of s.lines; track $index) { <li><b aria-hidden="true">›</b><span>{{ line }}</span></li> }

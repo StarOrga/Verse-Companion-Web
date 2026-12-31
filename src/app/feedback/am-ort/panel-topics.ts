@@ -1,6 +1,7 @@
 import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback.types';
 import { displayTitle, feedbackBucket, isArchived, plainText, timeOf, topicNumber } from '../../admin/feedback/feedback.types';
-import { TurnItem, splitRoute, turnSince } from '../../admin/feedback/am-ort/admin-turn.logic';
+import { TurnItem, shipPage, splitRoute, turnSince } from '../../admin/feedback/am-ort/admin-turn.logic';
+import { hqPageOfUrl } from '../../hq/hq-routes';
 import { splitViewMarker } from '../feedback-area.types';
 import type { FeedbackSpot } from '../feedback-context';
 import { AuthorFeedbackRow, rowUserStatus } from '../user-feedback.types';
@@ -28,6 +29,10 @@ export interface PanelTopic {
   /** `text` is the author's own words (drawn as a quote), not the routine's. */
   quote: boolean;
   route: string | null;
+  /** Without a stored `route`: the page its latest ship changed (#549), only to lead there; it hangs no pin and fills no tile. */
+  shipRoute?: string | null;
+  /** The modes the page was in (`admin_feedback.view`, #552); board topics only. */
+  view?: string | null;
   spot: FeedbackSpot | null;
   /** The moment the step began, for "vor 2 Stunden". */
   at: string;
@@ -90,6 +95,8 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
     text: words,
     quote: !!words,
     route: row.route ?? null,
+    shipRoute: row.route ? null : shipPage(replies),
+    view: row.view ?? null,
     spot: row.spot ?? null,
     image: row.review_after_url ?? sent.image,
     pageImage: row.review_after_url ?? sent.page,
@@ -195,16 +202,11 @@ export function stationCount(n: number): string {
 export function panelPins(topics: readonly PanelTopic[]): DockPin[] {
   return topics
     .filter((t) => isOpenPinState(t.state) && !!t.route)
-    .map((t) => ({
-      id: `topic:${t.id}`,
-      state: t.state,
-      station: t.station,
-      route: t.route,
-      spot: t.spot,
-      title: t.title,
-      updatedAt: t.at,
-      topicId: t.id,
-    }));
+    .map(pinOf);
+}
+
+export function pinOf(t: PanelTopic): DockPin {
+  return { id: `topic:${t.id}`, state: t.state, station: t.station, route: t.route, spot: t.spot, title: t.title, updatedAt: t.at, topicId: t.id };
 }
 
 /** Where the stack stands: the topic in front and the ones behind it, wrapping round. */
@@ -223,13 +225,47 @@ export function stackOf(
 
 // ---- Pages --------------------------------------------------------------------------------
 
+/** The page a topic's link leads to: the stored one, else the one its latest ship changed. */
+export function placeOf(topic: Pick<PanelTopic, 'route' | 'shipRoute'>): string | null {
+  return topic.route || topic.shipRoute || null;
+}
+
+export interface TopicLink {
+  path: string;
+  query: Record<string, string>;
+}
+
+/** Query params of the admin pages a topic's link keeps: which tab is open, nothing that names a record or a code. */
+const ADMIN_QUERY = ['tab', 'lang', 'product'];
+
 /**
  * A stored route as a link target. `splitRoute` refuses the admin surface (a stored route must not
- * lead an admin into it); the board page itself is a fixed address and stays reachable, without
- * whatever query the topic carried.
+ * lead an admin wherever its author likes); the pages of the admin hub are fixed addresses and stay
+ * reachable, with their tab only (#554). `view`: the modes the page was in (#552). Where the page takes
+ * its mode from the address, the link opens it in the one the topic is about.
  */
-export function topicLink(route: string | null | undefined): { path: string; query: Record<string, string> } | null {
-  return splitRoute(route) ?? (routePath(route) === BOARD_PATH ? { path: BOARD_PATH, query: {} } : null);
+export function topicLink(route: string | null | undefined, view: string | null = null): TopicLink | null {
+  const link = splitRoute(route);
+  if (link) return withMode(link, view);
+  const path = routePath(route);
+  if (path === BOARD_PATH) return { path, query: {} };
+  if (!PAGE_KEYS.some((e) => e.parent === ADMIN && e.path === path)) return null;
+  const params = queryOf(route);
+  return { path, query: Object.fromEntries(ADMIN_QUERY.map((k) => [k, params.get(k) ?? '']).filter(([, v]) => /^[\w-]{1,32}$/.test(v))) };
+}
+
+/** The five HQ pages, a Codex ship page and an item page read `?view=` once when they open. */
+function withMode(link: TopicLink, view: string | null): TopicLink {
+  if (!view || link.query['view']) return link;
+  const modes = new Map(view.split(' · ').map((m) => (m.includes('=') ? [m.slice(0, m.indexOf('=')), m.slice(m.indexOf('=') + 1)] : ['ship', m]) as [string, string]));
+  const [area, kind, thing] = link.path.split('/').filter(Boolean);
+  const mode = area === 'hq' ? (hqPageOfUrl(link.path) && kind !== 'mining' ? modes.get('hq') : null)
+    : area === 'codex' && thing ? modes.get(kind === 'ship' ? 'ship' : 'item') : null;
+  return mode && ['chart', 'holo', 'classic'].includes(mode) ? { ...link, query: { ...link.query, view: mode } } : link;
+}
+
+function queryOf(route: string | null | undefined): URLSearchParams {
+  return new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '');
 }
 
 export const BOARD_PATH = '/admin/feedback';
@@ -241,6 +277,8 @@ export interface PageName {
   detail: string | null;
   /** i18n key of the area a sub-page belongs to ("Admin" in "Admin · Benutzer"); absent for a page of its own. */
   parent?: string;
+  /** A detail page whose address says only an id: its name alone does not tell it from the next one. */
+  unnamed?: boolean;
 }
 
 /**
@@ -255,6 +293,7 @@ interface PageEntry {
 }
 
 const ADMIN = 'nav.adminMenu';
+const HQ = 'nav.hq';
 
 /** Page names by path prefix, most specific first. */
 const PAGE_KEYS: readonly PageEntry[] = [
@@ -270,10 +309,15 @@ const PAGE_KEYS: readonly PageEntry[] = [
   { path: '/codex/keybinds', key: 'fusionBar.place.keybinds' },
   { path: '/codex/fps', key: 'fusionBar.kinds.fps' },
   { path: '/codex', key: 'nav.codex' },
-  { path: '/hq/hangar', key: 'hq.tabs.hangar' },
-  { path: '/hq/locker', key: 'hq.tabs.locker' },
-  { path: '/hq/ops', key: 'hq.tabs.ops' },
-  { path: '/hq/spots', key: 'hq.tabs.spots' },
+  { path: '/hq/storage', key: 'hq.pages.inventar', parent: HQ },
+  { path: '/hq/now', key: 'hq.pages.jetzt', parent: HQ },
+  { path: '/hq/plan', key: 'hq.pages.planen', parent: HQ },
+  { path: '/hq/stats', key: 'hq.pages.statistik', parent: HQ },
+  { path: '/hq/mining', key: 'fusionBar.place.crewOrders', parent: HQ },
+  { path: '/hq/hangar', key: 'hq.tabs.hangar', parent: HQ },
+  { path: '/hq/locker', key: 'hq.tabs.locker', parent: HQ },
+  { path: '/hq/ops', key: 'hq.tabs.ops', parent: HQ },
+  { path: '/hq/spots', key: 'hq.tabs.spots', parent: HQ },
   { path: '/hq', key: 'nav.hq' },
   { path: '/apps/extension', key: 'fusionBar.place.extension' },
   { path: '/apps', key: 'fusionBar.place.download' },
@@ -298,38 +342,43 @@ function pageEntry(path: string): PageEntry | undefined {
 }
 
 function codexKind(route: string | null | undefined): string {
-  const kind = new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '').get('kind') ?? '';
+  const kind = queryOf(route).get('kind') ?? '';
   return CODEX_KINDS.includes(kind) ? kind : '';
 }
 
-/** What a page is called in the panel; a detail page carries its thing's name. */
+/** The Codex page is one page per kind of its list; `/codex/index` is its old address and leads there. */
+const isCodexList = (path: string): boolean => path === '/codex' || path === '/codex/index';
+
+/** An address part a machine made (uuid, number, picture id): it says nothing to a reader. */
+const isId = (seg: string): boolean => /^\d+$|^[0-9a-f]{8}-[0-9a-f-]{27}$|^(?=.*\d)[0-9a-z]{10,}$/.test(seg);
+
+/** What a page is called in the panel; a page below a named one says both ("Social · Mollywator"). */
 export function pageName(route: string | null | undefined): PageName {
   const path = routePath(route);
   const seg = path.split('/').filter(Boolean);
-  if (seg[0] === 'codex' && seg.length === 2 && seg[1] === 'index') {
+  if (isCodexList(path)) {
     const kind = codexKind(route);
     return { key: kind ? `codex.kinds.${kind}` : 'nav.codex', detail: null };
   }
   if (seg[0] === 'codex' && seg.length === 3 && CODEX_KINDS.includes(seg[1])) return { key: null, detail: spell(seg[2], seg[1] === 'ship') };
   const hit = pageEntry(path);
   if (!hit) return { key: null, detail: path || null };
+  const below = path.slice(hit.path.length).split('/').filter(Boolean);
+  if (below.some(isId)) return { key: 'feedbackDock.panel.detailPage', detail: null, parent: hit.key, unnamed: true };
+  if (below.length) return { key: null, detail: spell(below[below.length - 1], false), parent: hit.key };
   return hit.parent ? { key: hit.key, detail: null, parent: hit.parent } : { key: hit.key, detail: null };
 }
 
 /**
- * The page a route's topics are counted under: the named page it lies on, so a detail
- * (`/verse/gallery/<id>`) joins its page; a codex entry stays its own (it carries its thing's name)
- * and a codex list splits by kind. A route on no named page stays its path.
+ * The page a route's topics are counted under: its own path, so a sub-page or one ship never hides
+ * under its area (#554: topics on `/hq/storage` stood under "HQ" and led to `/hq`). Filters stay out;
+ * only the Codex list is a page per kind.
  */
 export function pageGroup(route: string | null | undefined): string {
   const path = routePath(route);
-  if (path === '/codex/index') {
-    const kind = codexKind(route);
-    return kind ? `${path}?kind=${kind}` : path;
-  }
-  const seg = path.split('/').filter(Boolean);
-  if (seg[0] === 'codex' && seg.length === 3 && CODEX_KINDS.includes(seg[1])) return path;
-  return pageEntry(path)?.path ?? path;
+  if (!isCodexList(path)) return path;
+  const kind = codexKind(route);
+  return kind ? `/codex?kind=${kind}` : '/codex';
 }
 
 /** A class name as words: "misc_freelancer_max" reads "Freelancer Max" (a ship drops its maker's code). */
@@ -350,7 +399,10 @@ export interface PageTile {
   path: string;
   /** The route its name comes from (path and query). */
   route: string | null;
-  link: { path: string; query: Record<string, string> } | null;
+  /** The topic the tile leads to: what waits on this person first, then the newest. */
+  lead: PanelTopic;
+  /** The lead's title where the page's own name says too little (`PageName.unnamed`). */
+  hint: string | null;
   topics: PanelTopic[];
   here: boolean;
   image: string | null;
@@ -378,17 +430,15 @@ export function pageTiles(topics: readonly PanelTopic[], route: string, station:
   }
   const tiles = [...groups].map(([path, list]): PageTile => {
     const newest = [...list].sort(newestFirst);
-    const first = newest.find((t) => t.route) ?? newest[0];
-    // One topic leads to its very spot; several lead to the page they share, without one topic's filters.
-    const single = list.length === 1;
-    const link = topicLink(single ? first.route : path);
+    const lead = newest.find((t) => t.station === 'turn') ?? newest[0];
     // A tile shows the page; an author's own cut only stands in when nobody brought a picture of it.
     const shot = newest.find((t) => t.pageImage)?.pageImage ?? pictures.get(path) ?? null;
     const image = shot ?? newest.find((t) => t.image)?.image ?? null;
     return {
       path,
-      route: first.route,
-      link: link && { path: link.path, query: single ? link.query : path.includes('?') ? link.query : {} },
+      route: lead.route,
+      lead,
+      hint: pageName(lead.route).unnamed ? lead.title : null,
       topics: list,
       here: !!path && pageGroup(route) === path,
       image,

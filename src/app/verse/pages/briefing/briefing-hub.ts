@@ -1,5 +1,6 @@
 import { isVotableChannel } from '../../../news/channel-build-votes.service';
 import { compareVersionsDesc, patchLineOf, versionSegments, type PatchLineGroup } from '../../../news/patch-notes';
+import { releaseLabel } from '../../../core/patch-label';
 import { currentPatchName } from '../../data/patch-alias';
 import { channelStability } from '../../../news/patch-stability';
 import type { ChannelBuildSample, StabilityVerdict } from '../../../news/patch-stability';
@@ -316,7 +317,8 @@ export function fillGallery(
 
 /** The full LIVE version where the digest knows it ("4.3.1"), else the line. */
 export function kickerVersion(channels: Readonly<Record<string, string>> | null | undefined, line: string | null): string | null {
-  return channels?.['live'] || line;
+  const v = channels?.['live'] || line;
+  return v ? releaseLabel(v) : null;
 }
 
 /** The holo has one fixed size: its title takes at most this many characters (two lines at every width). */

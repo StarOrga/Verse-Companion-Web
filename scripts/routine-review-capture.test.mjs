@@ -12,6 +12,7 @@ import {
   framingFor,
   flagValues,
   judgeRender,
+  modeSeedFor,
   originChain,
   isRefusedRoute,
   isSafeSelector,
@@ -121,6 +122,14 @@ test('beta seed: the switches stored with the spot win, unknown keys and non-boo
   });
   assert.deepEqual(betaSeedFor('/verse', { shell: 'yes' }), { feedback: true, shell: true, verse: true });
   assert.deepEqual(betaSeedFor('/verse', []), { feedback: true, shell: true, verse: true });
+});
+
+test('mode seed: the HQ view of the topic, nothing for other or unknown modes', () => {
+  assert.deepEqual(modeSeedFor('hq=classic · storage=deck'), { 'sc.hq.view': 'classic' });
+  assert.deepEqual(modeSeedFor('hq=chart'), { 'sc.hq.view': 'chart' });
+  assert.deepEqual(modeSeedFor('holo'), {});
+  assert.deepEqual(modeSeedFor('hq=other'), {});
+  assert.deepEqual(modeSeedFor(null), {});
 });
 
 test('framing: an element taller or wider than the author viewport, or the routed page, is the author view', () => {

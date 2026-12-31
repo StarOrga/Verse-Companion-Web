@@ -62,6 +62,26 @@ def since(before: Snapshot) -> Snapshot:
     return out
 
 
+def seconds(booked: Snapshot) -> Dict[str, float]:
+    """``{label: seconds}`` of the top-level steps, for `events.item`."""
+    return {k: sec for k, (sec, _n) in booked.items() if not k.startswith("~")}
+
+
+# What a worker process booked for the item the calling thread waited on: the
+# process-wide totals above mix every item that runs at the same time.
+_item = threading.local()
+
+
+def note_item(booked: Snapshot) -> None:
+    _item.booked = booked
+
+
+def take_item() -> Snapshot:
+    booked = getattr(_item, "booked", None) or {}
+    _item.booked = None
+    return booked
+
+
 def merge(a: Snapshot, b: Snapshot) -> Snapshot:
     out = dict(a)
     for k, (sec, n) in b.items():

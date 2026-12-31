@@ -8902,6 +8902,7 @@
     "chart": {
       "aria": "Mapa estelar de tus lugares",
       "systems": "Sistema estelar",
+      "gate": "Punto de salto a {{system}}",
       "stop": "Parada {{n}}",
       "places": "Tus lugares",
       "all": "Mostrar todos los lugares",
@@ -11310,6 +11311,7 @@
       "withdraw": "Retirar",
       "grow": "Ampliar tarjeta",
       "shrink": "Reducir tarjeta",
+      "goTo": "Ir allí",
       "toSpot": "Abrir la página y mostrar su pin",
       "here": "esta página",
       "noPage": "Sin lugar",

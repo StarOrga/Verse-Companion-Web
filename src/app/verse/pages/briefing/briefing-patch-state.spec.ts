@@ -90,17 +90,18 @@ describe('patchFresh', () => {
 
   it('announces the LIVE line item as live, with the full version where known', () => {
     expect(patchFresh(liveItem, live50, null)).toEqual({ kind: 'live', version: '5.0' });
-    expect(patchFresh(liveItem, live50, '5.0.0-LIVE.9999')).toEqual({ kind: 'live', version: '5.0.0' });
+    expect(patchFresh(liveItem, live50, '5.0.0-LIVE.9999')).toEqual({ kind: 'live', version: '5.0' });
+    expect(patchFresh(liveItem, live50, '5.0.2-LIVE.9999')).toEqual({ kind: 'live', version: '5.0.2' });
     // A live version of another line never lands on the item.
     expect(patchFresh(liveItem, live50, '4.3.2')).toEqual({ kind: 'live', version: '5.0' });
   });
 
   it('a coming test build reads with its channel, a stale one announces nothing', () => {
-    expect(patchFresh({ key: 'build:ptu:5.1.0', kind: 'patch', title: '5.1.0' }, live50, '5.0.0')).toEqual({ kind: 'build', channel: 'ptu', version: '5.1.0' });
+    expect(patchFresh({ key: 'build:ptu:5.1.0', kind: 'patch', title: '5.1.0' }, live50, '5.0.0')).toEqual({ kind: 'build', channel: 'ptu', version: '5.1' });
     expect(patchFresh({ key: 'build:ptu:5.0.1', kind: 'patch', title: '5.0.1' }, live50, '5.0.0')).toEqual({ kind: 'build', channel: 'ptu', version: '5.0.1' });
     expect(patchFresh({ key: 'build:ptu:5.0.0', kind: 'patch', title: '5.0.0' }, live50, null)).toBeNull();
     expect(patchFresh({ key: 'build:eptu:4.3.1', kind: 'patch', title: '4.3.1' }, live50, null)).toBeNull();
-    expect(patchFresh({ key: 'build:ptu:5.0.0', kind: 'patch', title: '5.0.0' }, live50, '5.0.0')).toEqual({ kind: 'live', version: '5.0.0' });
+    expect(patchFresh({ key: 'build:ptu:5.0.0', kind: 'patch', title: '5.0.0' }, live50, '5.0.0')).toEqual({ kind: 'live', version: '5.0' });
   });
 
   it('ignores non-patch items', () => {

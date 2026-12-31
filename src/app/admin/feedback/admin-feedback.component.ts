@@ -108,6 +108,7 @@ import {
 } from '../../feedback/feedback-area.types';
 import { isPlainLeftClick } from '../../core/modified-click.util';
 import { PanelNavigationService } from '../../feedback/panel-navigation.service';
+import { FeedbackContextService, insertTopic } from '../../feedback/feedback-context.service';
 import { FeedbackComposerSeedService } from '../../feedback/feedback-composer-seed.service';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ScDateRelativePipe } from '../../core/locale/sc-relative-date.pipe';
@@ -1546,6 +1547,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
 export class AdminFeedbackComponent implements OnInit {
   readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly sb = inject(SupabaseClientProvider);
+  private readonly contexts = inject(FeedbackContextService);
   private readonly signer = inject(FeedbackAttachmentSignerService);
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
@@ -2877,9 +2879,7 @@ export class AdminFeedbackComponent implements OnInit {
       return false;
     }
     if (!body) return false;
-    const { error } = await this.sb.client
-      .from('admin_feedback')
-      .insert({ body, author_id: uid, area: payload.area ?? null, complex: payload.complex ?? false });
+    const error = await insertTopic(this.sb.client, { body, author_id: uid, area: payload.area ?? null, complex: payload.complex ?? false }, this.contexts.here());
     if (error) {
       this.errorMsg.set(toErrorKey('admin-feedback', 'create topic', error));
       return false;
