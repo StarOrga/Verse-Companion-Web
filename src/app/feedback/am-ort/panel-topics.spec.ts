@@ -2,7 +2,7 @@ import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback
 import { buildTurnItems } from '../../admin/feedback/am-ort/admin-turn.logic';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import {
-  boardTopics, fitPicture, isOwnCut, ownTopics, pageGroup, pageName, pageTiles, panelPins, placeOf, stackOf, stationCount, stationTopics, topicLink, topicPicture, withOwnQuestions,
+  PANEL_TILE, boardTopics, fitPicture, isOwnCut, linkedTopic, ownTopics, pageGroup, pageName, pageTiles, panelPins, placeOf, stackOf, stationCount, stationTopics, topicLink, topicPicture, withOwnQuestions,
 } from './panel-topics';
 
 const SPOT = { selector: '#x', label: 'X', rect: { x: 600, y: 400, w: 100, h: 50 }, viewport: { w: 1200, h: 800 } };
@@ -58,6 +58,35 @@ describe('boardTopics (an admin sees the whole board)', () => {
     expect(pageTiles(topics, '/').map((t) => t.path)).toEqual(['/codex', '']);
   });
 
+  it('follows the place the routine corrected, as a whole (#561)', () => {
+    const stood = { route: '/hq/storage?bestand=alles', view: 'hq=chart', spot: SPOT, body: `x ![screenshot-1.png](${SHOT})` };
+    const topics = board([
+      row('page', { ...stood, target: { route: '/codex?kind=ship', selector: '#there' } }),
+      row('bare', { ...stood, target: { route: '/verse/news', view: 'x' } }),
+      row('stood', { ...stood, target: null }),
+    ]);
+    const by = (id: string) => topics.find((t) => t.id === id)!;
+    expect([by('page').route, by('page').view, by('page').spot?.selector]).toEqual(['/codex?kind=ship', null, '#there']);
+    expect([by('bare').route, by('bare').view, by('bare').spot]).toEqual(['/verse/news', 'x', null]);
+    expect([by('stood').route, by('stood').view, by('stood').spot]).toEqual([stood.route, 'hq=chart', SPOT]);
+    // The automatic screenshot shows the page the author stood on: only without a correction it is the topic's picture.
+    expect([by('page').image, by('bare').image, by('stood').image]).toEqual([null, null, SHOT]);
+    expect(panelPins(topics).map((p) => p.route).sort()).toEqual(['/codex?kind=ship', '/hq/storage?bestand=alles', '/verse/news']);
+    expect(pageTiles(topics, '/').map((t) => t.path).sort()).toEqual(['/codex?kind=ship', '/hq/storage', '/verse/news']);
+  });
+
+  it('a topic about the panel itself hangs no pin, has its own tile and no picture of a page (#561)', () => {
+    const topics = board([
+      row('p', { status: 'shipped', shipped_at: '2026-11-22T10:00:00Z', route: '/hq/storage', spot: SPOT, review_before_url: 'b.png', review_after_url: 'a.png', target: { route: '/', panel: true } }),
+      row('q', { route: '/hq/storage' }),
+    ]);
+    const p = topics.find((t) => t.id === 'p')!;
+    expect([p.panel, p.route, p.spot, p.image, p.before]).toEqual([true, '/', null, null, null]);
+    expect(panelPins(topics).map((x) => x.topicId)).toEqual(['q']);
+    expect(pageTiles(topics, '/').map((t) => [t.path, t.here, t.topics.length])).toEqual([[PANEL_TILE, false, 1], ['/hq/storage', false, 1]]);
+    expect([linkedTopic('/verse?feedback=ab-1&x=2'), linkedTopic('/verse?feedback=a%20b'), linkedTopic('/verse')]).toEqual(['ab-1', null, null]);
+  });
+
   it('carries the pair of a review, and only a full pair', () => {
     const [both] = board([row('r', { status: 'shipped', review_before_url: 'b.png', review_after_url: 'a.png' })]);
     expect([both.image, both.before]).toEqual(['a.png', 'b.png']);
@@ -78,6 +107,8 @@ describe('ownTopics (everybody else sees their own)', () => {
   it('a question to the admin themself wins over the board side of the same topic', () => {
     const merged = withOwnQuestions(board([row('a'), row('b')]), ownTopics([own('a', { user_status: 'waiting' }), own('b')]));
     expect(merged.map((t) => [t.id, t.station, t.number])).toEqual([['a', 'turn', 7], ['b', 'received', 7]]);
+    const [asked] = withOwnQuestions(board([row('a', { target: { route: '/', panel: true } })]), ownTopics([own('a', { user_status: 'waiting', route: '/hq', spot: SPOT })]));
+    expect([asked.station, asked.panel, asked.route, asked.spot]).toEqual(['turn', true, '/', null]);
   });
 });
 

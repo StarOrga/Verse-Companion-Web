@@ -351,7 +351,7 @@ always wins.
 
 ## STEP 3 — the per-item procedure
 
-Two things the claim itself writes before any code is touched:
+What the claim itself writes before any code is touched:
 
 **The topic's title (`summary`).** The routine is the one reader with the whole
 topic in front of it, so it writes the title with the claim —
@@ -362,6 +362,28 @@ poster's own words, a restatement, never a verdict. Write it once, on the claim
 (also on a reaped redo that has none); leave an existing summary alone unless a
 continuation changed what the topic is about. `summary` is nullable (readers fall
 back to the body-derived `displayTitle`) and admin-only — not in `my_feedback`.
+
+**The place it is about (`target`).** `route` / `view` / `spot` say where the author
+**stood**, not what the topic is about: "das Feedback-Panel …" written on
+`/hq/storage` is about the panel, not the storage page. For every topic you take,
+decide from text, pictures and thread what it is ABOUT and compare with the stored
+place. Same place ⇒ leave `target` null. The author merely stood there ⇒ set it with
+the title:
+
+```sql
+-- about the feedback panel itself: the card's link opens the panel on this topic, no Abnahme images
+update public.admin_feedback set target='{"route":"/","panel":true}'::jsonb where id='<id>';
+-- about another page; `view` (notation of admin_feedback.view) and `selector` (one element there) are optional
+update public.admin_feedback set target='{"route":"/codex?kind=ship","selector":"#sc-main sc-codex-list"}'::jsonb where id='<id>';
+```
+
+Look again before the merge: when the change landed somewhere else than planned, set or
+correct `target` then, and `--route` of `verify:ship-live` names that same place (a panel
+target on `/`: no `--route`). Images already taken of the wrong page go with it:
+`…, review_before_url=null, review_after_url=null`. **Never overwrite `route`, `view` or
+`spot`**: they are the author's record. A check constraint refuses unknown keys and any
+route that is not in-app. (#561, 2026-12-31: #553, about the panel's own tab, led to
+"HQ · Lager" and showed before/after pictures of the storage page.)
 
 **Complex topics (`complex = true`) are worked one effort step above the
 default.** The watcher pins the run to `--model opus --effort medium`
@@ -412,7 +434,8 @@ For each admitted `open` row (process independently, most-recent context wins):
    *before* the implementing agent is spawned, not after. Having read it, **write the topic's title**
    if it has none — `update admin_feedback set summary='<one line>' where
    id=<id>` (see "The topic's title" above; that is the only moment anybody has
-   the whole topic in front of them). Then classify:
+   the whole topic in front of them) — and `target` when it is not about the place
+   it was written on ("The place it is about" above). Then classify:
    - **Not shippable right now** — either apparent noise (spam, duplicate,
      empty/garbled) *or* it needs a human decision / clarification (product
      call, auth/RLS/privacy, a choice between options, or the body literally
@@ -536,7 +559,7 @@ history in [`history.md`](feedback-routine/history.md)):
   The board reads `review_reply_pending = true` as the routine's turn
   ("Wird ausgeliefert · Bestätigung folgt"), never as "Du bist dran" — the
   admin is asked for a sign-off only once there is a reply to sign off.
-- **Abnahme images (Feedback am Ort).** For a topic with a `route`, run
+- **Abnahme images (Feedback am Ort).** For a topic with a `route` or a `target`, run
   `node scripts/routine-review-capture.mjs before --id <id>` right BEFORE the merge
   (production still shows the old state) and `… after --id <id>` once the live check
   printed ✅, before the review reply. Both exit 0 whatever happens; they never hold a
@@ -650,11 +673,12 @@ and worktrees, and retries what is unresolved
 | `triaged`        | routine release gate; `true` for every admin row, `false` on a fresh user topic and again after its author answered, until an admin releases it |
 | `decision_note`  | the admin's explanation on a `declined` user topic — **author-visible** (only while the topic is declined) |
 | `status_before_author_question` | admin-only memo: the status a topic had when an admin asked its author something, restored by the answer |
-| `route`          | path + query of the page the topic is about; no origin, no fragment |
+| `route`          | path + query of the page the author stood on when they wrote; no origin, no fragment. Usually, not always, what the topic is about: see `target` |
 | `view`           | the modes the page was in: `hq=chart · storage=deck` (`key=value`, joined with ` · `), `holo` / `classic` for a Codex ship page. Published by the component that owns the mode (`src/app/core/page-modes.service.ts`); `null` = a page without modes, or a topic from before #552 |
 | `device`         | `browser`, `viewport`, `isPhone` and `beta` = all β switches (`verse`, `codex`, `shell`, `feedback`) as they stood for the author |
 | `app_version`    | `<version>+<commit>` the author had on screen |
 | `spot`           | the element the topic is pinned to: `selector`, `label`, `rect`, `viewport`, `beta`; `null` = the page as a whole |
+| `target`         | the place the topic is about when that is not where the author stood (migration `20261231090000`): `{route, view?, selector?, panel?}`, `panel: true` = the feedback panel itself; `null` = the stored place is right. Written by the routine, wins over `route` / `view` / `spot` as a whole in the panel and the Abnahme images. **Admin-only**, not in `my_feedback` — see "The place it is about" |
 | `summary`        | the routine's one-line title for the topic (migration `20260906140000`, ≤ 120 chars) — written on the claim, `null` until then; the board falls back to the body. **Admin-only**, not in `my_feedback` — see "The topic's title" |
 | `review_reply_pending` | `true` from the `shipped` UPDATE until the ✅/⏳ review reply is actually posted (migration `20260913131500`); query (f) picks these up first thing in a working run — see `feedback-routine/continuation.md` |
 | `complex`        | admin opt-in (migration `20260907220000`, feedback `423e5130`): work this topic **one effort step above the default**. `not null default false`; ticked in the admin new-topic composer, pinned to `false` for `source = 'user'` inserts by `admin_feedback_normalize_user_insert`. Never written by the routine — see "Complex topics" |

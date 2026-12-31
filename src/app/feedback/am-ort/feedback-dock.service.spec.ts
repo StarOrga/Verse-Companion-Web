@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { DestroyRef, signal } from '@angular/core';
+import { DestroyRef, Signal, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
@@ -11,8 +11,8 @@ import { UserFeedbackService } from '../user-feedback.service';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import { FeedbackComposerSeedService } from '../feedback-composer-seed.service';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
-import { FeedbackDockService } from './feedback-dock.service';
-import { pageTiles } from './panel-topics';
+import { FeedbackDockService, TopicSource } from './feedback-dock.service';
+import { PanelTopic, ownTopics, pageTiles } from './panel-topics';
 
 const PIN = 'user:pin:3f2a1b0c-0000-4000-8000-00000000abcd';
 const SPOT = { selector: '#x', label: 'X', rect: { x: 0, y: 0, w: 1, h: 1 }, viewport: { w: 1, h: 1 } };
@@ -240,6 +240,58 @@ describe('FeedbackDockService (dock state)', () => {
       svc.goToSpot('a');
       expect([svc.arrivedJump(), svc.shownTopic()?.id]).toEqual([null, 'a']);
       expect(track).not.toHaveBeenCalledWith('feedback:spot_open', expect.anything());
+    });
+
+    describe('about the panel itself (#561)', () => {
+      const boardOf = (...ids: string[]): PanelTopic[] => ids.map((id) => ({ ...ownTopics([topic(id, { route: '/' })])[0], panel: true, spot: null }));
+      const source = (from: Signal<readonly PanelTopic[]>): TopicSource => ({
+        topics: from, loaded: signal(true), error: signal(null), people: signal({ me: null, admins: null }), refresh: () => undefined,
+      });
+
+      beforeEach(() => TestBed.inject(Router).resetConfig([{ path: '', pathMatch: 'full', redirectTo: 'verse' }, { path: '**', children: [] }]));
+
+      it('opens the panel on its card, also from the page the reader is on already', async () => {
+        const router = TestBed.inject(Router);
+        svc.setTopicSource(source(signal(boardOf('a', 'b'))));
+        await router.navigateByUrl('/verse');
+        svc.openTopic('a');
+        svc.goToSpot('a');
+        expect([svc.shownView(), svc.arrivedJump()]).toEqual(['topics', null]);
+        expect(track).toHaveBeenCalledWith('feedback:spot_open', { has_spot: false });
+        for (let turn = 0; turn < 2; turn++) {
+          const link = svc.linkOf(svc.topics()[0])!;
+          expect(link).toEqual({ path: '/', query: { feedback: 'a' } });
+          await router.navigate([link.path], { queryParams: link.query });
+          expect(router.url).toBe('/verse?feedback=a');
+          svc.takeLink();
+          TestBed.tick();
+          expect([svc.shownTopic()?.id, svc.pointed()]).toEqual(['a', true]);
+          svc.pointed.set(false);
+          await vi.waitFor(() => expect(router.url).toBe('/verse'));
+        }
+      });
+
+      it('in a new tab waits for the topics; what the reader does meanwhile wins', async () => {
+        const router = TestBed.inject(Router);
+        const late = signal<readonly PanelTopic[]>([]);
+        svc.setTopicSource(source(late));
+        await router.navigateByUrl('/?feedback=b');
+        svc.takeLink();
+        TestBed.tick();
+        expect([svc.shownView(), svc.shownTopic()]).toEqual(['topics', null]);
+        late.set(boardOf('a', 'b'));
+        TestBed.tick();
+        expect(svc.shownTopic()?.id).toBe('b');
+        await vi.waitFor(() => expect(router.url).toBe('/verse'));
+
+        late.set([]);
+        await router.navigateByUrl('/?feedback=a');
+        svc.takeLink();
+        svc.minimize();
+        late.set(boardOf('a'));
+        TestBed.tick();
+        expect([svc.expanded(), svc.pointed()]).toEqual([false, false]);
+      });
     });
 
     it('a page tile leads to its topic\'s pin with every step on, the bubble stays closed', () => {

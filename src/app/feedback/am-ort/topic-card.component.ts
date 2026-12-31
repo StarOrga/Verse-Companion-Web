@@ -67,7 +67,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       @if (!atSpot() || t.before) {
       <sc-topic-picture [image]="t.image" [before]="t.before" [spot]="t.spot" [tone]="tone()" [zoom]="dock.large() ? 1.6 : 2.2"
                         [room]="backdrop() ? picHeight() : null" [whole]="ownCut()"
-                        [mark]="t.state === 'waiting' ? 'ring' : 'drop'" [caption]="t.state === 'review'" />
+                        [mark]="t.state === 'waiting' ? 'ring' : 'drop'" [corrected]="!!t.row?.target" [caption]="t.state === 'review'" />
       }
       @if (!atSpot() && (t.image || dock.large())) {
         <button type="button" class="grow" (click)="dock.toggleLarge()"
