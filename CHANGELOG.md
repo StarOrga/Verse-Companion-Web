@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.332.0] - 2026-12-31
+
+### Added
+- Verse: on 31 December and 1 January fireworks go up all over the planet on the start page (new view). A small button at the bottom lets you launch towns, rockets, the HQ salute and giants yourself, switch each one off and set the speed. → /verse
+
 ## [0.331.11] - 2026-12-31
 
 ### Added
