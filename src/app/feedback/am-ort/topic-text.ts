@@ -22,11 +22,13 @@ export class TopicSincePipe implements PipeTransform {
   selector: 'sc-topic-page',
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@if (here()) { {{ 'feedbackDock.panel.here' | translate }} } @else if (!route()) { {{ 'feedbackDock.panel.noPage' | translate }} } @else if (name().detail) { @if (name().parent; as p) { {{ p | translate }} · } {{ name().detail }} } @else if (name().parent) { {{ name().parent! | translate }} · {{ name().key! | translate }} } @else { {{ name().key! | translate }} }`,
+  template: `@if (panel()) { {{ 'feedbackDock.panel.self' | translate }} } @else if (here()) { {{ 'feedbackDock.panel.here' | translate }} } @else if (!route()) { {{ 'feedbackDock.panel.noPage' | translate }} } @else if (name().detail) { @if (name().parent; as p) { {{ p | translate }} · } {{ name().detail }} } @else if (name().parent) { {{ name().parent! | translate }} · {{ name().key! | translate }} } @else { {{ name().key! | translate }} }`,
 })
 export class TopicPageComponent {
   readonly route = input<string | null>(null);
   readonly here = input(false);
+  /** The topic is about the feedback panel itself (#561). */
+  readonly panel = input(false);
   readonly name = computed(() => pageName(this.route()));
 }
 

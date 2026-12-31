@@ -237,7 +237,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     <!-- #549: the heading itself leads to the place too, wherever there is one. -->
     <ng-template #head let-text>
       @if (!atSpot() && link(); as l) {
-        <a class="lead" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)" [scTooltip]="'feedbackDock.panel.toSpot' | translate">{{ text }}</a>
+        <a class="lead" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)" [scTooltip]="linkHint() | translate">{{ text }}</a>
       } @else {
         <ng-container>{{ text }}</ng-container>
       }
@@ -250,8 +250,8 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       } @else if (link(); as l) {
         <div class="way">
           <a class="page" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"
-             [scTooltip]="'feedbackDock.panel.toSpot' | translate">
-            <b>{{ 'feedbackDock.panel.goTo' | translate }}</b><sc-topic-page [route]="place()" /><sc-panel-icon name="go" />
+             [scTooltip]="linkHint() | translate">
+            <b>{{ 'feedbackDock.panel.goTo' | translate }}</b><sc-topic-page [route]="place()" [panel]="!!topic().panel" /><sc-panel-icon name="go" />
           </a>
           <span class="lost" role="status">@if (dock.lostSpot() === topic().id) { {{ 'feedbackDock.pin.gone' | translate }} }</span>
         </div>
@@ -390,6 +390,7 @@ export class TopicCardComponent {
   protected readonly author = computed(() => topicAuthor(this.topic().row, this.auth.user()?.id ?? null));
   protected readonly link = computed(() => this.dock.linkOf(this.topic()));
   protected readonly place = computed(() => placeOf(this.topic()));
+  protected readonly linkHint = computed(() => (this.topic().panel ? 'feedbackDock.panel.toPanel' : 'feedbackDock.panel.toSpot'));
   /** "eingereicht vor …" only when the line's time is another moment than the filing (#516). */
   protected readonly filedApart = computed(() => {
     const t = this.topic();
@@ -475,7 +476,8 @@ export class TopicCardComponent {
   /** A plain click goes to the page and opens this topic at its pin there (#554); every other click is the browser's. */
   protected visit(ev: MouseEvent): void {
     if (!isPlainLeftClick(ev)) return;
-    this.handOver();
+    // About the panel itself (#561): this very card stays, and what is written in it.
+    if (!this.topic().panel) this.handOver();
     this.dock.goToSpot(this.topic().id);
   }
 

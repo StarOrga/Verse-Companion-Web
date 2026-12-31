@@ -145,6 +145,16 @@ export interface FeedbackMessage {
   author: FeedbackAuthor | null;
 }
 
+/** `admin_feedback.target` (#561): the place a topic is about, set by the routine. It replaces `route`, `view` and `spot` as a whole. */
+export interface FeedbackTarget {
+  route: string;
+  view?: string;
+  /** The element on that page. */
+  selector?: string;
+  /** The topic is about the feedback panel itself: the link opens it on the topic's card. */
+  panel?: boolean;
+}
+
 export interface FeedbackRow {
   id: string;
   /**
@@ -245,6 +255,8 @@ export interface FeedbackRow {
   device?: FeedbackDevice | null;
   app_version?: string | null;
   spot?: FeedbackSpot | null;
+  /** The place the topic is about when that is not where the author stood (#561); routine written, absent until the migration is applied. */
+  target?: FeedbackTarget | null;
   /** Abnahme images (routine/admin written, admin side only). */
   review_before_url?: string | null;
   review_after_url?: string | null;

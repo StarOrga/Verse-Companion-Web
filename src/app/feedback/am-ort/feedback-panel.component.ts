@@ -104,6 +104,7 @@ const MAX_DROPS_PHONE = 3;
 
     @if (view !== 'pins') {
       <div class="sheet" [class.is-large]="dock.large()">
+        @if (dock.pointed()) { <span class="hit" aria-hidden="true" (animationend)="dock.pointed.set(false)"></span> }
         @if (dock.error(); as key) {
           <p class="err" role="alert">{{ key | translate }}
             <button type="button" scAction tier="secondary" (click)="dock.refresh()">{{ 'adminFeedback.amOrt.retry' | translate }}</button>
@@ -116,7 +117,7 @@ const MAX_DROPS_PHONE = 3;
             <ul class="pages">
               @for (p of tiles(); track p.path) {
                 <li>
-                  @if (p.path && dock.linkOf(p.lead); as l) {
+                  @if (p.path && !p.lead.panel && dock.linkOf(p.lead); as l) {
                     <a class="tile" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event, p)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></a>
                   } @else {
                     <button type="button" class="tile" (click)="openTile(p)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></button>
@@ -150,7 +151,7 @@ const MAX_DROPS_PHONE = 3;
                   <button type="button" class="row" (click)="dock.openTopic(t.id)">
                     <sc-topic-picture [image]="t.image" [spot]="t.spot" [tone]="tone(t)" [zoom]="2.6" [whole]="ownCut(t)" />
                     <span class="rx"><strong>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</strong>
-                      <small><sc-topic-page [route]="place(t)" [here]="here(t)" /><span>{{ t.at | topicSince }}</span>
+                      <small><sc-topic-page [route]="place(t)" [here]="here(t)" [panel]="!!t.panel" /><span>{{ t.at | topicSince }}</span>
                         @if (t.state === 'declined') { <span>{{ 'feedbackDock.status.declined' | translate }}</span> }</small>
                     </span>
                     <sc-panel-icon name="next" />
@@ -158,7 +159,7 @@ const MAX_DROPS_PHONE = 3;
                   @if (dock.linkOf(t); as l) {
                     <!-- #554: every topic leads to its place, also without opening its card first. -->
                     <a scAction tier="tertiary" class="to" [routerLink]="l.path" [queryParams]="l.query" (click)="goTo($event, t)"
-                       [attr.aria-label]="('feedbackDock.panel.goTo' | translate) + ': ' + t.title" [scTooltip]="'feedbackDock.panel.toSpot' | translate"><sc-panel-icon name="go" /></a>
+                       [attr.aria-label]="('feedbackDock.panel.goTo' | translate) + ': ' + t.title" [scTooltip]="(t.panel ? 'feedbackDock.panel.toPanel' : 'feedbackDock.panel.toSpot') | translate"><sc-panel-icon name="go" /></a>
                   }
                 </li>
               }
@@ -192,7 +193,7 @@ const MAX_DROPS_PHONE = 3;
         <sc-topic-picture [image]="p.image" [whole]="p.whole" />
         <em>@for (t of p.topics.slice(0, 6); track t.id) { <i [class]="'drop t-' + tone(t)"></i> }</em>
       </span>
-      <span class="cap"><strong><sc-topic-page [route]="p.route" /></strong>
+      <span class="cap"><strong><sc-topic-page [route]="p.route" [panel]="!!p.lead.panel" /></strong>
         <small>{{ p.here ? ('feedbackDock.panel.here' | translate) : ((p.topics.length === 1 ? 'feedbackDock.panel.oneTopic' : 'feedbackDock.panel.topics') | translate: { count: p.topics.length }) }}@if (p.hint) { · {{ p.hint }} }</small></span>
     </ng-template>
   `,
@@ -253,7 +254,12 @@ const MAX_DROPS_PHONE = 3;
     .chip[aria-pressed='true'] .num.t-hot { background: var(--sc-accent-hot); color: var(--sc-fg-0); }
     .chip:hover { background: color-mix(in srgb, var(--sc-accent) 20%, transparent); }
 
-    .sheet { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--tab), #0f2c3e); }
+    .sheet { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--tab), #0f2c3e); }
+    /* ds-ok: the spot flash of the pins layer, on the panel itself: it is the place of a topic about it (#561). */
+    .hit { position: absolute; inset: 0; z-index: 5; pointer-events: none; border: 2px solid var(--sc-accent); border-radius: 4px;
+      background: color-mix(in srgb, var(--sc-accent) 14%, transparent); animation: hit-blink 1s ease-in-out 2 both; }
+    @keyframes hit-blink { 0%, 100% { opacity: 0; } 25%, 65% { opacity: 1; } }
+    @keyframes hit-still { from, to { opacity: 1; } }
     .err { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px 0 16px; color: var(--sc-danger); }
     .empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; color: var(--sc-fg-1); text-align: center; --icon: 40px; --icon-stroke: 1.4; }
     .empty sc-panel-icon { color: var(--sc-success); }
@@ -332,7 +338,7 @@ const MAX_DROPS_PHONE = 3;
       .row sc-topic-picture { width: 104px; margin-right: 12px; }
       .pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (prefers-reduced-motion: reduce) { .tab, .peek, .row, .row > sc-panel-icon, .drops .drop, .shot::after { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .tab, .peek, .row, .row > sc-panel-icon, .drops .drop, .shot::after { transition: none; } .hit { animation: hit-still 2s; } }
   `],
 })
 export class FeedbackPanelComponent {
@@ -447,7 +453,7 @@ export class FeedbackPanelComponent {
     if (isPlainLeftClick(ev)) this.dock.goToSpot(t.id);
   }
 
-  /** The tile without a page: its one topic, or the step its newest topic is in. A stack opens on that very card. */
+  /** A tile that is no page to go to (none stored, or the panel itself): its one topic, or the step its newest topic is in. A stack opens on that very card. */
   protected openTile(tile: PageTile): void {
     const [first] = tile.topics;
     if (tile.topics.length === 1 || first.station === 'turn') this.dock.openTopic(first.id);
