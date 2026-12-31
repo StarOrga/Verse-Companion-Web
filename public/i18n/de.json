@@ -11271,21 +11271,132 @@
     "search": "Suche"
   },
   "fireworks": {
-    "title": "Feuerwerk",
-    "open": "Feuerwerk selbst zünden",
     "auto": "Von selbst",
+    "autoAria": "{{name}} von selbst",
     "tempo": "Tempo",
-    "launch": {
-      "twinkle": "Städte zünden",
-      "rocket": "Raketen zünden",
-      "hq": "HQ zünden",
-      "giant": "Riesen zünden"
+    "preview": {
+      "label": "Feiertag auf der Verse-Startseite",
+      "none": "Nach Kalender",
+      "still": "„Bewegung reduzieren“ ist an, deshalb bleibt der Himmel still."
     },
-    "autoAria": {
-      "twinkle": "Städte von selbst",
-      "rocket": "Raketen von selbst",
-      "hq": "HQ von selbst",
-      "giant": "Riesen von selbst"
+    "newYear": {
+      "day": "Silvester und Neujahr",
+      "title": "Feuerwerk",
+      "open": "Feuerwerk selbst zünden",
+      "launch": {
+        "twinkle": "Städte zünden",
+        "rocket": "Raketen zünden",
+        "hq": "HQ zünden",
+        "giant": "Riesen zünden"
+      },
+      "name": {
+        "twinkle": "Städte",
+        "rocket": "Raketen",
+        "hq": "HQ",
+        "giant": "Riesen"
+      }
+    },
+    "lunar": {
+      "day": "Mondneujahr",
+      "title": "Mondneujahr",
+      "open": "Mondneujahr selbst feiern",
+      "launch": {
+        "twinkle": "Laternen steigen lassen",
+        "rocket": "Raketen zünden",
+        "hq": "HQ-Kracher zünden",
+        "giant": "Drachen rufen"
+      },
+      "name": {
+        "twinkle": "Laternen",
+        "rocket": "Raketen",
+        "hq": "HQ-Kracher",
+        "giant": "Drachen"
+      }
+    },
+    "valentine": {
+      "day": "Valentinstag",
+      "title": "Valentinstag",
+      "open": "Herzen selbst zünden",
+      "launch": {
+        "twinkle": "Städte pochen lassen",
+        "rocket": "Herzraketen zünden",
+        "hq": "HQ-Herz zeichnen",
+        "giant": "Riesenherz zünden"
+      },
+      "name": {
+        "twinkle": "Pochende Städte",
+        "rocket": "Herzraketen",
+        "hq": "HQ-Herz",
+        "giant": "Riesenherzen"
+      }
+    },
+    "patrick": {
+      "day": "St. Patrick's Day",
+      "title": "St. Patrick's Day",
+      "open": "St. Patrick's Day selbst feiern",
+      "launch": {
+        "twinkle": "Städte grün färben",
+        "rocket": "Kleeblätter zünden",
+        "hq": "HQ-Goldtopf öffnen",
+        "giant": "Regenbogen spannen"
+      },
+      "name": {
+        "twinkle": "Grüne Städte",
+        "rocket": "Kleeblätter",
+        "hq": "HQ-Goldtopf",
+        "giant": "Regenbogen"
+      }
+    },
+    "easter": {
+      "day": "Ostern",
+      "title": "Ostern",
+      "open": "Ostern selbst feiern",
+      "launch": {
+        "twinkle": "Städte aufblühen lassen",
+        "rocket": "Ostereier zünden",
+        "hq": "HQ-Osterfeuer anzünden",
+        "giant": "Riesenei zünden"
+      },
+      "name": {
+        "twinkle": "Blühende Städte",
+        "rocket": "Ostereier",
+        "hq": "HQ-Osterfeuer",
+        "giant": "Rieseneier"
+      }
+    },
+    "halloween": {
+      "day": "Halloween",
+      "title": "Halloween",
+      "open": "Halloween selbst feiern",
+      "launch": {
+        "twinkle": "Irrlichter wecken",
+        "rocket": "Spukraketen zünden",
+        "hq": "HQ-Hexenfeuer anzünden",
+        "giant": "Riesenkürbis zünden"
+      },
+      "name": {
+        "twinkle": "Irrlichter",
+        "rocket": "Spukraketen",
+        "hq": "HQ-Hexenfeuer",
+        "giant": "Riesenkürbisse"
+      }
+    },
+    "christmas": {
+      "day": "Weihnachten",
+      "title": "Weihnachten",
+      "open": "Weihnachten selbst feiern",
+      "launch": {
+        "twinkle": "Lichterketten anknipsen",
+        "rocket": "Sterne zünden",
+        "hq": "HQ-Baum erleuchten",
+        "giant": "Schlitten rufen"
+      },
+      "name": {
+        "twinkle": "Schnee und Lichterketten",
+        "rocket": "Sterne",
+        "hq": "HQ-Baum",
+        "giant": "Schlitten"
+      }
     }
   },
   "corner": {

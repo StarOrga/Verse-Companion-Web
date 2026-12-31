@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../verse/pages/briefing/planet/planet-world';
-import { COLOURS, Emit, GOLD, Rgb, SILVER, ShellPlan, ShellType, writeFountain, writeShell, writeTownGlow, writeTwinkle } from './firework-shells';
+import { Burst, COLOURS, Emit, GOLD, Rgb, SILVER, ShellPlan, ShellType, writeFountain, writeShell, writeTownGlow, writeTwinkle } from './firework-shells';
 import { scale } from './firework-physics';
 import { ACTS, Act } from './firework-acts';
 
@@ -11,6 +11,9 @@ export interface ShowView {
   readonly w: number;
   readonly h: number;
 }
+
+type Timing = Readonly<Record<Act, readonly [number, number]>>;
+type Costs = Readonly<Record<Act, number>>;
 
 /** Seconds between two launches of an act: [shortest, longest]. */
 const PACE: Readonly<Record<Act, readonly [number, number]>> = {
@@ -49,18 +52,30 @@ const TOWNS_FULL = 400;
 /** The colours proper, without the gold and silver that tails and flashes bring anyway. */
 const VIVID = COLOURS.filter((c) => c !== GOLD && c !== SILVER);
 
-/** Hands a launch's particles over; `pinned` ones stand with the outpost instead of turning with the planet. */
-export type Launch = (pinned: boolean, write: (emit: Emit) => void) => void;
+/** Hands a launch's particles over; `pinned` ones stand with the outpost instead of turning with the planet, `lasting` ones drift for many seconds. */
+export type Launch = (pinned: boolean, write: (emit: Emit) => void, lasting?: boolean) => void;
 
-/** What the show has to know about the sky it fills (ParticleRing). */
+/** What the show has to know about the sky it fills (FireworkRenderer, ParticleRing). */
 export interface Air {
   readonly used: number;
   readonly room: number;
 }
 
+/** What tells one rocket from the next, before the show has found its place and colours. */
+export type RocketPlan = Omit<ShellPlan, 'from' | 'up' | 'lean' | 'c1' | 'c2' | 'glare'> & { lean: number };
+export interface RocketExtras {
+  readonly delay?: number;
+  readonly lean?: Vec3;
+  readonly colours?: readonly [Rgb, Rgb];
+  readonly upright?: boolean;
+}
+
 /**
  * Decides what goes up when, and where. Free of the DOM and of the clock: it is stepped with the
  * time that passed and the planet's place on the stage.
+ *
+ * This is New Year's. The other holidays (holidays/) are the same show with the same four acts and
+ * the same bookkeeping; each puts its own things into the acts by overriding the protected methods.
  */
 export class FireworkShow {
   /** Acts that may launch by themselves; what is pressed goes up either way. */
@@ -76,11 +91,27 @@ export class FireworkShow {
   private lit = 0;
   /** Large bursts of the last moments; the more, the softer each one flashes. */
   private crowd = 0;
-  private readonly wait: Record<Act, number> = { ...OPENING };
+  private readonly wait: Record<Act, number> = { ...this.opening };
   private lane = -1;
   private hot: { x: number; d: number; left: number }[] = [];
 
-  constructor(private readonly launch: Launch, private readonly rnd: () => number = Math.random, private readonly air: Air = { used: 0, room: Infinity }) {}
+  constructor(protected readonly launch: Launch, protected readonly rnd: () => number = Math.random, protected readonly air: Air = { used: 0, room: Infinity }) {}
+
+  /** Seconds between two launches of an act. */
+  protected get pace(): Timing {
+    return PACE;
+  }
+  protected get opening(): Costs {
+    return OPENING;
+  }
+  /** The most one launch of an act writes; it waits until that much room is left. */
+  get cost(): Costs {
+    return COST;
+  }
+  /** 0..1: how full a launch may be right now. A crowded sky needs fewer sparks per shell to look full. */
+  protected get fill(): number {
+    return this.density * Math.max(THIN_MIN, Math.min(1, this.full / Math.max(1, this.air.used)));
+  }
 
   /** The reader's own launch. Every press counts: what finds no room right now goes up as soon as there is some. */
   press(act: Act): void {
@@ -102,16 +133,20 @@ export class FireworkShow {
     this.crowd *= Math.exp(-dt / 1.2);
     this.release(v);
     this.celebrate(dt, v);
+    this.ambient(dt, v);
     for (const act of ACTS) {
       this.wait[act] -= dt;
       // After a stall a few launches may be due at once; never more than a handful.
       for (let i = 0; i < 8 && this.wait[act] <= 0; i++) {
-        const [a, b] = PACE[act];
+        const [a, b] = this.pace[act];
         this.wait[act] = Math.max(this.wait[act], -0.1) + a + this.rnd() * (b - a);
         if (this.on[act] && this.fits(act)) this.fire(act, v);
       }
     }
   }
+
+  /** What a holiday has in the air all the time, beside its acts. New Year's has nothing. */
+  protected ambient(_dt: number, _v: ShowView): void {}
 
   fire(act: Act, v: ShowView, byHand = false): void {
     if (v.r <= 0 || v.w <= 0) return;
@@ -123,7 +158,7 @@ export class FireworkShow {
   }
 
   private fits(act: Act): boolean {
-    return this.air.room >= COST[act] && !(this.strained && this.air.used > this.full);
+    return this.air.room >= this.cost[act] && !(this.strained && this.air.used > this.full);
   }
 
   private release(v: ShowView): void {
@@ -144,7 +179,7 @@ export class FireworkShow {
   }
 
   private celebrate(dt: number, v: ShowView): void {
-    if (!this.towns.length || this.air.room < COST.twinkle) return;
+    if (!this.towns.length || this.air.room < this.cost.twinkle) return;
     const { rnd } = this, { unit } = this.room(v), share = Math.min(1, TOWNS_FULL / this.towns.length);
     this.launch(false, (emit) => {
       for (const t of this.towns) {
@@ -159,15 +194,15 @@ export class FireworkShow {
         for (; t.due >= 1; t.due--) {
           const a = rnd() * 6.28, r = 0.028 * Math.sqrt(rnd());
           const at = this.site(v, t.x + Math.cos(a) * r, Math.max(0.004, Math.min(1, t.d + Math.sin(a) * r * 2.2)));
-          writeTwinkle(at, at, (0.0035 + 0.0095 * rnd() ** 2) * unit, t.colours[rnd() < 0.7 ? 0 : 1], rnd, emit);
+          this.pop(at, (0.0035 + 0.0095 * rnd() ** 2) * unit, t.colours[rnd() < 0.7 ? 0 : 1], emit);
         }
       }
-    });
+    }, this.popsLast);
     if (this.towns[0].age >= TOWN_S) this.towns = this.towns.filter((t) => t.age < TOWN_S);
   }
 
   /** Free sky above the planet's top, and the shorter side of the stage, both in planet radii. */
-  private room(v: ShowView): { sky: number; unit: number } {
+  protected room(v: ShowView): { sky: number; unit: number } {
     return { sky: (v.cy - v.r) / v.r, unit: Math.min(v.w, v.h) / v.r };
   }
 
@@ -175,7 +210,7 @@ export class FireworkShow {
    * The point of the visible surface at stage position `x` (0..1 of the width), `d` of the way from
    * the horizon (0) down to the stage's lower edge (1). Below 0 it lies behind the horizon.
    */
-  private site(v: ShowView, x: number, d: number): Vec3 {
+  protected site(v: ShowView, x: number, d: number): Vec3 {
     const nx = Math.max(-0.985, Math.min(0.985, (x * v.w - v.cx) / v.r));
     const top = Math.sqrt(1 - nx * nx);
     if (d <= 0) {
@@ -187,17 +222,33 @@ export class FireworkShow {
     return [nx, ny, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny))];
   }
 
-  private pick<T>(list: readonly T[]): T {
+  protected pick<T>(list: readonly T[]): T {
     return list[Math.min(list.length - 1, Math.floor(this.rnd() * list.length))];
   }
 
-  private pair(): [Rgb, Rgb] {
+  /** The two colours of a shell or a town. */
+  protected pair(): readonly [Rgb, Rgb] {
     const a = this.pick(this.rnd() < 0.75 ? VIVID : COLOURS), b = this.pick(COLOURS);
     return [a, a === b ? (a === GOLD ? SILVER : GOLD) : b];
   }
 
+  /** The colour of a pop over a town. */
+  protected hue(): Rgb {
+    return this.rnd() < 0.4 ? this.pick([GOLD, SILVER]) : this.pick(COLOURS);
+  }
+
+  /** The small things over the towns stay in the air for long. */
+  protected get popsLast(): boolean {
+    return false;
+  }
+
+  /** One small thing over a town, `radius` planet radii large. */
+  protected pop(at: Vec3, radius: number, colour: Rgb, emit: Emit): void {
+    writeTwinkle(at, at, radius, colour, this.rnd, emit);
+  }
+
   /** All over the world at once; for a few seconds each, some regions celebrate harder than the rest. */
-  private twinkle(v: ShowView): void {
+  protected twinkle(v: ShowView): void {
     const { rnd } = this;
     this.hot = this.hot.filter((h) => --h.left > 0);
     while (this.hot.length < 7) this.hot.push({ x: rnd(), d: rnd() ** 1.4, left: 20 + rnd() * 90 });
@@ -210,28 +261,36 @@ export class FireworkShow {
     const at = this.site(v, x, Math.max(0.004, Math.min(1, d)));
     // Few large ones among many tiny ones.
     const radius = (0.0028 + 0.0085 * rnd() ** 3) * this.room(v).unit;
-    const colour = rnd() < 0.4 ? this.pick([GOLD, SILVER]) : this.pick(COLOURS);
-    this.launch(false, (emit) => writeTwinkle(at, at, radius, colour, rnd, emit));
+    const colour = this.hue();
+    this.launch(false, (emit) => this.pop(at, radius, colour, emit), this.popsLast);
   }
 
   /** A rocket that clears the atmosphere: big enough to see how its shell is built. */
-  private rocket(v: ShowView, byHand: boolean): void {
+  /** What may burst above the atmosphere, for the large and for the small rockets. */
+  protected shells(big: boolean): readonly (ShellType | Burst)[] {
+    return big ? ['peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crossette', 'crackle'] : ['peony', 'peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crackle'];
+  }
+
+  protected rocket(v: ShowView, byHand: boolean): void {
     const { rnd } = this, { unit } = this.room(v);
     const big = rnd() < (byHand ? 0.6 : 0.3);
     const at = this.site(v, 0.03 + rnd() * 0.94, big ? rnd() * 0.3 - 0.1 : rnd() ** 1.5 * 0.8 - 0.04);
     const radius = unit * (big ? 0.07 + rnd() * 0.045 : 0.026 + rnd() * 0.03);
     const height = unit * (big ? 0.17 + rnd() * 0.13 : 0.06 + rnd() * 0.08);
-    const type = this.pick<ShellType>(big ? ['peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crossette', 'crackle'] : ['peony', 'peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crackle']);
-    this.shell(v, at, { height, radius, type, climb: big ? 1.7 + rnd() * 0.5 : 1.05 + rnd() * 0.4, stars: big ? 110 : 56, sparks: big ? 26 : 13, exhaust: big ? 800 : 280, size: big ? 1.9 : 1.35, burn: big ? 2 + rnd() * 0.5 : 1.25 + rnd() * 0.4, lean: 0.12 }, false);
+    this.shell(v, at, { height, radius, ...typed(this.pick(this.shells(big))), climb: big ? 1.7 + rnd() * 0.5 : 1.05 + rnd() * 0.4, stars: big ? 110 : 56, sparks: big ? 26 : 13, exhaust: big ? 800 : 280, size: big ? 1.9 : 1.35, burn: big ? 2 + rnd() * 0.5 : 1.25 + rnd() * 0.4, lean: 0.12 }, false);
+  }
+
+  /** Half the width of the outpost, in planet radii. Phones draw it at twice its size (shell-scene.component.scss). */
+  protected pad(v: ShowView): number {
+    return v.w <= 720 ? 0.075 : 0.04;
   }
 
   /** The outpost's own salute: a fan of rockets from its pads, now and then over two fountains. */
-  private salute(v: ShowView): void {
+  protected salute(v: ShowView): void {
     const { rnd } = this, { unit, sky } = this.room(v);
     const n = 3 + Math.floor(rnd() * 5), fan = 0.35 + rnd() * 0.5, sweep = rnd() < 0.5 ? 1 : -1, gap = rnd() < 0.3 ? 0 : 0.13 + rnd() * 0.12;
     const type = this.pick<ShellType>(['peony', 'chrysanthemum', 'willow', 'crackle', 'palm', 'ring']), colours = this.pair();
-    // Phones draw the outpost at twice its size (shell-scene.component.scss).
-    const pad = v.w <= 720 ? 0.075 : 0.04;
+    const pad = this.pad(v);
     for (let i = 0; i < n; i++) {
       const k = (i / (n - 1)) * 2 - 1;
       const x = k * pad * 0.8, at: Vec3 = [x, Math.sqrt(1 - x * x) + 0.004, 0];
@@ -248,33 +307,41 @@ export class FireworkShow {
     }
   }
 
+  /** What the giants may be. */
+  protected giants(): readonly (ShellType | Burst)[] {
+    return ['chrysanthemum', 'chrysanthemum', 'peony', 'peony', 'willow', 'palm', 'ring', 'crossette'];
+  }
+
+  /** How high in the free sky a giant opens (share of it), and how large. */
+  protected giantSize(v: ShowView, unit: number, sky: number): { rise: number; radius: number } {
+    const { rnd } = this, rise = 0.6 + rnd() * 0.24;
+    // On an upright phone the width is the short side: there they may fill more of it.
+    return { rise, radius: Math.min(unit * (0.19 + rnd() * 0.1) * (v.h > v.w ? 1.35 : 1), sky * 0.5) };
+  }
+
+  /** Where the next giant opens (share of the stage's width): left, centre or right, never twice the same in a row. */
+  protected giantLane(_v: ShowView): number {
+    const { rnd } = this;
+    this.lane = this.lane < 0 ? Math.floor(rnd() * LANES.length) : (this.lane + 1 + Math.floor(rnd() * (LANES.length - 1))) % LANES.length;
+    const [a, b] = LANES[this.lane];
+    return a + rnd() * (b - a);
+  }
+
   /** One of the few giants: from behind the horizon up to the sun's height, left, right or in the middle. */
-  private giant(v: ShowView, byHand: boolean): void {
+  protected giant(v: ShowView, byHand: boolean): void {
     const { rnd } = this, { unit, sky: free } = this.room(v);
     if (free < unit * 0.3 && !byHand) return; // scrolled down: no sky to open in
     const sky = Math.max(free, unit * 0.3);
-    this.lane = this.lane < 0 ? Math.floor(rnd() * LANES.length) : (this.lane + 1 + Math.floor(rnd() * (LANES.length - 1))) % LANES.length;
-    const [a, b] = LANES[this.lane], x = a + rnd() * (b - a);
-    const at = this.site(v, x, -0.02 - rnd() * 0.1);
+    const at = this.site(v, this.giantLane(v), -0.02 - rnd() * 0.1);
     // The climb starts a little behind and below the visible horizon and ends at the chosen share of the sky.
-    const top = 1 + sky * (0.6 + rnd() * 0.24);
-    const height = Math.max(0.1, top - at[1]);
-    // On an upright phone the width is the short side: there they may fill more of it.
-    const radius = Math.min(unit * (0.19 + rnd() * 0.1) * (v.h > v.w ? 1.35 : 1), sky * 0.5);
-    const type = this.pick<ShellType>(['chrysanthemum', 'chrysanthemum', 'peony', 'peony', 'willow', 'palm', 'ring', 'crossette']);
-    this.shell(v, at, { height, radius, type, climb: 2.7 + rnd() * 0.5, stars: 200, sparks: 54, exhaust: 2200, size: 2.5, burn: 3 + rnd() * 0.7, lean: 0.07 }, false, { upright: true });
+    const { rise, radius } = this.giantSize(v, unit, sky);
+    const height = Math.max(0.1, 1 + sky * rise - at[1]);
+    this.shell(v, at, { height, radius, ...typed(this.pick(this.giants())), climb: 2.7 + rnd() * 0.5, stars: 200, sparks: 54, exhaust: 2200, size: 2.5, burn: 3 + rnd() * 0.7, lean: 0.07 }, false, { upright: true });
   }
 
-  private shell(
-    v: ShowView,
-    at: Vec3,
-    p: Omit<ShellPlan, 'from' | 'up' | 'lean' | 'c1' | 'c2' | 'glare'> & { lean: number },
-    pinned: boolean,
-    o: { delay?: number; lean?: Vec3; colours?: [Rgb, Rgb]; upright?: boolean } = {},
-  ): void {
+  protected shell(v: ShowView, at: Vec3, p: RocketPlan, pinned: boolean, o: RocketExtras = {}): void {
     const { rnd } = this, [c1, c2] = o.colours ?? this.pair();
-    // A crowded sky needs fewer sparks per shell to look full.
-    const density = this.density * Math.max(THIN_MIN, Math.min(1, this.full / Math.max(1, this.air.used)));
+    const density = this.fill;
     // The giants fly straight up the screen, so one from the side does not leave the stage.
     const up: Vec3 = o.upright || pinned ? [0, 1, 0] : at;
     const lean = o.lean ?? scale([rnd() * 2 - 1, 0, 0], p.lean * p.height);
@@ -290,3 +357,6 @@ export class FireworkShow {
     this.launch(pinned, (emit) => writeShell(plan, rnd, delay ? (q) => emit({ ...q, at: q.at + delay }) : emit));
   }
 }
+
+/** A shell of the standard kinds, or one that opens in its own way. */
+export const typed = (t: ShellType | Burst): { type: ShellType; burst?: Burst } => (typeof t === 'string' ? { type: t } : { type: 'peony', burst: t });

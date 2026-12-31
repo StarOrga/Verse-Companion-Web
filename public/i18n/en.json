@@ -11271,21 +11271,132 @@
     "search": "Search"
   },
   "fireworks": {
-    "title": "Fireworks",
-    "open": "Launch fireworks yourself",
     "auto": "On their own",
+    "autoAria": "On its own: {{name}}",
     "tempo": "Speed",
-    "launch": {
-      "twinkle": "Light up towns",
-      "rocket": "Launch rockets",
-      "hq": "Launch from HQ",
-      "giant": "Launch giants"
+    "preview": {
+      "label": "Holiday on the Verse start page",
+      "none": "By the calendar",
+      "still": "Reduced motion is on, so the sky stays quiet."
     },
-    "autoAria": {
-      "twinkle": "Towns on their own",
-      "rocket": "Rockets on their own",
-      "hq": "HQ on its own",
-      "giant": "Giants on their own"
+    "newYear": {
+      "day": "New Year's",
+      "title": "Fireworks",
+      "open": "Launch fireworks yourself",
+      "launch": {
+        "twinkle": "Light up towns",
+        "rocket": "Launch rockets",
+        "hq": "Launch from HQ",
+        "giant": "Launch giants"
+      },
+      "name": {
+        "twinkle": "Towns",
+        "rocket": "Rockets",
+        "hq": "HQ",
+        "giant": "Giants"
+      }
+    },
+    "lunar": {
+      "day": "Lunar New Year",
+      "title": "Lunar New Year",
+      "open": "Celebrate Lunar New Year yourself",
+      "launch": {
+        "twinkle": "Release lanterns",
+        "rocket": "Launch rockets",
+        "hq": "Light HQ firecrackers",
+        "giant": "Call the dragon"
+      },
+      "name": {
+        "twinkle": "Lanterns",
+        "rocket": "Rockets",
+        "hq": "HQ firecrackers",
+        "giant": "Dragons"
+      }
+    },
+    "valentine": {
+      "day": "Valentine's Day",
+      "title": "Valentine's Day",
+      "open": "Launch hearts yourself",
+      "launch": {
+        "twinkle": "Make towns pulse",
+        "rocket": "Launch heart rockets",
+        "hq": "Draw the HQ heart",
+        "giant": "Launch a giant heart"
+      },
+      "name": {
+        "twinkle": "Pulsing towns",
+        "rocket": "Heart rockets",
+        "hq": "HQ heart",
+        "giant": "Giant hearts"
+      }
+    },
+    "patrick": {
+      "day": "St. Patrick's Day",
+      "title": "St. Patrick's Day",
+      "open": "Celebrate St. Patrick's Day yourself",
+      "launch": {
+        "twinkle": "Turn towns green",
+        "rocket": "Launch clovers",
+        "hq": "Open the HQ pot of gold",
+        "giant": "Raise a rainbow"
+      },
+      "name": {
+        "twinkle": "Green towns",
+        "rocket": "Clovers",
+        "hq": "HQ pot of gold",
+        "giant": "Rainbows"
+      }
+    },
+    "easter": {
+      "day": "Easter",
+      "title": "Easter",
+      "open": "Celebrate Easter yourself",
+      "launch": {
+        "twinkle": "Make towns bloom",
+        "rocket": "Launch Easter eggs",
+        "hq": "Light the HQ Easter fire",
+        "giant": "Launch a giant egg"
+      },
+      "name": {
+        "twinkle": "Blooming towns",
+        "rocket": "Easter eggs",
+        "hq": "HQ Easter fire",
+        "giant": "Giant eggs"
+      }
+    },
+    "halloween": {
+      "day": "Halloween",
+      "title": "Halloween",
+      "open": "Celebrate Halloween yourself",
+      "launch": {
+        "twinkle": "Wake ghost lights",
+        "rocket": "Launch spooky rockets",
+        "hq": "Light the HQ witch fire",
+        "giant": "Launch a giant pumpkin"
+      },
+      "name": {
+        "twinkle": "Ghost lights",
+        "rocket": "Spooky rockets",
+        "hq": "HQ witch fire",
+        "giant": "Giant pumpkins"
+      }
+    },
+    "christmas": {
+      "day": "Christmas",
+      "title": "Christmas",
+      "open": "Celebrate Christmas yourself",
+      "launch": {
+        "twinkle": "Switch on fairy lights",
+        "rocket": "Launch stars",
+        "hq": "Light the HQ tree",
+        "giant": "Call the sleigh"
+      },
+      "name": {
+        "twinkle": "Snow and fairy lights",
+        "rocket": "Stars",
+        "hq": "HQ tree",
+        "giant": "Sleighs"
+      }
     }
   },
   "corner": {

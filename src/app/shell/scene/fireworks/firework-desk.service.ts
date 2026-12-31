@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { ACTS, Act } from './firework-acts';
+import { HolidayId, seasonOf } from './holidays';
 
 export const FIREWORK_STORAGE_KEY = 'sc.fireworks';
 export const TEMPO_MIN = 0.1;
@@ -7,13 +8,10 @@ export const TEMPO_MAX = 2;
 
 const ALL_ON: Readonly<Record<Act, boolean>> = { twinkle: true, rocket: true, hq: true, giant: true };
 
-/** The New Year's a day belongs to: 31 December and the 1 January after it share one. */
-const seasonOf = (now: Date): number => now.getFullYear() - (now.getMonth() === 0 ? 1 : 0);
-
 /**
- * The reader's hand on New Year's fireworks: what goes up by itself, how fast time runs, and their
+ * The reader's hand on a holiday's show: what goes up by itself, how fast time runs, and their
  * own launches. The scene plays it (scene-fireworks.component), the desk sets it
- * (firework-desk.component). The settings last for one New Year's; the next one starts in full.
+ * (firework-desk.component). The settings last for one holiday; the next one starts in full.
  */
 @Injectable({ providedIn: 'root' })
 export class FireworkDeskService {
@@ -24,8 +22,18 @@ export class FireworkDeskService {
   readonly tempo = signal(1);
   readonly on = signal<Readonly<Record<Act, boolean>>>(ALL_ON);
 
-  constructor() {
-    this.restore();
+  /** Whose show is on stage. */
+  readonly holiday = signal<HolidayId>('newYear');
+  /** A preview (holiday-preview.service) starts in full and leaves no trace. */
+  private keep = false;
+
+  /** A holiday's show takes the stage, with the settings the reader left it with this season. */
+  begin(holiday: HolidayId, keep: boolean): void {
+    this.holiday.set(holiday);
+    this.keep = keep;
+    this.tempo.set(1);
+    this.on.set(ALL_ON);
+    if (keep) this.restore();
   }
 
   /** The scene takes the launches from here on; the returned function hands them back. */
@@ -52,8 +60,9 @@ export class FireworkDeskService {
   }
 
   private store(): void {
+    if (!this.keep) return;
     try {
-      localStorage.setItem(FIREWORK_STORAGE_KEY, JSON.stringify({ season: seasonOf(new Date()), tempo: this.tempo(), on: this.on() }));
+      localStorage.setItem(FIREWORK_STORAGE_KEY, JSON.stringify({ season: seasonOf(this.holiday(), new Date()), tempo: this.tempo(), on: this.on() }));
     } catch {
       // Storage blocked: the settings hold until the page is left.
     }
@@ -62,7 +71,7 @@ export class FireworkDeskService {
   private restore(): void {
     try {
       const saved = JSON.parse(localStorage.getItem(FIREWORK_STORAGE_KEY) ?? 'null') as { season?: unknown; tempo?: unknown; on?: Partial<Record<Act, unknown>> } | null;
-      if (!saved || saved.season !== seasonOf(new Date())) return;
+      if (!saved || saved.season !== seasonOf(this.holiday(), new Date())) return;
       if (typeof saved.tempo === 'number' && saved.tempo >= TEMPO_MIN && saved.tempo <= TEMPO_MAX) this.tempo.set(saved.tempo);
       const on = { ...ALL_ON };
       for (const act of ACTS) on[act] = saved.on?.[act] !== false;

@@ -26,6 +26,16 @@ export const KIND = {
   smoke: 4,
   /** A star that strobes. */
   strobe: 5,
+  /** A light that burns evenly through its whole life: the pieces of what moves (motion.ts) join without a seam. */
+  light: 6,
+  /** A light that comes, shimmers and goes. */
+  glow: 7,
+  /** A paper lantern: `c1` its flame, `c2` its paper. Drifts sideways. */
+  lantern: 8,
+  /** A snowflake: swings on its way down. */
+  flake: 9,
+  /** A ghost light: `c1` its heart, `c2` its glow. Wanders and flickers. */
+  wisp: 10,
 } as const;
 export type Kind = (typeof KIND)[keyof typeof KIND];
 
@@ -35,7 +45,7 @@ export interface Particle extends Body {
   /** Seconds after the launch. */
   readonly at: number;
   readonly life: number;
-  /** Core size in px on a 1000 px stage; for glows (flash, ground, smoke) the radius in planet radii. */
+  /** Core size in px on a 1000 px stage; for glows (flash, ground, smoke, lantern, wisp) the radius in planet radii. */
   readonly size: number;
   readonly c1: Rgb;
   readonly c2: Rgb;
@@ -44,6 +54,9 @@ export interface Particle extends Body {
 export type Emit = (p: Particle) => void;
 
 export type ShellType = 'peony' | 'chrysanthemum' | 'willow' | 'palm' | 'ring' | 'crossette' | 'crackle';
+
+/** A burst of its own kind: what a rocket turns into at `at`, `t0` seconds after its launch. */
+export type Burst = (s: ShellPlan, at: Body, t0: number, rnd: () => number, emit: Emit) => void;
 
 export interface ShellPlan {
   readonly from: Vec3;
@@ -57,6 +70,8 @@ export interface ShellPlan {
   /** Seconds of climb. */
   readonly climb: number;
   readonly type: ShellType;
+  /** Opens instead of the burst of its type. */
+  readonly burst?: Burst;
   readonly c1: Rgb;
   readonly c2: Rgb;
   readonly stars: number;
@@ -73,10 +88,9 @@ export interface ShellPlan {
 }
 
 // The metals that burn in real shells.
-const RED: Rgb = [1, 0.2, 0.16], GREEN: Rgb = [0.25, 1, 0.42], BLUE: Rgb = [0.3, 0.52, 1], VIOLET: Rgb = [0.74, 0.36, 1];
-const GOLD: Rgb = [1, 0.7, 0.28], SILVER: Rgb = [0.86, 0.93, 1], AMBER: Rgb = [1, 0.5, 0.16], TEAL: Rgb = [0.24, 0.92, 0.95], PINK: Rgb = [1, 0.4, 0.66];
+export const RED: Rgb = [1, 0.2, 0.16], GREEN: Rgb = [0.25, 1, 0.42], BLUE: Rgb = [0.3, 0.52, 1], VIOLET: Rgb = [0.74, 0.36, 1];
+export const GOLD: Rgb = [1, 0.7, 0.28], SILVER: Rgb = [0.86, 0.93, 1], AMBER: Rgb = [1, 0.5, 0.16], TEAL: Rgb = [0.24, 0.92, 0.95], PINK: Rgb = [1, 0.4, 0.66];
 export const COLOURS: readonly Rgb[] = [RED, GREEN, BLUE, VIOLET, GOLD, SILVER, AMBER, TEAL, PINK];
-export { GOLD, SILVER };
 
 /** Air drag on the climbing rocket, on an ember and on smoke (1/s). */
 const ROCKET_DRAG = 0.3;
@@ -103,7 +117,7 @@ export function writeShell(s: ShellPlan, rnd: () => number, emit: Emit): number 
   // The fuse lets go a moment before the top, so the burst still carries a little of the climb.
   const fuse = s.climb * 0.95;
   writeRocket(s, rocket, fuse, rnd, emit);
-  writeBurst(s, { ...rocket, p: positionAt(rocket, fuse), v: scale(velocityAt(rocket, fuse), 0.5) }, fuse, rnd, emit);
+  (s.burst ?? writeBurst)(s, { ...rocket, p: positionAt(rocket, fuse), v: scale(velocityAt(rocket, fuse), 0.5) }, fuse, rnd, emit);
   return fuse;
 }
 
@@ -172,7 +186,8 @@ function starField(s: ShellPlan, rnd: () => number): { d: Vec3; q: number; inner
   return out;
 }
 
-function writeBurst(s: ShellPlan, at: Body, t0: number, rnd: () => number, emit: Emit): void {
+/** The burst of a standard shell. */
+export function writeBurst(s: ShellPlan, at: Body, t0: number, rnd: () => number, emit: Emit): void {
   const b = BURST[s.type];
   const field = starField(s, rnd);
   const speed = s.radius * b.drag, vt = s.radius * b.fall;

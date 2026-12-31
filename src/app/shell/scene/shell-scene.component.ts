@@ -9,7 +9,8 @@ import { STARS_PER_PATCH, defaultPatch } from '../../verse/starmap/starmap.model
 import { ShellChromeService, introBeatCss } from '../fusion-bar/shell-chrome.service';
 import { SceneBodiesComponent } from './scene-bodies.component';
 import { SceneFireworksComponent } from './fireworks/scene-fireworks.component';
-import { isNewYearShow } from './fireworks/new-year';
+import { HolidayPreviewService } from './fireworks/holiday-preview.service';
+import { holidayOn } from './fireworks/holidays';
 import { PosterKind, pagePosterSlot, posterUrl } from '../../verse/pages/briefing/bodies/body-posters';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, NavigationStart, Router } from '@angular/router';
 import { BetaService } from '../../core/beta.service';
@@ -49,8 +50,8 @@ export const SCENE_POSTER_CAP_MS = 1500;
  */
 const POSTER_OF: Readonly<Record<'news' | 'patches' | 'gallery', PosterKind>> = { news: 'crusader', patches: 'arccorp', gallery: 'microtech' };
 
-/** How often an open page looks whether New Year's has begun or ended. */
-const NEW_YEAR_CHECK_MS = 60_000;
+/** How often an open page looks whether a holiday has begun or ended. */
+const HOLIDAY_CHECK_MS = 60_000;
 
 /** Marker on `<html>` while the scene is on: the VERSE FLIGHT styles keep it out of every View Transition snapshot. */
 export const SCENE_HTML_ATTR = 'data-sc-scene';
@@ -158,8 +159,10 @@ export class ShellSceneComponent {
   readonly planetParked = signal(false);
   private parkTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** New Year's fireworks over the big planet (easter egg, fireworks/new-year.ts); never under reduced motion. */
-  readonly newYear = signal(isNewYearShow(new Date()) && !this.cam.reducedMotion());
+  private readonly preview = inject(HolidayPreviewService);
+  private readonly today = signal(holidayOn(new Date()));
+  /** The holiday whose show runs over the big planet (easter egg, fireworks/holidays.ts), or the one the team previews; never under reduced motion. */
+  readonly holiday = computed(() => (this.cam.reducedMotion() ? null : (this.preview.holiday() ?? this.today())));
   /** They play on the hub only, and wait for its entrance to be over. */
   readonly fireworksPlay = computed(() => this.cam.target() === 'verse' && !this.cam.covered() && !this.igniting() && !this.chrome.heroIntro()?.full);
 
@@ -241,18 +244,18 @@ export class ShellSceneComponent {
       postersAsked = true;
       untracked(() => this.loadPosters());
     });
-    const newYearTimer = this.zone.runOutsideAngular(() =>
+    const holidayTimer = this.zone.runOutsideAngular(() =>
       setInterval(() => {
-        const on = isNewYearShow(new Date()) && !this.cam.reducedMotion();
-        if (on !== this.newYear()) this.zone.run(() => this.newYear.set(on));
-      }, NEW_YEAR_CHECK_MS),
+        const now = holidayOn(new Date());
+        if (now !== this.today()) this.zone.run(() => this.today.set(now));
+      }, HOLIDAY_CHECK_MS),
     );
     const stopFocus = this.focus.onChange((focused) => (focused ? this.sparkle?.resume() : this.sparkle?.pause()));
     const stopSlow = this.cam.reducedMotion() ? null : this.slow.start();
     let detach: (() => void) | null = null;
     inject(DestroyRef).onDestroy(() => {
       if (this.parkTimer !== null) clearTimeout(this.parkTimer);
-      clearInterval(newYearTimer);
+      clearInterval(holidayTimer);
       subs.unsubscribe();
       this.document.removeEventListener('pointerdown', onDown, { capture: true });
       stopFocus();
