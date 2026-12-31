@@ -8,6 +8,8 @@ import { VerseApiService } from '../../verse/data/verse-api.service';
 import { STARS_PER_PATCH, defaultPatch } from '../../verse/starmap/starmap.model';
 import { ShellChromeService, introBeatCss } from '../fusion-bar/shell-chrome.service';
 import { SceneBodiesComponent } from './scene-bodies.component';
+import { SceneFireworksComponent } from './fireworks/scene-fireworks.component';
+import { isNewYearShow } from './fireworks/new-year';
 import { PosterKind, pagePosterSlot, posterUrl } from '../../verse/pages/briefing/bodies/body-posters';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, NavigationStart, Router } from '@angular/router';
 import { BetaService } from '../../core/beta.service';
@@ -47,6 +49,9 @@ export const SCENE_POSTER_CAP_MS = 1500;
  */
 const POSTER_OF: Readonly<Record<'news' | 'patches' | 'gallery', PosterKind>> = { news: 'crusader', patches: 'arccorp', gallery: 'microtech' };
 
+/** How often an open page looks whether New Year's has begun or ended. */
+const NEW_YEAR_CHECK_MS = 60_000;
+
 /** Marker on `<html>` while the scene is on: the VERSE FLIGHT styles keep it out of every View Transition snapshot. */
 export const SCENE_HTML_ATTR = 'data-sc-scene';
 
@@ -66,7 +71,7 @@ export const SCENE_HTML_ATTR = 'data-sc-scene';
   selector: 'sc-shell-scene',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DeferErrorComponent, BriefingPlanetComponent, BriefingStationComponent, BriefingHqBaseComponent, BriefingSkyComponent, SceneBodiesComponent],
+  imports: [DeferErrorComponent, BriefingPlanetComponent, BriefingStationComponent, BriefingHqBaseComponent, BriefingSkyComponent, SceneBodiesComponent, SceneFireworksComponent],
   templateUrl: './shell-scene.component.html',
   styleUrl: './shell-scene.component.scss',
   // Global on purpose: it has to clear body's background (see the stylesheet); every rule is scoped by the host class.
@@ -153,6 +158,11 @@ export class ShellSceneComponent {
   readonly planetParked = signal(false);
   private parkTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** New Year's fireworks over the big planet (easter egg, fireworks/new-year.ts); never under reduced motion. */
+  readonly newYear = signal(isNewYearShow(new Date()) && !this.cam.reducedMotion());
+  /** They play on the hub only, and wait for its entrance to be over. */
+  readonly fireworksPlay = computed(() => this.cam.target() === 'verse' && !this.cam.covered() && !this.igniting() && !this.chrome.heroIntro()?.full);
+
   /** The live planet reports in (G1): the CSS planet steps back, the hub's entrance may go on. */
   onPlanet(state: 'drawn' | 'failed'): void {
     this.cam.planetState.set(state);
@@ -231,11 +241,18 @@ export class ShellSceneComponent {
       postersAsked = true;
       untracked(() => this.loadPosters());
     });
+    const newYearTimer = this.zone.runOutsideAngular(() =>
+      setInterval(() => {
+        const on = isNewYearShow(new Date()) && !this.cam.reducedMotion();
+        if (on !== this.newYear()) this.zone.run(() => this.newYear.set(on));
+      }, NEW_YEAR_CHECK_MS),
+    );
     const stopFocus = this.focus.onChange((focused) => (focused ? this.sparkle?.resume() : this.sparkle?.pause()));
     const stopSlow = this.cam.reducedMotion() ? null : this.slow.start();
     let detach: (() => void) | null = null;
     inject(DestroyRef).onDestroy(() => {
       if (this.parkTimer !== null) clearTimeout(this.parkTimer);
+      clearInterval(newYearTimer);
       subs.unsubscribe();
       this.document.removeEventListener('pointerdown', onDown, { capture: true });
       stopFocus();
