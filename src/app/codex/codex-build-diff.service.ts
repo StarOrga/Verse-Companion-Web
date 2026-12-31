@@ -184,6 +184,18 @@ export class CodexBuildDiffService {
   }
 
   /**
+   * What is new or changed in the current patch: its own record first (it survives a
+   * re-upload of the same patch), the two-build diff for a kind it holds nothing for.
+   * One source for the Codex landing and the index's "Neu/Aktualisiert" filter.
+   */
+  async patchFresh(kind: CodexKind): Promise<PatchNews> {
+    const news = await this.patchNewsMemo(kind);
+    if (news.added.length || news.changed.length) return news;
+    const [added, changed] = await Promise.all([this.addedClassNamesMemo(kind), this.changedClassNamesMemo(kind)]);
+    return { added, changed };
+  }
+
+  /**
    * Every recorded patch's news for one kind, newest patch first (admin feedback #318:
    * when the current patch brought little, the Codex list goes on with the patches
    * before it). Reads the two record tables directly (anon-readable, no payload).
@@ -323,7 +335,29 @@ export class CodexBuildDiffService {
     return out;
   }
 
-  /** Ships new in the current LIVE build, as list rows of the current build. */
+  /**
+   * Display names (folded) of the added ship rows that a NOT-added ship of the same build also
+   * carries: a re-filed record of a vehicle the game already had, not a new vehicle.
+   */
+  async carriedNames(buildId: string, rows: readonly CodexListRow[]): Promise<Set<string>> {
+    const added = new Set(rows.map((r) => r.classNameSlug));
+    const names = [...new Set(rows.map((r) => r.nameLocalized).filter((n): n is string => !!n))];
+    const out = new Set<string>();
+    if (names.length === 0) return out;
+    const { data, error } = await this.sb.client
+      .from('codex_ships')
+      .select('class_name, name_localized')
+      .eq('build_id', buildId)
+      .in('name_localized', names);
+    if (error) throw error;
+    for (const r of (data ?? []) as { class_name: string | null; name_localized: string | null }[]) {
+      if (!r.class_name || !r.name_localized || added.has(r.class_name)) continue;
+      out.add(r.name_localized.trim().toLowerCase());
+    }
+    return out;
+  }
+
+  /** Ships new in the current LIVE build, as list rows of the current build; re-filed records of known ships are left out. */
   async addedShips(limit = ADDED_SHIPS_LIMIT): Promise<CodexListRow[]> {
     try {
       const pair = await this.pair();
@@ -340,7 +374,9 @@ export class CodexBuildDiffService {
       added = added.slice(0, limit);
       if (added.length === 0) return [];
       const rows = await this.codex.getShipsByClassNames(added, [...CARD_PAYLOAD_KEYS, 'dimensions']);
-      return added.map((cn) => rows.get(cn)).filter((r): r is CodexListRow => !!r);
+      const found = added.map((cn) => rows.get(cn)).filter((r): r is CodexListRow => !!r);
+      const known = await this.carriedNames(current.id, found).catch(() => new Set<string>());
+      return found.filter((r) => !known.has((r.nameLocalized ?? '').trim().toLowerCase()));
     } catch (error) {
       logWarn('codex', 'build diff (added ships) failed', error);
       return [];

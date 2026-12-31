@@ -214,7 +214,7 @@ describe('CodexBrowseComponent', () => {
         { provide: RoleService, useValue: { isCollaborator: signal(false) } },
         { provide: UexShopService, useValue: uex },
         ...(opts.diff
-          ? [{ provide: CodexBuildDiffService, useValue: { addedClassNamesMemo: async () => opts.diff!.added, changedClassNamesMemo: async () => opts.diff!.changed } }]
+          ? [{ provide: CodexBuildDiffService, useValue: { patchFresh: async () => opts.diff! } }]
           : []),
         ...(opts.shell === undefined
           ? []

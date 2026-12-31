@@ -118,6 +118,16 @@ describe('Codex landing pane', () => {
     expect(Array.from(host.querySelectorAll('.new .upd')).map((e) => e.textContent!.trim())).toEqual(['neu', 'aktualisiert']);
   });
 
+  it('a patch that only changed entries is not titled "neu in"; an edition carries its own tag (#569)', () => {
+    const list = [{ ...entries(1)[0], edition: true }, { ...entries(2)[1], updated: true }];
+    mount([{ category: 'ship', entries: list }], 'ship', item('ship', 'E0'));
+    fixture.componentRef.setInput('codex', { patch: '5.0', categories: [{ category: 'ship', entries: list, count: 0, updated: 1, announced: 0 }] });
+    settle();
+    expect(host.querySelector('.ph')!.textContent).toContain('5.0');
+    expect(host.querySelector('.ph')!.textContent).not.toContain('neu');
+    expect(Array.from(host.querySelectorAll('.new .upd')).map((e) => e.textContent!.trim())).toEqual(['Edition', 'aktualisiert']);
+  });
+
   it('a plain click on an entry puts it on the table (held), the arrow opens the page; no wheel', () => {
     mount([{ category: 'tool', entries: entries(4) }], 'tool', item('tool', 'E0'));
     settle();

@@ -21,7 +21,7 @@ import {
   isNewPaint,
   overviewFor,
   paintRecency,
-  freshPool, pickNewest,
+  freshPool, pickNewest, withoutRefiled,
   earlierLabel,
   pickPatchThread,
   sortPaints,
@@ -49,10 +49,30 @@ describe('codex-landing-data pure helpers', () => {
   it('freshPool lists new before updated and never counts a new row as updated', () => {
     const row = (classNameSlug: string) => ({ classNameSlug }) as CodexListRow;
     const rows = [row('a'), row('b'), row('c'), row('d')];
-    const pool = freshPool(rows, [row('c')], ['a', 'c', 'gone']);
+    const pool = freshPool('tool', rows, new Set(['c']), new Set(['a', 'c', 'gone']));
     expect(pool.fresh.map((r) => r.classNameSlug)).toEqual(['c', 'a']);
     expect([...pool.added]).toEqual(['c']);
     expect([...pool.updated]).toEqual(['a']);
+  });
+
+  it('a re-filed record of a known ship and a Wikelo edition are no new ships (#569)', () => {
+    const row = (classNameSlug: string, nameLocalized: string) => ({ classNameSlug, nameLocalized }) as CodexListRow;
+    const added = new Set(['DRAK_Command_Module_Collector_Industrial', 'DRAK_Ironclad_Collector_Industrial', 'ORIG_m60']);
+    const rows = withoutRefiled(
+      [
+        row('DRAK_Command_Module_Collector_Industrial', 'Drake Command Module'),
+        row('DRAK_Ironclad_Collector_Industrial', 'Drake Ironclad Wikelo Work Special'),
+        row('ORIG_m60', 'Origin M60'),
+        row('DRAK_Command_Module', 'Drake Command Module'),
+        row('AEGS_Gladius', 'Aegis Gladius'),
+      ],
+      added,
+    );
+    const pool = freshPool('ship', rows, added, new Set(['DRAK_Command_Module']));
+    expect([...pool.added]).toEqual(['ORIG_m60']);
+    expect([...pool.editions]).toEqual(['DRAK_Ironclad_Collector_Industrial']);
+    expect([...pool.updated]).toEqual(['DRAK_Command_Module']);
+    expect(pool.fresh.map((r) => r.classNameSlug)).toEqual(['ORIG_m60', 'DRAK_Ironclad_Collector_Industrial', 'DRAK_Command_Module']);
   });
 
   it('topValuesFor ships: curated order, skips missing and zero, caps at 7', () => {
@@ -224,8 +244,8 @@ describe('CodexLandingDataService: opening the landing', () => {
         {
           provide: CodexBuildDiffService,
           useValue: {
-            addedShipsMemo: none, addedClassNamesMemo: none, changedClassNamesMemo: none, patchHistoryMemo: none,
-            patchNewsMemo: () => Promise.resolve({ added: [], changed: [] }),
+            addedShipsMemo: none, patchHistoryMemo: none,
+            patchFresh: () => Promise.resolve({ added: [], changed: [] }),
           },
         },
         { provide: UpcomingShipsService, useValue: { ensureLoaded: none, newIds: () => new Set(), concept: () => [] } },

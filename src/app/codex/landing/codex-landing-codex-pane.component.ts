@@ -144,7 +144,7 @@ export function activeBlock(category: LandingCategory, entries: readonly (Landin
     <nav class="body" [attr.aria-label]="'codex.landing.codex.label' | translate">
       <h2 class="ph">
         @if (codex()?.patch; as patch) {
-          {{ (discovering() ? 'codex.landing.codex.titleDiscover' : onlyEarlier() ? 'codex.landing.codex.titleRecent' : 'codex.landing.codex.title') | translate: { patch } }}
+          {{ titleKey() | translate: { patch } }}
         } @else {
           {{ 'codex.landing.codex.titleNoPatch' | translate }}
         }
@@ -192,6 +192,7 @@ export function activeBlock(category: LandingCategory, entries: readonly (Landin
                     <span class="nm">{{ e.name }}</span>
                     @if (e.announced) { <em class="soon">{{ 'codex.landing.codex.announced' | translate }}</em> }
                     @if (e.isNew) { <em class="upd fresh">{{ 'codex.landing.codex.new' | translate }}</em> }
+                    @if (e.edition) { <em class="upd">{{ 'codex.landing.codex.edition' | translate }}</em> }
                     @if (e.updated) { <em class="upd">{{ 'codex.landing.codex.updated' | translate }}</em> }
                     @if (e.onTable) { <span class="here sc-sr-only">{{ 'codex.landing.codex.onTable' | translate }}</span> }
                   </a>
@@ -259,7 +260,7 @@ export class CodexLandingCodexPaneComponent {
     const items = this.items();
     const news = this.codex()?.categories ?? [];
     const cur = this.current();
-    return LANDING_CATEGORIES.filter((c) => items.some((i) => i.category === c) || news.some((n) => n.category === c && n.count > 0)).map(
+    return LANDING_CATEGORIES.filter((c) => items.some((i) => i.category === c) || news.some((n) => n.category === c && (n.count > 0 || !!n.updated))).map(
       (category) => {
         const n = news.find((x) => x.category === category);
         const index = items.findIndex((i) => i.category === category);
@@ -316,6 +317,12 @@ export class CodexLandingCodexPaneComponent {
   readonly onlyEarlier = computed(() => {
     const list = this.entries();
     return list.length > 0 && !!list[0].head;
+  });
+  /** "Neu in" only over a list that holds something new; a patch that only changed values reads "Codex · 5.0". */
+  readonly titleKey = computed(() => {
+    if (this.discovering()) return 'codex.landing.codex.titleDiscover';
+    if (this.onlyEarlier()) return 'codex.landing.codex.titleRecent';
+    return this.activeRow()?.count === 0 ? 'codex.landing.codex.titleDiscover' : 'codex.landing.codex.title';
   });
   /** How many rows the pane's height holds; rows past it stay laid out but hidden, so the height never feeds back. */
   readonly capacity = signal(DEFAULT_ROWS);

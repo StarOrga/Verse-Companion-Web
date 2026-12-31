@@ -211,10 +211,37 @@ describe('CodexBuildDiffService', () => {
       const { svc, sb, codex } = setup({ builds: [CUR, PREV], answer: rpcAnswer(['RSI_Zeus', 'KRIG_X']) });
       const rows = await svc.addedShips();
       expect(rows.map((r) => r.classNameSlug)).toEqual(['RSI_Zeus', 'KRIG_X']);
-      expect(sb.calls.length).toBe(1);
+      expect(sb.calls.filter((c) => c.op === 'rpc').length).toBe(1);
       expect(sb.calls[0].target).toBe('codex_added_class_names');
       expect(sb.calls[0].args).toEqual({ p_kind: 'ship', p_current: 'b-cur', p_previous: 'b-prev' });
       expect(codex.getShipsByClassNames).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves out a re-filed record whose name a known ship of the build carries (#569)', async () => {
+      const { svc } = setup({
+        builds: [CUR, PREV],
+        answer: (call) =>
+          call.op === 'rpc'
+            ? { data: ['DRAK_Module_Collector', 'KRIG_X'] }
+            : { data: [
+                { class_name: 'DRAK_Module', name_localized: 'DRAK_Module_Collector' },
+                { class_name: 'KRIG_X', name_localized: 'KRIG_X' },
+              ] },
+      });
+      expect((await svc.addedShips()).map((r) => r.classNameSlug)).toEqual(['KRIG_X']);
+    });
+
+    it('patchFresh takes the patch record, and the two-build diff only when it is empty', async () => {
+      const recorded = setup({
+        builds: [CUR, PREV],
+        answer: (call) =>
+          call.target === 'codex_patch_news'
+            ? { data: [{ class_name: 'A', status: 'added' }, { class_name: 'B', status: 'changed' }] }
+            : { data: ['WRONG'] },
+      });
+      expect(await recorded.svc.patchFresh('weapon')).toEqual({ added: ['A'], changed: ['B'] });
+      const empty = setup({ builds: [CUR, PREV], answer: (call) => ({ data: call.target === 'codex_patch_news' ? [] : ['X'] }) });
+      expect(await empty.svc.patchFresh('weapon')).toEqual({ added: ['X'], changed: ['X'] });
     });
 
     it('caps the resolved ships but not the kind diffs', async () => {

@@ -8,6 +8,7 @@ import { SupabaseClientProvider } from '../../core/supabase.client';
 import { NewsService } from '../../news/news.service';
 import { patchLabel, releaseLabel } from '../../core/patch-label';
 import { patchLineOf } from '../../news/patch-notes';
+import { isEditionRecord } from '../../news/patch-new-ships';
 import { CodexBuildDiffService } from '../codex-build-diff.service';
 import {
   CodexKind,
@@ -54,9 +55,7 @@ export const ANNOUNCED_IN_LIST = 2;
 const COHORT_SHIP_KEYS: readonly string[] = ['flight', 'hull', 'armorHp', 'cargoScu', 'crew', 'dimensions', 'defaultLoadout'];
 /** Payload keys topValuesFor reads for every non-ship category. */
 const COHORT_STAT_KEYS: readonly string[] = ['weaponParams', 'stats'];
-/** Candidate rows read per category before "newest" is chosen. */
-const CANDIDATE_LIMIT = 200;
-/** Lean lists read as far as one request goes: a new item further down must still count as new. */
+/** Lists are read as far as one request goes: what is new or changed further down must still count. */
 const FULL_LIST_LIMIT = 1000;
 /**
  * "Werkzeug" = the ship utility heads of the weapon taxonomy
@@ -87,12 +86,38 @@ export function pickNewest(candidates: readonly string[], added: ReadonlySet<str
   return candidates.find((c) => added.has(c)) ?? candidates[0] ?? null;
 }
 
-/** New rows first, then the rows whose values changed. */
-export function freshPool(rows: CodexListRow[], added: CodexListRow[], changed: readonly string[]): CategoryPool {
-  const addedIds = new Set(added.map((r) => r.classNameSlug));
-  const changedIds = new Set(changed);
+/**
+ * Drops the re-filed records: a class name new in this patch whose display name an entry
+ * that is not new carries too. 5.0 filed the Caterpillar's Command Module a second time
+ * (`DRAK_Command_Module_Collector_Industrial`), which made the old module "neu" (feedback
+ * #569). The known record stays and stands for the name.
+ */
+export function withoutRefiled<T extends Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>>(
+  rows: readonly T[],
+  added: ReadonlySet<string>,
+): T[] {
+  const known = new Set(rows.filter((r) => !added.has(r.classNameSlug)).map(nameKey));
+  return rows.filter((r) => !added.has(r.classNameSlug) || !known.has(nameKey(r)));
+}
+
+/**
+ * What the patch did to a category's rows, each row in one group only: new ones first, then
+ * new editions of known hulls (ships only: Wikelo specials, no new ships), then the rows
+ * whose values changed.
+ */
+export function freshPool(
+  category: LandingCategory,
+  rows: CodexListRow[],
+  addedIds: ReadonlySet<string>,
+  changedIds: ReadonlySet<string>,
+): CategoryPool {
+  const isEdition = (r: CodexListRow) => category === 'ship' && isEditionRecord(r);
+  const recorded = rows.filter((r) => addedIds.has(r.classNameSlug));
+  const added = recorded.filter((r) => !isEdition(r));
+  const editions = recorded.filter(isEdition);
   const updated = rows.filter((r) => changedIds.has(r.classNameSlug) && !addedIds.has(r.classNameSlug));
-  return { rows, fresh: [...added, ...updated], added: addedIds, updated: new Set(updated.map((r) => r.classNameSlug)) };
+  const ids = (list: CodexListRow[]) => new Set(list.map((r) => r.classNameSlug));
+  return { rows, fresh: [...added, ...editions, ...updated], added: ids(added), editions: ids(editions), updated: ids(updated) };
 }
 
 /**
@@ -356,6 +381,8 @@ interface CategoryPool {
   fresh: CodexListRow[];
   /** Class names of the pool rows that are new in this patch. */
   added: ReadonlySet<string>;
+  /** Class names of the pool rows that are new editions of a known hull. */
+  editions: ReadonlySet<string>;
   /** Class names of the pool rows that are updated, not new. */
   updated: ReadonlySet<string>;
 }
@@ -434,7 +461,7 @@ export class CodexLandingDataService {
         // New-this-patch first; the full list follows so a showroom copy that is new
         // can be swapped for its flyable sibling (see dedupeByName).
         const added = await this.diff.addedShipsMemo();
-        const all = (await this.codex.listByKind('ship', { limit: CANDIDATE_LIMIT, payload: ['dimensions'] })).rows;
+        const all = (await this.codex.listByKind('ship', { limit: FULL_LIST_LIMIT, payload: ['dimensions'] })).rows;
         return added.length ? [...added, ...all] : all;
       }
       case 'fpsWeapon':
@@ -466,30 +493,15 @@ export class CodexLandingDataService {
   }
 
   private async loadPool(category: LandingCategory): Promise<CategoryPool> {
-    const rows = dedupeByName(namedRows(category, (await this.candidates(category)).filter((r) => !r.isVariant)));
-    const kind = KIND_OF[category];
-    // The patch's own record first (it survives a re-upload of the same patch); a kind
-    // it holds nothing for falls back to the two-build diff below.
-    const news = await this.diff.patchNewsMemo(kind);
-    if (news.added.length || news.changed.length) {
-      const addedIds = new Set(news.added);
-      return freshPool(rows, rows.filter((r) => addedIds.has(r.classNameSlug)), news.changed);
-    }
-    if (category === 'ship') {
-      const addedNames = new Set((await this.diff.addedShipsMemo()).map(nameKey));
-      const added = rows.filter((r) => addedNames.has(nameKey(r)));
-      return freshPool(rows, added, await this.diff.changedClassNamesMemo('ship'));
-    }
-    // The whole-build diff, not one capped read of the previous build: past its
-    // 1000 rows everything else used to count as new ("2284 neu").
-    const addedNames = new Set(await this.diff.addedClassNamesMemo(kind));
-    const added = rows.filter((r) => addedNames.has(r.classNameSlug));
-    return freshPool(rows, added, await this.diff.changedClassNamesMemo(kind));
+    const candidates = namedRows(category, (await this.candidates(category)).filter((r) => !r.isVariant));
+    const news = await this.diff.patchFresh(KIND_OF[category]);
+    const added = new Set(news.added);
+    return freshPool(category, dedupeByName(withoutRefiled(candidates, added)), added, new Set(news.changed));
   }
 
   private async loadNewest(category: LandingCategory): Promise<LandingItem | null> {
     const pool = await this.pool(category);
-    const className = pickNewest(pool.rows.map((r) => r.classNameSlug), pool.added);
+    const className = pickNewest(pool.rows.map((r) => r.classNameSlug), pool.added.size ? pool.added : pool.editions);
     if (!className) return null;
     return this.buildItem(category, className, pool);
   }
@@ -603,7 +615,7 @@ export class CodexLandingDataService {
         try {
           // One quiet retry, as for the rotation: the catalog read is heavy, and an odd
           // timeout used to empty the category here while the rotation recovered (#318).
-          const { rows, fresh, updated, added } = await this.pool(category).catch(
+          const { rows, fresh, updated, added, editions } = await this.pool(category).catch(
             () => new Promise<void>((r) => setTimeout(r, 700)).then(() => this.pool(category)),
           );
           // Nothing new: the list shows entries of the category to discover instead of an empty middle.
@@ -615,6 +627,7 @@ export class CodexLandingDataService {
             announced: false,
             ...(updated.has(r.classNameSlug) ? { updated: true } : {}),
             ...(added.has(r.classNameSlug) ? { isNew: true } : {}),
+            ...(editions.has(r.classNameSlug) ? { edition: true } : {}),
           }));
           let announced: LandingCodexEntry[] = [];
           if (category === 'ship') {
@@ -628,7 +641,8 @@ export class CodexLandingDataService {
           const earlier = await this.earlierEntries(category, rows, patch, new Set(fresh.map((r) => r.classNameSlug)));
           return {
             category,
-            count: fresh.length,
+            count: added.size,
+            updated: updated.size,
             ...(discover ? { discover: true } : {}),
             entries: [...ready, ...announced.slice(0, ANNOUNCED_IN_LIST)],
             announced: announced.length,
@@ -672,7 +686,7 @@ export class CodexLandingDataService {
             route: ['/codex', KIND_OF[category], id],
             announced: false,
             patch: earlierLabel(g.patch, patch),
-            ...(isNew ? { isNew: true } : { updated: true }),
+            ...(!isNew ? { updated: true } : category === 'ship' && isEditionRecord(r) ? { edition: true } : { isNew: true }),
           });
         }
       };

@@ -548,6 +548,7 @@
       "claims": {
         "ship": {
           "count": "{{count}} new ships in {{patch}}.",
+          "changed": "{{count}} ships updated in {{patch}}.",
           "name": "{{name}} is flight-ready.",
           "announced": "{{announced}} ships announced, {{count}} flight-ready.",
           "s1": "Everything about every ship.",
@@ -557,6 +558,7 @@
         },
         "fpsWeapon": {
           "count": "{{count}} new FPS weapons in {{patch}}.",
+          "changed": "{{count}} FPS weapons updated in {{patch}}.",
           "name": "{{name}} is new in {{patch}}.",
           "announced": "{{announced}} weapons announced.",
           "s1": "Every weapon, every value.",
@@ -566,6 +568,7 @@
         },
         "armor": {
           "count": "{{count}} new armour pieces in {{patch}}.",
+          "changed": "{{count}} armour pieces updated in {{patch}}.",
           "name": "{{name}} is new in {{patch}}.",
           "announced": "{{announced}} armour sets announced.",
           "s1": "Armour for every mission.",
@@ -575,6 +578,7 @@
         },
         "component": {
           "count": "{{count}} new components in {{patch}}.",
+          "changed": "{{count}} components updated in {{patch}}.",
           "name": "{{name}} is new in {{patch}}.",
           "announced": "{{announced}} components announced.",
           "s1": "Every component, every size.",
@@ -584,6 +588,7 @@
         },
         "tool": {
           "count": "{{count}} new tools in {{patch}}.",
+          "changed": "{{count}} tools updated in {{patch}}.",
           "name": "{{name}} is new in {{patch}}.",
           "announced": "{{announced}} tools announced.",
           "s1": "Tools for every shift.",
@@ -639,6 +644,7 @@
         "moreDiscover": "+ {{count}} more",
         "all": "All {{category}}",
         "held": "held",
+        "edition": "Edition",
         "updated": "updated",
         "new": "new"
       }

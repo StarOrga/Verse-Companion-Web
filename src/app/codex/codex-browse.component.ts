@@ -2971,7 +2971,7 @@ export class CodexBrowseComponent implements OnInit {
     const lookup = this.ownedRestriction(kind) ?? this.lookupRestriction(kind);
     if (!this.patchFresh() || !NEW_SORT_KINDS.includes(kind)) return lookup;
     const diff = this.injector.get(CodexBuildDiffService);
-    const fresh = Promise.all([diff.addedClassNamesMemo(kind), diff.changedClassNamesMemo(kind)]).then(([a, c]) => [...new Set([...a, ...c])]);
+    const fresh = diff.patchFresh(kind).then((n) => [...new Set([...n.added, ...n.changed])]);
     if (!lookup) return fresh;
     return Promise.all([lookup, fresh]).then(([names, f]) => {
       const keep = new Set(f);
