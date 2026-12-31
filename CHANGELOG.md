@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.332.4] - 2026-12-31
+
+### Changed
+- Animations on the start page keep running while the page can be seen, also on a second monitor or half behind another window. A new setting stops them while you are not active here. → /settings
+
 ## [0.332.3] - 2026-12-31
 
 ### Changed

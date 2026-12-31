@@ -1,5 +1,5 @@
 import { Injectable, NgZone, inject } from '@angular/core';
-import { WindowFocusService } from './window-focus.service';
+import { AmbientMotionService } from './ambient-motion.service';
 import { scrollingNow, watchScrollActivity } from './scroll-activity';
 
 /** The background's frame rate, the same 15 Hz as the planet and the moons. */
@@ -24,12 +24,13 @@ interface Driven {
  * 150 Hz (2026-11-06). So the page's cost at rest follows from how often anything
  * moves, not from what moves. Slow, soft motion loses nothing visible at 15 Hz.
  *
- * Each animation is paused and its time advanced by hand. Without the window's
- * focus the clock stops entirely; the stylesheet's own pause holds what is new.
+ * Each animation is paused and its time advanced by hand. While the background may
+ * not run (AmbientMotionService) the clock stops entirely; the stylesheet's own pause
+ * holds what is new.
  */
 @Injectable({ providedIn: 'root' })
 export class SlowMotionService {
-  private readonly focus = inject(WindowFocusService);
+  private readonly motion = inject(AmbientMotionService);
   private readonly zone = inject(NgZone);
   private readonly driven = new Map<Animation, Driven>();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
@@ -41,14 +42,14 @@ export class SlowMotionService {
   /** Starts the clock. Returns the function that stops it and hands every animation back. */
   start(): () => void {
     watchScrollActivity();
-    const stopFocus = this.focus.onChange((focused) => (focused ? this.run() : this.halt()));
+    const stopMotion = this.motion.onChange((running) => (running ? this.run() : this.halt()));
     const onStart = (e: Event) => this.take(e.target);
     this.zone.runOutsideAngular(() => document.addEventListener('animationstart', onStart, true));
     if (typeof document.getAnimations === 'function') document.getAnimations().forEach((a) => this.consider(a));
     this.readHolds();
-    if (this.focus.focused()) this.run();
+    if (this.motion.running()) this.run();
     return () => {
-      stopFocus();
+      stopMotion();
       document.removeEventListener('animationstart', onStart, true);
       this.halt();
       for (const a of this.driven.keys()) a.play();

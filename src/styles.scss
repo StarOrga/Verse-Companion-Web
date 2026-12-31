@@ -2303,11 +2303,12 @@ html[data-verse-flight='down'] .sc-enter-stagger > * {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   NO WINDOW FOCUS — the background stands still (WindowFocusService)
-   Next to the game the page should cost next to nothing. Paused, not stopped:
-   on focus everything carries on from where it stood. Moons read --sc-brief-play.
+   MOTION PAUSED — the background stands still (AmbientMotionService)
+   Nobody sees the page, or its reader chose in the settings to stop it while
+   another window has the focus. Paused, not stopped: afterwards everything
+   carries on from where it stood. Moons read --sc-brief-play.
    ═══════════════════════════════════════════════════════════════════════════ */
-html.sc-unfocused {
+html.sc-motion-paused {
   --sc-brief-play: paused;
 
   sc-shell-scene *,

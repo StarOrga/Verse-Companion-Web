@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, com
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AmbientMotionService } from '../../../core/ambient-motion.service';
 import { isPlainLeftClick } from '../../../core/modified-click.util';
 import type { VerseDoor } from '../../data/verse.models';
 import { BodyCanvasDirective } from './bodies/body.directive';
@@ -181,7 +182,7 @@ export class BriefingTransmitComponent {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private armedTimer: ReturnType<typeof setTimeout> | null = null;
   private running = false;
-  private visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  private readonly motion = inject(AmbientMotionService);
 
   constructor() {
     effect(() => {
@@ -191,7 +192,7 @@ export class BriefingTransmitComponent {
         if (away || this.reduced) {
           this.stop();
           this.phase.set('rest');
-        } else if (n && !this.running && this.visible) {
+        } else if (n && !this.running && this.motion.running()) {
           this.running = true;
           this.rest(TX_START_MS);
         } else if (!n) {
@@ -199,18 +200,17 @@ export class BriefingTransmitComponent {
         }
       });
     });
-    // A hidden tab draws no frames: the cycle stops and starts over (with its first wait) when the tab is back.
-    const onVisibility = (): void => {
-      this.visible = document.visibilityState !== 'hidden';
-      if (!this.visible) {
+    // While the background may not run its animations stand: the cycle stops with them and starts over
+    // (with its first wait) afterwards.
+    const stopMotion = this.motion.onChange((may) => {
+      if (!may) {
         this.stop();
         this.phase.set('rest');
       } else if (!this.away() && !this.hold() && this.items().length && !this.reduced && !this.running) {
         this.running = true;
         this.rest(TX_START_MS);
       }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
+    });
     // Touch, first tap on a planet: the name, not the page (QA D2). RouterLink's own click
     // listener on the anchor navigates whatever a sibling listener does, so the first tap is
     // taken here, in the capture phase on the host, before it ever reaches the anchor.
@@ -229,7 +229,7 @@ export class BriefingTransmitComponent {
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(artTimer);
       host.removeEventListener('click', onCapture, true);
-      document.removeEventListener('visibilitychange', onVisibility);
+      stopMotion();
       this.stop();
       if (this.armedTimer) clearTimeout(this.armedTimer);
     });
