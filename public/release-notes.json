@@ -1,7 +1,92 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.331.5",
+  "current": "0.331.10",
   "releases": [
+    {
+      "version": "0.331.10",
+      "date": "2026-12-31",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: a topic can lead to the place it is about instead of the page its author stood on; a topic about the panel itself opens the panel on its card.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.9",
+      "date": "2026-12-31",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Patch headlines: the daily run repeats its first reads when the database briefly refuses a fresh token, instead of ending.",
+              "topic": "Patch headlines"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.8",
+      "date": "2026-12-31",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Events: a short outage of the comm-link source no longer ends the event sync; each page is tried three times with pauses in between.",
+              "area": "news"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.7",
+      "date": "2026-12-31",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: the title of a topic leads to the place it is about. Shipped topics without a remembered page lead to the page their change went live on.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.331.6",
+      "date": "2026-12-30",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: when nothing waits on the team, it shows how many topics are in progress or queued, when it is worth looking again, and offers that time for Google, Outlook, Apple and other calendars.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.331.5",
       "date": "2026-12-30",
