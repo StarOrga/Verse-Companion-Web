@@ -6,6 +6,9 @@ const CLOCK_SKEW_MESSAGE = 'JWT issued at future';
 const DELAYS_MS: readonly number[] = [2_000, 5_000];
 
 export interface QueryResult {
+  // An untyped client gives no row type to infer; its rows stay `any`, as without the helper.
+  // deno-lint-ignore no-explicit-any
+  data: any;
   error: { message: string } | null;
 }
 

@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { retryClockSkew, type QueryResult } from './clock-skew-retry.ts';
 
-const SKEW = { error: { code: 'PGRST303', message: 'JWT issued at future' } };
-const EXPIRED = { error: { code: 'PGRST303', message: 'JWT expired' } };
+const SKEW = { data: null, error: { code: 'PGRST303', message: 'JWT issued at future' } };
+const EXPIRED = { data: null, error: { code: 'PGRST303', message: 'JWT expired' } };
 const OK = { error: null, data: [1] };
 
 /** Answers in order; counts the queries built and records the waits. */
@@ -40,7 +40,7 @@ test('after the second retry the error is handed back', async () => {
 });
 
 test('any other error is reported at once, an expired token with the same code too', async () => {
-  for (const other of [EXPIRED, { error: { message: 'permission denied' } }]) {
+  for (const other of [EXPIRED, { data: null, error: { message: 'permission denied' } }]) {
     const h = harness([other, OK]);
     assert.equal(await h.run(), other);
     assert.deepEqual(h.waits, []);
