@@ -40,6 +40,7 @@ import {
 import { withPosthog } from '../_shared/posthog.ts';
 import { claimRun } from '../_shared/claim-run.ts';
 import { runStatus } from './run-status.ts';
+import { readPages } from './page-retry.ts';
 
 // No generated Database types here: an any-schema client keeps rows usable instead of `never`.
 // deno-lint-ignore no-explicit-any
@@ -87,18 +88,18 @@ async function fetchCommLinks(): Promise<{ links: CommLink[]; rawCount: number; 
   const errors: string[] = [];
   let rawCount = 0;
   let invalid = 0;
-  for (let page = 1; page <= PAGES; page++) {
-    const url = `${API}?page%5Bsize%5D=100&page%5Bnumber%5D=${page}`;
-    let body: unknown = null;
-    for (let attempt = 0; attempt < 2 && body === null; attempt++) {
-      try {
-        body = await fetchJson(url, { headers: { Accept: 'application/json', 'User-Agent': USER_AGENT } });
-      } catch (e) {
-        if (attempt === 1) errors.push(`page ${page}: ${(e as Error).message}`);
-      }
+  const urls = Array.from({ length: PAGES }, (_, i) => `${API}?page%5Bsize%5D=100&page%5Bnumber%5D=${i + 1}`);
+  const results = await readPages(urls, {
+    timeoutMs: FETCH_TIMEOUT_MS,
+    get: (url, timeoutMs) => fetchJson(url, { headers: { Accept: 'application/json', 'User-Agent': USER_AGENT } }, timeoutMs),
+  });
+  for (const [i, result] of results.entries()) {
+    const page = i + 1;
+    if ('error' in result) {
+      errors.push(`page ${page}: ${result.error}`);
+      continue;
     }
-    if (body === null) continue;
-    const data = (body as { data?: unknown }).data;
+    const data = (result.body as { data?: unknown } | null)?.data;
     if (!Array.isArray(data)) {
       errors.push(`page ${page}: response shape changed (no data[])`);
       continue;
