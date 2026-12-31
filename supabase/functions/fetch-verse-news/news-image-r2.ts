@@ -6,9 +6,8 @@
 // Supabase `news-images` bucket, which the assets Worker still serves from. The
 // news feed must never break over an image write.
 
-import { deleteObject, listObjects, r2FromEnv, readUsage } from '../ingest-skins/_r2.ts';
+import { deleteObject, listObjects, objectUrl, r2FromEnv, writeRefusal } from '../ingest-skins/_r2.ts';
 import type { R2Config } from '../ingest-skins/_r2.ts';
-import { usageGate } from '../ingest-skins/_r2-usage.ts';
 import { newsR2FolderPrefix, newsR2Key } from './news-image-store.ts';
 
 const R2_PUT_TIMEOUT_MS = 10_000;
@@ -16,7 +15,7 @@ const R2_PUT_TIMEOUT_MS = 10_000;
 /** R2 configured at all (secrets set). Deletes do not need the usage gate. */
 export function newsR2Config(): R2Config | null {
   try {
-    return r2FromEnv((k) => Deno.env.get(k));
+    return r2FromEnv((k) => Deno.env.get(k), 'publish');
   } catch {
     return null;
   }
@@ -31,10 +30,8 @@ export async function newsR2Writer(): Promise<{ cfg: R2Config | null; reason: st
   const cfg = newsR2Config();
   if (!cfg) return { cfg: null, reason: 'R2 not configured' };
   try {
-    const { reading, error } = await readUsage(cfg);
-    const gate = usageGate(reading, error, Date.now());
-    if (gate.kind === 'ok') return { cfg, reason: null };
-    return { cfg: null, reason: gate.kind === 'over' ? `R2 free-tier guard: ${gate.over}` : `R2 usage unknown: ${gate.reason}` };
+    const refusal = await writeRefusal(cfg, new Date(), { listing: false });
+    return refusal ? { cfg: null, reason: refusal.message } : { cfg, reason: null };
   } catch (e) {
     return { cfg: null, reason: `R2 usage check failed: ${(e as Error).message}` };
   }
@@ -49,8 +46,7 @@ export async function putNewsObject(
   cacheControl: string,
 ): Promise<boolean> {
   try {
-    const url = `https://${cfg.accountId}.r2.cloudflarestorage.com/${cfg.bucket}/${newsR2Key(path)}`;
-    const res = await cfg.client.fetch(url, {
+    const res = await cfg.client.fetch(objectUrl(cfg, newsR2Key(path)), {
       method: 'PUT',
       body: bytes as Uint8Array<ArrayBuffer>,
       headers: { 'content-type': contentType, 'cache-control': cacheControl },

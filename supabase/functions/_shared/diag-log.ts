@@ -12,14 +12,13 @@
 // (storage.md § R2 cost guard). A log is an extra: refused or failed, the
 // telemetry event goes out without it.
 
-import { deleteObject, listObjects, r2FromEnv, readUsage, type R2Config } from '../ingest-skins/_r2.ts';
-import { usageGate } from '../ingest-skins/_r2-usage.ts';
+import { deleteObject, listObjects, objectUrl, r2FromEnv, writeRefusal, type R2Config } from '../ingest-skins/_r2.ts';
 import { DIAG_PREFIX, DIAG_RETENTION_DAYS, capLog, diagKey, expiresAt, isExpired, randomHex } from './diag-key.ts';
 
 const PUT_TIMEOUT_MS = 15_000;
 
 export function diagR2(): R2Config | null {
-  return r2FromEnv((k) => Deno.env.get(k));
+  return r2FromEnv((k) => Deno.env.get(k), 'publish');
 }
 
 export interface StoredLog { key: string; url: string; bytes: number; truncated: boolean }
@@ -29,10 +28,7 @@ export interface StoredLog { key: string; url: string; bytes: number; truncated:
  * free tier and while the usage is unknown. The storage part covers the bucket, so it is not listed as well.
  */
 async function writeBlocked(cfg: R2Config): Promise<string | null> {
-  const { reading, error } = await readUsage(cfg);
-  const gate = usageGate(reading, error, Date.now());
-  if (gate.kind === 'ok') return null;
-  return gate.kind === 'over' ? `R2 usage near the free tier: ${gate.over}` : `R2 usage unknown: ${gate.reason}`;
+  return (await writeRefusal(cfg, new Date(), { listing: false }))?.message ?? null;
 }
 
 /**
@@ -64,7 +60,7 @@ export function diagLogWriter(
 export async function uploadDiagLog(cfg: R2Config, text: string, now = new Date()): Promise<StoredLog> {
   const capped = capLog(text);
   const key = diagKey(now, randomHex(16));
-  const res = await cfg.client.fetch(`https://${cfg.accountId}.r2.cloudflarestorage.com/${cfg.bucket}/${key}`, {
+  const res = await cfg.client.fetch(objectUrl(cfg, key), {
     method: 'PUT',
     body: capped.text,
     headers: {
@@ -83,7 +79,7 @@ export async function uploadDiagLog(cfg: R2Config, text: string, now = new Date(
 /** Time-limited GET link for one log (admin tooling; never stored in events). */
 export async function presignDiagLog(cfg: R2Config, key: string, seconds = 900): Promise<string> {
   if (!key.startsWith(DIAG_PREFIX)) throw new Error('not a diag key');
-  const url = new URL(`https://${cfg.accountId}.r2.cloudflarestorage.com/${cfg.bucket}/${key}`);
+  const url = new URL(objectUrl(cfg, key));
   url.searchParams.set('X-Amz-Expires', String(seconds));
   const signed = await cfg.client.sign(new Request(url, { method: 'GET' }), { aws: { signQuery: true } });
   return signed.url;

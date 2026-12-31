@@ -93,6 +93,7 @@ const PRODUCTS = new Set(['scc-app', 'data-uploader', 'starscape']);
 let lastPurge = 0;
 /** R2 retention (D2): at most once a day per isolate, never blocks the response. */
 function purgeOncePerDay(r2: R2Config): void {
+  if (r2.book) return; // B2: service-health does it from its daily listing (_shared/storage-check.ts)
   if (Date.now() - lastPurge < 24 * 3600_000) return;
   lastPurge = Date.now();
   purgeExpiredDiagLogs(r2).catch((e) => console.warn(`[ingest-telemetry] diag purge failed: ${(e as Error).message}`));

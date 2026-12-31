@@ -2,7 +2,8 @@ name: user-data-backup
 run-name: user-data ${{ inputs.check && 'check, no backup' || 'backup' }} (${{ inputs.reason || 'nightly' }})
 
 # Nightly encrypted copy of what only users can give us (accounts, hangar, HQ,
-# feedback, private files) into a private R2 bucket, 30 days back; `npm run
+# feedback, private files) into a private bucket (Backblaze B2 once its key is
+# set, Cloudflare R2 before), 30 days back; `npm run
 # db:push` starts it before every migration. Setup, restore: docs/backup.md.
 #
 # This repository is public, so is this log: the scripts print counts only.
@@ -34,6 +35,10 @@ concurrency:
 env:
   SUPABASE_PROJECT_REF: hcnqhvzlavdycidqyaai
   # Names, not secrets (the account id is in .claude/deep-knowledge/storage.md). A secret of the same name wins.
+  BACKUP_B2_ENDPOINT: https://s3.eu-central-003.backblazeb2.com
+  BACKUP_B2_BUCKET: verse-companion-backup
+  BACKUP_B2_KEY_ID: ${{ secrets.BACKUP_B2_KEY_ID }}
+  BACKUP_B2_APPLICATION_KEY: ${{ secrets.BACKUP_B2_APPLICATION_KEY }}
   BACKUP_R2_ACCOUNT_ID: ${{ secrets.BACKUP_R2_ACCOUNT_ID || '115d75098864fcf13d36dc1aec1d874a' }}
   BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET || 'vc-user-backup' }}
   BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
