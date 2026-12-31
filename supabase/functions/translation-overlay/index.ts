@@ -7,7 +7,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { BUILD_ID_RE, LANG_RE } from '../ingest-catalog/_locale-shards.ts';
-import { r2FromEnv } from '../ingest-skins/_r2.ts';
+import { objectUrl, r2FromEnv } from '../ingest-skins/_r2.ts';
 import { overlayObjectKey } from './_key.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 
@@ -47,10 +47,16 @@ Deno.serve(withPosthog('translation-overlay', async (req) => {
   );
   if (!key) return json({ error: 'bad_params' }, 400);
 
-  const r2 = r2FromEnv((k) => Deno.env.get(k));
+  const r2 = r2FromEnv((k) => Deno.env.get(k), 'reads');
   if (!r2) return json({ error: 'translate.r2_not_configured' }, 503);
   // Signed GET against the private bucket endpoint; the body is passed through unparsed.
-  const res = await r2.client.fetch(`https://${r2.accountId}.r2.cloudflarestorage.com/${r2.bucket}/${key}`, {
+  try {
+    await r2.book?.spend('b');
+  } catch (e) {
+    console.warn(`translation-overlay: ${(e as Error).message}`);
+    return json({ error: 'translate.internal' }, 503);
+  }
+  const res = await r2.client.fetch(objectUrl(r2, key), {
     signal: AbortSignal.timeout(30_000),
   });
   if (res.status === 404 || res.status === 403) return json({ error: 'not_published' }, 404);

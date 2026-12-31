@@ -20,6 +20,8 @@ const make = (responses) => {
   return {
     calls,
     cfg: {
+      origin: 'https://s3.test',
+      book: null,
       accountId: 'acc',
       bucket: 'b',
       quotaBytes: 1,
