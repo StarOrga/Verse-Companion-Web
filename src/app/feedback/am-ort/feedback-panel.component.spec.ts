@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, input, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import deCatalog from '../../../../public/i18n/de.json';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
@@ -446,7 +446,7 @@ describe('FeedbackPanelComponent', () => {
     expect(el().querySelector('sc-topic-card :is(h4 a, .way)')).toBeNull();
   });
 
-  it('leads a topic without a stored page to the one its ship changed; its tile still opens the card (#549)', () => {
+  it('leads a topic without a stored page to the one its ship changed; its tile still opens the card (#549)', async () => {
     items.set([review('r1', 1)]);
     showBoard(new Map([['r1', [{
       id: 'm', feedback_id: 'r1', author_id: null, is_system: true, created_at: '2026-11-22T10:00:00Z', author: null,
@@ -459,7 +459,8 @@ describe('FeedbackPanelComponent', () => {
     render();
     expect(el().querySelector('.tile')!.tagName).toBe('BUTTON');
     dock.goToSpot('r1');
-    expect(dock.shownView()).toBe('pins');
+    await TestBed.inject(Router).navigateByUrl('/hq/storage');
+    expect([dock.shownView(), dock.spotTopic()?.id]).toEqual(['pins', 'r1']);
   });
 
   it('has the way to its place on every row of a list, a finished topic included (#554)', () => {
