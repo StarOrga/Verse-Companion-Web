@@ -5915,7 +5915,6 @@
           "lang": "sc.lang — 你選擇的語言。",
           "consent": "sc.consent — 你對儲存類別的決定，讓我們不必在每次造訪時重新詢問。",
           "composer": "sc.composer.sendOnEnter — 在意見回饋輸入框中，Enter 鍵是送出還是換行。",
-          "verseBeta": "sc.beta — 你為哪些選單項目（Verse、Codex 與 HQ）開啟或關閉了新的 β 介面。純粹的顯示偏好，不用於追蹤。",
           "preferences": "「偏好設定」類別 — 方便使用的狀態，例如新聞篩選、儲存的文章、收藏的艦船，以及最近開啟的搜尋頁面。僅在你允許時才會寫入；撤回同意會立即刪除這些項目。",
           "statistics": "「統計」類別 — 匿名產品分析（PostHog）的狀態。僅在你允許時才會建立；撤回同意會立即將其刪除。"
         },
@@ -9615,9 +9614,6 @@
   "beta": {
     "aria": "新檢視（β）",
     "area": {
-      "verse": "Verse",
-      "codex": "Codex 與 HQ",
-      "shell": "頁面框架",
       "feedback": "就地回饋"
     },
     "staffOnly": "僅限團隊",

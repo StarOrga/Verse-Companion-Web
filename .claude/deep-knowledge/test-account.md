@@ -128,8 +128,8 @@ legacy `SC_GATE_EMAIL`/`SC_GATE_PASSWORD`, then the Credential Manager entry.
 - **Standalone script, no Playwright MCP in the session:** install `playwright-core`
   in the scratchpad, run the script from the repo root (the init page checks the
   cwd), `require('scripts/playwright/test-session.cjs')` and call it with `{ page }`.
-  The new stages need `localStorage['sc.beta']` with `verse` and `shell` set, or the
-  old shell renders. Give every context `setDefaultTimeout(15000)` and run the script
+  Verse, Codex/HQ and the page frame need no `sc.beta` any more (live since 2026-12-31);
+  only an area still in beta does (`{"feedback":true}`). Give every context `setDefaultTimeout(15000)` and run the script
   under an outer limit (`timeout 300 node …`), without a buffering pipe such as `| cut`:
   Playwright's library default is NO action timeout, so one click on a missing or
   covered element waits forever, no completion notice ever comes and an autonomous

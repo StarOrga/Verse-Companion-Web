@@ -47,7 +47,7 @@ function ev<P = undefined>(area: EventArea, desc: string): EventDef<P> {
   return { area, desc };
 }
 
-/** Top-level nav items with a β switch (`BetaService`). */
+/** Areas that are or were in beta; which ones still have a β switch: `BETA_SWITCHES` (`BetaService`). */
 export type BetaArea = 'verse' | 'codex' | 'shell' | 'feedback';
 
 export const EVENTS = {
@@ -150,7 +150,7 @@ export const EVENTS = {
   'settings:motion_pause_toggle': ev<{ on: boolean }>('settings', 'Animationen anhalten ohne Fensterfokus wurde umgeschaltet.'),
   'settings:language_change': ev<{ lang: string }>('settings', 'Die Sprache wurde geändert (Einstellung, auch „auto“).'),
   'settings:region_change': ev<{ region: string }>('settings', 'Die Region wurde geändert (Einstellung, auch „auto“).'),
-  'settings:beta_toggle': ev<{ area: BetaArea; enabled: boolean }>('settings', 'Der β-Schalter eines Navigationspunkts wurde umgelegt.'),
+  'settings:beta_toggle': ev<{ area: BetaArea; enabled: boolean }>('settings', 'Der β-Schalter eines Bereichs, der noch in der Beta ist, wurde umgelegt.'),
 
   // --- verse -------------------------------------------------------------
   'verse:top_open': ev<{ key: string; kind: string; rank: number; pinned: boolean }>('verse', 'Ein Eintrag der Briefing-Top-Liste wurde geöffnet.'),

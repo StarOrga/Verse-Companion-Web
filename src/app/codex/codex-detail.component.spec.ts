@@ -44,6 +44,7 @@ import { CodexHoloForkGuard } from './holo/codex-holo-fork-guard';
 import { LOCAL_DRAFT_STORAGE_KEY } from './codex-loadout-draft';
 import type { SwapPick, SwapTarget } from './codex-swap-picker.component';
 import { fakeSupabase } from '../testing/fake-supabase';
+import { useBeta } from '../testing/use-beta';
 
 // Port names driving `classifyShipModule`'s pattern rules (ship-module-sections.ts).
 const PORT_BY_SECTION: Record<string, string> = {
@@ -1618,7 +1619,6 @@ describe('CodexDetailComponent — Holotable RSI pledge link', () => {
 });
 
 describe('CodexDetailComponent — hangar legacy in the shell beta (B3)', () => {
-  afterEach(() => localStorage.removeItem('sc.beta'));
 
   it('a /codex route is never HQ-hosted: input binding hands the host inputs undefined', async () => {
     const fixture = await setup('ship');
@@ -1631,7 +1631,7 @@ describe('CodexDetailComponent — hangar legacy in the shell beta (B3)', () => 
   });
 
   it('classic page: the stage-top hangar row is gone with the shell beta (C24)', async () => {
-    localStorage.setItem('sc.beta', JSON.stringify({ shell: true }));
+    useBeta({ shell: true });
     const fixture = await setup('ship');
     fixture.componentInstance.holoView.set(false);
     fixture.detectChanges();
@@ -1642,7 +1642,7 @@ describe('CodexDetailComponent — hangar legacy in the shell beta (B3)', () => 
   });
 
   it('classic page: the row stays without the shell beta (C24)', async () => {
-    localStorage.setItem('sc.beta', JSON.stringify({ shell: false }));
+    useBeta({ shell: false });
     const fixture = await setup('ship');
     fixture.componentInstance.holoView.set(false);
     fixture.detectChanges();
@@ -1693,7 +1693,6 @@ describe('CodexDetailComponent — hangar legacy in the shell beta (B3)', () => 
 describe('CodexDetailComponent — personal mode lives in HQ under the shell beta', () => {
   const OWN_SHIP = { id: 'sh1', shipClassName: 'CNOU_Nomad', customName: null, status: 'owned', pinnedRank: null, selectedSkinId: null, notes: null, createdAt: '', updatedAt: '' };
 
-  afterEach(() => localStorage.removeItem('sc.beta'));
 
   function prepare(opts: {
     shell: boolean;
@@ -1701,7 +1700,7 @@ describe('CodexDetailComponent — personal mode lives in HQ under the shell bet
     host?: boolean;
     configs?: { id: string; name: string; active: boolean }[];
   }): { fixture: ComponentFixture<CodexDetailComponent>; nav: Mock } {
-    localStorage.setItem('sc.beta', JSON.stringify({ shell: opts.shell }));
+    useBeta({ shell: opts.shell });
     configureSetup('ship');
     const query = convertToParamMap(opts.query ?? {});
     TestBed.overrideProvider(ActivatedRoute, {

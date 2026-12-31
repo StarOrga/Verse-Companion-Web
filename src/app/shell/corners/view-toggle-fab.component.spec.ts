@@ -12,7 +12,7 @@ import { VIEW_FAB_LANE_VAR, ViewToggleFabComponent } from './view-toggle-fab.com
 @Component({
   standalone: true,
   imports: [ViewToggleFabComponent, BetaFabComponent, ShareButtonComponent],
-  template: `<sc-view-toggle-fab /><sc-beta-fab area="shell" /><sc-share-button />`,
+  template: `<sc-view-toggle-fab /><sc-beta-fab area="feedback" /><sc-share-button />`,
 })
 class CornerHost {}
 
