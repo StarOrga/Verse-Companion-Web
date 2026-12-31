@@ -32,7 +32,7 @@ async function write(method, body = '', query = '') {
   return res.headers.get('x-amz-version-id');
 }
 
-const ask = (method) => serve(new Request(`https://x/api/object?key=${key}`, { method }), { env });
+const ask = (method) => serve(new Request(`https://x/${key}?key=${key}`, { method }), { env });
 const body = '{"live":true}';
 const version = await write('PUT', body);
 try {
@@ -45,6 +45,6 @@ try {
   await write('DELETE', '', `versionId=${encodeURIComponent(version)}`);
 }
 assert.equal((await ask('GET')).status, 404);
-const denied = await serve(new Request(`https://x/api/object?key=${key}`), { env: { ...env, B2_APPLICATION_KEY: 'wrong' } });
+const denied = await serve(new Request(`https://x/${key}?key=${key}`), { env: { ...env, B2_APPLICATION_KEY: 'wrong' } });
 assert.equal(denied.status, 503);
 console.log('live check passed: GET, HEAD, missing key, refused key; the test object is gone');

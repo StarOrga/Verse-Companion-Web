@@ -35,16 +35,18 @@ Free means only, from the outside in:
 1. **Vercel firewall** (Hobby: three custom rules, one of them a rate limit; they run before the CDN):
    600 requests a minute per IP; no request that names another site as its `Referer`; `/api/...` only through the
    public paths. Bot Protection stands on *log*: its check page cannot be solved by a picture, a model or a JSON.
-2. **The function** refuses extra queries and unknown shapes, and gives one IP 500 reads a day that the CDN cannot
+2. **The function** refuses extra queries, escaped spellings of a path (`%2D` for `-`, each would be a cache entry of
+   its own) and unknown shapes, and gives one IP 500 reads a day that the CDN cannot
    answer. The count is kept per instance, so it slows a single source down and is no exact limit.
 
-What is left: many IPs at once can still use up the day's reads. That costs nothing; files the CDN does not hold
+What is left: many IPs at once, asking for names that do not exist, can still use up the day's reads. That costs nothing; files the CDN does not hold
 are then missing until 00:00 GMT. Signed short-lived links would not help, the site has to hand them to everybody.
 
 ## Open before the switch
 
-- Measured only once deployed: that Vercel caches files up to the largest we have (8.5 MB), and how often a
-  cached file is dropped and read again.
+- Measured 2026-12-31 with nine real files up to 8.7 MB (the largest the site loads): first read from B2, every
+  further one from the CDN, bytes identical; `Range` and `If-None-Match` are answered by the CDN. Each deployment
+  starts with an empty cache, and HEAD has a cache entry of its own. Not measured: how often a file is dropped.
 - A daily read budget of our own (planned with the upload and translator changes). When B2 refuses, files the CDN
   does not hold are missing until 00:00 GMT.
 

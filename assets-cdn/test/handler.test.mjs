@@ -8,7 +8,8 @@ const SHA = 'a'.repeat(64);
 const HULL = `ship-skins/_hulls/${SHA}.glb`;
 const ICON = 'ship-skins/AEGS_Idris/standard.webp';
 const BUILD = '11111111-2222-4333-8444-555555555555';
-const url = (path) => `https://assets.example/api/object?key=${path}`;
+/** What Vercel hands to the function: the path as the visitor wrote it, plus the decoded one from the rewrite. */
+const url = (path) => `https://assets.example/${path}?key=${encodeURIComponent(decodeURIComponent(path))}`;
 
 /** Runs one request against a B2 that answers `reply`, and counts what reaches B2. */
 async function ask(target, reply = () => new Response('body', { headers: { etag: '"e"', 'content-length': '4' } }), init = {}, env = ENV) {
@@ -38,9 +39,12 @@ describe('what reaches B2', () => {
     ['an extra query', `${url(HULL)}&x=1`],
     ['a second key', `${url(HULL)}&key=${ICON}`],
     ['no key', 'https://assets.example/api/object'],
-    ['a key written with escapes', url(HULL.replace('-', '%252D'))],
+    ['an escaped hyphen', url(HULL.replace('-', '%2D'))],
+    ['an escaped slash', url(HULL.replace('/', '%2F'))],
+    ['an escaped letter', url(HULL.replace('hulls', '%68ulls'))],
+    ['the function\'s own address', `https://assets.example/api/object?key=${HULL}`],
     ['a leading slash', url(`/${HULL}`)],
-    ['traversal', url('ship-skins/../diag/a.json')],
+    ['traversal', url('ship-skins/%2E%2E%2Fdiag/a.json')],
     ['the diagnostic logs', url('diag/2026-12-29/a.log')],
     ['the translator\'s work files', url('translation-work/learn-de/state.json')],
     ['a translation overlay (signed-in users only)', url('translation-overlay/de/latest.json')],

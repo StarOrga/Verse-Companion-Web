@@ -56,12 +56,16 @@ export function cdnCacheControlFor(key) {
   return `public, max-age=${seconds}, stale-while-revalidate=${STALE_SECONDS}`;
 }
 
-/** The object key a rewritten request asks for (`/api/object?key=<path>`), or null. */
+/**
+ * The object key a rewritten request asks for, or null. Vercel hands over the path exactly as the visitor wrote it
+ * and adds `?key=<path, decoded>`. Only the plain spelling counts: `%2D` for `-` is a CDN entry of its own, so each
+ * escaped spelling of one object would be one more read.
+ */
 export function requestedKey(url) {
-  const params = [...new URL(url).searchParams];
-  if (params.length !== 1 || params[0][0] !== 'key') return null;
-  // A key written another way (`%2D` for `-`) would be one more CDN entry for the same object.
-  const key = params[0][1];
+  const { pathname, searchParams } = new URL(url);
+  const params = [...searchParams];
+  const key = pathname.slice(1);
+  if (params.length !== 1 || params[0][0] !== 'key' || params[0][1] !== key) return null;
   return keyFor(key) === key ? key : null;
 }
 

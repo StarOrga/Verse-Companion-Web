@@ -509,15 +509,16 @@ browser pays the requests once per package.
 
 ## Planned: Backblaze B2 instead of R2
 
-Ordered 2026-12-29 (R2 has no hard cap, B2 without a payment method is capped at $0). Nothing has moved yet.
+Ordered 2026-12-29 (R2 has no hard cap, B2 without a payment method is capped at $0). The site still reads
+R2; B2 holds nine test files.
 
 - Limits per day: 2 500 Class B (GET, HEAD), 2 500 Class C (list), 1 GB download; 10 GB storage. PUT and DELETE are
   Class A. The tight ones are B and C, not storage: R2 held 2.1 GB in 28 470 objects.
 - Measured in R2 analytics, December 2026: site 180 to 1 950 reads a day of 20 to 140 different objects; translator
   3 744 reads a day idle, 5 500 on a normal day, 16 400 on 2026-12-19; up to 23 900 list calls a day (2026-12-20).
 - Site read path: `assets-cdn/` (Vercel function behind the CDN, a project of its own).
-- The bucket keeps all versions by default: an overwritten or deleted object still counts until its version is
-  deleted or the lifecycle says "keep only the last version".
+- B2 keeps all versions by default: an overwritten or deleted object still counts. `verse-companion-assets` has the
+  lifecycle "keep only the last version" (set 2026-12-31); `verse-companion-backup` still has the default.
 
 ## R2 cost guard (R2 has no hard spending cap)
 
