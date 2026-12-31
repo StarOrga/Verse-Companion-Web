@@ -50,7 +50,9 @@ function b2({ stored = {}, bucket = {}, b = 99, total = { bytes: 5, at: Date.now
 describe('r2FromEnv', () => {
   it('uses B2 as soon as all its values are set, R2 otherwise, nothing without either', () => {
     assert.equal(from({ ...R2_ENV, ...B2_ENV }).origin, 'https://s3.eu-central-003.backblazeb2.com');
-    assert.equal(from({ ...R2_ENV, ...B2_ENV }).client.o.region, 'eu-central-003');
+    const { client } = from({ ...R2_ENV, ...B2_ENV });
+    // Node gets the stub above, Deno the real AwsClient.
+    assert.equal((client.o ?? client).region, 'eu-central-003');
     assert.equal(from({ ...R2_ENV, ...B2_ENV, B2_KEY_ID: ' ' }).origin, 'https://acc.r2.cloudflarestorage.com');
     assert.equal(from({ ...R2_ENV, ...B2_ENV, B2_S3_ENDPOINT: 'https://evil.example' }).book, null);
     assert.equal(from({}), null);
