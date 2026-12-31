@@ -21,9 +21,9 @@ export interface PlanetBackend {
   draw(view: PlanetView, now: number): void;
   /** The loop starts or comes back: the time since its last tick does not count. */
   resume(now: number): void;
-  /** The window lost focus: the turn stands until {@link wake}. */
+  /** The background pauses (AmbientMotionService): the turn stands until {@link wake}. */
   suspend(): void;
-  /** The window is back: the turn carries on from where it stood, with a soft start. */
+  /** It runs again: the turn carries on from where it stood, with a soft start. */
   wake(now: number): void;
 }
 

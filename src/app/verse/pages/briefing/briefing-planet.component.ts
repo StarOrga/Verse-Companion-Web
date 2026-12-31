@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, NgZone, afterNextRender, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { onScrollTick, scrollTickTime } from '../../../core/scroll-tick';
 import { logWarn } from '../../../core/log';
-import { WindowFocusService } from '../../../core/window-focus.service';
+import { AmbientMotionService } from '../../../core/ambient-motion.service';
 import { PLANET_SOURCES, PlanetSources, loadBakedPlanet, nightSize } from './planet/planet-assets';
 import { PlanetRenderer } from './planet/planet-gl';
 import { PlanetBackend, PlanetScene, PlanetStatus, PlanetView } from './planet/planet-scene';
@@ -28,7 +28,7 @@ import { generateWorld } from './planet/planet-world';
  * when that worker fails, the same scene runs right here. The page stays the
  * ruler either way: the anchor is measured here. At rest that is 15 times a second,
  * off a timer; while the planet moves on screen (scroll, resize, entrance, shake) it is
- * every frame. Without window focus it stands (WindowFocusService) and carries on softly.
+ * every frame. While the background may not run (AmbientMotionService) it stands, and carries on softly after.
  */
 @Component({
   selector: 'sc-briefing-planet',
@@ -70,7 +70,7 @@ export class BriefingPlanetComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly zone = inject(NgZone);
   private readonly loader = inject(PLANET_SOURCES);
-  private readonly focus = inject(WindowFocusService);
+  private readonly motion = inject(AmbientMotionService);
   private readonly injector = inject(Injector);
   private stopped = false;
   private cleanup: (() => void)[] = [];
@@ -279,7 +279,7 @@ export class BriefingPlanetComponent {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let followUntil = 0;
     let last: PlanetView | null = null;
-    let suspended = false;
+    let suspended = !reduce && !this.motion.running();
     let suspendedDraw = 0;
     const resize = () => planet.resize(glCanvas.clientWidth, glCanvas.clientHeight, devicePixelRatio);
     /** The planet in the canvas's own coordinates (the canvas is sticky, the anchor scrolls). */
@@ -377,8 +377,8 @@ export class BriefingPlanetComponent {
       }
     });
     io?.observe(this.host);
-    const stopFocus = reduce ? null : this.focus.onChange((focused) => {
-      suspended = !focused;
+    const stopMotion = reduce ? null : this.motion.onChange((running) => {
+      suspended = !running;
       if (suspended) {
         halt();
         planet.suspend();
@@ -409,14 +409,17 @@ export class BriefingPlanetComponent {
       park?.destroy();
       halt();
       cancelAnimationFrame(suspendedDraw);
-      stopFocus?.();
+      stopMotion?.();
       io?.disconnect();
       removeEventListener('resize', onResize);
       offScroll();
     });
-    // rAF pauses in a background tab by itself; reduced motion draws on demand only.
+    // Reduced motion draws on demand only. Built while the background may not run, the planet stands: one picture, no turn.
     if (reduce) planet.draw(geometry(), performance.now());
-    else frame = requestAnimationFrame(tick);
+    else if (suspended) {
+      planet.suspend();
+      drawSuspended();
+    } else frame = requestAnimationFrame(tick);
   }
 }
 

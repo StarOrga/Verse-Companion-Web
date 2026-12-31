@@ -1,10 +1,10 @@
 import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { SLOW_TICK_MS, SlowMotionService } from './slow-motion.service';
-import { WindowFocusService } from './window-focus.service';
+import { AmbientMotionService } from './ambient-motion.service';
 
 describe('SlowMotionService', () => {
   let host: HTMLElement, style: HTMLStyleElement, stop: (() => void) | null;
-  let slow: SlowMotionService, focus: WindowFocusService;
+  let slow: SlowMotionService, motion: AmbientMotionService;
 
   const add = (css: string, tag = 'sc-fusion-bar'): HTMLElement => {
     const scope = document.createElement(tag);
@@ -18,18 +18,18 @@ describe('SlowMotionService', () => {
 
   beforeEach(() => {
     // A spec that ran earlier may have left it: it pauses these animations from the stylesheet.
-    document.documentElement.classList.remove('sc-unfocused');
+    document.documentElement.classList.remove('sc-motion-paused');
     host = document.body.appendChild(document.createElement('div'));
     style = document.head.appendChild(document.createElement('style'));
     style.textContent = '@keyframes sm-test { to { opacity: 0.5; } }';
     stop = null;
     slow = TestBed.inject(SlowMotionService);
-    focus = TestBed.inject(WindowFocusService);
+    motion = TestBed.inject(AmbientMotionService);
   });
 
   afterEach(() => {
     stop?.();
-    document.documentElement.classList.remove('sc-unfocused');
+    document.documentElement.classList.remove('sc-motion-paused');
     host.remove();
     style.remove();
   });
@@ -73,17 +73,18 @@ describe('SlowMotionService', () => {
     discardPeriodicTasks();
   }));
 
-  it('stops without the window focus and takes no jump when it returns', fakeAsync(() => {
+  it('stops while the page is hidden and takes no jump when it shows again', fakeAsync(() => {
     const el = add('animation: sm-test 10s linear infinite');
     stop = slow.start();
     tick(SLOW_TICK_MS);
-    const window_ = window;
-    window_.dispatchEvent(new Event('blur'));
-    expect(focus.focused()).toBe(false);
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(motion.running()).toBe(false);
     const t0 = Number(only(el).currentTime);
     tick(5000);
-    expect(Number(only(el).currentTime), 'no focus').toBe(t0);
-    window_.dispatchEvent(new Event('focus'));
+    expect(Number(only(el).currentTime), 'hidden').toBe(t0);
+    visibility.mockRestore();
+    document.dispatchEvent(new Event('visibilitychange'));
     tick(SLOW_TICK_MS);
     expect(Number(only(el).currentTime) - t0, 'no jump').toBeLessThan(SLOW_TICK_MS * 2);
     stop();
