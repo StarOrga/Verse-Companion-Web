@@ -40,6 +40,11 @@
  * object URL - the stable reference the app stores and signs at render time - is written to
  * `admin_feedback.review_before_url` / `review_after_url`.
  *
+ * WHICH PLACE: `admin_feedback.target` (#561), when the routine set it, else the author's route and spot;
+ * `--route` still names the page. A target takes its own selector, never the author's spot. A topic about the
+ * feedback panel itself (`target.panel`) gets no image: the panel is hidden in every shot, and the page behind
+ * it is not what the topic is about (`{ok:false, reason:"panel-target"}`).
+ *
  * NEVER BLOCKING: a topic without a route (old panel), an unreachable or never-rendered page or a failed
  * upload prints `{ok:false, reason}` and exits 0; an image stored earlier stays. Exit 2 is for a
  * malformed call only. A topic without a route whose change lives on a page gets its images through
@@ -138,6 +143,19 @@ export function betaSeedFor(route, stored = null) {
 export function modeSeedFor(view) {
   const hq = /(?:^|\s)hq=(chart|classic)(?:\s|$)/.exec(String(view ?? ''))?.[1];
   return hq ? { 'sc.hq.view': hq } : {};
+}
+
+/**
+ * What a topic's shot shows: the routine's `target` (#561) as a whole, else where the author stood. `routeFlag` is
+ * `--route`. Null = the topic is about the feedback panel itself, no image.
+ */
+export function placeFor(row, routeFlag = null) {
+  const to = row.target;
+  if (to?.panel) return null;
+  if (!to?.route) return { route: routeFlag ?? row.route, spot: row.spot, beta: row.device?.beta, view: row.view };
+  const viewport = row.spot?.viewport ?? row.device?.viewport;
+  const spot = { ...(viewport ? { viewport } : {}), ...(to.selector ? { selector: to.selector } : {}) };
+  return { route: routeFlag ?? to.route, spot, beta: row.spot?.beta ?? row.device?.beta, view: to.view ?? null };
 }
 
 /** The public object URL the app stores as an attachment reference. */
@@ -643,10 +661,13 @@ async function main() {
   let server = null;
   try {
     const key = await serviceKey();
-    const rows = await rest(key, `admin_feedback?id=eq.${id}&select=id,seq,route,spot,view,device`);
+    // Every column: naming `target` would fail while its migration is not applied yet.
+    const rows = await rest(key, `admin_feedback?id=eq.${id}&select=*`);
     const row = rows?.[0];
     if (!row) return emit({ ok: false, reason: 'topic-not-found' });
-    const route = undoMsysPath(flag('route')) ?? row.route;
+    const place = placeFor(row, undoMsysPath(flag('route')));
+    if (!place) return emit({ ok: false, reason: 'panel-target' });
+    const { route } = place;
     const origins = originChain(flagValues(argv, 'origin'), serve ? 'http://127.0.0.1:4300' : null);
     const preview = origins.map((o) => targetUrl(route, o));
     if (preview.some((u) => !u)) return emit({ ok: false, reason: 'no-route', hint: 'pass --route /<the page the change lives on>' });
@@ -662,7 +683,7 @@ async function main() {
     }
     const chain = originChain(flagValues(argv, 'origin'), server?.origin ?? null);
     const urls = chain.map((o) => targetUrl(route, o));
-    const shot = await screenshot({ urls, spot: row.spot, beta: row.device?.beta, view: row.view, route, motion });
+    const shot = await screenshot({ urls, ...place, motion });
     if (!shot.ok) {
       const last = shot.tried.at(-1)?.reason;
       return emit({ ok: false, reason: MOTION_REASONS.includes(last) ? last : 'not-rendered', tried: shot.tried });

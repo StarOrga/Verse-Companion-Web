@@ -14,6 +14,7 @@ import {
   judgeRender,
   modeSeedFor,
   originChain,
+  placeFor,
   isRefusedRoute,
   isSafeSelector,
   publicObjectUrl,
@@ -181,6 +182,25 @@ test('a route Git Bash rewrote into its install path is turned back into the app
 
 test('image path takes webp for an animation', () => {
   assert.match(reviewImagePath(ID, 'after', 5, 'webp', 'abcdef01'), /^routine\/.+-after-5-abcdef01\.webp$/);
+});
+
+test('the target of a topic replaces the place the author stood, as a whole (#561)', () => {
+  const spot = { selector: '#here', rect: { x: 0, y: 5, w: 9, h: 9 }, viewport: { w: 1912, h: 914 }, beta: { shell: true } };
+  const row = { route: '/hq/storage', view: 'hq=chart', spot, device: { beta: { shell: false } } };
+  assert.deepEqual(placeFor(row), { route: '/hq/storage', spot, beta: { shell: false }, view: 'hq=chart' });
+  assert.deepEqual(placeFor({ ...row, target: null }, '/codex'), { route: '/codex', spot, beta: { shell: false }, view: 'hq=chart' });
+  assert.deepEqual(placeFor({ ...row, target: { route: '/codex', selector: '#there' } }), {
+    route: '/codex', spot: { viewport: spot.viewport, selector: '#there' }, beta: { shell: true }, view: null,
+  });
+  assert.deepEqual(placeFor({ route: null, spot: null, device: null, target: { route: '/hq', view: 'hq=classic' } }), {
+    route: '/hq', spot: {}, beta: undefined, view: 'hq=classic',
+  });
+});
+
+test('a topic about the feedback panel itself gets no image, whatever --route says (#561)', () => {
+  const row = { route: '/hq/storage', spot: null, target: { route: '/', panel: true } };
+  assert.equal(placeFor(row), null);
+  assert.equal(placeFor(row, '/hq/storage'), null);
 });
 
 test('scroll steps are even, centred on the author offset and the same every time', () => {

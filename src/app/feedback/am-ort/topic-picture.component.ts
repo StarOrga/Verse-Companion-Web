@@ -89,6 +89,8 @@ export class TopicPictureComponent {
   readonly image = input<string | null>(null);
   readonly before = input<string | null>(null);
   /** The reported spot; null = the picture fills its frame from the top. */
+  /** The routine corrected the topic's place (#561): without a spot it still was not filed without one. */
+  readonly corrected = input(false);
   readonly spot = input<FeedbackSpot | null>(null);
   readonly tone = input<DockPinTone>('muted');
   readonly mark = input<'drop' | 'ring' | 'none'>('drop');
@@ -133,7 +135,7 @@ export class TopicPictureComponent {
   });
   readonly missingKey = computed(() => {
     const ref = this.image();
-    if (!ref) return this.spot() ? 'adminFeedback.amOrt.noImages' : 'adminFeedback.amOrt.noImagesNoSpot';
+    if (!ref) return this.spot() || this.corrected() ? 'adminFeedback.amOrt.noImages' : 'adminFeedback.amOrt.noImagesNoSpot';
     return this.broken() || this.signer.failed(ref) ? 'adminFeedback.amOrt.imageFailed' : 'adminFeedback.amOrt.imageLoading';
   });
 

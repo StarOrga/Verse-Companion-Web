@@ -1,4 +1,4 @@
-import { Injectable, Signal, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Injectable, Signal, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -20,7 +20,7 @@ import { logWarn } from '../../core/log';
 import { ClipboardImage, firstPicture, orNullAfter, readClipboardImage } from './clipboard-offer';
 import { feedbackErrorKey } from './dock-errors';
 import { DockPin, pinEventState, pinsOnPage, routePath, sameRoutePath } from './dock-pins';
-import { PageTile, PanelStation, PanelTopic, TopicLink, ownTopics, panelPins, pinOf, placeOf, stackOf, stationTopics, topicLink } from './panel-topics';
+import { PANEL_PARAM, PageTile, PanelStation, PanelTopic, TopicLink, linkedTopic, ownTopics, panelPins, pinOf, placeOf, stackOf, stationTopics, topicLink } from './panel-topics';
 import { spotOf } from './pin-placement';
 import { SpotJump, jumpAfter } from './spot-jump';
 import { TurnGroup, TurnPeople, nextTurnGroup, turnGroups } from './turn-groups';
@@ -148,6 +148,10 @@ export class FeedbackDockService {
    * its bubble too. `page`: the path it lies on, where the way there ended; null while the page is still loading.
    */
   private readonly at = signal<{ topicId: string; page: string | null; open: boolean } | null>(null);
+  /** The topic of a `?feedback=` link until its card is up: in a new tab the topics are still loading. */
+  private readonly linked = signal<string | null>(null);
+  /** The panel was opened as a topic's own place (#561): it blinks once, like a spot; the animation's end clears it. */
+  readonly pointed = signal(false);
   /** A note half written on a topic's card, for the card that takes over. */
   readonly note = signal<CardNote | null>(null);
   /** The topic opened last (null after a fresh pick): the board link preselects it when no card shows (#474). */
@@ -273,6 +277,26 @@ export class FeedbackDockService {
         else this.show('pages');
       }
     });
+    effect(() => {
+      const id = this.linked();
+      if (!id || !this.topics().some((t) => t.id === id)) return;
+      untracked(() => {
+        this.openTopic(id);
+        this.pointed.set(true);
+      });
+    });
+  }
+
+  /**
+   * An address with `?feedback=<topic id>` (#561, the link of a topic about the panel itself): the panel unfolds on that
+   * topic's card. Taken once, the address loses it, so the same link works again on the page it leads to.
+   */
+  takeLink(): void {
+    const id = linkedTopic(this.route());
+    if (!id) return;
+    void this.router.navigate([], { queryParams: { [PANEL_PARAM]: null }, queryParamsHandling: 'merge', preserveFragment: true, replaceUrl: true });
+    if (!this.topics().some((t) => t.id === id)) this.show('topics');
+    this.linked.set(id);
   }
 
   /** An admin dock feeds the panel from the board; null = the person's own topics. */
@@ -444,10 +468,12 @@ export class FeedbackDockService {
   /**
    * Where a topic's link leads: its page in the mode it was filed in. On that page already, the mode stays as it is
    * (the pages read it only when they open). A topic without a stored page leads to the one its ship changed (#549).
+   * One about the panel itself opens it there, on the topic's card (#561).
    */
-  linkOf(topic: Pick<PanelTopic, 'route' | 'shipRoute' | 'view'>): TopicLink | null {
+  linkOf(topic: Pick<PanelTopic, 'id' | 'route' | 'shipRoute' | 'view' | 'panel'>): TopicLink | null {
     const place = placeOf(topic);
-    return topicLink(place, sameRoutePath(place, this.route()) ? null : topic.view);
+    const link = topicLink(place, sameRoutePath(place, this.route()) ? null : topic.view);
+    return link && topic.panel ? { ...link, query: { ...link.query, [PANEL_PARAM]: topic.id } } : link;
   }
 
   /** A page tile: the pins view of its page, at the pin of the topic it leads to. */
@@ -457,11 +483,12 @@ export class FeedbackDockService {
 
   /**
    * „Hingehen“ on a topic (#549, #554): its page in the pins view, scrolled to the spot, with the topic's bubble open
-   * there, so it can be decided on the spot. The link navigates; the pins layer does the rest once the page is there.
+   * there, so it can be decided on the spot. The link navigates; the pins layer does the rest once the page is there,
+   * `takeLink` for a topic about the panel itself.
    */
   goToSpot(topicId: string): void {
     const topic = this.topics().find((t) => t.id === topicId);
-    if (topic && this.goTo(topic, true)) this.analytics.track('feedback:spot_open', { has_spot: !!topic.spot });
+    if (topic && (topic.panel || this.goTo(topic, true))) this.analytics.track('feedback:spot_open', { has_spot: !!topic.spot });
   }
 
   private goTo(topic: PanelTopic, bubble: boolean): boolean {
@@ -494,6 +521,8 @@ export class FeedbackDockService {
   private leaveSpot(): void {
     this.endJump();
     this.at.set(null);
+    this.linked.set(null);
+    this.pointed.set(false);
   }
 
   toggleLarge(): void {
