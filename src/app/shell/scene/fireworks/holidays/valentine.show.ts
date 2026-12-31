@@ -72,8 +72,9 @@ export class ValentineShow extends HolidayShow {
     }
   }
 
-  protected override shells(big: boolean): readonly (ShellType | Burst)[] {
+  protected override shells(big: boolean, byHand: boolean): readonly (ShellType | Burst)[] {
     const h = figureBurst((n, s) => heart(n * (big ? 1 : 0.8), s.c1, s.c2));
+    if (byHand) return [h];
     return big ? [h, h, h, 'willow', 'ring', 'peony'] : [h, h, h, 'peony', 'chrysanthemum'];
   }
 
@@ -85,8 +86,8 @@ export class ValentineShow extends HolidayShow {
    * Two sparks leave the outpost to the left and to the right, each draws one half of a heart, and they meet at
    * its notch. The line they burned into the sky beats twice and flies apart.
    */
-  protected override salute(v: ShowView): void {
-    if (this.nextTurn('hq') % 3 === 2) return super.salute(v);
+  protected override salute(v: ShowView, byHand: boolean): void {
+    if (!byHand && this.nextTurn('hq') % 3 === 2) return super.salute(v, byHand);
     const { rnd } = this, { unit, sky } = this.room(v), berth = this.berth(6.5), foot = this.ground(berth, unit * 0.2);
     const k = Math.min(unit * (berth ? 0.075 : 0.1), sky * 0.3), draw = 2.2, hold = 2.5, [c1, c2] = this.pair();
     const middle: Vec3 = [foot[0], foot[1] + k * 1.12, 0], at = (a: number): Vec3 => { const [x, y] = heartAt(a); return [middle[0] + x * k, middle[1] + y * k, 0]; };

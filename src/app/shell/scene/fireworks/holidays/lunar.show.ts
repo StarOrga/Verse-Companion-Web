@@ -48,9 +48,7 @@ export class LunarShow extends HolidayShow {
     return this.pick(PAPER);
   }
 
-  protected override get popsLast(): boolean {
-    return true;
-  }
+  protected override readonly popsLast = true;
 
   protected override ambient(dt: number, v: ShowView): void {
     super.ambient(dt, v);
@@ -74,9 +72,9 @@ export class LunarShow extends HolidayShow {
     return big ? [plum, plum, 'chrysanthemum', 'crackle', 'willow', 'peony'] : [plum, 'peony', 'crackle', 'chrysanthemum'];
   }
 
-  protected override salute(v: ShowView): void {
-    super.salute(v);
-    if (this.rnd() < 0.6) this.crackers(v);
+  protected override salute(v: ShowView, byHand: boolean): void {
+    super.salute(v, byHand);
+    if (byHand || this.rnd() < 0.6) this.crackers(v);
   }
 
   /** Two strings of firecrackers, burning down from the top. */
@@ -98,7 +96,7 @@ export class LunarShow extends HolidayShow {
   }
 
   protected override giant(v: ShowView, byHand: boolean): void {
-    if (this.nextTurn('giant') % 3 === 2) super.giant(v, byHand);
+    if (!byHand && this.nextTurn('giant') % 3 === 2) super.giant(v, byHand);
     else if (this.room(v).sky >= this.room(v).unit * 0.3 || byHand) this.dragon(v);
   }
 
@@ -112,8 +110,8 @@ export class LunarShow extends HolidayShow {
    * that is danced.
    */
   private dragon(v: ShowView): void {
-    const { rnd } = this, { unit, sky } = this.room(v), dir = rnd() < 0.5 ? 1 : -1, wave = unit * 0.05, phase = rnd() * 6;
-    const way = this.skyway(v, Math.max(unit * 0.25, sky) * (0.36 + rnd() * 0.14), dir), size = unit * 0.036, thick = unit * 0.0125;
+    const { rnd } = this, { unit } = this.room(v), dir = rnd() < 0.5 ? 1 : -1, wave = unit * 0.05, phase = rnd() * 6;
+    const way = this.skyway(v, this.flight(v), dir), size = unit * 0.036, thick = unit * 0.0125;
     const path = (t: number): Vec3 => {
       const u = t / DRAGON_S, p = way(u);
       return [p[0] + wave * 0.35 * Math.sin(t * 2.9 + phase), p[1] + wave * Math.sin(t * 2.1 + phase), p[2]];

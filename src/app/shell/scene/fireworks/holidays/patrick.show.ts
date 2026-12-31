@@ -35,8 +35,9 @@ export class PatrickShow extends HolidayShow {
     emit({ p: at, v: [0, 0, 0], up: at, k: 1, vt: 0, at: 0.4, life: 5, size: radius * 13, c1: scale(EMERALD, 0.8), c2: scale(EMERALD, 0.8), kind: KIND.ground });
   }
 
-  protected override shells(big: boolean): readonly (ShellType | Burst)[] {
+  protected override shells(big: boolean, byHand: boolean): readonly (ShellType | Burst)[] {
     const three = figureBurst((n) => clover(n * 1.15, EMERALD, LIME, 3)), four = figureBurst((n) => clover(n * 1.25, GREEN, GOLD, 4));
+    if (byHand) return [three, three, four];
     return big ? [three, three, four, 'palm', 'willow', 'chrysanthemum'] : [three, three, 'peony', 'chrysanthemum', 'crackle'];
   }
 
@@ -46,13 +47,15 @@ export class PatrickShow extends HolidayShow {
 
   protected override giant(v: ShowView, byHand: boolean): void {
     const n = this.nextTurn('giant');
-    if (n % 2) super.giant(v, byHand);
-    else if (this.room(v).sky >= this.room(v).unit * 0.3 || byHand) this.rainbow(v, n % 4 ? -1 : 1);
+    // The desk's button says rainbow: the reader gets one, on the left and on the right in turn.
+    if (byHand) this.rainbow(v, n % 2 ? -1 : 1);
+    else if (n % 2) super.giant(v, byHand);
+    else if (this.room(v).sky >= this.room(v).unit * 0.3) this.rainbow(v, n % 4 ? -1 : 1);
   }
 
   /** The pot of gold: a wide fountain, and coins that jump out of it and turn in the light. */
-  protected override salute(v: ShowView): void {
-    if (this.nextTurn('hq') % 3 === 2) super.salute(v);
+  protected override salute(v: ShowView, byHand: boolean): void {
+    if (!byHand && this.nextTurn('hq') % 3 === 2) super.salute(v, byHand);
     const { unit } = this.room(v), berth = this.berth(5.5);
     this.launch(true, (emit) => this.gold(this.ground(berth, this.pad(v) * 1.9), unit * (berth ? 0.09 : 0.13), 5, emit));
   }
@@ -73,8 +76,8 @@ export class PatrickShow extends HolidayShow {
   private rainbow(v: ShowView, side: number): void {
     const { rnd } = this, { unit, sky } = this.room(v);
     // Those that share the sky step outwards and share the light.
-    const crowd = this.arcs++, half = Math.min((v.w / v.r) * 0.235, Math.max(unit * 0.3, sky) * 0.72) * (1 + 0.12 * (crowd % 3)), dim = 0.62 / (1 + 0.5 * crowd);
-    const band = half * 0.2, n = Math.round(6_500 * Math.max(0.4, this.fill)), drop = 1 - limb(half * 2) + 0.03, grow = 2.2;
+    const crowd = this.arcs++, half = Math.min((v.w / v.r) * 0.235, Math.max(unit * 0.3, sky) * 0.72) * (1 + 0.12 * (crowd % 3)), small = Math.min(1, Math.min(v.w, v.h) / 900), dim = (0.34 + 0.28 * small) / (1 + 0.5 * crowd);
+    const band = half * 0.2, n = Math.round(6_500 * Math.max(0.4, this.fill) * Math.max(0.5, small)), drop = 1 - limb(half * 2) + 0.03, grow = 2.2;
     this.launch(true, (emit) => {
       for (let i = 0; i < n; i++) {
         const u = (i + rnd()) / n, across = rnd(), colour = RAINBOW[Math.min(6, Math.floor(across * 7))], a = Math.PI * u, r = half * 1.02 - band * across;

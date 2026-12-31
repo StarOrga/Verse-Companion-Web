@@ -14,7 +14,7 @@ const CRACK: readonly Pt[] = [[-0.74, 0.1], [-0.52, 0.24], [-0.34, 0.02], [-0.14
 /** A great painted egg: it swings into place, rocks, cracks along a zigzag, and breaks into a shower of sparks. */
 const greatEgg: Burst = (s, at, t0, rnd, emit) => {
   const form = Math.floor(rnd() * 3), first = Math.floor(rnd() * PASTEL.length), paint = [1, 2, 3].map((i) => PASTEL[(first + i) % PASTEL.length]);
-  const list = egg(Math.round(s.stars * 1.85), [1, 0.94, 0.84], paint, form), crack = along(CRACK, 46), hold = 3.7;
+  const list = egg(Math.round(s.stars * 1.85), [1, 0.94, 0.84], paint, form), crack = along(CRACK.map(([x, y]): Pt => [x * 0.9, y]), 46), hold = 3.7;
   const size = (t: number): number => s.radius * (1 - Math.exp(-3.4 * t));
   const rock = (t: number): number => 0.17 * Math.sin((t - 1.1) * 9) * ease(t, 1.1, 1.5) * (0.55 + 0.45 * ease(t, 2.4, hold));
   writeBurstLight({ ...s, c1: PASTEL[first] }, at, t0, emit);
@@ -60,9 +60,10 @@ export class EasterShow extends HolidayShow {
     emit({ p, v: [0, 0, 0], up: [0, 1, 0], k: 1, vt: 0, at: 0.05, life: 1.7, size: 1.3, c1: LEMON, c2: AMBER, kind: KIND.star });
   }
 
-  protected override shells(big: boolean): readonly (ShellType | Burst)[] {
+  protected override shells(big: boolean, byHand: boolean): readonly (ShellType | Burst)[] {
     const painted = figureBurst((n, s, rnd) => egg(n * (big ? 1.7 : 1.6), s.c1, [s.c2, this.pick(PASTEL), this.pick(PASTEL)], Math.floor(rnd() * 3)), { turn: 0.25 });
     const flower = figureBurst((n, s) => blossom(n, 6, s.c1, LEMON));
+    if (byHand) return [painted];
     return big ? [painted, painted, painted, flower, flower, 'ring', 'palm'] : [painted, painted, flower, flower, 'peony', 'chrysanthemum'];
   }
 

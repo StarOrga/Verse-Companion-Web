@@ -1,5 +1,5 @@
-import { add, anyDirection, scale } from '../firework-physics';
-import { Body, Burst, Emit, KIND, Kind, Rgb, ShellPlan } from '../firework-shells';
+import { Body, add, anyDirection, scale } from '../firework-physics';
+import { Burst, Emit, KIND, Kind, Rgb, ShellPlan } from '../firework-shells';
 import type { Vec3 } from '../../../../verse/pages/briefing/planet/planet-world';
 
 /** One star of a picture: its place (−1..1, y up), colour, and size against the shell's own. */

@@ -82,6 +82,12 @@ export abstract class HolidayShow extends FireworkShow {
     return [x, limb(x), 0];
   }
 
+  /** How high something flies across the sky: between the outpost and the search field, which on a phone reaches further down. */
+  protected flight(v: ShowView): number {
+    const { unit, sky } = this.room(v);
+    return v.h > v.w ? unit * (0.24 + this.rnd() * 0.08) : Math.max(unit * 0.25, sky) * (0.36 + this.rnd() * 0.14);
+  }
+
   /**
    * A way across the sky: up from behind the horizon on one side, down behind it on the other, `height` above it
    * in the middle. `at` runs 0..1.

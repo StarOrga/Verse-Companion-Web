@@ -99,9 +99,10 @@ export class ChristmasShow extends HolidayShow {
     }
   }
 
-  protected override shells(big: boolean): readonly (ShellType | Burst)[] {
+  protected override shells(big: boolean, byHand: boolean): readonly (ShellType | Burst)[] {
     const crystal = figureBurst((n, _s, rnd) => snowflake(n * (big ? 1.6 : 1.5), ICE, SNOW, rnd() * 2 - 0.6), { turn: 0.3 });
     const gold = figureBurst((n) => star(n, GOLD, WARM), { tail: 0.3 });
+    if (byHand) return [gold, gold, crystal];
     return big ? [crystal, crystal, crystal, gold, gold, 'willow'] : [crystal, crystal, gold, gold, 'peony', 'chrysanthemum'];
   }
 
@@ -110,7 +111,7 @@ export class ChristmasShow extends HolidayShow {
   }
 
   protected override giant(v: ShowView, byHand: boolean): void {
-    if (this.nextTurn('giant') % 2) super.giant(v, byHand);
+    if (!byHand && this.nextTurn('giant') % 2) super.giant(v, byHand);
     else if (this.room(v).sky >= this.room(v).unit * 0.3 || byHand) this.sleigh(v);
   }
 
@@ -149,8 +150,8 @@ export class ChristmasShow extends HolidayShow {
 
   /** Santa's sleigh behind four reindeer: over the horizon, across the sky, a trail of embers behind it. */
   private sleigh(v: ShowView): void {
-    const { rnd } = this, { unit, sky } = this.room(v), dir = rnd() < 0.5 ? 1 : -1, k = unit * 0.034, wave = unit * 0.022, phase = rnd() * 6;
-    const way = this.skyway(v, Math.max(unit * 0.25, sky) * (0.36 + rnd() * 0.14), dir), speed = 1 / SLEIGH_S;
+    const { rnd } = this, { unit } = this.room(v), dir = rnd() < 0.5 ? 1 : -1, k = unit * 0.034, wave = unit * 0.022, phase = rnd() * 6;
+    const way = this.skyway(v, this.flight(v), dir), speed = 1 / SLEIGH_S;
     const path = (t: number): Vec3 => add(way(t * speed), [0, 1, 0], wave * Math.sin(t * 1.3 + phase));
     // How long the way takes over one length of the team, so that each of them rides on the path itself.
     const gap = (k * 2.05) / (Math.hypot(...add(way(0.52), way(0.48), -1)) / (0.04 * SLEIGH_S));

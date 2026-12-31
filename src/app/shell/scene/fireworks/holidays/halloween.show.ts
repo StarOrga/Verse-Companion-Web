@@ -64,9 +64,10 @@ export class HalloweenShow extends HolidayShow {
     }
   }
 
-  protected override shells(big: boolean): readonly (ShellType | Burst)[] {
+  protected override shells(big: boolean, byHand: boolean): readonly (ShellType | Burst)[] {
     const face = figureBurst((n) => pumpkin(n * 1.7, ORANGE, WITCH, FIRE), { turn: 0.25, tail: 0.1 }), spook = figureBurst((n) => ghost(n * 1.2, PALE, POISON), { turn: 0.25 });
     const wings = figureBurst((n) => bat(n * 1.1, PURPLE, POISON, 0.3), { turn: 0.2 });
+    if (byHand) return [face, spook, wings];
     return big ? [face, face, spook, wings, 'willow', 'crackle'] : [spook, wings, 'peony', 'willow', 'crackle', 'chrysanthemum'];
   }
 

@@ -153,7 +153,7 @@ export class FireworkShow {
     if (act === 'twinkle' && byHand) this.town();
     else if (act === 'twinkle') this.twinkle(v);
     else if (act === 'rocket') this.rocket(v, byHand);
-    else if (act === 'hq') this.salute(v);
+    else if (act === 'hq') this.salute(v, byHand);
     else this.giant(v, byHand);
   }
 
@@ -238,9 +238,7 @@ export class FireworkShow {
   }
 
   /** The small things over the towns stay in the air for long. */
-  protected get popsLast(): boolean {
-    return false;
-  }
+  protected readonly popsLast: boolean = false;
 
   /** One small thing over a town, `radius` planet radii large. */
   protected pop(at: Vec3, radius: number, colour: Rgb, emit: Emit): void {
@@ -266,8 +264,8 @@ export class FireworkShow {
   }
 
   /** A rocket that clears the atmosphere: big enough to see how its shell is built. */
-  /** What may burst above the atmosphere, for the large and for the small rockets. */
-  protected shells(big: boolean): readonly (ShellType | Burst)[] {
+  /** What may burst above the atmosphere, for the large and for the small rockets, and what a press of the reader's sends up. */
+  protected shells(big: boolean, _byHand: boolean): readonly (ShellType | Burst)[] {
     return big ? ['peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crossette', 'crackle'] : ['peony', 'peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crackle'];
   }
 
@@ -277,7 +275,7 @@ export class FireworkShow {
     const at = this.site(v, 0.03 + rnd() * 0.94, big ? rnd() * 0.3 - 0.1 : rnd() ** 1.5 * 0.8 - 0.04);
     const radius = unit * (big ? 0.07 + rnd() * 0.045 : 0.026 + rnd() * 0.03);
     const height = unit * (big ? 0.17 + rnd() * 0.13 : 0.06 + rnd() * 0.08);
-    this.shell(v, at, { height, radius, ...typed(this.pick(this.shells(big))), climb: big ? 1.7 + rnd() * 0.5 : 1.05 + rnd() * 0.4, stars: big ? 110 : 56, sparks: big ? 26 : 13, exhaust: big ? 800 : 280, size: big ? 1.9 : 1.35, burn: big ? 2 + rnd() * 0.5 : 1.25 + rnd() * 0.4, lean: 0.12 }, false);
+    this.shell(v, at, { height, radius, ...typed(this.pick(this.shells(big, byHand))), climb: big ? 1.7 + rnd() * 0.5 : 1.05 + rnd() * 0.4, stars: big ? 110 : 56, sparks: big ? 26 : 13, exhaust: big ? 800 : 280, size: big ? 1.9 : 1.35, burn: big ? 2 + rnd() * 0.5 : 1.25 + rnd() * 0.4, lean: 0.12 }, false);
   }
 
   /** Half the width of the outpost, in planet radii. Phones draw it at twice its size (shell-scene.component.scss). */
@@ -286,7 +284,7 @@ export class FireworkShow {
   }
 
   /** The outpost's own salute: a fan of rockets from its pads, now and then over two fountains. */
-  protected salute(v: ShowView): void {
+  protected salute(v: ShowView, _byHand: boolean): void {
     const { rnd } = this, { unit, sky } = this.room(v);
     const n = 3 + Math.floor(rnd() * 5), fan = 0.35 + rnd() * 0.5, sweep = rnd() < 0.5 ? 1 : -1, gap = rnd() < 0.3 ? 0 : 0.13 + rnd() * 0.12;
     const type = this.pick<ShellType>(['peony', 'chrysanthemum', 'willow', 'crackle', 'palm', 'ring']), colours = this.pair();

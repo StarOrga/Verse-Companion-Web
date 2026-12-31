@@ -49,9 +49,9 @@ describe('the holidays\' shows', () => {
       let n = 0;
       const show = showOf(holiday, (_, w) => w(() => n++), undefined, seeded(i * 31 + 1));
       // Its kinds take turns.
-      for (let turn = 0; turn < 3; turn++) {
+      for (let turn = 0; turn < 6; turn++) {
         n = 0;
-        show.fire(act, DESKTOP, true);
+        show.fire(act, DESKTOP, turn > 2);
         expect(n, `${holiday} ${act}`).toBeGreaterThan(0);
         expect(n, `${holiday} ${act}`).toBeLessThan(show.cost[act]);
       }
@@ -128,7 +128,7 @@ describe('the holidays\' shows', () => {
       { p: [0.5, t * 0.2, 0], c: [0, 1, 0], s: 2 },
     ];
     writeMotion(4, 20, pose, (p) => parts.push(p), 1);
-    for (let t = 0.01; t < 4; t += 0.037) {
+    for (let t = 0.0113; t < 4; t += 0.037) {
       const alive = parts.filter((p) => p.at <= t + 1 && t + 1 < p.at + p.life);
       expect(alive.length).toBe(2);
       for (const q of pose(t)) {

@@ -11,7 +11,7 @@ export interface Light {
 }
 
 /** Hardly any air: a piece of a movement flies straight at an even pace. */
-const FREE = 0.01;
+const FREE = 0.001;
 const UP: Vec3 = [0, 1, 0];
 
 /**

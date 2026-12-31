@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BETA_AREAS, BetaArea, BetaService } from '../../core/beta.service';
-import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.component';
 import { HolidayPreviewService } from '../scene/fireworks/holiday-preview.service';
 import { HOLIDAYS, HolidayId } from '../scene/fireworks/holidays';
 import { SceneCameraService } from '../scene/scene-camera.service';
@@ -15,7 +14,7 @@ import { SceneCameraService } from '../scene/scene-camera.service';
 @Component({
   selector: 'sc-beta-panel',
   standalone: true,
-  imports: [TranslatePipe, ScSelectComponent],
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="pbody">
@@ -31,10 +30,14 @@ import { SceneCameraService } from '../scene/scene-camera.service';
         </button>
       }
       @if (staff() && preview.allowed() && beta.state().shell) {
-        <div class="holiday">
-          <span class="label">{{ 'fireworks.preview.label' | translate }}</span>
-          <sc-select [options]="holidays" [value]="preview.holiday()" [disabled]="still" placeholderKey="fireworks.preview.none"
-                     [ariaLabel]="'fireworks.preview.label' | translate" (valueChange)="preview.pick($any($event))" />
+        <div class="holiday" role="group" aria-labelledby="sc-holiday-preview">
+          <span class="label" id="sc-holiday-preview">{{ 'fireworks.preview.label' | translate }}</span>
+          <div class="chips">
+            @for (h of holidays; track h) {
+              <button type="button" class="chip" [attr.aria-pressed]="preview.holiday() === h" [disabled]="still"
+                      (click)="preview.pick(h)">{{ (h ? 'fireworks.' + h + '.day' : 'fireworks.preview.none') | translate }}</button>
+            }
+          </div>
           @if (still) { <p class="hint">{{ 'fireworks.preview.still' | translate }}</p> }
         </div>
       }
@@ -53,6 +56,15 @@ import { SceneCameraService } from '../scene/scene-camera.service';
     .sw:disabled { opacity: 0.45; cursor: not-allowed; }
     .sw:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .holiday { display: flex; flex-direction: column; gap: var(--sc-space-1); padding: var(--sc-space-2); color: var(--sc-fg-1); }
+    .chips { display: flex; flex-wrap: wrap; gap: var(--sc-space-1); }
+    .chip {
+      min-height: max(32px, var(--sc-tap-min, 32px)); padding: 0 var(--sc-space-3); border: 1px solid var(--sc-border); border-radius: 999px;
+      background: none; color: var(--sc-fg-1); font: inherit; font-size: max(13px, var(--sc-fs-floor)); cursor: pointer;
+    }
+    .chip:hover { background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
+    .chip[aria-pressed='true'] { background: color-mix(in srgb, var(--sc-accent) 24%, transparent); border-color: var(--sc-accent); }
+    .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+    .chip:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .hint { margin: 0; color: var(--sc-fg-2); font-size: max(13px, var(--sc-fs-floor)); }
     .label { font-size: max(0.82rem, var(--sc-fs-floor)); }
     .knob-track { position: relative; flex: none; width: 38px; height: 22px; border-radius: 999px;
@@ -69,7 +81,8 @@ export class BetaPanelComponent {
   protected readonly preview = inject(HolidayPreviewService);
   /** Under reduced motion no show runs, so there is nothing to preview. */
   protected readonly still = inject(SceneCameraService).reducedMotion();
-  protected readonly holidays: readonly ScSelectOption[] = HOLIDAYS.map((h: HolidayId) => ({ value: h, labelKey: `fireworks.${h}.day` }));
+  /** null = whatever the calendar says. */
+  protected readonly holidays: readonly (HolidayId | null)[] = [null, ...HOLIDAYS];
   readonly areas = input<readonly BetaArea[]>(BETA_AREAS);
   readonly staff = input(false);
 }
