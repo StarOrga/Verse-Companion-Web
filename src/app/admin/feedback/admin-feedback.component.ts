@@ -2187,8 +2187,7 @@ export class AdminFeedbackComponent implements OnInit {
     const place = this.ways().get(m.id)!.place;
     this.spots.go(place, this.embedded());
     if (this.embedded() && this.openId() !== m.id) this.openTopic(m.id);
-    // The place is this very page: the opened topic would cover it.
-    if (!this.embedded() && !this.twoPane() && this.spots.onBoard(place)) this.dismissSheets();
+    if (!this.embedded() && !this.twoPane() && this.spots.onBoard(place)) this.dismissSheets(); // It would cover its own place.
   }
 
   closeTopic(): void {
