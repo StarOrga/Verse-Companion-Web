@@ -2412,6 +2412,30 @@
         ]
       }
     ],
+    ".github/workflows/web-ci.yml›changes job›WEB_RE": [
+      {
+        "ship": "claude/project-thread-khlrwe",
+        "by": "JerryT2T",
+        "value": "upstream list plus assets-cdn/",
+        "decided": true,
+        "at": "2026-12-31T12:08:20.561Z",
+        "hunks": [
+          "82a0d82b5db6"
+        ]
+      }
+    ],
+    "cloudflare/assets-worker/src/index.js›CORS›Access-Control-Allow-Headers": [
+      {
+        "ship": "claude/project-thread-khlrwe",
+        "by": "JerryT2T",
+        "value": "same value incl. if-range, moved to assets-cdn/lib/keys.js",
+        "decided": true,
+        "at": "2026-12-31T12:08:20.561Z",
+        "hunks": [
+          "676fdf3cafea"
+        ]
+      }
+    ],
     "codex-detail.component.spec.ts › Holotable test › comment": [
       {
         "ship": "claude/laughing-proskuriakova-df9d1a",
