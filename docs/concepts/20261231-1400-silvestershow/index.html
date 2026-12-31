@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silvestershow auf dem Hauptplaneten</title>
+<meta name="claude:search" content="Laufendes Designkonzept einer Silvestershow: Feuerwerk über einem Planeten, vom Glitzern der Städte bis zu Riesenraketen auf Sonnenhöhe. Jede Stufe lässt sich einzeln zünden, abschalten und in Zeitlupe ansehen. Dunkle Weltraum-Bühne.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;600&display=swap');
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:#050d16;color:#e6f1f7;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Orbitron,Inter,sans-serif;font-weight:500;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(24px,3.2vw,38px)}
+h2{font-size:clamp(20px,2.4vw,30px)}
+p{margin:0;max-width:68ch}
+.stage{position:relative;aspect-ratio:16/9;max-height:78vh;width:100%;overflow:hidden;background:#02070d}
+.stage>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block}
+.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#0b1d2c}
+.act{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:16px 20px;border-right:1px solid #050d16}
+.act b{font-size:17px}
+.act span{grid-column:1/-1;color:#a9c0cd;font-size:14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #52c1e6;background:transparent;color:#dff5ff;cursor:pointer}
+button:hover{background:#123348}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+label{display:inline-flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:#52c1e6}
+input[type=range]{width:min(320px,60vw);height:44px;accent-color:#ffb347}
+.wrap{max-width:1240px;margin:auto;padding:0 20px}
+.head{padding:22px 20px 18px;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;align-items:center}
+.tail{background:#0b1d2c;margin-top:56px;padding:44px 0}
+.tail .wrap{display:grid;gap:22px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+figure{margin:0}
+figure canvas{display:block;width:100%;height:min(62vh,560px);background:#02070d;border-radius:8px}
+figcaption{padding-top:10px;color:#c3d5df}
+figcaption b{color:#fff}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 28px;padding-block:48px 64px}
+.rules b{display:block;font:500 18px/1.25 Orbitron,sans-serif;margin-bottom:8px}
+.rules p{color:#bcd0db;font-size:15px}
+.note{color:#8ea8b7;font-size:14px}
+@media(max-width:860px){.bar,.rules{grid-template-columns:1fr 1fr}.act{border-bottom:1px solid #050d16}.stage{aspect-ratio:4/3}}
+@media(max-width:520px){.act{grid-template-columns:1fr}.act span{order:2}.act button{order:3}figure canvas{height:340px}.act{padding:14px}.rules{grid-template-columns:1fr}.pair{gap:8px}}
+</style>
+</head>
+<body>
+<header class="head wrap">
+  <h1>Silvestershow auf dem Hauptplaneten</h1>
+  <label>Tempo <input type="range" id="speed" min="0.1" max="1" step="0.05" value="1" aria-label="Tempo der Show"><span id="speedv">normal</span></label>
+</header>
+<div class="stage" id="stage">
+  <img src="stage-back.webp" alt="Der Hauptplanet der Verse-Seite bei Nacht">
+  <canvas id="show" aria-hidden="true"></canvas>
+  <img src="stage-front.webp" alt="">
+</div>
+<div class="bar" id="bar"></div>
+
+<section class="tail"><div class="wrap">
+  <h2>Der Schweif ist Glut, kein Strich</h2>
+  <div class="pair">
+    <figure><canvas id="line" aria-hidden="true"></canvas><figcaption><b>So nicht:</b> eine Linie, die mitläuft.</figcaption></figure>
+    <figure><canvas id="ember" aria-hidden="true"></canvas><figcaption><b>So gebaut:</b> Jeder Funke verlässt die Düse mit eigenem Schwung, wird von der Luft gebremst, sinkt, kühlt ab und verglüht einzeln.</figcaption></figure>
+  </div>
+  <p class="note">Auch jeder Stern einer Explosion zieht so einen Glutschweif hinter sich her und biegt sich mit der Schwerkraft nach unten.</p>
+</div></section>
+
+<section class="rules wrap">
+  <div><b>Wann</b><p>31. Dezember und 1. Januar, beide Tage komplett. Kein Warten auf Mitternacht, überall gleichzeitig, auch auf der Tagseite.</p></div>
+  <div><b>Wo</b><p>Nur auf der Verse-Startseite, immer hinter Titel, Suche, Planeten und HQ. Raketen von der Rückseite tauchen erst über dem Horizont auf.</p></div>
+  <div><b>Beim Lesen</b><p>Wer nach unten scrollt, bekommt nur noch gedämpftes Glitzern. Die Riesen und das HQ machen dann Pause.</p></div>
+  <div><b>Rücksicht</b><p>Zwischen zwei Riesen liegen immer mehrere Sekunden, damit der Bildschirm nicht flackert. Bei „Bewegung reduzieren“ bleibt der Himmel still.</p></div>
+</section>
+
+<script src="engine.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const ACTS = [
+    ['twinkle', 'Städte', 'Funkeln auf der ganzen Welt'],
+    ['rocket', 'Raketen', 'Über der Atmosphäre, mit Struktur'],
+    ['hq', 'HQ-Salut', 'Fächer und Fontänen vom Stützpunkt'],
+    ['giant', 'Riesen', 'Bis auf Sonnenhöhe, links, rechts, Mitte'],
+  ];
+  $('bar').innerHTML = ACTS.map(([id, name, text]) => `<div class="act"><label><input type="checkbox" id="on-${id}" checked><b>${name}</b></label><button type="button" id="go-${id}">Zünden</button><span>${text}</span></div>`).join('');
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let speed = 1;
+  $('speed').addEventListener('input', (e) => {
+    speed = +e.target.value;
+    $('speedv').textContent = speed > 0.97 ? 'normal' : `${Math.round(speed * 100)} %`;
+  });
+
+  // Die Bühne: dieselbe Maschine wie in der App, über einem Standbild der echten Seite (1600 x 900).
+  const fit = (c, r) => r.resize(c.clientWidth, c.clientHeight, Math.min(1.5, devicePixelRatio || 1));
+  const stageView = () => {
+    const w = $('show').clientWidth, h = $('show').clientHeight, k = Math.max(w / 1600, h / 900);
+    return { cx: w / 2 + (GEO.cx - 800) * k, cy: h - (900 - GEO.cy) * k, r: GEO.r * k, w, h };
+  };
+  const GEO = { cx: 800, cy: 1852, r: 1280 };
+  let main = null, show = null;
+  try {
+    main = new Silvester.FireworkRenderer($('show'), 90000);
+    show = new Silvester.FireworkShow(main.launch);
+  } catch { $('show').remove(); }
+
+  // Die Lupe: eine einzelne Rakete groß, links als Linie, rechts als Glut.
+  let lens = null;
+  try { lens = new Silvester.FireworkRenderer($('ember'), 20000); } catch { /* ohne WebGL 2 bleibt die Lupe leer */ }
+  const LOOP = 5.6;
+  let lensT = LOOP;
+  const lensView = () => { const c = $('ember'); return { cx: c.clientWidth / 2, cy: c.clientHeight * 0.97 + 1600, r: 1600, w: c.clientWidth, h: c.clientHeight }; };
+  const LEAN = () => Math.min(32, $('ember').clientWidth * 0.08);
+  const plan = (h) => ({ from: [-LEAN() / 1600, 1, 0], up: [0, 1, 0], lean: [(LEAN() * 1.6) / 1600, 0, 0], height: (h * 0.68) / 1600, radius: Math.min(h * 0.24, $('ember').clientWidth * 0.42) / 1600, climb: 2.6, type: 'chrysanthemum', c1: [0.24, 0.92, 0.95], c2: [1, 0.4, 0.66], stars: 120, sparks: 40, exhaust: 2200, size: 2.6, burn: 2.6 });
+  const drawLine = (t) => {
+    const c = $('line'), w = c.clientWidth, h = c.clientHeight, d = Math.min(2, devicePixelRatio || 1);
+    if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+    const g = c.getContext('2d');
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const at = (s) => { const u = Math.min(1, Math.max(0, s / 2.5)), y = 1 - (1 - u) ** 2; return [w / 2 - LEAN() + LEAN() * 1.6 * u, h * 0.97 - h * 0.68 * y]; };
+    if (t < 2.5) {
+      const [x, y] = at(t), [a, b] = at(t - 0.4), grad = g.createLinearGradient(x, y, a, b);
+      grad.addColorStop(0, '#ffd98a'); grad.addColorStop(1, 'transparent');
+      g.strokeStyle = grad; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(a, b); g.stroke();
+    } else if (t < 5) {
+      const u = (t - 2.5) / 2.5, [x, y] = at(2.5), r = Math.min(h * 0.24, w * 0.42) * (1 - (1 - u) ** 3);
+      g.strokeStyle = `rgba(61,235,242,${1 - u})`; g.lineWidth = 2;
+      for (let i = 0; i < 24; i++) { const q = (i / 24) * 6.283; g.beginPath(); g.moveTo(x + Math.cos(q) * r * 0.7, y + Math.sin(q) * r * 0.7); g.lineTo(x + Math.cos(q) * r, y + Math.sin(q) * r); g.stroke(); }
+    }
+  };
+
+  const size = () => { if (main) fit($('show'), main); if (lens) fit($('ember'), lens); };
+  addEventListener('resize', size);
+  size();
+  for (const [id] of ACTS) {
+    $(`on-${id}`).addEventListener('change', (e) => { if (show) show.on[id] = e.target.checked; });
+    $(`go-${id}`).addEventListener('click', () => {
+      if (!show) return;
+      for (let i = 0; i < (id === 'twinkle' ? 40 : 1); i++) show.fire(id, stageView());
+      if (still) run();
+    });
+  }
+  let last = 0, running = false, until = 0;
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000) * speed;
+    last = now;
+    if (main) { if (!still) show.step(dt, stageView()); main.draw(dt, stageView(), 1); }
+    if (!still) {
+      // Etwas langsamer als die Bühne, damit man die Funken einzeln sieht.
+      const slow = dt * 0.6;
+      lensT += slow;
+      if (lensT >= LOOP) { lensT = 0; if (lens) lens.launch(true, (emit) => Silvester.writeShell(plan($('ember').clientHeight), Math.random, emit)); }
+      if (lens) lens.draw(slow, lensView(), 1);
+      drawLine(lensT);
+    }
+    if (still && now > until) { running = false; return; }
+    requestAnimationFrame(tick);
+  };
+  // Bei reduzierter Bewegung läuft nichts von allein, nur was selbst gezündet wurde.
+  const run = () => { until = performance.now() + 9000; if (!running) { running = true; last = 0; requestAnimationFrame(tick); } };
+  if (!still) run();
+}
+</script>
+</body>
+</html>

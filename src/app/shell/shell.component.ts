@@ -77,6 +77,8 @@ import { LayoutService } from '../core/layout/layout.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { FusionBarComponent } from './fusion-bar/fusion-bar.component';
 import { ShellSceneComponent } from './scene/shell-scene.component';
+import { FireworkDeskComponent } from './scene/fireworks/firework-desk.component';
+import { FireworkDeskService } from './scene/fireworks/firework-desk.service';
 import { MainHeaderComponent } from './main-header/main-header.component';
 import { ADMIN_HUB, isMainHeaderPage } from './fusion-bar/fusion-bar.model';
 import { ShellChromeService } from './fusion-bar/shell-chrome.service';
@@ -86,7 +88,7 @@ import { avatarUrlOf } from './avatar-url';
 @Component({
   selector: 'sc-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, FooterComponent, QuickSearchComponent, VerseStatusChipComponent, FeedbackFabComponent, UserFeedbackFabComponent, FeedbackDockComponent, DeferErrorComponent, StarToastComponent, UndoToastComponent, AccountNoticeComponent, CodexSearchBarComponent, FeedbackSpotsComponent, FeedbackCaptureComponent, BetaFabComponent, ViewToggleFabComponent, FabDialComponent, NgTemplateOutlet, FusionBarComponent, ShellSceneComponent, MainHeaderComponent, ScTooltipDirective, KartographCrestComponent, AppsMenuComponent, MerklisteComponent, ScActionDirective, WishCartDialogComponent, SlowNavigationComponent, ScPopupMotionDirective, ScPopupComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, FooterComponent, QuickSearchComponent, VerseStatusChipComponent, FeedbackFabComponent, UserFeedbackFabComponent, FeedbackDockComponent, DeferErrorComponent, StarToastComponent, UndoToastComponent, AccountNoticeComponent, CodexSearchBarComponent, FeedbackSpotsComponent, FeedbackCaptureComponent, BetaFabComponent, ViewToggleFabComponent, FabDialComponent, NgTemplateOutlet, FusionBarComponent, ShellSceneComponent, FireworkDeskComponent, MainHeaderComponent, ScTooltipDirective, KartographCrestComponent, AppsMenuComponent, MerklisteComponent, ScActionDirective, WishCartDialogComponent, SlowNavigationComponent, ScPopupMotionDirective, ScPopupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.verse-overlay]': 'verseOverlay()',
@@ -541,6 +543,8 @@ import { avatarUrlOf } from './avatar-url';
     <sc-view-toggle-fab />
     <!-- Phone / compact: β, the view switch and the page's actions fold into one Tools dial (the FABs above are hidden there). -->
     <sc-fab-dial [area]="betaArea()" />
+    <!-- New Year's: launch the hub's fireworks by hand (scene/fireworks). -->
+    @defer (when fireworkDesk.live()) { <sc-firework-desk /> } @error { <sc-defer-error quiet source="shell.fireworkDesk" /> }
 
     <sc-feedback-fab />
     <sc-user-feedback-fab />
@@ -1114,6 +1118,7 @@ export class ShellComponent implements AfterViewInit {
   protected readonly brandName = BRAND_NAME;
   readonly auth = inject(AuthService);
   readonly dockGate = inject(FeedbackDockGate);
+  protected readonly fireworkDesk = inject(FireworkDeskService);
   readonly roles = inject(RoleService);
   readonly imp = inject(ImpersonationService);
   readonly profile = inject(ProfileService);

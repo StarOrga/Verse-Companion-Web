@@ -11270,6 +11270,24 @@
   "chrome": {
     "search": "Search"
   },
+  "fireworks": {
+    "title": "Fireworks",
+    "open": "Launch fireworks yourself",
+    "auto": "On their own",
+    "tempo": "Speed",
+    "launch": {
+      "twinkle": "Light up towns",
+      "rocket": "Launch rockets",
+      "hq": "Launch from HQ",
+      "giant": "Launch giants"
+    },
+    "autoAria": {
+      "twinkle": "Towns on their own",
+      "rocket": "Rockets on their own",
+      "hq": "HQ on its own",
+      "giant": "Giants on their own"
+    }
+  },
   "corner": {
     "dial": {
       "open": "Tools",

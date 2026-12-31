@@ -11270,6 +11270,24 @@
   "chrome": {
     "search": "Suche"
   },
+  "fireworks": {
+    "title": "Feuerwerk",
+    "open": "Feuerwerk selbst zünden",
+    "auto": "Von selbst",
+    "tempo": "Tempo",
+    "launch": {
+      "twinkle": "Städte zünden",
+      "rocket": "Raketen zünden",
+      "hq": "HQ zünden",
+      "giant": "Riesen zünden"
+    },
+    "autoAria": {
+      "twinkle": "Städte von selbst",
+      "rocket": "Raketen von selbst",
+      "hq": "HQ von selbst",
+      "giant": "Riesen von selbst"
+    }
+  },
   "corner": {
     "dial": {
       "open": "Werkzeuge",
