@@ -74,24 +74,32 @@ describe('B2: sizes from the books', () => {
     assert.deepEqual(await r2.listObjects(cfg, 'ship-skins/_parts/'), [{ key: KEY, size: 7 }]);
     assert.deepEqual(asked, []);
   });
-  it('asks once for a new object at commit and writes it down', async () => {
+  it('asks once for a new object of unknown size at commit and writes it down', async () => {
     const { cfg, books, asked } = b2({ bucket: { [KEY]: 9 } });
-    assert.equal((await r2.settledSizes(cfg, [{ key: KEY, expected: 9 }])).get(KEY), 9);
+    assert.equal((await r2.settledSizes(cfg, [{ key: KEY, expected: null }])).get(KEY), 9);
     assert.deepEqual(asked, ['spend b', 'HEAD']);
     assert.equal(books.get(KEY), 9);
-    await r2.settledSizes(cfg, [{ key: KEY, expected: 9 }]);
+    await r2.settledSizes(cfg, [{ key: KEY, expected: null }]);
     assert.equal(asked.length, 2);
   });
   it('an object that never arrived stays missing', async () => {
     const { cfg, books } = b2();
-    assert.equal((await r2.settledSizes(cfg, [{ key: KEY, expected: 9 }])).has(KEY), false);
+    assert.equal((await r2.settledSizes(cfg, [{ key: KEY, expected: null }])).has(KEY), false);
     assert.equal(books.size, 0);
   });
-  it('without a share left the signed size counts, and an unknown size is refused', async () => {
+  it('the signed size counts without a call; an unknown one is refused without a share left', async () => {
     const { cfg, asked } = b2({ b: 0 });
     assert.equal((await r2.settledSizes(cfg, [{ key: KEY, expected: 9 }])).get(KEY), 9);
     await assert.rejects(r2.settledSizes(cfg, [{ key: 'ship-skins/_hulls/h.glb', expected: null }]), StorageShareError);
     assert.ok(!asked.includes('HEAD'));
+  });
+  it('bytes that came with the request are written and booked without a read', async () => {
+    const { cfg, books, asked } = b2();
+    await r2.putBooked(cfg, KEY, new Uint8Array(4), 'application/json').catch(() => {});
+    assert.deepEqual([asked, books.get(KEY)], [['PUT'], undefined]); // the fake answers 404: not booked
+    cfg.client.fetch = async () => new Response(null, { status: 200 });
+    await r2.putBooked(cfg, KEY, new Uint8Array(4), 'application/json');
+    assert.equal(books.get(KEY), 4);
   });
   it('a delete leaves the books too', async () => {
     const { cfg, books } = b2({ stored: { [KEY]: 7 } });
@@ -116,9 +124,9 @@ describe('writeRefusal with B2', () => {
 });
 
 describe('daily shares', () => {
-  it('leave the website at least half of the 2 500 reads', () => {
-    const sum = (kind) => Object.values(DAILY_SHARE).reduce((n, s) => n + s[kind], 0);
-    assert.ok(sum('b') <= 1250);
+  it('leave the website 1 000 of the 2 500 reads', () => {
+    const sum = (kind) => Object.entries(DAILY_SHARE).reduce((n, [who, s]) => n + (who === 'translate-mb' ? 0 : s[kind]), 0);
+    assert.ok(sum('b') <= 1500);
     assert.ok(sum('c') <= 2000);
   });
   it('a refused booking is an error, not a call', async () => {

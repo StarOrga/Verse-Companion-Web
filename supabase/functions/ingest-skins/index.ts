@@ -76,6 +76,7 @@ import {
   getObject,
   listObjects,
   presignPut,
+  putBooked,
   r2FromEnv,
   settledSizes,
   sizesOf,
@@ -209,12 +210,20 @@ function r2Failed(code: string, e: unknown, path?: string): Response {
   return r2Failure(code, e, CORS, path);
 }
 
+/** Bytes of a text that came with the request; null when none did or it is over `max` (then the bucket is read). */
+function sentText(v: unknown, max: number): Uint8Array<ArrayBuffer> | null {
+  if (typeof v !== 'string' || !v) return null;
+  const bytes = new TextEncoder().encode(v);
+  return bytes.byteLength <= max ? bytes : null;
+}
+
 interface PackageBody {
   action?: string;
   kind?: unknown;
   entity_class?: unknown;
   ship_id?: unknown;
   manifest_sha256?: unknown;
+  manifest?: unknown;
   objects?: { type?: unknown; sha256?: unknown; bytes?: unknown }[];
 }
 
@@ -223,10 +232,11 @@ interface PackageBody {
  *   package_sign   { kind, entity_class, manifest_sha256, objects:[{type, sha256, bytes}] }
  *                  -> { ok, unchanged:true }   the row already names this manifest
  *                  -> { ok, uploads:[{type, sha256, path, signedUrl, exists?}] }
- *   package_commit { kind, entity_class, manifest_sha256, ship_id? }
+ *   package_commit { kind, entity_class, manifest_sha256, manifest?, ship_id? }
  *                  -> { ok, entity_class, part_count, total_bytes }
- * R2 only: packages have no Supabase-bucket fallback. Commit re-reads the
- * manifest, checks its hash, derives every row field from it and verifies each
+ * R2 only: packages have no Supabase-bucket fallback. Commit takes the text of the
+ * manifest from the request (uploader 0.93+) or re-reads it (a read of the day's
+ * share with B2), checks its hash, derives every row field from it and verifies each
  * object it names is stored at the declared size.
  */
 async function handlePackage(
@@ -298,9 +308,10 @@ async function handlePackage(
   let refs: ManifestRefs;
   let manifestBytes: number;
   try {
+    const sent = sentText(body.manifest, MAX_BYTES.manifest);
     let bytes: Uint8Array;
     try {
-      bytes = await getObject(r2, manifestKey, MAX_BYTES.manifest);
+      bytes = sent ?? await getObject(r2, manifestKey, MAX_BYTES.manifest);
     } catch (e) {
       if (/HTTP 404$/.test((e as Error).message)) return json({ error: 'manifest_missing', message: manifestPath }, 409);
       throw e;
@@ -308,9 +319,10 @@ async function handlePackage(
     const check = await checkManifestBytes(bytes, manifestSha, kind, entityClass);
     if (!check.ok) {
       // A wrong manifest no row references yet must not stay under its address.
-      if (!unchanged) await deleteObject(r2, manifestKey);
+      if (!unchanged && !sent) await deleteObject(r2, manifestKey);
       return json({ error: check.error, message: check.message }, 409);
     }
+    if (sent) await putBooked(r2, manifestKey, sent, 'application/json');
     refs = check.refs;
     manifestBytes = bytes.byteLength;
     // Everything the manifest names must be stored at the declared size — a
@@ -360,13 +372,15 @@ interface BlueprintBody {
   objects?: unknown;
   full_sha256?: unknown;
   icon_sha256?: unknown;
+  full_svg?: unknown;
+  icon_svg?: unknown;
 }
 
 /**
  * Blueprint actions (data-uploader/docs/blueprint.md):
  *   blueprint_sign   { ship_id, objects:[{type:'full'|'icon', sha256, bytes}] }
  *                    -> { ok, uploads:[{type, sha256, path, signedUrl, exists?}] }
- *   blueprint_commit { ship_id, full_sha256, icon_sha256 }
+ *   blueprint_commit { ship_id, full_sha256, icon_sha256, full_svg?, icon_svg? }
  *                    -> { ok, rows }   rows = ship_skins rows (the hull rows) now linked
  * R2 only. Commit reads both drawings back (hash + markup allow-list); a bad
  * object no row links is deleted. The drawings hang off the ship's hull rows
@@ -403,8 +417,8 @@ async function handleBlueprint(
   const icon = hullSha(body.icon_sha256);
   if (!full || !icon) return json({ error: 'invalid_body', message: 'full_sha256 and icon_sha256 must be lowercase hex sha256' }, 400);
   const wanted = [
-    { type: 'full' as const, sha: full, path: blueprintPath(full) },
-    { type: 'icon' as const, sha: icon, path: blueprintPath(icon) },
+    { type: 'full' as const, sha: full, path: blueprintPath(full), sent: sentText(body.full_svg, MAX_BLUEPRINT_BYTES.full) },
+    { type: 'icon' as const, sha: icon, path: blueprintPath(icon), sent: sentText(body.icon_svg, MAX_BLUEPRINT_BYTES.icon) },
   ];
   const isLinked = async (path: string): Promise<boolean> => {
     const { count, error } = await adminClient
@@ -415,8 +429,14 @@ async function handleBlueprint(
     return count !== 0;
   };
   try {
-    const settled = await settledSizes(r2, wanted.map((w) => ({ key: SKINS_PREFIX + w.path, expected: null })));
+    const settled = await settledSizes(r2, wanted.filter((w) => !w.sent).map((w) => ({ key: SKINS_PREFIX + w.path, expected: null })));
     for (const w of wanted) {
+      if (w.sent) {
+        const check = await checkBlueprintBytes(w.sent, w.sha, w.type);
+        if (!check.ok) return json({ error: check.error, message: check.message }, 409);
+        await putBooked(r2, SKINS_PREFIX + w.path, w.sent, 'image/svg+xml');
+        continue;
+      }
       const size = settled.get(SKINS_PREFIX + w.path) ?? null;
       if (size === null) return json({ error: 'blueprint_missing', message: w.path }, 409);
       const check = size > MAX_BLUEPRINT_BYTES[w.type]

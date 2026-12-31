@@ -14,7 +14,7 @@
 import { AwsClient } from 'https://esm.sh/aws4fetch@1.0.20';
 import { USAGE_QUERY, isFresh, monthStart, parseUsage, usageGate } from './_r2-usage.ts';
 import type { UsageReading } from './_r2-usage.ts';
-import { StorageShareError, storageBook } from './_storage-book.ts';
+import { storageBook } from './_storage-book.ts';
 import type { Purpose, StorageBook } from './_storage-book.ts';
 
 export interface R2Config {
@@ -106,6 +106,9 @@ export async function presignPut(cfg: R2Config, key: string, bytes?: number): Pr
 export interface R2Object {
   key: string;
   size: number;
+  /** MD5 of the bytes (hex) for everything written in one PUT. */
+  etag?: string;
+  modified?: string;
 }
 
 /** Pulls <Key>/<Size> pairs out of a ListObjectsV2 XML page. */
@@ -117,7 +120,9 @@ export function parseListPage(xml: string): {
   for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
     const key = /<Key>([\s\S]*?)<\/Key>/.exec(m[1])?.[1];
     const size = Number(/<Size>(\d+)<\/Size>/.exec(m[1])?.[1] ?? '0');
-    if (key) objects.push({ key: decodeXml(key), size });
+    const etag = /<ETag>(?:&quot;|")?([0-9a-f]{32})(?:&quot;|")?<\/ETag>/.exec(m[1])?.[1];
+    const modified = /<LastModified>([^<]+)<\/LastModified>/.exec(m[1])?.[1];
+    if (key) objects.push({ key: decodeXml(key), size, ...(etag ? { etag } : {}), ...(modified ? { modified } : {}) });
   }
   const truncated = /<IsTruncated>true<\/IsTruncated>/.test(xml);
   const next = /<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/.exec(xml)?.[1];
@@ -189,9 +194,9 @@ export async function sizesOf(cfg: R2Config, keys: string[]): Promise<Map<string
 }
 
 /**
- * Sizes at commit, when the uploader says its PUTs are through. The books do not know a new object yet. Its size is
- * asked with one HEAD; once today's share for that is used up, the size that was signed counts (`expected`, the
- * bucket took no other), and the daily listing removes an entry whose object never came.
+ * Sizes at commit, when the uploader says its PUTs are through. The books do not know a new object yet. Where the size
+ * is known (`expected`), it counts without a call: the upload was signed for exactly that length, and the daily listing
+ * removes an entry whose object never came. Without one the bucket is asked (one HEAD).
  */
 export async function settledSizes(cfg: R2Config, wanted: { key: string; expected: number | null }[]): Promise<Map<string, number>> {
   const known = await sizesOf(cfg, wanted.map((w) => w.key));
@@ -201,10 +206,7 @@ export async function settledSizes(cfg: R2Config, wanted: { key: string; expecte
   const queue = wanted.filter((w) => !known.has(w.key));
   await Promise.all(Array.from({ length: Math.min(8, queue.length) }, async () => {
     for (let w = queue.shift(); w !== undefined; w = queue.shift()) {
-      const size = await headSize(cfg, book, w.key).catch((e) => {
-        if (e instanceof StorageShareError && w!.expected !== null) return w!.expected;
-        throw e;
-      });
+      const size = w.expected ?? await headSize(cfg, book, w.key);
       if (size !== null) fresh.set(w.key, size);
     }
   }));
@@ -241,7 +243,7 @@ export async function getObject(cfg: R2Config, key: string, maxBytes: number): P
  * Direct PUT with the function's own key — for objects the function builds
  * itself (ingest-catalog's localization shards), not for uploader bytes.
  */
-export async function putObject(cfg: R2Config, key: string, body: string, contentType: string): Promise<void> {
+export async function putObject(cfg: R2Config, key: string, body: string | Uint8Array<ArrayBuffer>, contentType: string): Promise<void> {
   const res = await cfg.client.fetch(objectUrl(cfg, key), {
     method: 'PUT',
     body,
@@ -249,6 +251,12 @@ export async function putObject(cfg: R2Config, key: string, body: string, conten
     signal: AbortSignal.timeout(R2_FETCH_TIMEOUT_MS * 3),
   });
   if (!res.ok) throw new Error(`R2 put ${key} failed: HTTP ${res.status}`);
+}
+
+/** Writes an object under `ship-skins/` whose bytes came with the request, and books it. */
+export async function putBooked(cfg: R2Config, key: string, bytes: Uint8Array<ArrayBuffer>, contentType: string): Promise<void> {
+  await putObject(cfg, key, bytes, contentType);
+  await inBook(cfg, key)?.record(new Map([[key, bytes.byteLength]]));
 }
 
 export async function deleteObject(cfg: R2Config, key: string): Promise<void> {
