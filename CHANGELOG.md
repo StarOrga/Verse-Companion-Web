@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.332.1] - 2026-12-31
+
+### Added
+- Classic feedback panel: the title of an opened topic and a "Go there" link under it lead to the place the topic is about and make it blink, as in the beta panel; in the list the link stands under the row.
+
 ## [0.332.0] - 2026-12-31
 
 ### Added

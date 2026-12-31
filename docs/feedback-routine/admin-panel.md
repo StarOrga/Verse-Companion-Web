@@ -435,7 +435,7 @@ name, pin and tile.
   (`FeedbackDockService.takeLink`).
 - An author sees their own topic at the place they reported from: `my_feedback` does not carry the target.
 
-How the place is found (`src/app/feedback/am-ort/spot-jump.ts`, `sc-feedback-pins-layer`):
+How the place is found (`src/app/feedback/am-ort/spot-jump.ts`, `spot-follow.ts`, one implementation for both panels):
 
 1. The element (`spot.selector`), waited for up to 6 s after the page arrived, is scrolled into view and
    framed for a moment (`prefers-reduced-motion`: a still frame).
@@ -446,6 +446,20 @@ How the place is found (`src/app/feedback/am-ort/spot-jump.ts`, `sc-feedback-pin
 
 Leaving the page ends the jump, back on it the bubble is there again; a page that does not open brings
 the card back. A topic's link emits `feedback:spot_open`.
+
+**The same way in the classic board** (#549; `sc-admin-feedback` in the corner panel with the `feedback` beta off,
+and `/admin/feedback`). An opened topic's title is the link with "Hingehen" and the page name right under it; a row
+of the list keeps its title inside the button that opens the topic, so its link stands below that button (in
+"Geliefert" it takes the place of "Ansehen", which only knows the area). Place and address are the dock's
+(`boardPlace`, `placeLink`), so `target` wins here too.
+
+- A plain click opens the page, `SpotJumpService` follows it there, scrolls to the spot and blinks it. There are no
+  pins and no bubble. A spot that is gone reads "Stelle nicht mehr da" beside the link.
+- The corner panel minimizes at every width (the spot can lie under the docked window) and keeps the topic open, so
+  the launcher brings it back. `/admin/feedback` is left; the topic is parked for the board that opens next
+  (`FeedbackComposerSeedService.parkTopic`), the corner panel or the page itself.
+- No link: a topic without a reachable page, and one about the feedback panel itself (`panel: true`), whose reader
+  is in the panel already.
 
 **Which picture a topic shows** (`topicPicture`, `fitPicture` in
 `src/app/feedback/am-ort/panel-topics.ts`), in this order:

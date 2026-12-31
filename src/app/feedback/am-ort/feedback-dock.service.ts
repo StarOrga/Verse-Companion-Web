@@ -19,10 +19,10 @@ import { UserFeedbackService } from '../user-feedback.service';
 import { logWarn } from '../../core/log';
 import { ClipboardImage, firstPicture, orNullAfter, readClipboardImage } from './clipboard-offer';
 import { feedbackErrorKey } from './dock-errors';
-import { DockPin, pinEventState, pinsOnPage, routePath, sameRoutePath } from './dock-pins';
-import { PANEL_PARAM, PageTile, PanelStation, PanelTopic, TopicLink, linkedTopic, ownTopics, panelPins, pinOf, placeOf, stackOf, stationTopics, topicLink } from './panel-topics';
+import { DockPin, pinEventState, pinsOnPage, routePath } from './dock-pins';
+import { PANEL_PARAM, PageTile, PanelStation, PanelTopic, TopicLink, linkedTopic, ownTopics, panelPins, pinOf, placeLink, placeOf, stackOf, stationTopics } from './panel-topics';
 import { spotOf } from './pin-placement';
-import { SpotJump, jumpAfter } from './spot-jump';
+import { SpotJump, jumpAfter, startJump } from './spot-jump';
 import { TurnGroup, TurnPeople, nextTurnGroup, turnGroups } from './turn-groups';
 
 /** A clipboard read longer than this waits on the browser's permission prompt: sending stops waiting for it (#531). */
@@ -471,8 +471,7 @@ export class FeedbackDockService {
    * One about the panel itself opens it there, on the topic's card (#561).
    */
   linkOf(topic: Pick<PanelTopic, 'id' | 'route' | 'shipRoute' | 'view' | 'panel'>): TopicLink | null {
-    const place = placeOf(topic);
-    const link = topicLink(place, sameRoutePath(place, this.route()) ? null : topic.view);
+    const link = placeLink(topic, this.route());
     return link && topic.panel ? { ...link, query: { ...link.query, [PANEL_PARAM]: topic.id } } : link;
   }
 
@@ -495,14 +494,12 @@ export class FeedbackDockService {
     const link = this.linkOf(topic);
     const route = placeOf(topic);
     if (!route || !link) return false;
-    const target = this.router.serializeUrl(this.router.createUrlTree([link.path], { queryParams: link.query }));
-    // Already there: the router skips the navigation.
-    const page = target === this.router.url ? routePath(this.router.url) : null;
+    const jump = startJump(this.router, link, { topicId: topic.id, route, spot: topic.spot, bubble });
     this.close();
     this.lastTopicId.set(topic.id);
     this.hiddenStations.set(new Set());
-    this.at.set({ topicId: topic.id, page, open: bubble });
-    this.jump.set({ topicId: topic.id, route, spot: topic.spot, page, redirecting: false, bubble });
+    this.at.set({ topicId: topic.id, page: jump.page, open: bubble });
+    this.jump.set(jump);
     this.view.set('pins');
     return true;
   }

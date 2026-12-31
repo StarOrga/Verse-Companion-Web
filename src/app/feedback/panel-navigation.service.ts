@@ -29,4 +29,13 @@ export class PanelNavigationService {
   notifyInAppNavigation(): void {
     this._navigations.update((n) => n + 1);
   }
+
+  private readonly _spotJumps = signal(0);
+
+  /** Bumped when a topic's „Hingehen“ led to its place (#549): that spot can lie under the docked window too. */
+  readonly spotJumps = this._spotJumps.asReadonly();
+
+  notifySpotJump(): void {
+    this._spotJumps.update((n) => n + 1);
+  }
 }

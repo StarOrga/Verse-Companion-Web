@@ -14,6 +14,7 @@ import { CelebrationService } from './celebration.service';
 import { FeedbackMotionService } from './feedback-motion.service';
 import { AdminFeedbackComponent } from './admin-feedback.component';
 import { PanelNavigationService } from '../../feedback/panel-navigation.service';
+import { SpotJumpService } from '../../feedback/am-ort/spot-jump.service';
 import { FeedbackComposerSeedService } from '../../feedback/feedback-composer-seed.service';
 import { FeedbackMessage, FeedbackRow, FeedbackStatus } from './feedback.types';
 import { POSTHOG_GUARD_PROFILE_ID } from '../../feedback/feedback.types';
@@ -1733,6 +1734,60 @@ describe('AdminFeedbackComponent — opened from the "Feedback am Ort" sheet (#4
     const { cmp } = await mount(fixtureTables(), {}, { url: '/' });
     for (const band of ['admin', 'routine', 'nobody'] as const) {
       expect(cmp.bandCollapsed(band), band).toBe(false);
+    }
+  });
+});
+
+describe('AdminFeedbackComponent — the way to a topic\'s place (#549)', () => {
+  const tables = () => ({
+    admin_feedback: [
+      row('p1', 'needs_input', T('08'), { route: '/hq/storage?tab=a' }),
+      row('p2', 'needs_input', T('08'), { route: '/hq/storage', target: { route: '/codex', selector: '#x' } }),
+      row('p3', 'needs_input', T('08'), { route: '/hq', target: { route: '/hq', panel: true } }),
+      row('p4', 'needs_input', T('08')),
+    ],
+    admin_feedback_messages: [],
+    feedback_author_messages: [],
+  });
+  const card = (el: HTMLElement, cmp: AdminFeedbackComponent, id: string) => el.querySelector<HTMLElement>(`#${CSS.escape(cmp.cardDomId(id))}`)!;
+
+  it('links a row beside its toggle, the corrected place first, and none without a place or about the panel', async () => {
+    const { cmp, el } = await mount(tables());
+    const href = (id: string) => card(el, cmp, id).querySelector('a.go')?.getAttribute('href') ?? null;
+    expect(['p1', 'p2', 'p3', 'p4'].map(href)).toEqual(['/hq/storage?tab=a', '/codex', null, null]);
+    expect(el.querySelector('button a')).toBeNull();
+    expect(card(el, cmp, 'p1').querySelector('button.card-head')).not.toBeNull();
+  });
+
+  it('makes the title of an opened topic the link, with "Hingehen" under it; a plain title without a place', async () => {
+    const { fixture, cmp, el } = await mount(tables());
+    cmp.openTopic('p1');
+    fixture.detectChanges();
+    expect(el.querySelector('.sh-head a.lead')?.getAttribute('href')).toBe('/hq/storage?tab=a');
+    expect(el.querySelector('.sh-head a.go')?.getAttribute('href')).toBe('/hq/storage?tab=a');
+    cmp.openTopic('p4');
+    fixture.detectChanges();
+    expect(el.querySelector('.sh-head span.sh-title')?.textContent).toContain('Topic p4');
+    expect(el.querySelector('.sh-head a')).toBeNull();
+  });
+
+  it('a plain click leads there and leaves the topic open for the way back; a modified one is the browser\'s', async () => {
+    const { cmp, el } = await mount(tables());
+    const go = vi.spyOn(TestBed.inject(SpotJumpService), 'go').mockImplementation(() => undefined);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const link = card(el, cmp, 'p1').querySelector<HTMLElement>('a.go')!;
+    // The browser's own answer to the click (a new tab, a page load) stays out of the test.
+    const still = (e: Event) => e.preventDefault();
+    document.addEventListener('click', still);
+    try {
+      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+      expect(go).not.toHaveBeenCalled();
+      expect(cmp.openId()).toBeNull();
+      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      expect(go).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1', route: '/hq/storage?tab=a' }), true);
+      expect(cmp.openId()).toBe('p1');
+    } finally {
+      document.removeEventListener('click', still);
     }
   });
 });
