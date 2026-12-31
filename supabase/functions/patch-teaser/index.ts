@@ -15,7 +15,8 @@
 // Result: public.patch_teasers, read by the Verse hero; without a row the hero
 // shows "Neues in <version>". Graceful: every failure leaves the table untouched.
 // A run that achieved nothing answers 5xx (no key 503, sweep or every model call failed 502): the
-// cron monitor reads the status. Nothing retries it, and a repeat meets the claims above.
+// cron monitor reads the status. Nothing retries the run, and a repeat meets the claims above; only the
+// sweep's first table reads repeat themselves, on a clock-skewed token (_shared/clock-skew-retry.ts).
 // Key = ANTHROPIC_API_KEY secret; model override via PATCH_TEASER_MODEL.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
@@ -25,6 +26,7 @@ import { RETRY_COOLDOWN_MS, liveVersionOfSlug, pickSweepTargets, teaserPart, wan
 import { callClaude, THINKING_ROOM } from '../_shared/ai-ledger.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { claimRun } from '../_shared/claim-run.ts';
+import { retryClockSkew } from '../_shared/clock-skew-retry.ts';
 import { failedCompletely } from '../_shared/job-result.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
 
@@ -73,12 +75,12 @@ async function sweep(admin: Admin, serviceKey: string): Promise<Response> {
   try {
     const since = new Date(Date.now() - RETRY_COOLDOWN_MS).toISOString();
     const [pv, builds, have, tries, live] = await Promise.all([
-      admin.from('patch_versions').select('version'),
-      admin.from('patch_channel_builds').select('version').eq('running', true),
-      admin.from('patch_teasers').select('version'),
-      admin.from('patch_teaser_tries').select('version').gt('tried_at', since),
+      retryClockSkew(() => admin.from('patch_versions').select('version')),
+      retryClockSkew(() => admin.from('patch_channel_builds').select('version').eq('running', true)),
+      retryClockSkew(() => admin.from('patch_teasers').select('version')),
+      retryClockSkew(() => admin.from('patch_teaser_tries').select('version').gt('tried_at', since)),
       // patch_versions is never written, so the LIVE version comes from the current LIVE line's release-notes slug.
-      admin.from('patch_stability_patches').select('notes_slug').order('live_at', { ascending: false }).limit(1),
+      retryClockSkew(() => admin.from('patch_stability_patches').select('notes_slug').order('live_at', { ascending: false }).limit(1)),
     ]);
     for (const r of [pv, builds, have, tries, live]) if (r.error) throw r.error;
     const liveSlug = String(live.data?.[0]?.notes_slug ?? '');

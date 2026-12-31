@@ -353,6 +353,10 @@ which monitoring counts as healthy: a missing rpc shows only as data that stops 
 NOTHING answers 5xx (`_shared/job-result.ts`), a partial failure stays 200 with the details in the body. An operator retry inside a
 claim goes through the privileged path (service key / admin), not by deleting `patch_teaser_tries`.
 
+PostgREST now and then refuses a fresh token with `JWT issued at future` (clock difference inside Supabase, #560).
+`_shared/clock-skew-retry.ts` (`retryClockSkew(() => query)`) repeats exactly that error after 2 s and 5 s; so far only
+the `patch-teaser` sweep uses it, for its first table reads.
+
 | Function | Claim name | Interval |
 |---|---|---|
 | `sc-events-sync` | `sc-events-sync` | 1 h (unsure items are re-asked on every run, so the interval bounds the forced AI spend) |
