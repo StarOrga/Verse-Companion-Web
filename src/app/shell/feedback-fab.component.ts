@@ -399,6 +399,14 @@ export class FeedbackFabComponent {
       seen = n;
       if (this.isPhoneSheet() && untracked(() => this.isOpen())) this.minimize();
     });
+    // „Hingehen“ on a topic (#549): the page has the screen; the panel comes back on that topic.
+    let jumps = this.panelNav.spotJumps();
+    effect(() => {
+      const n = this.panelNav.spotJumps();
+      if (n === jumps) return;
+      jumps = n;
+      this.minimize();
+    });
     // A page seeded a topic and wants the panel on screen (the telemetry
     // page's "report as topic"). Mount if needed, un-minimize either way; the
     // embedded board unfolds its composer on the same request.

@@ -63,7 +63,6 @@ import {
   declineReasonLabelKey,
   declineReasonTextKey,
   deliveredByDay,
-  doneTime,
   feedbackBucket,
   flightPosition,
   isArchived,
@@ -110,6 +109,8 @@ import { isPlainLeftClick } from '../../core/modified-click.util';
 import { PanelNavigationService } from '../../feedback/panel-navigation.service';
 import { FeedbackContextService, insertTopic } from '../../feedback/feedback-context.service';
 import { FeedbackComposerSeedService } from '../../feedback/feedback-composer-seed.service';
+import { SpotJumpService } from '../../feedback/am-ort/spot-jump.service';
+import { TopicWayComponent } from './topic-way.component';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ScDateRelativePipe } from '../../core/locale/sc-relative-date.pipe';
 import { formatScDate, relativeDayBucket } from '../../core/locale/date-format';
@@ -235,6 +236,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     ScTooltipDirective,
     CharCounterComponent,
     ScActionDirective,
+    TopicWayComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -655,6 +657,8 @@ type AvatarTone = 'adm' | 'col' | 'usr';
             </span>
           </button>
 
+          @let way = ways().get(m.id);
+          @if (!feed && way) { <sc-topic-way [way]="way" (leave)="goToPlace(m)" /> }
           <!-- Delivered rows carry their two links right on the card: go and
                look at it in the app, and the PR / issue behind it. A shipped
                topic still waiting for its sign-off gets the ✓ right here. -->
@@ -665,7 +669,9 @@ type AvatarTone = 'adm' | 'col' | 'usr';
                   ✓ {{ 'adminFeedback.review.accept' | translate }}
                 </button>
               }
-              @if (areaLink(m); as href) {
+              @if (way) {
+                <sc-topic-way [way]="way" (leave)="goToPlace(m)" />
+              } @else if (areaLink(m); as href) {
                 <a scAction tier="secondary" [routerLink]="href" (click)="onViewInApp($event)" [scTooltip]="'adminFeedback.stream.viewTitle' | translate: { area: (areaLabelKey(areaOf(m)!) | translate) }">
                   ▸ {{ 'adminFeedback.stream.view' | translate }}
                 </a>
@@ -827,7 +833,11 @@ type AvatarTone = 'adm' | 'col' | 'usr';
           <header class="sh-head">
             <button type="button" class="sh-btn" (click)="closeTopic()" [attr.aria-label]="'adminFeedback.sheet.close' | translate" [scTooltip]="'adminFeedback.sheet.close' | translate">←</button>
             @if (topicNo(m); as no) { <span class="topic-no">#{{ no }}</span> }
-            <span class="sh-title">{{ cardTitle(m, 120) }}</span>
+            @if (ways().get(m.id); as way) {
+              <sc-topic-way [way]="way" [heading]="cardTitle(m, 120)" (leave)="goToPlace(m)" />
+            } @else {
+              <span class="sh-title">{{ cardTitle(m, 120) }}</span>
+            }
             <button
               type="button"
               class="sh-btn"
@@ -2166,6 +2176,18 @@ export class AdminFeedbackComponent implements OnInit {
     if (!isPlainLeftClick(event)) return false;
     this.panelNav.notifyInAppNavigation();
     return true;
+  }
+
+  /** The way to each topic's place (#549); on a delivered card it wins over the area's start page. */
+  private readonly spots = inject(SpotJumpService);
+  protected readonly ways = computed(() => this.spots.waysOf(this.messages(), this.threads()));
+
+  /** "Hingehen": the corner panel folds away with this topic open in it, so the next click on the launcher shows it. */
+  goToPlace(m: FeedbackRow): void {
+    const place = this.ways().get(m.id)!.place;
+    this.spots.go(place, this.embedded());
+    if (this.embedded() && this.openId() !== m.id) this.openTopic(m.id);
+    if (!this.embedded() && !this.twoPane() && this.spots.onBoard(place)) this.dismissSheets(); // It would cover its own place.
   }
 
   closeTopic(): void {

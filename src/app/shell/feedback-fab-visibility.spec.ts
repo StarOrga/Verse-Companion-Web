@@ -8,6 +8,7 @@ import { RoleService } from '../auth/role.service';
 import { FeedbackFabPrefsService } from '../core/feedback-fab-prefs.service';
 import { UserFeedbackPanelComponent } from '../feedback/user-feedback-panel.component';
 import { UserFeedbackService } from '../feedback/user-feedback.service';
+import { PanelNavigationService } from '../feedback/panel-navigation.service';
 import { AdminFeedbackComponent } from '../admin/feedback/admin-feedback.component';
 import { FeedbackFabComponent } from './feedback-fab.component';
 import { UserFeedbackFabComponent } from './user-feedback-fab.component';
@@ -133,6 +134,17 @@ describe('feedback launcher visibility', () => {
         expect(fixture.nativeElement.querySelector(shown)).not.toBeNull();
       }
     }
+  });
+
+  it('folds away when a topic led to its place, and comes back with the board it had (#549)', async () => {
+    localStorage.removeItem(KEY);
+    const fixture = await adminFab(DeferBlockBehavior.Manual);
+    const fab = fixture.componentInstance;
+    fab.toggle(new Event('click'));
+    fixture.detectChanges();
+    TestBed.inject(PanelNavigationService).notifySpotJump();
+    fixture.detectChanges();
+    expect([fab.isOpen(), fab.mounted()]).toEqual([false, true]);
   });
 
   function betaFab(role: 'admin' | 'collaborator' | 'viewer') {

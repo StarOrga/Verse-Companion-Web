@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Files: uploads, news images and the nightly backup can use Backblaze; each server function has a daily share of its calls. Nothing switches yet.
 
+## [0.332.1] - 2026-12-31
+
+### Added
+- Classic feedback panel: the title of an opened topic and a "Go there" link under it lead to the place the topic is about and make it blink, as in the beta panel; in the list the link stands under the row.
+
+## [0.332.0] - 2026-12-31
+
+### Added
+- Verse: on 31 December and 1 January fireworks go up all over the planet on the start page (new view). A small button at the bottom lets you launch towns, rockets, the HQ salute and giants yourself, switch each one off and set the speed. → /verse
+
 ## [0.331.11] - 2026-12-31
 
 ### Added

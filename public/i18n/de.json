@@ -6626,6 +6626,7 @@
       "viewer": "Nutzer"
     },
     "sheet": {
+      "toPlace": "Seite an der Stelle öffnen, um die es geht",
       "pickTopic": "Wähle links ein Thema, um seinen Verlauf hier zu lesen und zu antworten.",
       "close": "Zurück zur Liste",
       "showOneMore": "1 weitere einblenden ({{count}} dazwischen)",
@@ -11268,6 +11269,24 @@
   },
   "chrome": {
     "search": "Suche"
+  },
+  "fireworks": {
+    "title": "Feuerwerk",
+    "open": "Feuerwerk selbst zünden",
+    "auto": "Von selbst",
+    "tempo": "Tempo",
+    "launch": {
+      "twinkle": "Städte zünden",
+      "rocket": "Raketen zünden",
+      "hq": "HQ zünden",
+      "giant": "Riesen zünden"
+    },
+    "autoAria": {
+      "twinkle": "Städte von selbst",
+      "rocket": "Raketen von selbst",
+      "hq": "HQ von selbst",
+      "giant": "Riesen von selbst"
+    }
   },
   "corner": {
     "dial": {

@@ -5,7 +5,7 @@ import { hqPageOfUrl } from '../../hq/hq-routes';
 import { splitViewMarker } from '../feedback-area.types';
 import type { FeedbackSpot } from '../feedback-context';
 import { AuthorFeedbackRow, rowUserStatus } from '../user-feedback.types';
-import { DockPin, DockPinState, isOpenPinState, routePath, titleOf } from './dock-pins';
+import { DockPin, DockPinState, isOpenPinState, routePath, sameRoutePath, titleOf } from './dock-pins';
 import { TopicFiler, topicFiler } from './turn-groups';
 
 /**
@@ -100,21 +100,25 @@ function placeOfRow(row: FeedbackRow): Pick<PanelTopic, 'route' | 'view' | 'spot
   return { route: to.route, view: to.view ?? null, spot };
 }
 
+/** The place of a board row with the page its latest ship changed as the fallback (#549): what „Hingehen“ leads to. */
+export function boardPlace(row: FeedbackRow, replies: readonly FeedbackMessage[] | undefined): Pick<PanelTopic, 'id' | 'route' | 'shipRoute' | 'view' | 'spot' | 'panel'> {
+  const place = placeOfRow(row);
+  return { id: row.id, ...place, shipRoute: place.route ? null : shipPage(replies) };
+}
+
 function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | undefined, item: TurnItem | undefined): PanelTopic {
   const title = displayTitle(row, TITLE_MAX);
   const words = wordsOf(row.body, title);
-  const place = placeOfRow(row);
+  const place = boardPlace(row, replies);
   const sent = topicPicture(row.body, place.spot, !!row.target);
   // A review shot shows a page; none of them shows the panel.
   const [before, after] = place.panel ? [null, null] : [row.review_before_url, row.review_after_url];
   const base = {
-    id: row.id,
     number: topicNumber(row),
     title,
     text: words,
     quote: !!words,
     ...place,
-    shipRoute: place.route ? null : shipPage(replies),
     image: after ?? sent.image,
     pageImage: after ?? sent.page,
     before: before && after ? before : null,
@@ -275,6 +279,15 @@ export function topicLink(route: string | null | undefined, view: string | null 
   if (!PAGE_KEYS.some((e) => e.parent === ADMIN && e.path === path)) return null;
   const params = queryOf(route);
   return { path, query: Object.fromEntries(ADMIN_QUERY.map((k) => [k, params.get(k) ?? '']).filter(([, v]) => /^[\w-]{1,32}$/.test(v))) };
+}
+
+/**
+ * Where the link of a topic's place leads: its page in the mode it was filed in. On that page (`here`) already, the
+ * mode stays as it is (the pages read it only when they open).
+ */
+export function placeLink(topic: Pick<PanelTopic, 'route' | 'shipRoute' | 'view'>, here: string): TopicLink | null {
+  const place = placeOf(topic);
+  return topicLink(place, sameRoutePath(place, here) ? null : topic.view);
 }
 
 /** The five HQ pages, a Codex ship page and an item page read `?view=` once when they open. */

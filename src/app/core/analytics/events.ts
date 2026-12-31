@@ -58,6 +58,7 @@ export const EVENTS = {
   'app:install_prompt_close': ev<{ platform: 'android-native' | 'ios' | 'other'; dismissals: number }>('app', 'Die Installieren-Karte oder der System-Dialog wurde abgelehnt (Anzahl bisheriger Ablehnungen steuert die Pause).'),
   'app:install_finish': ev<{ platform: 'android-native' | 'ios' | 'other' }>('app', 'Die App wurde installiert (appinstalled).'),
   'app:tools_dial_open': ev<{ mode: 'phone' | 'compact' | 'tablet'; actions: number }>('app', 'Der Werkzeug-Knopf (Fächer aus Ansicht, Beta, Teilen) wurde auf einem Handy oder Tablet geöffnet.'),
+  'app:fireworks_desk_open': ev('app', 'Das Feuerwerk-Pult (Silvestershow auf der Verse-Startseite, 31.12. und 1.1.) wurde geöffnet.'),
   'app:defer_chunk_fail': ev<{ source: string; outcome: 'reloading' | 'hint'; release: string }>('app', 'Ein dekorativer @defer-Block (quiet) konnte seinen Chunk nicht laden, meist ein veralteter Tab nach einem Deploy; der Fallback blieb sichtbar (Block, ob die Seite einmal neu lädt oder nicht mehr, Release). outcome=hint gehäuft = dauerhaft kaputter Chunk.'),
 
   // --- auth --------------------------------------------------------------
@@ -184,7 +185,7 @@ export const EVENTS = {
   'feedback:item_submit': ev<{ kind: string; surface?: FeedbackSurface; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),
   'feedback:pin_open': ev<{ state: FeedbackPinState }>('feedback', 'Eine Feedback-Nadel an einer Stelle wurde geöffnet (Zustand der Nadel; nie der Text).'),
   'feedback:spot_select': ev<{ via: 'aim' | 'modifier_click' | 'page' | 'finding' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, Strg+Alt+Klick, ganze Seite oder ein Telemetrie-Befund).'),
-  'feedback:spot_open': ev<{ has_spot: boolean }>('feedback', 'Über „Hingehen“ an einem Thema wurde die Seite mit seiner offenen Nadel geöffnet (has_spot: mit gemerkter Stelle oder nur die Seite; nie die Adresse).'),
+  'feedback:spot_open': ev<{ has_spot: boolean }>('feedback', 'Über „Hingehen“ an einem Thema wurde seine Seite geöffnet, im neuen Panel mit offener Nadel, im klassischen mit aufblinkender Stelle (has_spot: mit gemerkter Stelle oder nur die Seite; nie die Adresse).'),
   'feedback:draft_restore': ev<{ count: number }>('feedback', 'Gespeicherte Feedback-Entwürfe wurden als Nadeln wiederhergestellt (Anzahl).'),
   'feedback:panel_view_select': ev<{ view: 'pins' | 'topics' | 'pages'; station?: 'received' | 'in_progress' | 'turn' | 'live'; group?: 'all' | 'admin' | 'collaborator' | 'viewer' }>('feedback', 'Im Feedback-Panel wurde eine Ansicht gewählt (Nadeln, Themen oder Seiten; bei Themen der Reiter, bei Seiten der gewählte Reiter-Filter; group = wessen Themen ein weiterer Klick auf „Du bist dran“ zeigt, nur die Art der Gruppe, nie ein Name).'),
   'feedback:clipboard_offer_answer': ev<{ answer: 'attach' | 'dismiss' }>('feedback', 'Die Frage, ob das Bild aus der Zwischenablage an ein neues Feedback angehängt werden soll, wurde beantwortet (nie das Bild).'),
