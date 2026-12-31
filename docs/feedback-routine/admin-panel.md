@@ -386,6 +386,24 @@ else display name; the colour is the role, the tooltip and label say it in words
 deleted account and an unknown role count as viewers. Settling a group's last topic keeps the group; leaving
 the tab leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
 
+**What comes next, on the empty tab (#558).** When nothing waits (for everyone or the group on show),
+`sc-next-up` says under the empty line what is on its way: how many topics are in work, queued or waiting
+for their sender's answer, and the next three, each opening its card. Admin side only. Below stands when to
+look again, i.e. when the **first** of them is likely here (`src/app/feedback/am-ort/next-up.ts`):
+
+- A topic's time runs from the last word of a person (filed, or the newest human reply before the ship) to
+  `shipped_at`, over the topics shipped in the last 30 days. `created_at` would make every topic sent back
+  later look days slow, `shipped_at` is overwritten on each re-ship (median 3 h instead of 6 h on 2026-12-30).
+- Of the finished topics of its kind (complex or not; under 8 of them: all) that took longer than this one
+  already has, the median is its likely total. One that outlasts them all gets half the usual time on top,
+  so the answer never lies in the past. Under 8 finished topics in all there is no estimate.
+- It is rounded up to a half hour, a night hour becomes 9:00; more than 6 hours ahead only the part of the
+  day is said. With the heartbeat paused, late or unknown the line says that instead of a time.
+
+The time goes into a calendar as a 15-minute event (`calendar-event.ts`): prefilled pages of Google and Outlook,
+and an `.ics` file for Apple Calendar, Windows and Android. It carries a fixed text and a link to the board,
+never a topic or a name. Emits `feedback:reminder_add` with the target.
+
 **The way to a topic's place (#549, #554).** Every card ("Hingehen", right under its title) and every
 row of a list links to the page the topic was filed on: the stored `route` with its query, in the mode
 its `view` names where the page reads one from the address (`topicLink`). Of the admin surface only the

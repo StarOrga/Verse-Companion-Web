@@ -193,6 +193,7 @@ export const EVENTS = {
   'feedback:review_reopen': ev('feedback', 'Eine Abnahme wurde zur Nachbesserung zurückgegeben.'),
   'feedback:topic_reopen': ev('feedback', 'Ein abgeschlossenes Thema (Live) wurde im Feedback-Panel wieder geöffnet und zurück an die Routine gegeben.'),
   'feedback:comment_add': ev('feedback', 'Zu einem eingegangenen Thema wurde im Feedback-Panel ein Kommentar geschrieben (nie der Text).'),
+  'feedback:reminder_add': ev<{ target: 'google' | 'outlook' | 'file' }>('feedback', 'Im leeren Reiter „Team ist dran“ wurde die Zeit zum Wiederkommen in einen Kalender übernommen (Google, Outlook oder Kalenderdatei; nie ein Thema).'),
   'feedback:reply_view': ev('feedback', 'Eine Antwort auf das eigene Feedback wurde gelesen.'),
   'feedback:image_update': ev<{ marks: number }>('feedback', 'Ein Bild im Feedback-Eingabefeld wurde markiert oder zurückgesetzt (Anzahl der Markierungen danach; nie das Bild).'),
   'feedback:dictation_start': ev<{ via: 'button' | 'hotkey' }>('feedback', 'Im Feedback-Eingabefeld wurde das Diktieren per Mikrofon gestartet (Knopf oder Tastenkürzel; nie der Text).'),
