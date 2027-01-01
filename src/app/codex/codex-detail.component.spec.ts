@@ -510,7 +510,11 @@ describe('CodexDetailComponent — ship kind (Nomad fixture)', () => {
   });
 
 
-  it('keeps the hangar control above the picture, not on it (#239)', () => {
+  it('keeps the hangar control above the picture, not on it (#239)', async () => {
+    // The hangar row belongs to the kill-switch view; the live page heads the ship with its own strip.
+    TestBed.resetTestingModule();
+    useBeta({ shell: false });
+    fixture = await setup('ship');
     // The stage is the CLASSIC view; the Holotable is the default.
     fixture.componentInstance.holoView.set(false);
     fixture.detectChanges();
@@ -1304,6 +1308,7 @@ describe('CodexDetailComponent — characterisation (D16 step 6, safety net for 
     }));
 
     it('codex mode never saves; "In dein HQ übernehmen" creates a variant with the draft and opens it as ?v=', fakeAsync(() => {
+      useBeta({ shell: false }); // live, the new variant opens under /hq/hangar/:id
       const { fixture, cmp, hangar } = renderDraftPage({
         id: 'c1',
         loadout: [],

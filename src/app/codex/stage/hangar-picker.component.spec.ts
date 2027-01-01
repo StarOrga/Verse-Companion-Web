@@ -11,6 +11,9 @@ const ITEMS: HangarPickerItem[] = [
 ];
 
 describe('HangarPickerComponent', () => {
+  // The expanding chain is the kill-switch view; the live picker is covered in the describe below.
+  beforeEach(() => useBeta({ shell: false }));
+
   async function setup(items: HangarPickerItem[] = ITEMS): Promise<ComponentFixture<HangarPickerComponent>> {
     // No compileComponents(): the components are AOT-compiled, and its native
     // promise would escape fakeAsync (Angular code runs untransformed under Vitest).

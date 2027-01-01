@@ -426,7 +426,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
       display: flex; flex-direction: column; gap: 12px;
       /* Slides down under sc-impersonation-banner while a preview is active —
          see that component's constructor, which owns this var (0px = no-op). */
-      position: sticky; top: var(--sc-imp-banner-h, 0px); z-index: 2; padding: 8px 0;
+      position: sticky; top: calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) + var(--sc-route-h, 0px)); z-index: 2; padding: 8px 0;
       background: color-mix(in srgb, var(--sc-bg-0) 93%, transparent);
     }
     .kb-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }

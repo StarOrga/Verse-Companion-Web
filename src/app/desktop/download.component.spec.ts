@@ -1,6 +1,7 @@
 import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { DownloadComponent } from './download.component';
 import { DesktopReleaseService, ReleaseInfo } from './desktop-release.service';
@@ -34,6 +35,7 @@ describe('DownloadComponent', () => {
     TestBed.configureTestingModule({
       imports: [DownloadComponent],
       providers: [
+        provideRouter([]),
         provideTranslateService(),
         { provide: DesktopReleaseService, useValue: { forChannel } },
         { provide: RoleService, useValue: { role } },
