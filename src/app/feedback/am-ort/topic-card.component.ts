@@ -21,7 +21,7 @@ import { feedbackErrorKey } from './dock-errors';
 import { CardNote, FeedbackDockService } from './feedback-dock.service';
 import { FeedbackStatusPathComponent } from './feedback-status-path.component';
 import { PanelIconComponent } from './panel-icons.component';
-import { PanelTopic, isOwnCut, placeOf } from './panel-topics';
+import { PanelTopic, isOwnCut, placeOf, startsUnasked } from './panel-topics';
 import { TitleLinkComponent } from './title-link.component';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicSincePipe, pageLabel, topicAuthor, topicKindKey } from './topic-text';
@@ -119,6 +119,8 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
           <ng-container [ngTemplateOutlet]="gone" />
           @if (noteHtml(); as html) { <div class="md" [innerHTML]="html"></div> } @else if (t.text) { <p [class.is-quote]="t.quote">{{ t.text }}</p> }
           @if (t.state === 'approval' && !t.row?.summary) { <p class="mute">{{ 'adminFeedback.amOrt.noAssessment' | translate }}</p> }
+          <!-- #570: there is no "Freigeben" to miss here, so the card says why. -->
+          @if (unasked()) { <p class="mute">{{ 'feedbackDock.panel.released' | translate }}</p> }
           @if (t.own; as own) { <sc-feedback-status-path [status]="ownStatus()" variant="short" /> }
         }
       </div>
@@ -219,6 +221,9 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
             @default {
               @if (canComment()) {
                 <button type="button" scAction tier="secondary" (click)="open('comment')">{{ 'feedbackDock.panel.comment' | translate }}</button>
+              }
+              @if (unasked()) {
+                <button type="button" scAction tier="secondary" [disabled]="busy()" (click)="open('decline')">{{ 'adminFeedback.amOrt.decline' | translate }}</button>
               }
               @if (canReopen()) {
                 <button type="button" scAction tier="secondary" (click)="open('reopen')">{{ 'feedbackDock.panel.reopenTopic' | translate }}</button>
@@ -427,6 +432,8 @@ export class TopicCardComponent {
     const t = this.topic();
     return !!t.row && !t.item && t.station === 'received';
   });
+  /** A non-admin's topic the routine starts on without a release (#570): the card says so and still lets the admin decline it. */
+  protected readonly unasked = computed(() => startsUnasked(this.topic()));
   /**
    * A finished board topic in the Live list (shipped and signed off, issue created, declined) can be
    * reopened by the admin (#525): the same note-then-`open` as "Nachbessern" and the board's reply

@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files: translations and 3D uploads need far fewer reads from the file storage, in preparation for the move to Backblaze. Nothing switches yet.
 - Data Uploader 0.93.0: sends model lists and ship drawings together with the confirmation, so the server need not read them back.
 
+## [0.332.9] - 2027-01-01
+
+### Fixed
+- Feedback panel: a team member's topic that needs no release says so and can be declined on its card, and the list of running topics no longer reads as if they were not submitted yet. → /
+
 ## [0.332.8] - 2027-01-01
 
 ### Fixed
