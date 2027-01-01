@@ -2,9 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { logWarn } from '../core/log';
 import { CARD_PAYLOAD_KEYS, CodexKind, CodexListRow, CodexService } from './codex.service';
-import { CodexBuild } from './codex.types';
+import { CODEX_ENTITY_TABLES, CodexBuild } from './codex.types';
 import { comparePatchVersion } from './codex-format';
 import { DIFF_LOOKBACK, diffPair } from './codex-diff-pair';
+import { PatchNew, sortPatchNew } from './codex-patch-new';
 
 export { DIFF_LOOKBACK, diffPair } from './codex-diff-pair';
 
@@ -41,6 +42,13 @@ export interface PatchNews {
 /** What one recorded patch brought for one kind: its patch version and its new and changed class names. */
 export interface PatchNewsGroup extends PatchNews {
   patch: string;
+}
+
+/** Class or display names per request: they travel in the URL. */
+const NAME_CHUNK = 100;
+
+function chunks<T>(list: readonly T[], size = NAME_CHUNK): T[][] {
+  return Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 }
 
 /** Rows read per history table and kind: far above what a few patches record. */
@@ -103,6 +111,7 @@ export class CodexBuildDiffService {
   private pairMemo: { buildId: string | null; pair: Promise<[CodexBuild, CodexBuild] | null> } | null = null;
   private newsMemo = new Map<string, Promise<PatchNews>>();
   private historyMemo = new Map<string, Promise<PatchNewsGroup[]>>();
+  private newMemo = new Map<string, Promise<PatchNew>>();
   /** Set once the RPC answered "not found" — later diffs skip straight to the paged path. */
   private rpcMissing = false;
 
@@ -181,6 +190,72 @@ export class CodexBuildDiffService {
       this.newsMemo.set(key, hit);
     }
     return hit;
+  }
+
+  /**
+   * What is new or changed in the current patch: its own record first (it survives a
+   * re-upload of the same patch), the two-build diff for a kind it holds nothing for.
+   * One source for the Codex landing and the index's "Neu/Aktualisiert" filter.
+   */
+  async patchFresh(kind: CodexKind): Promise<PatchNews> {
+    const news = await this.patchNewsMemo(kind);
+    if (news.added.length || news.changed.length) return news;
+    const [added, changed] = await Promise.all([this.addedClassNamesMemo(kind), this.changedClassNamesMemo(kind)]);
+    return { added, changed };
+  }
+
+  /**
+   * What is REALLY new in the current patch ({@link sortPatchNew}): the one source for the
+   * landing's "N neue …" and the index's `?fresh=new`, so both show the same entries (feedback
+   * #569). Read once per build and kind; rejects on a failed read, which is not remembered.
+   */
+  async patchNew(kind: CodexKind): Promise<PatchNew> {
+    const buildId = (this.codex.build() ?? (await this.codex.loadCurrentBuild()))?.id ?? '';
+    const key = `${buildId}:${kind}`;
+    let hit = this.newMemo.get(key);
+    if (!hit) {
+      hit = this.readPatchNew(kind, buildId);
+      hit.catch(() => this.newMemo.delete(key));
+      this.newMemo.set(key, hit);
+    }
+    return hit;
+  }
+
+  private async readPatchNew(kind: CodexKind, buildId: string): Promise<PatchNew> {
+    const recorded = (await this.patchFresh(kind)).added;
+    const lists = await Promise.all(chunks(recorded).map((classNameIn) => this.codex.listByKind(kind, { classNameIn, limit: classNameIn.length, payload: 'none' })));
+    const rows = lists.flatMap((l) => l.rows);
+    return sortPatchNew(kind, recorded, [...rows, ...(await this.sameNamed(kind, buildId, rows))]);
+  }
+
+  /** The other records of the build that carry a display name of `rows` (no variants). */
+  private async sameNamed(kind: CodexKind, buildId: string, rows: readonly CodexListRow[]): Promise<CodexListRow[]> {
+    const own = new Set(rows.map((r) => r.classNameSlug));
+    const names = [...new Set(rows.map((r) => r.nameLocalized).filter((n): n is string => !!n))];
+    const facets = kind === 'weapon' ? ', attach_type, weapon_class, sub_type' : kind === 'item' ? ', attach_type' : '';
+    const pages = await Promise.all(
+      chunks(names).map(async (part) => {
+        const { data, error } = await this.sb.client
+          .from(CODEX_ENTITY_TABLES[kind])
+          .select(`class_name, name_localized${facets}`)
+          .eq('build_id', buildId)
+          .eq('is_variant', false)
+          .in('name_localized', part);
+        if (error) throw error;
+        return (data ?? []) as unknown as Record<string, string | null>[];
+      }),
+    );
+    return pages
+      .flat()
+      .filter((r) => !!r['class_name'] && !own.has(r['class_name']))
+      .map((r) => ({
+        classNameSlug: r['class_name'],
+        nameLocalized: r['name_localized'],
+        attachType: r['attach_type'] ?? null,
+        weaponClass: r['weapon_class'] ?? null,
+        subType: r['sub_type'] ?? null,
+        isVariant: false,
+      }) as CodexListRow);
   }
 
   /**
@@ -323,7 +398,29 @@ export class CodexBuildDiffService {
     return out;
   }
 
-  /** Ships new in the current LIVE build, as list rows of the current build. */
+  /**
+   * Display names (folded) of the added ship rows that a NOT-added ship of the same build also
+   * carries: a re-filed record of a vehicle the game already had, not a new vehicle.
+   */
+  async carriedNames(buildId: string, rows: readonly CodexListRow[]): Promise<Set<string>> {
+    const added = new Set(rows.map((r) => r.classNameSlug));
+    const names = [...new Set(rows.map((r) => r.nameLocalized).filter((n): n is string => !!n))];
+    const out = new Set<string>();
+    if (names.length === 0) return out;
+    const { data, error } = await this.sb.client
+      .from('codex_ships')
+      .select('class_name, name_localized')
+      .eq('build_id', buildId)
+      .in('name_localized', names);
+    if (error) throw error;
+    for (const r of (data ?? []) as { class_name: string | null; name_localized: string | null }[]) {
+      if (!r.class_name || !r.name_localized || added.has(r.class_name)) continue;
+      out.add(r.name_localized.trim().toLowerCase());
+    }
+    return out;
+  }
+
+  /** Ships new in the current LIVE build, as list rows of the current build; re-filed records of known ships are left out. */
   async addedShips(limit = ADDED_SHIPS_LIMIT): Promise<CodexListRow[]> {
     try {
       const pair = await this.pair();
@@ -340,7 +437,9 @@ export class CodexBuildDiffService {
       added = added.slice(0, limit);
       if (added.length === 0) return [];
       const rows = await this.codex.getShipsByClassNames(added, [...CARD_PAYLOAD_KEYS, 'dimensions']);
-      return added.map((cn) => rows.get(cn)).filter((r): r is CodexListRow => !!r);
+      const found = added.map((cn) => rows.get(cn)).filter((r): r is CodexListRow => !!r);
+      const known = await this.carriedNames(current.id, found).catch(() => new Set<string>());
+      return found.filter((r) => !known.has((r.nameLocalized ?? '').trim().toLowerCase()));
     } catch (error) {
       logWarn('codex', 'build diff (added ships) failed', error);
       return [];

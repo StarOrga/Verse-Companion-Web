@@ -17,6 +17,9 @@ function row(cn: string): CodexListRow {
   return { classNameSlug: cn, nameLocalized: cn } as CodexListRow;
 }
 
+/** A page of the class-name diff, not the lookup of the names a known ship carries. */
+const isPage = (c: FakeCall): boolean => c.op === 'from' && chainArgs(c, 'select')?.[0] === 'class_name';
+
 function buildIdOf(call: FakeCall): string | undefined {
   return call.chain.find(([m, a]) => m === 'eq' && a[0] === 'build_id')?.[1][1] as string | undefined;
 }
@@ -65,6 +68,7 @@ describe('CodexBuildDiffService', () => {
     });
     const codex = {
       build: () => CUR,
+      listByKind: vi.fn().mockName('listByKind').mockImplementation(async (_kind: string, f: { classNameIn: string[] }) => ({ rows: f.classNameIn.map(row), count: f.classNameIn.length })),
       recentLiveBuilds: vi.fn().mockName('recentLiveBuilds').mockResolvedValue(opts.builds),
       getShipsByClassNames: vi.fn().mockName('getShipsByClassNames').mockImplementation(async (cns: string[]) => new Map(cns.map((cn) => [cn, row(cn)] as const))),
     };
@@ -88,7 +92,7 @@ describe('CodexBuildDiffService', () => {
   it('applies the default browse filters and selects only class_name', async () => {
     const { svc, sb } = setup({ builds: [CUR, PREV], names: { 'b-cur': ['A'], 'b-prev': [] } });
     await svc.addedShips();
-    const reads = sb.calls.filter((c) => c.op === 'from');
+    const reads = sb.calls.filter(isPage);
     expect(reads.length).toBe(2);
     for (const call of reads) {
       expect(call.target).toBe('codex_ships');
@@ -109,7 +113,7 @@ describe('CodexBuildDiffService', () => {
     });
     const rows = await svc.addedShips();
     expect(rows.map((r) => r.classNameSlug)).toEqual(many.slice(BUILD_DIFF_PAGE_SIZE + 2));
-    const curRanges = sb.calls.filter((c) => buildIdOf(c) === 'b-cur').map((c) => chainArgs(c, 'range'));
+    const curRanges = sb.calls.filter((c) => isPage(c) && buildIdOf(c) === 'b-cur').map((c) => chainArgs(c, 'range'));
     expect(curRanges).toEqual([
       [0, BUILD_DIFF_PAGE_SIZE - 1],
       [BUILD_DIFF_PAGE_SIZE, 2 * BUILD_DIFF_PAGE_SIZE - 1],
@@ -211,10 +215,53 @@ describe('CodexBuildDiffService', () => {
       const { svc, sb, codex } = setup({ builds: [CUR, PREV], answer: rpcAnswer(['RSI_Zeus', 'KRIG_X']) });
       const rows = await svc.addedShips();
       expect(rows.map((r) => r.classNameSlug)).toEqual(['RSI_Zeus', 'KRIG_X']);
-      expect(sb.calls.length).toBe(1);
+      expect(sb.calls.filter((c) => c.op === 'rpc').length).toBe(1);
       expect(sb.calls[0].target).toBe('codex_added_class_names');
       expect(sb.calls[0].args).toEqual({ p_kind: 'ship', p_current: 'b-cur', p_previous: 'b-prev' });
       expect(codex.getShipsByClassNames).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves out a re-filed record whose name a known ship of the build carries (#569)', async () => {
+      const { svc } = setup({
+        builds: [CUR, PREV],
+        answer: (call) =>
+          call.op === 'rpc'
+            ? { data: ['DRAK_Module_Collector', 'KRIG_X'] }
+            : { data: [
+                { class_name: 'DRAK_Module', name_localized: 'DRAK_Module_Collector' },
+                { class_name: 'KRIG_X', name_localized: 'KRIG_X' },
+              ] },
+      });
+      expect((await svc.addedShips()).map((r) => r.classNameSlug)).toEqual(['KRIG_X']);
+    });
+
+    it('patchFresh takes the patch record', async () => {
+      const recorded = setup({
+        builds: [CUR, PREV],
+        answer: (call) =>
+          call.target === 'codex_patch_news'
+            ? { data: [{ class_name: 'A', status: 'added' }, { class_name: 'B', status: 'changed' }] }
+            : { data: ['WRONG'] },
+      });
+      expect(await recorded.svc.patchFresh('weapon')).toEqual({ added: ['A'], changed: ['B'] });
+    });
+
+    it('patchNew drops a recorded name another ship of the build carries, read once (#569)', async () => {
+      const { svc, codex } = setup({
+        builds: [CUR, PREV],
+        answer: (call) =>
+          call.target === 'codex_patch_news'
+            ? { data: [{ class_name: 'REFILED', status: 'added' }, { class_name: 'KRIG_X', status: 'added' }] }
+            : { data: [{ class_name: 'KNOWN', name_localized: 'REFILED' }, { class_name: 'KRIG_X', name_localized: 'KRIG_X' }] },
+      });
+      expect(await svc.patchNew('ship')).toEqual({ added: ['KRIG_X'], editions: [], dropped: ['REFILED'] });
+      await svc.patchNew('ship');
+      expect(codex.listByKind).toHaveBeenCalledTimes(1);
+    });
+
+    it('patchFresh falls back to the two-build diff when the record is empty', async () => {
+      const empty = setup({ builds: [CUR, PREV], answer: (call) => ({ data: call.target === 'codex_patch_news' ? [] : ['X'] }) });
+      expect(await empty.svc.patchFresh('weapon')).toEqual({ added: ['X'], changed: ['X'] });
     });
 
     it('caps the resolved ships but not the kind diffs', async () => {

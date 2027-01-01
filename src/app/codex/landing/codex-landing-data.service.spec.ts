@@ -12,10 +12,8 @@ import { LandingPaint } from './codex-landing-data.types';
 import {
   CodexLandingDataService,
   classCohort,
-  dedupeByName,
   entryName,
   factsFor,
-  landingName,
   namedRows,
   withClassStats,
   isNewPaint,
@@ -29,6 +27,7 @@ import {
   MAX_TOP_VALUES,
   NEW_PAINT_DAYS,
 } from './codex-landing-data.service';
+import { dedupeByName, landingName } from '../codex-patch-new';
 
 const paint = (id: string, name: string, recencyAt: string): LandingPaint => ({
   id,
@@ -49,9 +48,10 @@ describe('codex-landing-data pure helpers', () => {
   it('freshPool lists new before updated and never counts a new row as updated', () => {
     const row = (classNameSlug: string) => ({ classNameSlug }) as CodexListRow;
     const rows = [row('a'), row('b'), row('c'), row('d')];
-    const pool = freshPool(rows, [row('c')], ['a', 'c', 'gone']);
-    expect(pool.fresh.map((r) => r.classNameSlug)).toEqual(['c', 'a']);
+    const pool = freshPool(rows, { added: ['c'], editions: ['d'], changed: ['a', 'c', 'd', 'gone'] });
+    expect(pool.fresh.map((r) => r.classNameSlug)).toEqual(['c', 'd', 'a']);
     expect([...pool.added]).toEqual(['c']);
+    expect([...pool.editions]).toEqual(['d']);
     expect([...pool.updated]).toEqual(['a']);
   });
 
@@ -224,8 +224,9 @@ describe('CodexLandingDataService: opening the landing', () => {
         {
           provide: CodexBuildDiffService,
           useValue: {
-            addedShipsMemo: none, addedClassNamesMemo: none, changedClassNamesMemo: none, patchHistoryMemo: none,
-            patchNewsMemo: () => Promise.resolve({ added: [], changed: [] }),
+            addedShipsMemo: none, patchHistoryMemo: none,
+            patchFresh: () => Promise.resolve({ added: [], changed: [] }),
+            patchNew: () => Promise.resolve({ added: [], editions: [], dropped: [] }),
           },
         },
         { provide: UpcomingShipsService, useValue: { ensureLoaded: none, newIds: () => new Set(), concept: () => [] } },

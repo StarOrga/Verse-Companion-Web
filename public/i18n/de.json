@@ -548,6 +548,7 @@
       "claims": {
         "ship": {
           "count": "{{count}} neue Schiffe in {{patch}}.",
+          "changed": "{{count}} Schiffe in {{patch}} aktualisiert.",
           "name": "{{name}} ist flugbereit.",
           "announced": "{{announced}} Schiffe angekündigt, {{count}} flugbereit.",
           "s1": "Alles über jedes Schiff.",
@@ -557,6 +558,7 @@
         },
         "fpsWeapon": {
           "count": "{{count}} neue FPS-Waffen in {{patch}}.",
+          "changed": "{{count}} FPS-Waffen in {{patch}} aktualisiert.",
           "name": "{{name}} ist neu in {{patch}}.",
           "announced": "{{announced}} Waffen angekündigt.",
           "s1": "Jede Waffe, jeder Wert.",
@@ -566,6 +568,7 @@
         },
         "armor": {
           "count": "{{count}} neue Rüstungsteile in {{patch}}.",
+          "changed": "{{count}} Rüstungsteile in {{patch}} aktualisiert.",
           "name": "{{name}} ist neu in {{patch}}.",
           "announced": "{{announced}} Rüstungen angekündigt.",
           "s1": "Rüstung für jeden Einsatz.",
@@ -575,6 +578,7 @@
         },
         "component": {
           "count": "{{count}} neue Komponenten in {{patch}}.",
+          "changed": "{{count}} Komponenten in {{patch}} aktualisiert.",
           "name": "{{name}} ist neu in {{patch}}.",
           "announced": "{{announced}} Komponenten angekündigt.",
           "s1": "Jede Komponente, jede Größe.",
@@ -584,6 +588,7 @@
         },
         "tool": {
           "count": "{{count}} neue Werkzeuge in {{patch}}.",
+          "changed": "{{count}} Werkzeuge in {{patch}} aktualisiert.",
           "name": "{{name}} ist neu in {{patch}}.",
           "announced": "{{announced}} Werkzeuge angekündigt.",
           "s1": "Werkzeuge für jede Schicht.",
@@ -637,8 +642,10 @@
         "openPage": "Seite öffnen: {{name}}",
         "more": "+ {{count}} neue & aktualisierte",
         "moreDiscover": "+ {{count}} weitere",
+        "allNew": "{{count}} neu in {{patch}}",
         "all": "Alle {{category}}",
         "held": "gehalten",
+        "edition": "Edition",
         "updated": "aktualisiert",
         "new": "neu"
       }
@@ -3385,7 +3392,8 @@
       "listSearch": "In {{area}} suchen",
       "listSearchPh": "In {{area}} suchen …",
       "listSearchClear": "Suche leeren",
-      "freshFilter": "Neu/Aktualisiert im letzten Patch"
+      "freshFilter": "Neu/Aktualisiert im letzten Patch",
+      "newFilter": "Neu im letzten Patch"
     },
     "contract": {
       "eyebrow": "Mission",

@@ -25,11 +25,13 @@ export function buildClaims(t: Pick<TranslateService, 'instant'>, category: Land
   const statics = Array.from({ length: STATIC_CLAIMS }, (_, i) => k(`s${i + 1}`));
   const news = facts.news;
   const patch = facts.patch;
-  // Only entries that really are new: no discovery picks, no merely changed or announced ones.
-  const names = news?.discover ? [] : (news?.entries ?? []).filter((e) => !e.announced && !(e.updated && !e.isNew)).map((e) => e.name);
+  // Only entries that really are new: no discovery picks, no editions, no merely changed or announced ones.
+  const names = news?.discover ? [] : (news?.entries ?? []).filter((e) => !e.announced && !e.edition && !(e.updated && !e.isNew)).map((e) => e.name);
   const data: string[] = [];
-  if (news && patch && news.count > 0) data.push(k('count', { count: news.count, patch }));
+  // One single new entry is told by its name below, not as "1 neue …".
+  if (news && patch && news.count > 1) data.push(k('count', { count: news.count, patch }));
   if (names[0]) data.push(k('name', { name: names[0], patch: patch ?? '' }));
+  if (news && patch && (news.updated ?? 0) > 1) data.push(k('changed', { count: news.updated, patch }));
   if (news && news.announced > 0 && patch) data.push(k('announced', { announced: news.announced, count: news.count }));
   if (names[1]) data.push(k('name', { name: names[1], patch: patch ?? '' }));
   if (names[2]) data.push(k('name', { name: names[2], patch: patch ?? '' }));

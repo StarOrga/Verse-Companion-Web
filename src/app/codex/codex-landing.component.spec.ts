@@ -190,7 +190,7 @@ describe('CodexLandingComponent', () => {
     // The highlight marks the entry on the table; the words stay for assistive tech only (#413).
     expect(entries[0].querySelector('.here')!.classList).toContain('sc-sr-only');
     expect(entries[1].querySelector('.here')).toBeNull();
-    expect(pane.querySelector('a.more'), 'three entries fit the wheel').toBeNull();
+    expect(pane.querySelector('a.more')!.getAttribute('href'), 'the count of new entries opens exactly those (#569)').toBe('/codex/index?kind=weapon&weaponClass=FPS&fresh=new');
     expect(pane.querySelector<HTMLAnchorElement>('a.all')!.getAttribute('href')).toBe('/codex/index?kind=weapon&weaponClass=FPS');
     flush();
   }));
