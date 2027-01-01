@@ -2,15 +2,16 @@ import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { WritableSignal, signal } from '@angular/core';
 import { AnalyticsService } from './analytics.service';
-import { BETA_STORAGE_KEY, BetaService, betaAreaOf } from './beta.service';
+import { BETA_STORAGE_KEY, BETA_SWITCHES, BetaService, betaAreaOf } from './beta.service';
 
 describe('BetaService', () => {
   let flags: WritableSignal<Record<string, boolean | string>>;
   let track: Mock;
+  let pending: boolean;
 
   function create(): BetaService {
     TestBed.configureTestingModule({
-      providers: [{ provide: AnalyticsService, useValue: { flags: () => flags(), track } }],
+      providers: [{ provide: AnalyticsService, useValue: { flags: () => flags(), flagsPending: () => pending, track } }],
     });
     return TestBed.inject(BetaService);
   }
@@ -19,6 +20,7 @@ describe('BetaService', () => {
     localStorage.removeItem(BETA_STORAGE_KEY);
     localStorage.removeItem('sc.verse.beta');
     flags = signal<Record<string, boolean | string>>({});
+    pending = false;
     track = vi.fn().mockName('track');
   });
 
@@ -28,14 +30,33 @@ describe('BetaService', () => {
     localStorage.removeItem('sc.verse.beta');
   });
 
-  it('keeps the app-wide shell switch off by default and lets it be toggled and persisted', () => {
+  it('runs Verse, Codex/HQ and the page frame for everyone and offers no switch for them', () => {
     const svc = create();
-    expect(svc.state().shell).toBe(false);
+    expect(svc.state()).toEqual({ verse: true, codex: true, shell: true, feedback: false });
+    expect(BETA_SWITCHES).toEqual(['feedback']);
+  });
+
+  it('ignores a stored opt-out of a live area and never writes a new one', () => {
+    localStorage.setItem(BETA_STORAGE_KEY, JSON.stringify({ verse: false, codex: false, shell: false, feedback: true }));
+    localStorage.setItem('sc.verse.beta', JSON.stringify({ news: false }));
+    const svc = create();
+    expect(svc.state()).toEqual({ verse: true, codex: true, shell: true, feedback: true });
     svc.toggle('shell');
-    expect(svc.state().shell).toBe(true);
-    TestBed.resetTestingModule();
-    expect(create().state().shell).toBe(true);
-    expect(betaAreaOf('/verse')).toBe('verse');
+    expect(svc.isEnabled('shell')()).toBe(true);
+    expect(track).not.toHaveBeenCalled();
+    svc.set('feedback', false);
+    expect(JSON.parse(localStorage.getItem(BETA_STORAGE_KEY) ?? '{}')).toEqual({ feedback: false });
+    expect(localStorage.getItem('sc.verse.beta')).toBeNull();
+  });
+
+  it('turns a live area off by its kill switch only, and never waits for it', () => {
+    pending = true;
+    const svc = create();
+    for (const area of ['verse', 'codex', 'shell'] as const) expect(svc.isPending(area)(), area).toBe(false);
+    expect(svc.isPending('feedback')()).toBe(true);
+    flags.set({ 'beta-verse': false, 'beta-shell': true });
+    expect(svc.state()).toEqual({ verse: false, codex: true, shell: true, feedback: false });
+    expect(svc.locked().verse).toBe(true);
   });
 
   it('keeps Feedback am Ort off by default, per person, and persists the choice', () => {
@@ -48,62 +69,28 @@ describe('BetaService', () => {
     expect(create().state().feedback).toBe(true);
   });
 
-  it('defaults Verse to off and the already-live Codex/HQ split to on', () => {
+  it('in beta: a flag true is the default, the own choice wins, a flag false is a kill switch', () => {
     const svc = create();
-    expect(svc.state()).toEqual({ verse: false, codex: true, shell: false, feedback: false });
+    flags.set({ 'beta-feedback': true });
+    expect(svc.state().feedback).toBe(true);
+    svc.set('feedback', false);
+    expect(svc.state().feedback).toBe(false);
+    svc.set('feedback', true);
+    flags.set({ 'beta-feedback': false });
+    expect(svc.state().feedback).toBe(false);
+    expect(svc.locked().feedback).toBe(true);
   });
 
-  it('persists a per-area choice that touches no other area and emits beta_toggle', () => {
-    const svc = create();
-    svc.set('verse', true);
-    expect(svc.state()).toEqual({ verse: true, codex: true, shell: false, feedback: false });
-    svc.set('codex', false);
-    expect(svc.state()).toEqual({ verse: true, codex: false, shell: false, feedback: false });
-    expect(svc.isEnabled('codex')()).toBe(false);
-    expect(JSON.parse(localStorage.getItem(BETA_STORAGE_KEY) ?? '{}')).toEqual({ verse: true, codex: false });
-    expect(track).toHaveBeenCalledWith('settings:beta_toggle', { area: 'codex', enabled: false });
-    TestBed.resetTestingModule();
-    expect(create().state()).toEqual({ verse: true, codex: false, shell: false, feedback: false });
-  });
-
-  it('treats a boolean flag as default and a flag false as a kill switch', () => {
-    const svc = create();
-    flags.set({ 'beta-verse': true, 'beta-codex': false });
-    expect(svc.state().verse).toBe(true);
-    expect(svc.state().codex).toBe(false);
-    svc.set('codex', true);
-    expect(svc.state().codex).toBe(false);
-    expect(svc.locked().codex).toBe(true);
-    svc.set('verse', false);
-    expect(svc.state().verse).toBe(false);
-  });
-
-  it('folds the old per-sub-area Verse choices into one and drops the old key', () => {
-    localStorage.setItem('sc.verse.beta', JSON.stringify({ briefing: false, news: true }));
-    expect(create().state().verse).toBe(true);
-    expect(localStorage.getItem('sc.verse.beta')).toBeNull();
-    expect(JSON.parse(localStorage.getItem(BETA_STORAGE_KEY) ?? '{}')).toEqual({ verse: true });
-  });
-
-  it('survives unreadable and unwritable storage', () => {
+  it('survives corrupt storage', () => {
     localStorage.setItem(BETA_STORAGE_KEY, '{not json');
-    const svc = create();
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('quota');
-    });
-    expect(() => svc.toggle('verse')).not.toThrow();
-    expect(svc.state().verse).toBe(true);
+    expect(create().state()).toEqual({ verse: true, codex: true, shell: true, feedback: false });
   });
 });
 
 describe('betaAreaOf', () => {
-  it('maps every page of a nav item with a switch, and nothing else', () => {
-    expect(betaAreaOf('/verse')).toBe('verse');
-    expect(betaAreaOf('/verse/patches/4.3?x=1')).toBe('verse');
-    expect(betaAreaOf('/codex')).toBe('codex');
-    expect(betaAreaOf('/codex/ship/aegs_gladius?v=abc')).toBe('codex');
-    expect(betaAreaOf('/hq/hangar')).toBeNull();
-    expect(betaAreaOf('/codexfoo')).toBeNull();
-    expect(betaAreaOf('/admin')).toBeNull();
+  it('names no nav item while none is in beta', () => {
+    for (const url of ['/verse', '/verse/patches/4.3?x=1', '/codex/ship/aegs_gladius?v=abc', '/hq/hangar', '/admin']) {
+      expect(betaAreaOf(url), url).toBeNull();
+    }
   });
 });

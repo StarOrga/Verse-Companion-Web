@@ -8,7 +8,9 @@ import { SupabaseClientProvider } from '../../core/supabase.client';
 import { NewsService } from '../../news/news.service';
 import { patchLabel, releaseLabel } from '../../core/patch-label';
 import { patchLineOf } from '../../news/patch-notes';
+import { isEditionRecord } from '../../news/patch-new-ships';
 import { CodexBuildDiffService } from '../codex-build-diff.service';
+import { dedupeByName, landingName } from '../codex-patch-new';
 import {
   CodexKind,
   CodexListRow,
@@ -54,9 +56,7 @@ export const ANNOUNCED_IN_LIST = 2;
 const COHORT_SHIP_KEYS: readonly string[] = ['flight', 'hull', 'armorHp', 'cargoScu', 'crew', 'dimensions', 'defaultLoadout'];
 /** Payload keys topValuesFor reads for every non-ship category. */
 const COHORT_STAT_KEYS: readonly string[] = ['weaponParams', 'stats'];
-/** Candidate rows read per category before "newest" is chosen. */
-const CANDIDATE_LIMIT = 200;
-/** Lean lists read as far as one request goes: a new item further down must still count as new. */
+/** Lists are read as far as one request goes: what is new or changed further down must still count. */
 const FULL_LIST_LIMIT = 1000;
 /**
  * "Werkzeug" = the ship utility heads of the weapon taxonomy
@@ -87,24 +87,25 @@ export function pickNewest(candidates: readonly string[], added: ReadonlySet<str
   return candidates.find((c) => added.has(c)) ?? candidates[0] ?? null;
 }
 
-/** New rows first, then the rows whose values changed. */
-export function freshPool(rows: CodexListRow[], added: CodexListRow[], changed: readonly string[]): CategoryPool {
-  const addedIds = new Set(added.map((r) => r.classNameSlug));
-  const changedIds = new Set(changed);
-  const updated = rows.filter((r) => changedIds.has(r.classNameSlug) && !addedIds.has(r.classNameSlug));
-  return { rows, fresh: [...added, ...updated], added: addedIds, updated: new Set(updated.map((r) => r.classNameSlug)) };
-}
-
 /**
- * The row's real display name, or null when the extract carries none: no localised name,
- * an unresolved `@item_Name…` key, the game's "! … NOT FOUND !" marker, or the class name
- * itself. 4.10.3 brought dozens of such records (ship thrusters, cargo grids, unreleased
- * weapon tints) - shown as their key names, they flooded "neu in" (feedback #360).
+ * What the patch did to a category's rows, each row in one group only: new ones first, then
+ * new editions of known hulls (ships only: Wikelo specials, no new ships), then the rows
+ * whose values changed.
  */
-export function landingName(r: Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>): string | null {
-  const n = (r.nameLocalized ?? '').trim();
-  if (!n || n.startsWith('@') || n.startsWith('!') || n.toLowerCase() === r.classNameSlug.toLowerCase()) return null;
-  return n;
+export function freshPool(
+  rows: CodexListRow[],
+  news: { added: readonly string[]; editions: readonly string[]; changed: readonly string[] },
+): CategoryPool {
+  const pick = (names: readonly string[]) => {
+    const ids = new Set(names);
+    return rows.filter((r) => ids.has(r.classNameSlug));
+  };
+  const added = pick(news.added);
+  const editions = pick(news.editions);
+  const isNew = new Set([...news.added, ...news.editions]);
+  const updated = pick(news.changed).filter((r) => !isNew.has(r.classNameSlug));
+  const ids = (list: CodexListRow[]) => new Set(list.map((r) => r.classNameSlug));
+  return { rows, fresh: [...added, ...editions, ...updated], added: ids(added), editions: ids(editions), updated: ids(updated) };
 }
 
 /**
@@ -122,29 +123,6 @@ export function namedRows<T extends Pick<CodexListRow, 'nameLocalized' | 'classN
 /** Name of a list entry: the display name, else the humanised class name, never the raw key. */
 export function entryName(r: Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>): string {
   return landingName(r) ?? humanizeClassName(r.classNameSlug);
-}
-
-/** Display name used to spot the same ship listed under two class names. */
-function nameKey(r: Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>): string {
-  return (r.nameLocalized ?? r.classNameSlug).trim().toLowerCase();
-}
-
-const DISPLAY_COPY = /_Display$/i;
-
-/**
- * One row per display name, first-occurrence order. The catalog carries showroom
- * copies (<Ship>_Display: same name, no hull skins) next to the flyable ship;
- * the flyable row represents the group, so the holotable finds its 3D hull and
- * the filmstrip does not show the ship twice.
- */
-export function dedupeByName<T extends Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>>(rows: readonly T[]): T[] {
-  const best = new Map<string, T>();
-  for (const r of rows) {
-    const k = nameKey(r);
-    const cur = best.get(k);
-    if (!cur || (DISPLAY_COPY.test(cur.classNameSlug) && !DISPLAY_COPY.test(r.classNameSlug))) best.set(k, r);
-  }
-  return [...best.values()];
 }
 
 const SHIP_VALUES: readonly { path: string; unit: LandingValue['unit'] }[] = [
@@ -356,6 +334,8 @@ interface CategoryPool {
   fresh: CodexListRow[];
   /** Class names of the pool rows that are new in this patch. */
   added: ReadonlySet<string>;
+  /** Class names of the pool rows that are new editions of a known hull. */
+  editions: ReadonlySet<string>;
   /** Class names of the pool rows that are updated, not new. */
   updated: ReadonlySet<string>;
 }
@@ -434,7 +414,7 @@ export class CodexLandingDataService {
         // New-this-patch first; the full list follows so a showroom copy that is new
         // can be swapped for its flyable sibling (see dedupeByName).
         const added = await this.diff.addedShipsMemo();
-        const all = (await this.codex.listByKind('ship', { limit: CANDIDATE_LIMIT, payload: ['dimensions'] })).rows;
+        const all = (await this.codex.listByKind('ship', { limit: FULL_LIST_LIMIT, payload: ['dimensions'] })).rows;
         return added.length ? [...added, ...all] : all;
       }
       case 'fpsWeapon':
@@ -466,30 +446,17 @@ export class CodexLandingDataService {
   }
 
   private async loadPool(category: LandingCategory): Promise<CategoryPool> {
-    const rows = dedupeByName(namedRows(category, (await this.candidates(category)).filter((r) => !r.isVariant)));
+    const candidates = namedRows(category, (await this.candidates(category)).filter((r) => !r.isVariant));
     const kind = KIND_OF[category];
-    // The patch's own record first (it survives a re-upload of the same patch); a kind
-    // it holds nothing for falls back to the two-build diff below.
-    const news = await this.diff.patchNewsMemo(kind);
-    if (news.added.length || news.changed.length) {
-      const addedIds = new Set(news.added);
-      return freshPool(rows, rows.filter((r) => addedIds.has(r.classNameSlug)), news.changed);
-    }
-    if (category === 'ship') {
-      const addedNames = new Set((await this.diff.addedShipsMemo()).map(nameKey));
-      const added = rows.filter((r) => addedNames.has(nameKey(r)));
-      return freshPool(rows, added, await this.diff.changedClassNamesMemo('ship'));
-    }
-    // The whole-build diff, not one capped read of the previous build: past its
-    // 1000 rows everything else used to count as new ("2284 neu").
-    const addedNames = new Set(await this.diff.addedClassNamesMemo(kind));
-    const added = rows.filter((r) => addedNames.has(r.classNameSlug));
-    return freshPool(rows, added, await this.diff.changedClassNamesMemo(kind));
+    const [{ changed }, { added, editions, dropped }] = await Promise.all([this.diff.patchFresh(kind), this.diff.patchNew(kind)]);
+    const noEntry = new Set(dropped);
+    const rows = dedupeByName(candidates.filter((r) => !noEntry.has(r.classNameSlug)));
+    return freshPool(rows, { added, editions, changed });
   }
 
   private async loadNewest(category: LandingCategory): Promise<LandingItem | null> {
     const pool = await this.pool(category);
-    const className = pickNewest(pool.rows.map((r) => r.classNameSlug), pool.added);
+    const className = pickNewest(pool.rows.map((r) => r.classNameSlug), pool.added.size ? pool.added : pool.editions);
     if (!className) return null;
     return this.buildItem(category, className, pool);
   }
@@ -603,7 +570,7 @@ export class CodexLandingDataService {
         try {
           // One quiet retry, as for the rotation: the catalog read is heavy, and an odd
           // timeout used to empty the category here while the rotation recovered (#318).
-          const { rows, fresh, updated, added } = await this.pool(category).catch(
+          const { rows, fresh, updated, added, editions } = await this.pool(category).catch(
             () => new Promise<void>((r) => setTimeout(r, 700)).then(() => this.pool(category)),
           );
           // Nothing new: the list shows entries of the category to discover instead of an empty middle.
@@ -615,6 +582,7 @@ export class CodexLandingDataService {
             announced: false,
             ...(updated.has(r.classNameSlug) ? { updated: true } : {}),
             ...(added.has(r.classNameSlug) ? { isNew: true } : {}),
+            ...(editions.has(r.classNameSlug) ? { edition: true } : {}),
           }));
           let announced: LandingCodexEntry[] = [];
           if (category === 'ship') {
@@ -628,7 +596,8 @@ export class CodexLandingDataService {
           const earlier = await this.earlierEntries(category, rows, patch, new Set(fresh.map((r) => r.classNameSlug)));
           return {
             category,
-            count: fresh.length,
+            count: added.size,
+            updated: updated.size,
             ...(discover ? { discover: true } : {}),
             entries: [...ready, ...announced.slice(0, ANNOUNCED_IN_LIST)],
             announced: announced.length,
@@ -672,7 +641,7 @@ export class CodexLandingDataService {
             route: ['/codex', KIND_OF[category], id],
             announced: false,
             patch: earlierLabel(g.patch, patch),
-            ...(isNew ? { isNew: true } : { updated: true }),
+            ...(!isNew ? { updated: true } : category === 'ship' && isEditionRecord(r) ? { edition: true } : { isNew: true }),
           });
         }
       };

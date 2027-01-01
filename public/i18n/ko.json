@@ -5915,7 +5915,6 @@
           "lang": "sc.lang — 선택한 언어.",
           "consent": "sc.consent — 저장 범주에 대한 내 결정이에요. 방문할 때마다 다시 묻지 않기 위해 사용해요.",
           "composer": "sc.composer.sendOnEnter — 피드백 입력란에서 Enter 키가 전송인지 줄바꿈인지 여부.",
-          "verseBeta": "sc.beta — 새 β 인터페이스를 켜거나 끈 메뉴 항목(Verse, Codex 및 HQ)이에요. 순수한 표시 설정이며 추적에는 사용하지 않아요.",
           "preferences": "\"환경설정\" 범주 — 뉴스 필터, 저장한 기사, 즐겨찾는 함선, 최근에 연 검색 페이지 같은 편의 상태예요. 허용한 경우에만 기록되며, 동의를 철회하면 해당 항목이 즉시 삭제돼요.",
           "statistics": "\"통계\" 범주 — 익명 제품 분석(PostHog)의 상태예요. 허용한 경우에만 생성되며, 동의를 철회하면 즉시 삭제돼요."
         },
@@ -9615,9 +9614,6 @@
   "beta": {
     "aria": "새 보기 (β)",
     "area": {
-      "verse": "Verse",
-      "codex": "Codex & HQ",
-      "shell": "페이지 틀",
       "feedback": "현장에서 바로 피드백"
     },
     "staffOnly": "팀 전용",

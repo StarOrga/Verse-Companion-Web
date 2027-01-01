@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BETA_AREAS, BetaArea, BetaService } from '../../core/beta.service';
+import { BETA_SWITCHES, BetaArea, BetaService } from '../../core/beta.service';
 
 /**
  * The β switches (one row per area) — the body of the β FAB's popup on the desk and of the Tools dial's
@@ -20,7 +20,7 @@ import { BETA_AREAS, BetaArea, BetaService } from '../../core/beta.service';
                 [disabled]="beta.locked()[a]"
                 (click)="beta.toggle(a)">
           <span class="label">{{ ('beta.area.' + a) | translate }}
-            @if (staff() && (a === 'shell' || a === 'feedback')) { <span class="sc-sr-only">{{ 'beta.staffOnly' | translate }}</span> }
+            @if (staff() && a === 'feedback') { <span class="sc-sr-only">{{ 'beta.staffOnly' | translate }}</span> }
           </span>
           <span class="knob-track" aria-hidden="true"><span class="knob"></span></span>
         </button>
@@ -51,6 +51,6 @@ import { BETA_AREAS, BetaArea, BetaService } from '../../core/beta.service';
 })
 export class BetaPanelComponent {
   protected readonly beta = inject(BetaService);
-  readonly areas = input<readonly BetaArea[]>(BETA_AREAS);
+  readonly areas = input<readonly BetaArea[]>(BETA_SWITCHES);
   readonly staff = input(false);
 }

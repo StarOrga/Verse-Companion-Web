@@ -173,6 +173,15 @@
 }
 
 @media (pointer: coarse) {
+  // A crumb gets its full touch target without moving the path: padding widens it over the separators beside it
+  // (and over the brand's name above), the same negative margin keeps the text and trail-measure where they are.
+  .trail a {
+    --_pad-y: calc((var(--sc-tap-min) - 1lh) / 2);
+    box-sizing: border-box;
+    min-width: 46px; /* ds-ok: the 44px touch floor plus the 2px a route's scale-in takes off */
+    margin: calc(-1 * var(--_pad-y)) calc(-1 * var(--sc-space-4)) calc(-1 * var(--_pad-y)) calc(-1 * var(--sc-space-2));
+    padding: var(--_pad-y) var(--sc-space-4) var(--_pad-y) var(--sc-space-2);
+  }
   .tok-x {
     width: 32px;
     height: 32px;

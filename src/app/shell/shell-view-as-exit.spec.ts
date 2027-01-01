@@ -15,6 +15,10 @@ import { FooterComponent } from './footer.component';
 import { QuickSearchComponent } from './quick-search.component';
 import { ShellComponent } from './shell.component';
 import { UserFeedbackFabComponent } from './user-feedback-fab.component';
+import { useBeta } from '../testing/use-beta';
+
+/** The old topbar: what is left when the kill switch of the page frame is thrown. */
+beforeEach(() => useBeta({ shell: false, verse: false }));
 
 @Component({ selector: 'sc-quick-search', standalone: true, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class QuickSearchStub {}

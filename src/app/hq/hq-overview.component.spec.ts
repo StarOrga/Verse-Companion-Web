@@ -82,7 +82,7 @@ describe('HqOverviewComponent', () => {
     const { el, hangar } = setup({});
     expect(hangar.loadAll).toHaveBeenCalled();
     const links = Array.from(el.querySelectorAll('a.tile-link')).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/hq/hangar', '/hq/locker']);
+    expect(links).toEqual(['/hq/hangar', '/hq/locker', '/hq/ops']);
     expect(el.textContent).toContain('hq.overview.opsEmpty');
     expect(el.textContent).toContain('hq.overview.suppliesEmpty');
   });
