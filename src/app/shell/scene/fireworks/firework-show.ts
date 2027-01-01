@@ -20,12 +20,12 @@ const PACE: Readonly<Record<Act, readonly [number, number]>> = {
   giant: [7, 13],
 };
 /**
- * How many times as often each act launches on 1 January: a steady 5-odd giants open at once, the
+ * How many times as often each act launches on 1 January: a good ten giants in the air at once, the
  * outpost never pauses. (At full density; lighter devices get a smaller share of the extra.)
  */
-const NEW_DAY: Readonly<Record<Act, number>> = { twinkle: 4, rocket: 5, hq: 4, giant: 9 };
+const NEW_DAY: Readonly<Record<Act, number>> = { twinkle: 6, rocket: 7, hq: 8, giant: 24 };
 /** On 1 January whole quarters celebrate on top, so many a second: a pool of light and a few pops over it. */
-const QUARTERS = 20;
+const QUARTERS = 34;
 const QUARTER_POPS = 7;
 /** Seconds a quarter's light lasts; its pops spread over most of it. */
 const QUARTER_S = 3;
@@ -223,7 +223,11 @@ export class FireworkShow {
       const colours = this.pair();
       this.launch(false, (emit) => {
         // Above the day's own number the pools only overlap: fewer of them, dearer than any spark.
-        if (this.amount <= 1 || rnd() < 1 / this.amount) writeTownGlow(this.site(v, x, d), unit * 0.1, scale(colours[0], 0.5 + 0.4 * rnd()), emit);
+        if (this.amount <= 1 || rnd() < 1 / this.amount) {
+          const at = this.site(v, x, d), light = scale(colours[0], 0.6 + 0.4 * rnd());
+          // Renewed once, as over a town lit by hand: the pool swells instead of only fading.
+          for (const delay of [0, 0.7]) writeTownGlow(at, unit * 0.1, light, (q) => emit({ ...q, at: q.at + delay }));
+        }
         for (let i = 0; i < QUARTER_POPS; i++) {
           const a = rnd() * 6.28, r = 0.04 * Math.sqrt(rnd()), delay = rnd() * QUARTER_S * 0.8;
           const at = this.site(v, x + Math.cos(a) * r, Math.max(0.004, Math.min(1, d + Math.sin(a) * r * 2.2)));
