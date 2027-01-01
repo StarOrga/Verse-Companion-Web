@@ -89,7 +89,7 @@ import { HandoffQrComponent, qrModules } from './handoff-qr.component';
        after this lane, so it stays free. */
     .wrap {
       position: fixed; z-index: 44;
-      left: max(var(--sc-fab-inset), env(safe-area-inset-left));
+      left: calc(max(var(--sc-fab-inset), env(safe-area-inset-left)) + var(--sc-span-l, 0px));
       bottom: var(--sc-fab-inset);
     }
     .round {

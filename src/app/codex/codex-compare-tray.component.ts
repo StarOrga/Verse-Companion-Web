@@ -169,7 +169,7 @@ interface PinnedRef {
   `,
   styles: [`
     .tray {
-      position: fixed; left: 50%; transform: translateX(-50%);
+      position: fixed; left: var(--sc-mid, 50%); transform: translateX(-50%);
       /* Clear of the feedback launcher (--sc-fab-* in styles.scss): centred, the
          tray keeps the launcher's lane free on both sides so it never slides
          under the disc on a mid-width window, and it stands above the safe area.

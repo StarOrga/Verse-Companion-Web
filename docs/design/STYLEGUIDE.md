@@ -260,6 +260,10 @@ grid exposes named tracks (`.sc-track-full | -stage | -narrow | -measure | -page
 `.sc-below-stage` place content inside a stage hub. `--sc-gap-head` (bar → first line) is one value per
 page type: cinematic 0, content/plain `--sc-space-6` (5 on phones), tool/overlay `--sc-space-5` (4).
 
+**Wide windows** (ultrawide, one window over several monitors): `--sc-span-l` / `-r` are the insets of the
+interface's monitor (0 in a normal window), `--sc-vw` 1 % of it, `--sc-mid` the `left` of a centred fixed element,
+`--sc-su` / `--sc-cu` the stage unit (`min(1vw, 2.35vh)`). Rule 12 in `.claude/deep-knowledge/design-system.md`.
+
 What reads better narrower limits **itself** inside the frame: running text takes `--sc-measure`; a
 page of text cards uses `.sc-card-page` (one column, two from 900px; non-card children and `.wide`
 span the row); a dialog-like card keeps its own `max-width`.

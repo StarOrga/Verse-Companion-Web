@@ -179,8 +179,35 @@
    above 1440 CSS px (16px → 32px), so 80rem and every rem token scale
    with tall screens. The β off keeps every token above untouched.
    ============================================================ */
+/* WIDE WINDOWS — ultrawide monitors and one window over several monitors
+   (owner, 2026-12-31; rules: .claude/deep-knowledge/design-system.md rule 12).
+   A normal window never notices any of this: the insets are 0 and the caps lie
+   beyond its shape.
+
+   --sc-span-l / -r  what lies left / right of the UI's monitor while ONE window
+                     spans several (core/screen-span.ts sets them on <html>,
+                     with data-sc-span). The scenery (sky, scene, scrims) spans
+                     the window, the UI stands on that one monitor, so no text
+                     and no control ever sits under a bezel.
+   --sc-vw           1 % of the UI's monitor: use it where a size really means
+                     "the width of the screen"; plain vw is the whole window.
+   --sc-mid          `left` of a centred position: fixed element (never 50 %).
+   --sc-su           the stage unit: 1 % of a stage picture's width. A stage laid
+                     out by width alone grows out of its height on a wide window,
+                     so the picture is at most 2.35 times as wide as the window is
+                     high and stands in the middle; only the backdrop fills the rest.
+   --sc-cu           the same inside a size container (1cqw instead of 1vw).
+   The 14.6px floor keeps a phone on its side on the plain width. */
 :root {
-  --sc-page-max: clamp(1280px, 50vw + 320px, 1600px);
+  --sc-span-l: 0px;
+  --sc-span-r: 0px;
+  --sc-vw: calc((100vw - var(--sc-span-l) - var(--sc-span-r)) / 100);
+  --sc-mid: calc(50% + (var(--sc-span-l) - var(--sc-span-r)) / 2);
+  --sc-su: min(var(--sc-vw), max(14.6px, 2.35vh));
+  --sc-cu: min(1cqw, max(14.6px, 2.35vh));
+}
+:root {
+  --sc-page-max: clamp(1280px, 50 * var(--sc-vw) + 320px, 1600px);
   --sc-page-gutter: 28px;
   --sc-measure: 70ch;
   --sc-content-max: var(--sc-page-max);
@@ -191,7 +218,7 @@
 }
 html[data-sc-layout] {
   --sc-page-gutter: var(--sc-rand);
-  --sc-content-max: min(max(80rem, 67vw), 200vh);
+  --sc-content-max: min(max(80rem, 67 * var(--sc-vw)), 200vh);
   --sc-b-gutter: var(--sc-rand);
   --sc-b-w: min(100% - 2 * var(--sc-b-gutter), var(--sc-content-max));
   --sc-dock-w: var(--sc-b-w);
@@ -264,7 +291,7 @@ html[data-sc-layout] body { font-size: 0.9375rem; }
   --sc-bar-hide-ms: 250ms;
 
   /* Rand: the margin of both beta widths, on every side ("PAGE FRAME"). */
-  --sc-rand: clamp(16px, 2.5vw, 64px);
+  --sc-rand: clamp(16px, 2.5 * var(--sc-vw), 64px);
   /* Older name of the same margin (auth stage, fusion search). */
   --sc-wide-gutter: var(--sc-rand);
 
@@ -638,7 +665,7 @@ html[data-sc-layout] { scroll-padding-top: var(--sc-bar-h); }
   --sc-toast-bottom: calc(var(--sc-fab-clear-block) + var(--sc-beta-fab-lane) + var(--sc-view-fab-lane, 0px));
   /* A toast's right edge: flush with the launcher column (the feedback disc and the β FAB above it), so the
      stack and the round buttons under it share one edge. */
-  --sc-toast-end: max(var(--sc-fab-inset), env(safe-area-inset-right, 0px));
+  --sc-toast-end: calc(max(var(--sc-fab-inset), env(safe-area-inset-right, 0px)) + var(--sc-span-r));
 }
 @media (max-width: 720px) {
   :root {
@@ -1185,6 +1212,9 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+/* One window over several monitors: the page stands on the UI's monitor ("WIDE WINDOWS" above).
+   Everything in flow follows from here; a position: fixed element counts the insets in itself. */
+body { padding-inline: var(--sc-span-l) var(--sc-span-r); }
 
 body::before {
   content: '';
@@ -1317,7 +1347,7 @@ button {
 .sc-skip-link {
   position: fixed;
   inset-block-start: 8px;
-  inset-inline-start: 8px;
+  inset-inline-start: calc(8px + var(--sc-span-l));
   z-index: 1600;
   padding: 8px 14px;
   background: var(--sc-bg-1);
@@ -2085,7 +2115,7 @@ html[data-verse-flight='down'] .sc-enter-stagger > * {
   box-sizing: border-box;
   /* One width on every main page at every viewport — from the viewport, never from the
      page's own column — so a switch or Back/Forward never moves the field sideways. */
-  --sc-stage-w: min(640px, 100vw - 2 * var(--sc-page-gutter));
+  --sc-stage-w: min(640px, 100 * var(--sc-vw) - 2 * var(--sc-page-gutter));
   width: var(--sc-stage-w);
   max-width: none;
   height: var(--sc-sub-h);
@@ -2148,7 +2178,7 @@ html[data-verse-flight='down'] .sc-enter-stagger > * {
 :root {
   /* The 13px floor (was max(11px, 0.72rem) = 11.52px); the ship-freeze block switches the floor off. */
   --sc-hero-eyebrow: 500 max(11px, 0.72rem, var(--sc-fs-label-min, var(--sc-fs-ui-min))) / 1.4 var(--sc-font-body);
-  --sc-hero-title-size: clamp(26px, 2.7vw, 50px);
+  --sc-hero-title-size: clamp(26px, 2.7 * var(--sc-vw), 50px);
 }
 .sc-stage-hero[data-stage-hero] sc-page-header .eyebrow {
   /* The plain header hides its eyebrow (page-header.component.ts); a main page hero keeps it. */
@@ -2160,7 +2190,7 @@ html[data-verse-flight='down'] .sc-enter-stagger > * {
   color: var(--sc-accent);
 }
 .sc-stage-hero[data-stage-hero] sc-page-header h1 {
-  margin: max(6px, 0.6vw) 0 0;
+  margin: max(6px, 0.6 * var(--sc-su)) 0 0;
   font: 500 var(--sc-hero-title-size) / 1.1 var(--sc-font-display);
   letter-spacing: 0.02em;
 }

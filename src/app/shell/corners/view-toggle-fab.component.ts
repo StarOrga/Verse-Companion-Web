@@ -43,7 +43,7 @@ export const VIEW_FAB_LANE_VAR = '--sc-view-fab-lane';
     .wrap {
       --_d: max(44px, var(--sc-tap-min, 44px));
       position: fixed; z-index: 155;
-      inset-inline-end: calc(max(var(--sc-fab-inset, 24px), env(safe-area-inset-right, 0px)) + (var(--sc-fab-size, 56px) - var(--_d)) / 2);
+      inset-inline-end: calc(max(var(--sc-fab-inset, 24px), env(safe-area-inset-right, 0px)) + (var(--sc-fab-size, 56px) - var(--_d)) / 2 + var(--sc-span-r, 0px));
       bottom: var(--sc-fab-clear-block, 96px);
     }
     @media (max-width: 720px) {

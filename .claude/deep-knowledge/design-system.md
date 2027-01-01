@@ -110,6 +110,25 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
     screenshot was done: both focus calls hit the hidden first frame, and the only later one came
     with the screenshot seed (`applySeed`). #487 added the hold but never checked that focus landed.
 
+12. **Wide windows are a supported case: ultrawide monitors (21:9, 32:9) and one window over
+    several monitors.** The usual window stays the main case and keeps every pixel; the rest only
+    applies once somebody makes the window that wide (owner, 2026-12-31). Shared rule with the app:
+    StarUI `docs/DESIGN-RULES.md` section 8. Tokens: `src/styles.scss` "WIDE WINDOWS".
+    - The scenery (sky, scene, scrims) fills the window. The interface stands on **one** monitor while the
+      window spans several: `core/screen-span.ts` reads the bezels from `window.screen` and sets
+      `--sc-span-l` / `--sc-span-r` on `<html>` (0 otherwise). `body` pads by them, so everything in flow follows.
+    - **A `position: fixed` element counts them itself:** `right: calc(X + var(--sc-span-r, 0px))`,
+      `left: calc(X + var(--sc-span-l, 0px))`, centred `left: var(--sc-mid, 50%)`, a full-window dialog
+      layer pads by both. Toasts get it from `--sc-toast-end`.
+    - **A stage is sized with `--sc-su`** (1 % of the picture, at most 2.35 times as wide as the window is high;
+      `--sc-cu` inside a size container), never with plain `vw` / `cqw`, and places its parts from the
+      centre: `calc(50% + n * var(--sc-cu))`. The camera world does the same in `sceneFrame()`
+      (`shell/scene/scene.model.ts`). `--sc-vw` is 1 % of the interface's monitor.
+    - Look at a new or changed stage, overlay or fixed element at 1920 × 950, 3440 × 1300, 5120 × 1300 and
+      3840 × 950 with a 1920 px wide `screen` (Playwright: `viewport` + `screen`).
+    Incident: on `/verse` everything grew with the width alone, so at 32:9 News and Patches slid into the big
+    planet, the Galerie into the sun, and "Mehr im Verse" stood there in twice the title's weight.
+
 ## Checks
 
 - `npm run check:design` — report-only drift scan of `src/app`, `src/styles.scss` and the uploader

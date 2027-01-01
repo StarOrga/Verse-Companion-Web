@@ -120,7 +120,7 @@ import { SearchOpenService } from './search-open.service';
       position: fixed; inset: 0; z-index: 100;
       background: var(--sc-scrim);
       display: flex; justify-content: center; align-items: flex-start;
-      padding: 12vh 16px 16px;
+      padding: 12vh calc(16px + var(--sc-span-r, 0px)) 16px calc(16px + var(--sc-span-l, 0px));
     }
     .panel {
       width: 100%; max-width: var(--sc-ov-m); max-height: min(76dvh, var(--sc-ov-max-h)); overflow: hidden;

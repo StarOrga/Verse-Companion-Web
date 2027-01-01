@@ -472,7 +472,7 @@ export interface CardMoment {
 
       .scrim { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent); }
       .sheet {
-        position: fixed; z-index: 41; left: 50%; top: 50%; translate: -50% -50%; width: min(420px, calc(100vw - 32px)); max-height: 80vh; max-height: 80dvh; overflow: auto;
+        position: fixed; z-index: 41; left: var(--sc-mid, 50%); top: 50%; translate: -50% -50%; width: min(420px, calc(100vw - 32px)); max-height: 80vh; max-height: 80dvh; overflow: auto;
         box-sizing: border-box; padding: 16px 18px 18px; border: 1px solid var(--sc-border); border-radius: 14px; background: var(--sc-bg-1); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
       }
       .sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }

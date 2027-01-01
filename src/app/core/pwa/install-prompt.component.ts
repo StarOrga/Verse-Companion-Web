@@ -107,11 +107,11 @@ const SWIPE_DISMISS_PX = 64;
     .actions button { min-height: 48px; min-width: 48px; }
     /* Tablet and up: a compact card bottom-left (the launcher and toasts live bottom-right). */
     @media (min-width: 721px) {
-      .card { inset-inline-end: auto; margin-inline-end: 0; inset-inline-start: var(--sc-space-6, 24px); width: min(400px, calc(100vw - 48px)); }
+      .card { inset-inline-end: auto; margin-inline-end: 0; inset-inline-start: calc(var(--sc-space-6, 24px) + var(--sc-span-l, 0px)); width: min(400px, calc(100vw - 48px)); }
     }
     /* Sized to content: the scrim fills the screen, the sheet only as tall as its steps (dvh cap as a safety net). */
     .sheet-scrim {
-      position: fixed; inset: 0; z-index: 1500; display: flex; align-items: flex-end; justify-content: center;
+      position: fixed; inset: 0; z-index: 1500; display: flex; align-items: flex-end; justify-content: center; padding-inline: var(--sc-span-l, 0px) var(--sc-span-r, 0px);
       background: color-mix(in srgb, var(--sc-bg-0) 55%, transparent);
     }
     .sheet {

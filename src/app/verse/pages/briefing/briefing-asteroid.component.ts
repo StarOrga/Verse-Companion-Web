@@ -143,7 +143,7 @@ export function asteroidPath(w: number, h: number, rimY: number, size: number): 
       .b5 { right: 300%; width: 2.5%; aspect-ratio: 1; translate: 0 -220%; }
       /* The near miss: the atmosphere flares where the rock skims the rim. */
       .flash {
-        position: absolute; left: var(--pass-x); top: var(--pass-y); width: 70vw; height: 16vh; translate: -50% -50%;
+        position: absolute; left: var(--pass-x); top: var(--pass-y); width: calc(70 * var(--sc-su, 1vw)); height: 16vh; translate: -50% -50%;
         border-radius: 50%; opacity: 0;
         background: radial-gradient(closest-side, rgba(150, 225, 255, 0.55), rgba(82, 193, 230, 0.18) 55%, transparent);
         animation: sc-ast-flash var(--ms) ease-out both;
@@ -213,10 +213,11 @@ export class BriefingAsteroidComponent {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const size = Math.round(Math.min(Math.max(Math.min(w, h) * 0.3, 140), 320));
-    const rimY = this.planet()?.getBoundingClientRect().top ?? h * 0.72;
+    const disc = this.planet()?.getBoundingClientRect();
+    const rimY = disc?.top ?? h * 0.72;
     const { d, mid } = asteroidPath(w, h, rimY, size);
     this.size.set(size);
-    this.passX.set(Math.round(w / 2));
+    this.passX.set(Math.round(disc?.width ? disc.left + disc.width / 2 : w / 2));
     this.passY.set(Math.round(Math.min(Math.max(rimY, h * 0.35), h * 0.92)));
     this.mid.set(Math.round(mid * 1000) / 10);
     this.path.set(`'${d}'`);

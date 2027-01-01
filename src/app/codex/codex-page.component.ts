@@ -181,24 +181,24 @@ const TOOL_LABEL: Record<CodexToolView, string> = Object.fromEntries(
        * tools split left and right of it in the cue's own look.
        */
       .cue-row {
-        position: absolute; left: 50%; bottom: max(12px, 1.4cqw); translate: -50% 0; width: calc(100% - 32px);
-        display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: max(8px, 1.2cqw);
+        position: absolute; left: 50%; bottom: max(12px, 1.4 * var(--sc-cu)); translate: -50% 0; width: calc(100% - 32px);
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: max(8px, 1.2 * var(--sc-cu));
         opacity: clamp(0, 1 - var(--dock, 0) * 2.5, 1); transition: opacity 0.4s ease, visibility 0s;
       }
       .cue-row.gone { opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0s 0.4s; }
       .cue-row.gone .cx-more-cue { pointer-events: none; }
-      .side { display: flex; align-items: end; gap: max(8px, 1.2cqw); min-width: 0; }
+      .side { display: flex; align-items: end; gap: max(8px, 1.2 * var(--sc-cu)); min-width: 0; }
       .side.start { justify-content: flex-end; }
       .side.end { justify-content: flex-start; }
       .cx-more-cue {
-        --cs: max(9px, 0.7cqw);
+        --cs: max(9px, 0.7 * var(--sc-cu));
         pointer-events: auto;
         display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 4px 12px;
         border: 0; background: none; cursor: pointer; text-decoration: none; text-align: center;
-        font: 500 max(11px, 0.66cqw) / 1.3 var(--sc-font-body); letter-spacing: 0.24em; text-transform: uppercase; color: var(--sc-fg-1);
+        font: 500 max(11px, 0.66 * var(--sc-cu)) / 1.3 var(--sc-font-body); letter-spacing: 0.24em; text-transform: uppercase; color: var(--sc-fg-1);
       }
       /* A tool reads one step quieter than the cue itself, so "Mehr in Codex" stays the row's centre. */
-      .cx-more-cue.tool { color: var(--sc-fg-2); max-width: 18cqw; }
+      .cx-more-cue.tool { color: var(--sc-fg-2); max-width: calc(18 * var(--sc-cu)); }
       .cx-more-cue.tool:hover, .cx-more-cue.tool:focus-visible, .cx-more-cue.tool[aria-current] { color: var(--sc-fg-1); }
       .chev {
         display: inline-block; flex: none; width: var(--cs, 9px); height: var(--cs, 9px);

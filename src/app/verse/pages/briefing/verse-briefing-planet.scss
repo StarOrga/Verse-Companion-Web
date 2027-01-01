@@ -32,7 +32,7 @@
   z-index: 0;
   top: 0;
   bottom: -100vh;
-  left: calc(50% - 50vw);
+  left: calc(50% - 50vw - (var(--sc-span-l) - var(--sc-span-r)) / 2);
   width: 100vw;
   overflow: hidden;
   // clip, not a scroll container: the live planet's canvas sticks to the viewport inside it.
@@ -41,9 +41,9 @@
 }
 .brief-world {
   position: absolute;
-  left: 50%;
+  left: var(--sc-mid);
   top: var(--rim);
-  width: 160vw;
+  width: calc(160 * var(--sc-su));
   aspect-ratio: 1;
   translate: -50% 0;
   border-radius: 50%;
@@ -105,9 +105,9 @@
   container-type: inline-size;
   // The star map link's box (owner, #537: the empty sky top left): the link (briefing-beacons .const-l)
   // and the comet that lights it read the same place. Its height is 0.7 of the width.
-  --map-l: 10cqw;
+  --map-l: calc(50% - 40 * var(--sc-cu));
   --map-t: 15%;
-  --map-w: max(7.1cqw, 56px);
+  --map-w: max(7.1 * var(--sc-cu), 56px);
   @media (max-width: 720px) {
     --map-l: calc(50% - 28px);
     --map-t: 35%;
@@ -148,11 +148,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: max(8px, 1.2cqw);
+  gap: max(8px, 1.2 * var(--sc-cu));
   // Desktop: the row (title + chevrons) stays between the star map top left (it
   // ends ~17 cqw) and the sun (from ~81 cqw), so the arrows never sit on top of them.
-  max-width: min(100%, 56cqw);
-  margin-top: max(6px, 0.6cqw);
+  max-width: min(100%, calc(56 * var(--sc-cu)));
+  margin-top: max(6px, 0.6 * var(--sc-cu));
 }
 .title2 {
   --fit: 1;
@@ -182,12 +182,12 @@ a.tl:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shad
 
 // Chevrons at the title text, shown on hover / focus only, no frame.
 .step {
-  --cs: max(10px, 1.1cqw);
+  --cs: max(10px, 1.1 * var(--sc-cu));
   flex: none;
   display: grid;
   place-items: center;
-  width: max(28px, 1.4cqw);
-  height: max(44px, 2.8cqw);
+  width: max(28px, 1.4 * var(--sc-cu));
+  height: max(44px, 2.8 * var(--sc-cu));
   padding: 0;
   border: 0;
   background: none;
@@ -207,18 +207,18 @@ a.tl:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shad
 .find {
   display: flex;
   align-items: center;
-  gap: max(8px, 0.6cqw);
-  width: max(24cqw, 260px);
+  gap: max(8px, 0.6 * var(--sc-cu));
+  width: max(24 * var(--sc-cu), 260px);
   max-width: 100%;
   min-height: 40px;
-  margin-top: max(16px, 1.4cqw);
+  margin-top: max(16px, 1.4 * var(--sc-cu));
   box-sizing: border-box;
-  padding: 6px max(14px, 1.1cqw);
+  padding: 6px max(14px, 1.1 * var(--sc-cu));
   border: 1px solid color-mix(in srgb, var(--sc-accent) 25%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--sc-bg-0) 35%, transparent);
   color: var(--sc-fg-2, var(--sc-fg-1));
-  font: 400 max(13px, 0.76cqw) / 1.3 var(--sc-font-body);
+  font: 400 max(13px, 0.76 * var(--sc-cu)) / 1.3 var(--sc-font-body);
   text-align: left;
   cursor: text;
   transition: border-color 0.16s, color 0.16s;
@@ -234,18 +234,18 @@ a.tl:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shad
   border: 1px solid color-mix(in srgb, var(--sc-fg-1) 30%, transparent);
   border-radius: 4px;
   font: inherit;
-  font-size: max(11px, 0.62cqw);
+  font-size: max(11px, 0.62 * var(--sc-cu));
   color: var(--sc-fg-1);
 }
 .err { color: var(--sc-fg-1); }
 
 // "Mehr im Verse": the way down to the hub columns.
 .more-cue {
-  --cs: max(9px, 0.7cqw);
+  --cs: max(9px, 0.7 * var(--sc-cu));
   position: absolute;
   z-index: 6;
   left: 50%;
-  bottom: max(12px, 1.4cqw);
+  bottom: max(12px, 1.4 * var(--sc-cu));
   translate: -50% 0;
   display: flex;
   flex-direction: column;
@@ -255,7 +255,7 @@ a.tl:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shad
   padding: 4px 12px;
   border: 0;
   background: none;
-  font: 500 max(11px, 0.66cqw) / 1.3 var(--sc-font-body);
+  font: 500 max(11px, 0.66 * var(--sc-cu)) / 1.3 var(--sc-font-body);
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--sc-fg-1);
@@ -315,7 +315,7 @@ a.tl:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shad
 .bstage.intro .lb {
   display: block;
   position: absolute;
-  left: calc(50% - 50vw);
+  left: calc(50% - 50vw - (var(--sc-span-l) - var(--sc-span-r)) / 2);
   width: 100vw;
   height: 18%;
   z-index: 8;
@@ -405,7 +405,7 @@ a.tl:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shad
 @keyframes ltr-in { from { opacity: 0; filter: blur(12px); transform: scale(1.7); } to { opacity: 1; filter: none; transform: none; } }
 @keyframes detail-in { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
 @keyframes comet-fly {
-  0% { opacity: 0; transform: rotate(-30deg) translateX(34cqw) scaleX(0.4); }
+  0% { opacity: 0; transform: rotate(-30deg) translateX(calc(34 * var(--sc-cu))) scaleX(0.4); }
   15% { opacity: 1; }
   85% { opacity: 1; transform: rotate(-30deg) translateX(0) scaleX(1); }
   100% { opacity: 0; transform: rotate(-30deg) translateX(0) scaleX(0.2); }

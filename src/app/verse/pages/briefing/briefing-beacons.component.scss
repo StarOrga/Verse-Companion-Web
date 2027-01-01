@@ -19,7 +19,7 @@
 // other symbol grew by the same 36 % to keep the rule. Third step (owner, #529): sun, planets and outpost about 18 %
 // smaller again (15 -> 12.3 cqw); star map and station keep their size.
 // #537 (owner): the sun a little to the left, its disc's centre from 92 to 87 % of the width.
-.sun-l { right: 6.5cqw; top: 10%; width: max(12.3cqw, 100px); aspect-ratio: 1; }
+.sun-l { right: calc(50% - 43.5 * var(--sc-cu)); top: 10%; width: max(12.3 * var(--sc-cu), 100px); aspect-ratio: 1; }
 // --map-*: the stage's star map box (verse-briefing-planet .scn), shared with the comet that lights it.
 .const-l { left: var(--map-l); top: var(--map-t); width: var(--map-w); aspect-ratio: 8 / 5.6; border-radius: 12px; }
 // HQ = the scene's outpost (shell-scene .hqst, WORLD_RECTS.hqst: landing pad, outpost + container yard, sc-briefing-hq-base)
@@ -29,9 +29,9 @@
 // it, its bottom edge on the box's; the drawing itself is the scene's, so every camera pose carries it.
 .hq-l {
   left: 50%;
-  top: calc(var(--rim, 60%) + 0.15vw);
-  width: max(10vw, 76px);
-  height: max(5vw, 44px);
+  top: calc(var(--rim, 60%) + 0.15 * var(--sc-su));
+  width: max(10 * var(--sc-su), 76px);
+  height: max(5 * var(--sc-su), 44px);
   // --hq-follow: the page scroll (component): the scene, and the outpost with it, stays put while
   // the stage scrolls, so the anchor moves back by the same amount (#388).
   translate: -50% calc(-100% + var(--hq-follow, 0px));
@@ -42,9 +42,9 @@
 // keeps it (WORLD_RECTS.station: centre 27.344 vw from the left, 10.06 vw above the rim), so the flight
 // to /admin is one camera move onto it. Its own colour: --sc-accent-hot (admin-only surface).
 .adm-l {
-  left: calc(50% - 50vw + 27.344vw);
-  top: calc(var(--rim, 60%) - 10.06vw);
-  width: max(7.1vw, 56px);
+  left: calc(50% - 22.656 * var(--sc-su));
+  top: calc(var(--rim, 60%) - 10.06 * var(--sc-su));
+  width: max(7.1 * var(--sc-su), 56px);
   aspect-ratio: 6.063 / 4.375;
   translate: -50% -50%;
   border-radius: 10px;
@@ -264,7 +264,7 @@
   line-height: 1.25;
 }
 .lab-n {
-  font-size: max(11px, 0.62cqw);
+  font-size: max(11px, 0.62 * var(--sc-cu));
   letter-spacing: 0.18em;
   text-transform: uppercase;
   // The star map's white/blue …
@@ -274,7 +274,7 @@
 // … only the sun keeps its warm tone.
 .warm .lab-n { color: #ffe3a0; text-shadow: var(--vb-dim, 0 0 0 transparent), 0 0 8px rgba(255, 214, 140, 0.45); }
 .lab-n i { display: inline-block; font-style: normal; white-space: pre; }
-.lab-v { font-size: max(11px, 0.56cqw); letter-spacing: 0.04em; color: var(--sc-fg-0); opacity: 0.85; }
+.lab-v { font-size: max(11px, 0.56 * var(--sc-cu)); letter-spacing: 0.04em; color: var(--sc-fg-0); opacity: 0.85; }
 
 :is(.sun-l, .const-l, .hq-l, .adm-l):is(:hover, :focus-visible, .idle) .lab { opacity: 1; }
 :is(.sun-l, .const-l, .hq-l, .adm-l):is(:hover, :focus-visible) .lab-n i { animation: rise 0.5s ease-out both; animation-delay: calc(0.1s + var(--n, 0) * 0.035s); }
@@ -289,7 +289,7 @@
 // Narrow windows: title and search reach close to the star map, so its label stands above it in the
 // free sky, from the map's left edge and wrapped, never over the search or off the left edge.
 @media (min-width: 721px) and (max-width: 1279px) {
-  .const-l .lab { left: 0; top: auto; bottom: calc(100% + 8px); transform: none; align-items: flex-start; width: 16cqw; white-space: normal; }
+  .const-l .lab { left: 0; top: auto; bottom: calc(100% + 8px); transform: none; align-items: flex-start; width: calc(16 * var(--sc-cu)); white-space: normal; }
 }
 
 // Phones: the hero (kicker, two-line title, search) fills the top of the

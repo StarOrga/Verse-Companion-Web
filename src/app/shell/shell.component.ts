@@ -688,7 +688,7 @@ import { avatarUrlOf } from './avatar-url';
     /* Reassurance for genuinely slow loads (>3s) — a bottom-centre HUD toast,
        matching the app's existing toast placement so it never clashes with the header. */
     .nav-scan__label {
-      position: fixed; bottom: var(--sc-lane-transient-bottom); left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: var(--sc-lane-transient-bottom); left: var(--sc-mid, 50%); transform: translateX(-50%);
       z-index: 50; pointer-events: none;
       /* Centred, it keeps the feedback launcher's lane free on both sides. */
       max-width: calc(100vw - 2 * var(--sc-fab-clear-inline));

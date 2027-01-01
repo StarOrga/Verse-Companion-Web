@@ -18,6 +18,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { claimRootAttr, setRootVar } from '../../core/root-var';
+import { ScreenSpanService } from '../../core/screen-span';
 import { PhoneLaneService } from '../lane/phone-lane';
 import { onScrollTick } from '../../core/scroll-tick';
 import { NgTemplateOutlet } from '@angular/common';
@@ -344,6 +345,7 @@ export class FusionBarComponent {
   private readonly router = inject(Router);
   private readonly modalInert = inject(ModalInertService);
   private readonly lane = inject(PhoneLaneService);
+  private readonly screenSpan = inject(ScreenSpanService);
   private readonly layout = inject(LayoutService);
   readonly chrome = inject(ShellChromeService);
   private readonly appRef = inject(ApplicationRef);
@@ -966,11 +968,12 @@ export class FusionBarComponent {
     // Blink still counts the reserved gutter in clientWidth, which put the field half a
     // gutter (5px) right of the page axis.
     const vw = document.body.getBoundingClientRect().width;
+    const span = this.screenSpan.insets();
     const w = Math.round(a.width);
     setVar(el, '--_st-top', `${Math.round(a.top - h.top)}px`);
     // A slot that opts in with `data-stage-inline` stands in its page's own row (HQ Start: beside the title, HQ
     // redesign round 5), so the field takes the slot's own x instead of the viewport axis.
-    const left = anchor.hasAttribute('data-stage-inline') ? a.left : (vw - w) / 2;
+    const left = anchor.hasAttribute('data-stage-inline') ? a.left : span.l + (vw - span.l - span.r - w) / 2;
     setVar(el, '--_st-left', `${Math.round(left - h.left)}px`);
     setVar(el, '--_st-w', `${w}px`);
     if (!this.placed()) {

@@ -137,7 +137,7 @@ const BOX_STYLES = `
       .boxhead svg, .sheet-h svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
       .scrim { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent); }
       .sheet {
-        position: fixed; z-index: 41; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, calc(100vw - 32px));
+        position: fixed; z-index: 41; left: var(--sc-mid, 50%); top: 50%; translate: -50% -50%; width: min(440px, calc(100vw - 32px));
         max-height: 80vh; max-height: min(80dvh, calc(100dvh - var(--sc-float-bottom, 0px) - 24px)); overflow: auto;
         box-sizing: border-box; padding: 16px 18px 18px; border: 1px solid var(--sc-border); border-radius: 14px; background: var(--sc-bg-1); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
       }

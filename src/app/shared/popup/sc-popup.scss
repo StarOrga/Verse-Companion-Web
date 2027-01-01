@@ -17,6 +17,7 @@
   display: grid;
   place-items: center;
   padding: var(--sc-rand, 16px);
+  padding-inline: calc(var(--sc-rand, 16px) + var(--sc-span-l, 0px)) calc(var(--sc-rand, 16px) + var(--sc-span-r, 0px));
 }
 .sc-popup .scp-scrim {
   position: absolute;
@@ -57,7 +58,7 @@
 .sc-popup .scp-frame[data-kind='notice'] {
   --scp-w: var(--sc-toast-w);
   /* Capped by the toast edge on both sides, so a phone toast lines up with the tray and the launcher column. */
-  inline-size: min(var(--scp-w), calc(100vw - 2 * var(--sc-toast-end, var(--sc-rand, 16px))));
+  inline-size: min(var(--scp-w), calc(100 * var(--sc-vw, 1vw) - 2 * (var(--sc-toast-end, var(--sc-rand, 16px)) - var(--sc-span-r, 0px))));
 }
 
 /* r1-role: the top edge carries the role colour; the content stays in the normal colours. */

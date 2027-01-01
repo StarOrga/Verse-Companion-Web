@@ -14,6 +14,7 @@ import { ConsentBannerComponent } from './core/consent-banner.component';
 import { LocaleService } from './core/locale/locale.service';
 import { dismissBootSplash } from './core/boot-splash';
 import { claimRootAttr } from './core/root-var';
+import { ScreenSpanService } from './core/screen-span';
 import { RecentHistoryService } from './core/recent-history.service';
 import { RouteLoadRecoveryService } from './core/route-load-recovery.service';
 import { SupabaseClientProvider } from './core/supabase.client';
@@ -67,6 +68,8 @@ import { PwaInstallService } from './core/pwa/pwa-install.service';
   ],
 })
 export class AppComponent implements OnInit {
+  /** First: its resize listener has to run before everything that measures the page. */
+  private readonly screenSpan = inject(ScreenSpanService);
   private readonly translate = inject(TranslateService);
   private readonly auth = inject(AuthService);
   private readonly presence = inject(PresenceService);

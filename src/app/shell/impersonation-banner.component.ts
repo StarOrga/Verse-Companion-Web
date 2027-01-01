@@ -74,7 +74,7 @@ import { RoleService } from '../auth/role.service';
       align-items: center;
       gap: 12px;
       min-height: 36px;
-      padding: 4px 16px;
+      padding: 4px calc(16px + var(--sc-span-r, 0px)) 4px calc(16px + var(--sc-span-l, 0px));
       background: var(--sc-accent-hot);
       color: #10060a;
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);

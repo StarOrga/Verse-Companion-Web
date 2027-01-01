@@ -82,7 +82,7 @@ export function shareUrl(loc: Pick<Location, 'origin' | 'pathname' | 'search'>, 
        one unit or not at all: a page's own sticky bottom strip (the ship's Holotisch) ends
        before the share lane instead of lifting the share alone (concept codex-kopf-besitz C8). */
     .dock {
-      position: fixed; z-index: 140; inset-inline-end: var(--sc-fab-clear-inline, 88px);
+      position: fixed; z-index: 140; inset-inline-end: calc(var(--sc-fab-clear-inline, 88px) + var(--sc-span-r, 0px));
       /* Centred on the launcher's centre line, like the footer row. */
       bottom: calc(var(--sc-float-bottom, 16px) + (var(--sc-fab-size, 56px) - max(44px, var(--sc-tap-min, 44px))) / 2);
       display: flex; align-items: center; gap: 10px;

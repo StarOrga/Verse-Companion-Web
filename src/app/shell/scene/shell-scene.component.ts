@@ -13,6 +13,7 @@ import { isNewYearShow } from './fireworks/new-year';
 import { PosterKind, pagePosterSlot, posterUrl } from '../../verse/pages/briefing/bodies/body-posters';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, NavigationStart, Router } from '@angular/router';
 import { BetaService } from '../../core/beta.service';
+import { ScreenSpanService } from '../../core/screen-span';
 import { SlowMotionService } from '../../core/slow-motion.service';
 import { WindowFocusService } from '../../core/window-focus.service';
 import {
@@ -26,6 +27,7 @@ import {
   SCENE_PUSH_ZOOM,
   ScenePoseId,
   doorRects,
+  sceneFrame,
   sceneTargetOf,
   starmapCarry,
   zoomAbout,
@@ -95,6 +97,7 @@ export class ShellSceneComponent {
   private readonly worldEl = viewChild<ElementRef<HTMLElement>>('world');
   private readonly focus = inject(WindowFocusService);
   private readonly slow = inject(SlowMotionService);
+  private readonly span = inject(ScreenSpanService);
   private readonly zone = inject(NgZone);
   private readonly chrome = inject(ShellChromeService);
   private sparkle: StarSparkle | null = null;
@@ -224,6 +227,13 @@ export class ShellSceneComponent {
         if (!intro?.full && this.cam.isHeld() && this.cam.target() === 'verse') void this.cam.flyTo('verse', { durationMs: 600 });
       });
     });
+    // A wide window: the picture keeps its shape (SceneFrame). Read before the scene first stands.
+    const measureFrame = (): void => {
+      const v = this.document.defaultView;
+      if (v) this.cam.setFrame(sceneFrame(v.innerWidth, v.innerHeight, this.span.insets()));
+    };
+    measureFrame();
+    this.zone.runOutsideAngular(() => this.document.defaultView?.addEventListener('resize', measureFrame));
     const subs = this.router.events.subscribe((e) => {
       if (e instanceof NavigationStart) this.go(e.url);
       else if (e instanceof NavigationCancel || e instanceof NavigationError || e instanceof NavigationSkipped) this.go(this.router.url);
@@ -255,6 +265,7 @@ export class ShellSceneComponent {
       clearInterval(newYearTimer);
       subs.unsubscribe();
       this.document.removeEventListener('pointerdown', onDown, { capture: true });
+      this.document.defaultView?.removeEventListener('resize', measureFrame);
       stopFocus();
       stopSlow?.();
       this.sparkle?.stop();
@@ -275,7 +286,7 @@ export class ShellSceneComponent {
         }
         root.setAttribute(SCENE_HTML_ATTR, '');
         const entrance = this.at.pose === 'verse' && this.at.depth === 0 && this.chrome.heroIntro()?.full === true && !this.cam.reducedMotion();
-        detach = this.cam.attach(world, sky, this.at.pose, entrance ? POSES.entrance.cam : undefined);
+        detach = this.cam.attach(world, sky, this.at.pose, entrance ? this.cam.camOf('entrance') : undefined);
         if (entrance) this.ignite();
         this.cam.pushed.set(this.at.depth > 0);
         if (this.cam.reducedMotion() || typeof sky.animate !== 'function') return;

@@ -122,8 +122,8 @@ export const MAIN_NAV_SLOT_PX = 112;
         /* Pinned: the page scrolls under the header. */
         position: fixed;
         top: 0;
-        left: 0;
-        right: 0;
+        left: var(--sc-span-l, 0px);
+        right: var(--sc-span-r, 0px);
         z-index: 25;
         display: block;
         /* 100cqw = the header's own width: the docked bar's edges are measured against it. */
@@ -155,7 +155,7 @@ export const MAIN_NAV_SLOT_PX = 112;
       :host::before {
         content: '';
         position: absolute;
-        inset: 0 0 auto 0;
+        inset: 0 calc(-1 * var(--sc-span-r, 0px)) auto calc(-1 * var(--sc-span-l, 0px));
         height: 150px;
         background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 55%, transparent), transparent);
         pointer-events: none;

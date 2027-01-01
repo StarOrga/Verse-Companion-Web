@@ -36,7 +36,7 @@ import { ConsentService } from './consent.service';
   styles: [`
     .consent {
       position: fixed;
-      left: 50%;
+      left: var(--sc-mid, 50%);
       bottom: 16px;
       transform: translateX(-50%);
       /* Global notice band — the top rung of the ladder documented in

@@ -15,14 +15,14 @@
   // #529 (owner): the planets about 18 % smaller again, 5.9 / 5.25 / 5.9 cqw.
   // #537 (owner): all three closer to the big planet: 3 % of the stage height lower, the left pair 1.25 % to the
   // right (its gap stays), the Galerie 2.5 % to the left.
-  --news-x: calc(var(--patches-x) - 10.5%); --news-y: 63.4%; --news-s: max(5.9cqw, 46px);
-  --patches-x: calc(max(17%, (100% - var(--sc-chrome-w, 100%)) / 2 + var(--patches-s) / 2) + 1.25%); --patches-y: 56.3%; --patches-s: max(5.25cqw, 40px);
-  --gallery-x: 82.5%; --gallery-y: 56.3%; --gallery-s: max(5.9cqw, 46px);
-  --holo-w: 34cqw;
+  --news-x: calc(var(--patches-x) - 10.5 * var(--sc-cu)); --news-y: 63.4%; --news-s: max(5.9 * var(--sc-cu), 46px);
+  --patches-x: calc(50% - min(33 * var(--sc-cu), max(26 * var(--sc-cu), var(--sc-chrome-w, 100%) / 2 - var(--patches-s) / 2)) + 1.25 * var(--sc-cu)); --patches-y: 56.3%; --patches-s: max(5.25 * var(--sc-cu), 40px);
+  --gallery-x: calc(50% + 32.5 * var(--sc-cu)); --gallery-y: 56.3%; --gallery-s: max(5.9 * var(--sc-cu), 46px);
+  --holo-w: calc(34 * var(--sc-cu));
   // One size for every message: the texts are capped (holoTitle / holoBody) and clamped to it.
-  --holo-h: max(140px, 9.4cqw);
+  --holo-h: max(140px, 9.4 * var(--sc-cu));
   // Below the holo the "more" cue always keeps its lane, also on a short, wide window.
-  --cue-lane: max(72px, 3.8cqw);
+  --cue-lane: max(72px, 3.8 * var(--sc-cu));
   --holo-top: min(67.5%, calc(100% - var(--cue-lane) - var(--holo-h)));
   --holo-lines: 2;
   // The tilt as numbers, so the cone can follow the panel's edges exactly: how far the bottom
@@ -191,7 +191,7 @@
   translate: -50% 0;
   transform-origin: 0 0;
   white-space: nowrap;
-  font-size: max(11px, 0.62cqw);
+  font-size: max(11px, 0.62 * var(--sc-cu));
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--sc-accent) 30%, #fff);
@@ -254,18 +254,18 @@
 :host([data-phase='charge']) .cone, :host([data-phase='build']) .cone, :host([data-phase='write']) .cone, :host([data-phase='pull']) .cone,
 :host([data-phase='unwrite']) .cone, :host([data-phase='unbuild']) .cone, :host([data-phase='uncharge']) .cone { display: block; }
 .wide, .soft, .fill, .wave { position: absolute; inset: 0; display: block; }
-.wide { filter: blur(1.1cqw); opacity: 0.5; }
-.soft { filter: blur(0.28cqw); }
+.wide { filter: blur(calc(1.1 * var(--sc-cu))); opacity: 0.5; }
+.soft { filter: blur(calc(0.28 * var(--sc-cu))); }
 // Almost dark at the planet, the light gathers at the panel.
 .fill {
   clip-path: var(--beam);
-  background: radial-gradient(var(--at), rgba(150, 225, 255, 0.015), rgba(120, 215, 250, 0.05) 14cqw, rgba(135, 222, 252, 0.13) 28cqw,
-    rgba(150, 228, 255, 0.25) 40cqw, rgba(150, 228, 255, 0.17) 62cqw);
+  background: radial-gradient(var(--at), rgba(150, 225, 255, 0.015), rgba(120, 215, 250, 0.05) calc(14 * var(--sc-cu)), rgba(135, 222, 252, 0.13) calc(28 * var(--sc-cu)),
+    rgba(150, 228, 255, 0.25) calc(40 * var(--sc-cu)), rgba(150, 228, 255, 0.17) calc(62 * var(--sc-cu)));
 }
 // Soft radar waves, sender to panel. Stepped: at this contrast 20 repaints a second look the same as 60.
 .wave {
   clip-path: var(--beam);
-  background: repeating-radial-gradient(var(--at), transparent calc((var(--wave) - 1) * 15cqw), rgba(205, 245, 255, 0.11) calc((var(--wave) - 0.4) * 15cqw), transparent calc(var(--wave) * 15cqw));
+  background: repeating-radial-gradient(var(--at), transparent calc((var(--wave) - 1) * 15 * var(--sc-cu)), rgba(205, 245, 255, 0.11) calc((var(--wave) - 0.4) * 15 * var(--sc-cu)), transparent calc(var(--wave) * 15 * var(--sc-cu)));
   animation: wave 2.6s steps(52) infinite;
   animation-play-state: var(--sc-brief-play, running);
 }
@@ -279,7 +279,7 @@
   top: var(--holo-top);
   width: var(--holo-w);
   height: var(--holo-h);
-  transform: translateX(-50%) perspective(40cqw) rotateX(26deg);
+  transform: translateX(-50%) perspective(calc(40 * var(--sc-cu))) rotateX(26deg);
   transform-origin: 50% 0;
   display: block;
   text-align: center;
@@ -299,14 +299,14 @@
   background: linear-gradient(rgba(10, 34, 50, 0.72), rgba(5, 18, 28, 0.6));
   border-top: 1px solid rgba(190, 240, 255, 0.75);
   border-bottom: 1px solid rgba(82, 193, 230, 0.35);
-  box-shadow: inset 0 1.4cqw 2.2cqw -1.2cqw rgba(120, 220, 255, 0.35);
+  box-shadow: inset 0 calc(1.4 * var(--sc-cu)) calc(2.2 * var(--sc-cu)) calc(-1.2 * var(--sc-cu)) rgba(120, 220, 255, 0.35);
 }
 .holo-glass::before, .holo-glass::after {
   content: '';
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 1.3cqw;
+  width: calc(1.3 * var(--sc-cu));
   border: 0 solid rgba(190, 240, 255, 0.55);
 }
 .holo-glass::before { left: 0; border-left-width: 1px; background: linear-gradient(90deg, rgba(120, 220, 255, 0.1), transparent); }
@@ -317,8 +317,8 @@
   left: 0;
   right: 0;
   top: calc(var(--tx-s) * 100%);
-  height: 2.6cqw;
-  margin-top: -1.3cqw;
+  height: calc(2.6 * var(--sc-cu));
+  margin-top: calc(-1.3 * var(--sc-cu));
   pointer-events: none;
   opacity: calc(var(--tx-q) * var(--tx-q) * var(--tx-q) * var(--tx-q));
   background: linear-gradient(transparent, rgba(150, 228, 255, 0.16) 40%, #eaffff 49%, #eaffff 51%, rgba(150, 228, 255, 0.16) 60%, transparent);
@@ -331,14 +331,14 @@
   justify-content: center;
   height: 100%;
   overflow: hidden;
-  padding: 0.8cqw 1cqw;
+  padding: calc(0.8 * var(--sc-cu)) calc(1 * var(--sc-cu));
   color: #bfeeff;
-  text-shadow: var(--vb-dim, 0 0 0 transparent), 0 0 0.6cqw rgba(82, 193, 230, 0.75);
+  text-shadow: var(--vb-dim, 0 0 0 transparent), 0 0 calc(0.6 * var(--sc-cu)) rgba(82, 193, 230, 0.75);
   // Written bottom to top, behind the rising line.
-  clip-path: inset(calc((1 - var(--tx-w)) * 100%) -1cqw -0.4cqw -1cqw);
+  clip-path: inset(calc((1 - var(--tx-w)) * 100%) calc(-1 * var(--sc-cu)) calc(-0.4 * var(--sc-cu)) calc(-1 * var(--sc-cu)));
 }
 .holo:hover .holo-in { color: #e8ffff; }
-.k { display: block; flex: none; font-size: max(10px, 0.66cqw); letter-spacing: 0.3em; text-transform: uppercase; color: var(--sc-accent); }
+.k { display: block; flex: none; font-size: max(10px, 0.66 * var(--sc-cu)); letter-spacing: 0.3em; text-transform: uppercase; color: var(--sc-accent); }
 .t {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -346,10 +346,10 @@
   line-clamp: 2;
   flex: none;
   overflow: hidden;
-  margin: 0.45cqw 0;
+  margin: calc(0.45 * var(--sc-cu)) 0;
   line-height: 1.25;
   font-family: var(--sc-font-display, Orbitron, sans-serif);
-  font-size: max(15px, 1.4cqw);
+  font-size: max(15px, 1.4 * var(--sc-cu));
   color: #e8ffff;
   overflow-wrap: anywhere;
 }
@@ -360,7 +360,7 @@
   line-clamp: var(--holo-lines);
   flex: none;
   overflow: hidden;
-  font-size: max(12px, 0.88cqw);
+  font-size: max(12px, 0.88 * var(--sc-cu));
   line-height: 1.35;
 }
 // Phones: planets along the rim, the holo nearly full width.

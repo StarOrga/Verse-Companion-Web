@@ -35,7 +35,7 @@ import { SlowNavigationService } from './slow-navigation.service';
     /* The content area only: header bar and footer stay clear of the streaks. */
     .stage {
       position: fixed;
-      inset: var(--sc-bar-h, 64px) 0 var(--sc-footer-h, 0px);
+      inset: var(--sc-bar-h, 64px) var(--sc-span-r, 0px) var(--sc-footer-h, 0px) var(--sc-span-l, 0px);
       z-index: 60;
       display: grid;
       place-items: center;

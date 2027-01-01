@@ -67,7 +67,7 @@ export function elementUnder(doc: Document, x: number, y: number, overlay: Eleme
     .hl { position: fixed; z-index: 1371; pointer-events: none; border: 2px solid var(--sc-accent); border-radius: 4px;
       box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc-accent) 20%, transparent); transition: all 80ms ease-out; }
     /* ds-new: hint bar of the crosshair mode — floating top strip, StarUI candidate "mode hint bar". */
-    .hint { position: fixed; z-index: 1372; top: calc(var(--sc-chrome-top, 24px) + 8px); left: 50%; transform: translateX(-50%);
+    .hint { position: fixed; z-index: 1372; top: calc(var(--sc-chrome-top, 24px) + 8px); left: var(--sc-mid, 50%); transform: translateX(-50%);
       display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 16px); box-sizing: border-box;
       padding: 6px 6px 6px 16px; border: 1px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); border-radius: 999px;
       background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1)); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), var(--sc-glow);

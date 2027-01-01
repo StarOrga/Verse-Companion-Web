@@ -122,7 +122,7 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
     /* ds-new: feedback dock — launcher that unfolds into a bar in its corner and carries a docked panel, StarUI candidate "dock". */
     :host { --sc-dock-ease: cubic-bezier(0.22, 1, 0.36, 1); --sc-dock-line: color-mix(in srgb, var(--sc-accent) 34%, transparent); }
     .wrap { --t: 340ms; --bar: 56px; --edge: var(--sc-fab-inset);
-      position: fixed; z-index: 1400; right: var(--edge); bottom: var(--sc-fab-inset); display: flex; flex-direction: column;
+      position: fixed; z-index: 1400; right: calc(var(--edge) + var(--sc-span-r, 0px)); bottom: var(--sc-fab-inset); display: flex; flex-direction: column;
       width: min(var(--sc-feedback-panel-width), calc(100vw - 2 * var(--edge))); pointer-events: none; transition: width var(--t) var(--sc-dock-ease); }
     .shade { filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5)); }
     .bar { position: relative; display: flex; align-items: center; height: var(--bar); box-sizing: border-box; white-space: nowrap; pointer-events: auto;

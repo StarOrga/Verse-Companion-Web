@@ -146,7 +146,7 @@ const WIDE_RATIO = 1.5;
     :host { display: block; }
     .root.overlay {
       position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center;
-      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      padding: max(12px, env(safe-area-inset-top)) calc(max(12px, env(safe-area-inset-right)) + var(--sc-span-r, 0px)) max(12px, env(safe-area-inset-bottom)) calc(max(12px, env(safe-area-inset-left)) + var(--sc-span-l, 0px));
       background: var(--sc-scrim); /* Sonderform: scrim + ✕ are the popup scaffold's */
     }
     .root.overlay.beside { cursor: zoom-out; }

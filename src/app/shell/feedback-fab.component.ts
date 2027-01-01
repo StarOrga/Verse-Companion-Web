@@ -176,7 +176,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
       /* Same 24px as before — now published as a token so a neighbour can
          derive the corner it has to keep free instead of hard-coding it
          (--sc-fab-lane in styles.scss, admin feedback 172ee966). */
-      right: var(--sc-fab-inset);
+      right: calc(var(--sc-fab-inset) + var(--sc-span-r, 0px));
       bottom: var(--sc-fab-inset);
       /* THE app's layer ladder, as far as this launcher is concerned:
            10–50    page furniture (sticky topbar, nav sweep, compare tray,
@@ -268,7 +268,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
        anchor to fill the viewport (leaving a small inset margin). */
     .panel.maximized {
       position: fixed;
-      inset: 16px;
+      inset: 16px calc(16px + var(--sc-span-r, 0px)) 16px calc(16px + var(--sc-span-l, 0px));
       width: auto;
       height: auto;
       max-width: none;

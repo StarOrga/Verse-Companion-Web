@@ -25,8 +25,12 @@
   --cx-holo-b: 0.12;
   // From a pane's outer edge to the screen edge: one gutter plus whatever the
   // page frame leaves beside the landing (cqw = the landing, its container).
-  --cx-bleed: calc(var(--cx-gut) + max(0px, (100vw - 100cqw) / 2));
+  --cx-bleed: calc(var(--cx-gut) + max(0px, (100 * var(--sc-vw) - 100cqw) / 2));
   display: block;
+  // A wide window: the stage keeps its shape and stands in the middle; the panes stay beside the
+  // hologram and their light still comes from the screen's edge (--cx-bleed).
+  max-width: calc(100 * var(--sc-su));
+  margin-inline: auto;
   color: var(--sc-fg-0);
 }
 :host(:not(.shell)) { --cx-pb: 0px; }

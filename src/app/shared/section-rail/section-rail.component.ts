@@ -137,7 +137,7 @@ export interface SectionRailGo {
           position: fixed;
           z-index: 5;
           top: 50%;
-          left: max(var(--sc-fab-inset, 16px), env(safe-area-inset-left));
+          left: calc(max(var(--sc-fab-inset, 16px), env(safe-area-inset-left)) + var(--sc-span-l, 0px));
           translate: 0 -50%;
           margin: 0;
           padding: 0;

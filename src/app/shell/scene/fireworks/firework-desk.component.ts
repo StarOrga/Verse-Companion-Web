@@ -66,7 +66,7 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
     .wrap {
       --_d: max(44px, var(--sc-tap-min, 44px));
       position: fixed; z-index: 59; /* with the other corner buttons, below every modal band layer */
-      inset-inline-start: calc(max(var(--sc-fab-inset, 24px), env(safe-area-inset-left, 0px)) + var(--sc-fab-size, 56px) + var(--sc-space-2));
+      inset-inline-start: calc(max(var(--sc-fab-inset, 24px), env(safe-area-inset-left, 0px)) + var(--sc-fab-size, 56px) + var(--sc-space-2) + var(--sc-span-l, 0px));
       bottom: calc(var(--sc-fab-inset, 24px) + (var(--sc-fab-size, 56px) - var(--_d)) / 2);
       display: flex; flex-direction: column-reverse; align-items: flex-start; gap: var(--sc-space-2);
     }

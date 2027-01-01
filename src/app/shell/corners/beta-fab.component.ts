@@ -54,7 +54,7 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
     .wrap {
       --_d: max(44px, var(--sc-tap-min, 44px));
       position: fixed; z-index: 59; /* above the page furniture (<= 55), below every modal band layer (>= 60): a dialog and its scrim cover it */
-      inset-inline-end: calc(max(var(--sc-fab-inset, 24px), env(safe-area-inset-right, 0px)) + (var(--sc-fab-size, 56px) - var(--_d)) / 2);
+      inset-inline-end: calc(max(var(--sc-fab-inset, 24px), env(safe-area-inset-right, 0px)) + (var(--sc-fab-size, 56px) - var(--_d)) / 2 + var(--sc-span-r, 0px));
       /* The view toggle FAB (ship pages) takes the first lane above the launcher; β stacks on it. */
       bottom: calc(var(--sc-fab-clear-block, 96px) + var(--sc-view-fab-lane, 0px));
       display: flex; flex-direction: column-reverse; align-items: flex-end; gap: var(--sc-space-2);

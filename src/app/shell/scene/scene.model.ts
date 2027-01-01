@@ -229,14 +229,55 @@ export function framedInto(rect: readonly [number, number, number, number], slot
   return { s, x: cx / s - (rect[0] + rect[2] / 2), y: cy / s - (rect[1] + rect[3] / 2) };
 }
 
+// ── Wide windows ────────────────────────────────────────────────────────────
+// The poses are composed for a picture of the usual shape. In a wider window (ultrawide, several
+// monitors) the same vw would blow every planet up past the window's height, so the picture keeps
+// its shape: at most 2.35 times as wide as the window is high (`--sc-su` in styles.scss), standing
+// in the middle of the UI's monitor. The sky fills the rest.
+
+/** The picture inside the window: its width as a share of the window's, its centre and left edge in vw. */
+export interface SceneFrame {
+  readonly k: number;
+  readonly mid: number;
+  readonly left: number;
+}
+
+export const FULL_FRAME: SceneFrame = { k: 1, mid: 50, left: 0 };
+
+/** Same numbers as `--sc-su` (styles.scss "WIDE WINDOWS"). */
+const STAGE_MAX_RATIO = 2.35;
+const STAGE_MIN_PX = 1460;
+
+/** The picture of a `w` × `h` px window whose UI keeps off `l` / `r` px (core/screen-span.ts). */
+export function sceneFrame(w: number, h: number, insets: { readonly l: number; readonly r: number } = { l: 0, r: 0 }): SceneFrame {
+  if (!(w > 0)) return FULL_FRAME;
+  const room = w - insets.l - insets.r;
+  const picture = Math.min(room, Math.max(STAGE_MIN_PX, STAGE_MAX_RATIO * h));
+  if (picture >= w) return FULL_FRAME;
+  return { k: picture / w, mid: ((insets.l + room / 2) / w) * 100, left: (insets.l / w) * 100 };
+}
+
+/** The door planets hang on the left edge of the UI's monitor, every other pose on its centre line. */
+const LEFT_POSES: ReadonlySet<ScenePoseId> = new Set<ScenePoseId>(['news', 'patches', 'gallery']);
+
+/** Pose `p` (composed for the full window) inside the picture `f`; `undo` takes it out again. */
+export function framePose(p: CameraPose, id: ScenePoseId, f: SceneFrame, undo = false): CameraPose {
+  if (f.k === 1) return p;
+  const shift = LEFT_POSES.has(id) ? f.left : f.mid - 50 * f.k;
+  if (undo) return { s: p.s / f.k, x: p.x - shift / p.s, y: p.y };
+  const s = p.s * f.k;
+  return { s, x: p.x + shift / s, y: p.y };
+}
+
 /** A pose's camera, following the layout a page has lent (the hub's planet and doors, the admin hub's station slot). */
-export function poseCam(id: ScenePoseId, anchors: VerseAnchors | null, adminSlot: VwRect | null = null): CameraPose {
-  if (id === 'admin') return adminSlot ? framedInto(WORLD_RECTS.station, adminSlot) : POSES.admin.cam;
-  if (!anchors) return POSES[id].cam;
-  if (id === 'verse') return verseCam(anchors);
-  if (id === 'patches') return framedLike(doorRects(anchors)[id], PATCHES_PLANET_GROW);
-  if (id === 'news' || id === 'gallery') return framedLike(doorRects(anchors)[id]);
-  return POSES[id].cam;
+export function poseCam(id: ScenePoseId, anchors: VerseAnchors | null, adminSlot: VwRect | null = null, frame: SceneFrame = FULL_FRAME): CameraPose {
+  // What a page measured on screen already stands where it belongs.
+  if (id === 'admin' && adminSlot) return framedInto(WORLD_RECTS.station, adminSlot);
+  if (id === 'verse' && anchors) return verseCam(anchors);
+  let cam = POSES[id].cam;
+  if (anchors && id === 'patches') cam = framedLike(doorRects(anchors)[id], PATCHES_PLANET_GROW);
+  else if (anchors && (id === 'news' || id === 'gallery')) cam = framedLike(doorRects(anchors)[id]);
+  return framePose(cam, id, frame);
 }
 
 /** Viewport px rect (getBoundingClientRect + scroll) → vw rect. */
@@ -292,10 +333,15 @@ export function poseTransform(p: CameraPose): string {
   return `scale(${round(p.s)}) translate(${round(p.x)}vw, ${round(p.y)}vw)`;
 }
 
+/** The furthest the sky moves (vw). */
+const SKY_ROOM = 21;
+
 /** The sky follows the camera damped (stars far away move less than the planet). */
 export function skyTransform(p: CameraPose): string {
   const s = 1 + (Math.max(0.3, p.s) - 1) * 0.035;
-  return `translate(${round((p.x - VERSE.x) * 0.12)}vw, ${round((p.y - VERSE.y) * 0.12)}vw) scale(${round(s)})`;
+  // The sky reaches 24 vw past the window: a pose framed into a wide window never pulls its edge in.
+  const at = (d: number): number => round(Math.min(SKY_ROOM, Math.max(-SKY_ROOM, d * 0.12)));
+  return `translate(${at(p.x - VERSE.x)}vw, ${at(p.y - VERSE.y)}vw) scale(${round(s)})`;
 }
 
 /** `pose` zoomed by `k` about the screen point `(px, py)` (vw) — the push-in towards a clicked element. */

@@ -142,7 +142,7 @@ import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
       /* Same 24px as before, read from the shared launcher tokens so both
          launchers and the surfaces that must clear them agree on one corner
          (--sc-fab-lane in styles.scss, admin feedback 172ee966). */
-      right: var(--sc-fab-inset);
+      right: calc(var(--sc-fab-inset) + var(--sc-span-r, 0px));
       bottom: var(--sc-fab-inset);
       /* Same rung as the admin launcher, which owns the full ladder comment
          (sc-feedback-fab): above the modal band (60–1300) so an open popup's

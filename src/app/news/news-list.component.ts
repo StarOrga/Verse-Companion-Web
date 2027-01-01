@@ -933,7 +933,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
       background: rgba(0, 0, 0, 0.72);
       -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
       display: flex; justify-content: center; align-items: center;
-      padding: clamp(12px, 3vh, 30px) clamp(12px, 3vw, 28px);
+      padding: clamp(12px, 3vh, 30px) calc(clamp(12px, 3vw, 28px) + var(--sc-span-r, 0px)) clamp(12px, 3vh, 30px) calc(clamp(12px, 3vw, 28px) + var(--sc-span-l, 0px));
     }
     .nd-panel {
       position: relative; width: 100%; max-width: 900px;

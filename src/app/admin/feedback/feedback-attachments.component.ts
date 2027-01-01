@@ -501,7 +501,7 @@ const NO_MARKS: readonly AnnotationShape[] = [];
     .lb-backdrop {
       position: fixed; inset: 0; z-index: 1300;
       display: flex; align-items: center; justify-content: center;
-      padding: 16px;
+      padding: 16px calc(16px + var(--sc-span-r, 0px)) 16px calc(16px + var(--sc-span-l, 0px));
       background: rgba(0, 0, 0, 0.78);
       -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
       cursor: zoom-out;

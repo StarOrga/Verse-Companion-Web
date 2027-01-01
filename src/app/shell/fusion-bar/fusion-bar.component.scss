@@ -55,8 +55,8 @@
 // Main page, docked: out of flow, pinned to the top (the header above scrolls away).
 :host([data-mode='docked']) {
   position: fixed;
-  left: 0;
-  right: 0;
+  left: var(--sc-span-l);
+  right: var(--sc-span-r);
   top: calc(var(--sc-imp-banner-h, 0px) + var(--_lift));
   margin-top: 0;
 }

@@ -42,7 +42,7 @@
   z-index: 0;
   top: -26px;
   bottom: 0;
-  left: calc(50% - 50vw);
+  left: calc(50% - 50vw - (var(--sc-span-l) - var(--sc-span-r)) / 2);
   width: 100vw;
   overflow: hidden;
   pointer-events: none;
@@ -232,7 +232,7 @@
   // starts 26px above the stage): the figure hangs under the light source,
   // level with the hero, never crossed by the flare.
   top: calc(236px - 26px + 34px);
-  right: calc((100% - 100vw) / 2 + clamp(14px, 1.6vw, 28px));
+  right: calc((100% - 100 * var(--sc-vw)) / 2 + clamp(14px, 1.6vw, 28px));
   display: block;
   padding: 4px;
   border-radius: 18px;

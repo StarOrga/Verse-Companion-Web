@@ -87,7 +87,7 @@ const ROTATE_MS = 2600;
          moves this card with it instead of silently re-creating the overlap.
          The fallbacks keep the card sane if it is ever rendered outside the
          app shell (a lone component fixture has no global tokens). */
-      right: calc(var(--sc-fab-lane, 80px) + var(--sc-fab-gutter, 12px));
+      right: calc(var(--sc-fab-lane, 80px) + var(--sc-fab-gutter, 12px) + var(--sc-span-r, 0px));
       /* Bottom edges flush with the launcher, so the two read as one row. */
       bottom: var(--sc-fab-inset, 24px);
       z-index: 900;

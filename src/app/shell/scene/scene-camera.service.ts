@@ -3,11 +3,14 @@ import {
   CameraPose,
   POSES,
   SCENE_FADE_MS,
+  FULL_FRAME,
   SCENE_FLIGHT_MS,
+  SceneFrame,
   ScenePoseId,
   VerseAnchors,
   VwRect,
   easeInOutCubic,
+  framePose,
   poseCam,
   poseAt,
   poseTransform,
@@ -116,7 +119,25 @@ export class SceneCameraService {
 
   /** The camera of a named pose (following the hub's lent layout). */
   camOf(id: ScenePoseId): CameraPose {
-    return poseCam(id, this.verseAnchors(), this.adminSlot());
+    return poseCam(id, this.verseAnchors(), this.adminSlot(), this.frame);
+  }
+
+  /** The picture inside a wide window ({@link SceneFrame}); the scene component measures it. */
+  private frame: SceneFrame = FULL_FRAME;
+
+  /**
+   * The window changed its shape: the standing camera (or where a running flight was going) moves into
+   * the new picture. What a page measures itself (the hub, the admin slot) is lent again by that page.
+   */
+  setFrame(next: SceneFrame): void {
+    const prev = this.frame;
+    if (prev.k === next.k && prev.mid === next.mid && prev.left === next.left) return;
+    this.frame = next;
+    if (!this.world) return;
+    const id = this.held ? 'entrance' : this.target();
+    const lent = (id === 'verse' && this.verseAnchors()) || (id === 'admin' && this.adminSlot());
+    const at = this.flight ? this.flight.to : this.pose;
+    if (!lent) this.jump(framePose(framePose(at, id, prev, true), id, next));
   }
 
   /**

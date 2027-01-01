@@ -107,7 +107,7 @@ interface TopPin {
     .pin.static { position: static; width: 24px; height: 24px; box-shadow: none; flex: none; }
     .pin.static svg { width: 14px; height: 14px; }
     /* A9 strip: the pins whose place is gone, at the page top under the header. */
-    .top { position: fixed; z-index: 1350; top: calc(var(--sc-chrome-top, 24px) + 56px); left: 50%; transform: translateX(-50%);
+    .top { position: fixed; z-index: 1350; top: calc(var(--sc-chrome-top, 24px) + 56px); left: var(--sc-mid, 50%); transform: translateX(-50%);
       display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: calc(100vw - 16px); }
     .gone { display: inline-flex; align-items: center; gap: 8px; max-width: min(520px, calc(100vw - 16px)); min-height: 36px;
       padding: 4px 12px 4px 6px; border: 1px dashed var(--sc-border); border-radius: 999px;

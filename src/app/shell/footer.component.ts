@@ -349,7 +349,7 @@ import { BRAND_NAME } from '../core/brand';
       .site-footer.overlay {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
         margin: 0; box-sizing: border-box;
-        padding: 0 var(--sc-fab-clear-inline) var(--sc-safe-bottom, 0px) 190px;
+        padding: 0 calc(var(--sc-fab-clear-inline) + var(--sc-span-r, 0px)) var(--sc-safe-bottom, 0px) calc(190px + var(--sc-span-l, 0px));
         height: calc(48px + var(--sc-safe-bottom, 0px));
         background: color-mix(in srgb, var(--sc-bg-1) 75%, transparent);
         border-top: 1px solid var(--sc-border);
@@ -372,7 +372,7 @@ import { BRAND_NAME } from '../core/brand';
     }
     @media (min-width: 801px) {
       .site-footer:not(.overlay) .whatsnew {
-        padding-inline-end: max(0px, calc(var(--sc-fab-clear-inline) + var(--_share, 0px) - max(0px, (100vw - var(--sc-page-max)) / 2) - var(--sc-page-gutter)));
+        padding-inline-end: max(0px, calc(var(--sc-fab-clear-inline) + var(--_share, 0px) - max(0px, (100 * var(--sc-vw, 1vw) - var(--sc-page-max)) / 2) - var(--sc-page-gutter)));
       }
       :host-context(html[data-sc-share-dock]) .whatsnew { --_share: calc(max(44px, var(--sc-tap-min)) + var(--sc-space-2)); }
     }

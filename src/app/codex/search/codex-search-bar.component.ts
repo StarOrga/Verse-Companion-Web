@@ -130,7 +130,7 @@ let nextId = 0;
       animation: dim-in 0.18s ease-out;
     }
     .shell {
-      position: absolute; top: 0; left: 0; right: 0; display: flex; flex-direction: column;
+      position: absolute; top: 0; left: var(--sc-span-l, 0px); right: var(--sc-span-r, 0px); display: flex; flex-direction: column;
       /* Room above the bar when it scrolls itself to the top of a phone screen. */
       scroll-margin-top: 12px;
     }
