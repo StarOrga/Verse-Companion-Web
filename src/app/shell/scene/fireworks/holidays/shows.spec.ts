@@ -73,6 +73,22 @@ describe('the holidays\' shows', () => {
     }
   });
 
+  it('follow the desk\'s amount: nothing by itself at 0, never more than the sky holds at the most', () => {
+    for (const holiday of OTHERS) {
+      expect(run(holiday, 8, DESKTOP, (s) => (s.amount = 0)), holiday).toEqual([]);
+      const ring = new ParticleRing(90_000, 900_000);
+      let clock = 0, peak = 0;
+      const show = showOf(holiday, (pinned, w) => ring.write(clock, pinned, (p) => p, w), ring, seeded(3));
+      show.amount = 5;
+      for (; clock < 20; clock += 1 / 30) {
+        show.step(1 / 30, DESKTOP);
+        ring.settle(clock);
+        peak = Math.max(peak, ring.used);
+      }
+      expect(peak, holiday).toBeLessThan(show.full * 2.2 + 50_000);
+    }
+  });
+
   it('keep the large bursts apart, so that nothing strobes the screen', () => {
     for (const holiday of OTHERS) {
       const flashes = run(holiday, 90, DESKTOP, only('giant')).flatMap((s) => s.parts.filter((p) => p.kind === KIND.flash && p.life < 1 && p.size > 0.08).map((p) => s.at + p.at)).sort((a, b) => a - b);

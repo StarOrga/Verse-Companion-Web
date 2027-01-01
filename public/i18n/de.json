@@ -11280,8 +11280,12 @@
     "search": "Suche"
   },
   "fireworks": {
+    "only": "Nur Feuerwerk zeigen",
+    "onlyShow": "Nur die Show zeigen",
+    "all": "Alles wieder einblenden",
     "auto": "Von selbst",
     "autoAria": "{{name}} von selbst",
+    "amount": "Menge",
     "tempo": "Tempo",
     "preview": {
       "label": "Feiertag auf der Verse-Startseite",

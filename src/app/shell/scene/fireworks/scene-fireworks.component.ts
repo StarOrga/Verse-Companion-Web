@@ -7,7 +7,7 @@ import { FireworkDeskService } from './firework-desk.service';
 import { FireworkRenderer } from './firework-gl';
 import { FireworkShow, ShowView } from './firework-show';
 import { HolidayPreviewService } from './holiday-preview.service';
-import { HolidayId } from './holidays';
+import { HolidayId, isNewYearsDay } from './holidays';
 import { showOf } from './holidays/show-of';
 
 /**
@@ -83,7 +83,11 @@ export class SceneFireworksComponent {
   private detach: (() => void) | null = null;
   private slowFrames = 0;
   private pace = 16;
+  /** A phone's stage when the show began. */
+  private small = false;
   private light = false;
+  /** The amount the show got lighter at. */
+  private lightAt = 1;
 
   constructor() {
     afterNextRender(() => this.zone.runOutsideAngular(() => this.start()));
@@ -109,7 +113,8 @@ export class SceneFireworksComponent {
   }
 
   private start(): void {
-    const air = innerWidth <= SMALL_PX ? AIR_SMALL : AIR;
+    this.small = innerWidth <= SMALL_PX;
+    const air = this.small ? AIR_SMALL : AIR;
     try {
       this.renderer = new FireworkRenderer(this.canvas().nativeElement, air.base, air.max);
     } catch (err) {
@@ -137,9 +142,9 @@ export class SceneFireworksComponent {
   /** Puts a holiday's show on the stage and hands its desk to the reader. */
   private stage(holiday: HolidayId): void {
     if (!this.renderer) return; // start() stages it
-    const small = innerWidth <= SMALL_PX, show = showOf(holiday, this.renderer.launch, this.renderer.air);
-    show.density = (small ? 0.5 : 1) * (this.light ? LIGHTER : 1);
-    show.full = (small ? AIR_SMALL : AIR).full;
+    const show = showOf(holiday, this.renderer.launch, this.renderer.air);
+    show.density = this.density();
+    show.full = (this.small ? AIR_SMALL : AIR).full;
     this.show = show;
     this.detach?.();
     this.desk.begin(holiday, this.preview.holiday() === null);
@@ -165,6 +170,8 @@ export class SceneFireworksComponent {
     this.view = next;
     this.scroll = scrollY / (innerHeight || 1);
     this.readAt = now;
+    // Read again and again, so that midnight arrives on a page that is already open.
+    this.show!.newDay = this.holiday() === 'newYear' && isNewYearsDay(new Date());
     this.tellDesk();
   }
 
@@ -218,16 +225,26 @@ export class SceneFireworksComponent {
       if (!on[act] && show.on[act]) show.hush(act);
       show.on[act] = next;
     }
+    show.amount = this.desk.amount();
     this.pace += (Math.min(ms, 1000) - this.pace) * 0.2;
     show.strained = this.pace > STRAINED_MS;
     if (this.playing()) show.step(dt, v);
     renderer.draw(dt, v, 1 - (1 - READING_GAIN) * reading, real);
   };
 
-  /** A device that cannot keep up gets a lighter show, once, instead of a stuttering page. */
+  private density(): number {
+    return (this.small ? 0.5 : 1) * (this.light ? LIGHTER : 1);
+  }
+
+  /**
+   * A device that cannot keep up gets a lighter show, once, instead of a stuttering page. If that
+   * was at more than the day's own number, taking the number back gives it a second chance.
+   */
   private lighten(ms: number): void {
+    const show = this.show!, amount = this.desk.amount();
+    if (this.light && this.lightAt > 1 && amount < this.lightAt) this.setLight(false);
     // Only the show itself is judged, not a sky the reader has filled.
-    if (this.light || this.renderer!.air.used > this.show!.full * 0.5) return;
+    if (this.light || (show.joined && this.renderer!.air.used > show.full * 0.5)) return;
     // Behind or beside another window (a game, a throttling browser) slow frames are not this device's
     // verdict, and the lighter show would stay for good (#564).
     if (!this.motion.focused()) {
@@ -236,8 +253,14 @@ export class SceneFireworksComponent {
     }
     this.slowFrames = ms > SLOW_FRAME_MS && ms < 250 ? this.slowFrames + 1 : 0;
     if (this.slowFrames < SLOW_FRAMES) return;
-    this.light = true;
-    this.show!.density *= LIGHTER;
+    this.lightAt = amount;
+    this.setLight(true);
+  }
+
+  private setLight(on: boolean): void {
+    this.light = on;
+    this.slowFrames = 0;
+    this.show!.density = this.density();
     this.fit();
   }
 }

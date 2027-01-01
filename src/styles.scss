@@ -2,8 +2,8 @@
 
 // The scene's star fields, reused for the boot sky below (same seeds, same tiles).
 @use 'app/shell/scene/starfield' as boot-stars;
-// The compact (phone on its side) media query, once (core/viewport-mode.ts mirrors it).
-@use 'app/shell/viewport' as vp;
+@use 'app/shell/viewport' as vp; // the compact (phone on its side) media query, once (core/viewport-mode.ts mirrors it)
+@use 'app/shell/scene/fireworks/firework-view'; // "show only the fireworks" (#576)
 
 // The two shared star fields as custom properties (_starfield.scss): one copy for the boot sky and the scene.
 :root { @include boot-stars.shared-fields; }

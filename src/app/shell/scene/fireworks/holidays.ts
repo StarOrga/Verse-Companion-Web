@@ -50,6 +50,11 @@ export function holidayOn(now: Date): HolidayId | null {
   return e >= -2 && e <= 1 ? 'easter' : null;
 }
 
+/** The whole of 1 January, from 00:00 to midnight on the reader's calendar: New Year's becomes continuous fire. */
+export function isNewYearsDay(now: Date): boolean {
+  return now.getMonth() === 0 && now.getDate() === 1;
+}
+
 /** The one celebration a day belongs to: 31 December and the 1 January after it share theirs. */
 export const seasonOf = (holiday: HolidayId, now: Date): number | string =>
   holiday === 'newYear' ? now.getFullYear() - (now.getMonth() === 0 ? 1 : 0) : `${holiday}-${now.getFullYear()}`;

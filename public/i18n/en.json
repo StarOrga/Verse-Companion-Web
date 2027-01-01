@@ -11280,8 +11280,12 @@
     "search": "Search"
   },
   "fireworks": {
+    "only": "Show only the fireworks",
+    "onlyShow": "Show only the sky",
+    "all": "Show everything again",
     "auto": "On their own",
     "autoAria": "On its own: {{name}}",
+    "amount": "Amount",
     "tempo": "Speed",
     "preview": {
       "label": "Holiday on the Verse start page",
