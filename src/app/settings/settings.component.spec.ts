@@ -18,6 +18,7 @@ import { APP_LANGUAGES } from '../core/locale/locale.types';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { BetaService } from '../core/beta.service';
 import { RoutineTintPrefsService } from '../admin/feedback/routine-tint-prefs.service';
+import { MotionPrefsService } from '../core/motion-prefs.service';
 import { ItemArtPrefsService } from '../codex/item-art-prefs.service';
 import { SettingsComponent } from './settings.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
@@ -49,6 +50,8 @@ describe('SettingsComponent layout', () => {
       ...overrides,
     } as unknown as User;
   }
+
+  const motionPause = signal(false);
 
   interface ConfigureOpts {
     isAdmin?: boolean;
@@ -128,6 +131,7 @@ describe('SettingsComponent layout', () => {
           provide: RoutineTintPrefsService,
           useValue: { binary: signal(false), setBinary: () => undefined },
         },
+        { provide: MotionPrefsService, useValue: { pauseWhenInactive: motionPause, setPauseWhenInactive: (on: boolean) => motionPause.set(on) } },
         { provide: ItemArtPrefsService, useValue: { renders: signal(true), set: () => undefined } },
         {
           provide: SupabaseClientProvider,
@@ -141,6 +145,24 @@ describe('SettingsComponent layout', () => {
       ],
     });
   }
+
+  it('stops the background without the window focus only for who asks for it (#564)', () => {
+    motionPause.set(false);
+    configure();
+    const track = vi.spyOn(TestBed.inject(AnalyticsService), 'track');
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="settings-motion"]')!;
+    const box = card.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(box.checked, 'off by default').toBe(false);
+    expect(card.querySelector('.consent-desc')?.textContent).toContain('settings.motion.pauseWhenInactive.descOff');
+    box.click();
+    fixture.detectChanges();
+    expect(motionPause()).toBe(true);
+    expect(card.querySelector('.consent-desc')?.textContent).toContain('settings.motion.pauseWhenInactive.descOn');
+    expect(track).toHaveBeenCalledWith('settings:motion_pause_toggle', { on: true });
+    motionPause.set(false);
+  });
 
   it('keeps what was typed into the name while the saved one was still loading', async () => {
     configure();

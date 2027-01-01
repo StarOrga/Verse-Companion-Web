@@ -25,6 +25,7 @@ import { RoleService } from '../auth/role.service';
 import { ComposerPrefsService } from '../core/composer-prefs.service';
 import { ConsentService } from '../core/consent.service';
 import { PwaInstallService } from '../core/pwa/pwa-install.service';
+import { MotionPrefsService } from '../core/motion-prefs.service';
 import { FeedbackFabPrefsService } from '../core/feedback-fab-prefs.service';
 import { RoutineTintPrefsService } from '../admin/feedback/routine-tint-prefs.service';
 import { CodexPrefsService } from '../codex/codex-prefs.service';
@@ -308,6 +309,31 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
                   <span class="label">{{ 'settings.locale.preview' | translate }}</span>
                   <span class="value">{{ sampleDate | scDate: 'datetime' }}</span>
                 </div>
+              </div>
+
+              <!-- #564: the background runs while the page can be seen; this stops it without the window's focus too. -->
+              <div class="sc-card section" data-testid="settings-motion">
+                <h3>{{ 'settings.motion.title' | translate }}</h3>
+                <p class="hint">{{ 'settings.motion.hint' | translate }}</p>
+                <div class="row">
+                  <span class="label">{{ 'settings.motion.pauseWhenInactive.label' | translate }}</span>
+                  <span class="value">
+                    <label class="consent-toggle">
+                      <input
+                        type="checkbox"
+                        [checked]="motionPrefs.pauseWhenInactive()"
+                        (change)="onMotionPauseToggle($event)" />
+                      {{ (motionPrefs.pauseWhenInactive() ? 'consent.settings.on' : 'consent.settings.off') | translate }}
+                    </label>
+                  </span>
+                </div>
+                <p class="consent-desc">
+                  {{
+                    (motionPrefs.pauseWhenInactive()
+                      ? 'settings.motion.pauseWhenInactive.descOn'
+                      : 'settings.motion.pauseWhenInactive.descOff') | translate
+                  }}
+                </p>
               </div>
 
               <div class="sc-card section">
@@ -864,6 +890,7 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly consent = inject(ConsentService);
   protected readonly pwa = inject(PwaInstallService);
   readonly composerPrefs = inject(ComposerPrefsService);
+  readonly motionPrefs = inject(MotionPrefsService);
   readonly feedbackFabPrefs = inject(FeedbackFabPrefsService);
   readonly routineTintPrefs = inject(RoutineTintPrefsService);
   readonly codexPrefs = inject(CodexPrefsService);
@@ -1282,6 +1309,12 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
     const on = (e.target as HTMLInputElement).checked;
     this.composerPrefs.setSendOnEnter(on);
     this.analytics.track('settings:send_on_enter_toggle', { on });
+  }
+
+  onMotionPauseToggle(e: Event) {
+    const on = (e.target as HTMLInputElement).checked;
+    this.motionPrefs.setPauseWhenInactive(on);
+    this.analytics.track('settings:motion_pause_toggle', { on });
   }
 
   onFeedbackFabToggle(e: Event) {
