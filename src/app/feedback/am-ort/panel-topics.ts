@@ -1,5 +1,5 @@
 import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback.types';
-import { displayTitle, feedbackBucket, isArchived, plainText, timeOf, topicNumber } from '../../admin/feedback/feedback.types';
+import { awaitsTriage, displayTitle, feedbackBucket, isArchived, isUserSubmitted, plainText, timeOf, topicNumber } from '../../admin/feedback/feedback.types';
 import { TurnItem, shipPage, splitRoute, turnSince } from '../../admin/feedback/am-ort/admin-turn.logic';
 import { hqPageOfUrl } from '../../hq/hq-routes';
 import { splitViewMarker } from '../feedback-area.types';
@@ -149,6 +149,15 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
   }
   const fresh = feedbackBucket(row, replies) === 'todo';
   return { ...base, station: fresh ? 'received' : 'in_progress', state: fresh ? 'received' : 'in_progress', at: fresh ? row.created_at : row.updated_at };
+}
+
+/**
+ * A non-admin's topic that needs no release (#570): a collaborator's never does (the database releases it on insert),
+ * a viewer's has had it. The routine starts on it by itself; until then an admin may still turn it down.
+ */
+export function startsUnasked(topic: Pick<PanelTopic, 'row' | 'item' | 'station'>): boolean {
+  const { row, item, station } = topic;
+  return !!row && !item && station === 'received' && isUserSubmitted(row) && !awaitsTriage(row);
 }
 
 const newestFirst = (a: PanelTopic, b: PanelTopic): number => timeOf(b.at) - timeOf(a.at);
