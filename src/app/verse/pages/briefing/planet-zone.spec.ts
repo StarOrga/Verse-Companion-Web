@@ -18,7 +18,7 @@ import { VerseApiService } from '../../data/verse-api.service';
 import { ShellChromeService } from '../../../shell/fusion-bar/shell-chrome.service';
 import { VerseDigest, VerseDigestItem } from '../../data/verse.models';
 import { HERO_MS, VerseBriefingComponent } from '../verse-briefing.component';
-import { WindowFocusService } from '../../../core/window-focus.service';
+import { MotionPrefsService } from '../../../core/motion-prefs.service';
 import { BriefingBeaconsComponent, IDLE_HINT_MS, IDLE_SHOW_MS } from './briefing-beacons.component';
 import { ACC_SLOW_PX_PER_MS, ACC_STOP_MS, ACC_TRANSITION_MS, AccordionIntent } from './briefing-accordion';
 import { INTRO_FLAG, VERSE_DOCUMENT_ENTRY } from './briefing.model';
@@ -444,6 +444,31 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     discardPeriodicTasks();
   }));
 
+  it('stops projecting with the rest of the background and starts over with its first wait (#564)', fakeAsync(() => {
+    TestBed.overrideProvider(MotionPrefsService, { useValue: { pauseWhenInactive: signal(true) } });
+    const fixture = TestBed.createComponent(VerseBriefingComponent);
+    fixture.componentInstance.stands.set(true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const phase = (): string | undefined => {
+      fixture.detectChanges();
+      return el.querySelector<HTMLElement>('sc-briefing-transmit')!.dataset['phase'];
+    };
+    tick(TX_START_MS);
+    expect(phase()).toBe('charge');
+    window.dispatchEvent(new Event('blur'));
+    expect(phase(), 'no half-built projection stands there').toBe('rest');
+    tick(TX_START_MS * 3);
+    expect(phase(), 'nothing while the reader is away').toBe('rest');
+    window.dispatchEvent(new Event('focus'));
+    tick(TX_START_MS - 1);
+    expect(phase()).toBe('rest');
+    tick(1);
+    expect(phase()).toBe('charge');
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
   it('switches the hero every 7 s, holds while the title is hovered, chevrons step', fakeAsync(() => {
     const fixture = TestBed.createComponent(VerseBriefingComponent);
     fixture.detectChanges();
@@ -489,21 +514,22 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     discardPeriodicTasks();
   }));
 
-  it('holds the hero without the window focus, and gives it a full turn when focus returns', fakeAsync(() => {
+  it('holds the hero while the page is hidden, and gives it a full turn when it shows again', fakeAsync(() => {
     const fixture = TestBed.createComponent(VerseBriefingComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const focus = TestBed.inject(WindowFocusService);
     const title = (): string | null | undefined => {
       fixture.detectChanges();
       return el.querySelector('.hrow a.tl')?.getAttribute('href');
     };
     expect(title()).toBe('/verse/news?item=n1');
-    focus.focused.set(false);
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
     fixture.detectChanges();
     tick(HERO_MS * 2);
-    expect(title(), 'no focus').toBe('/verse/news?item=n1');
-    focus.focused.set(true);
+    expect(title(), 'hidden').toBe('/verse/news?item=n1');
+    visibility.mockRestore();
+    document.dispatchEvent(new Event('visibilitychange'));
     fixture.detectChanges();
     tick(HERO_MS - 1);
     expect(title(), 'full turn').toBe('/verse/news?item=n1');

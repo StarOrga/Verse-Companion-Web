@@ -367,6 +367,11 @@ under `.pm-on`. Generic: `.sc-enter` / `.sc-enter-stagger`, `.sc-reveal`. Popups
 slow to 2.4s, bar hide is instant, entry becomes one short fade, page motion shrinks to a 200ms fade.
 A new animation ships with its `prefers-reduced-motion` branch.
 
+**Background motion** (endless loops nobody waits for) runs while the page can be seen, focus or not, and
+stands still when it is hidden; the reader can also stop it whenever the window loses the focus (Settings,
+"Animations"). A new background loop asks [`AmbientMotionService`](../../src/app/core/ambient-motion.service.ts)
+(`running()` / `onChange`), never `blur` or `document.hasFocus()`, and picks up without a time jump.
+
 Do / Don't
 - Do animate transform/opacity only; stagger by index with a cap (an uncapped 24th tile waited 1.4s and
   looked stuck).

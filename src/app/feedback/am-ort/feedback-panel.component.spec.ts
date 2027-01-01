@@ -14,6 +14,7 @@ import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
 import { LocaleService } from '../../core/locale/locale.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
+import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { FeedbackAttachmentSignerService } from '../feedback-attachment-signer.service';
 import { FeedbackDraftService } from '../feedback-draft.service';
 import { PageScreenshotService } from '../page-screenshot.service';
@@ -69,6 +70,8 @@ describe('FeedbackPanelComponent', () => {
   const text = () => el().textContent!.replace(/\s+/g, ' ');
   const button = (label: string) => [...el().querySelectorAll('button')].find((b) => b.textContent!.includes(label))!;
   const render = () => fixture.detectChanges();
+  /** What the title's tooltip says: the page and what a click does. */
+  const titleHint = () => fixture.debugElement.query(By.css('sc-topic-card h4 a')).injector.get(ScTooltipDirective).scTooltip();
 
   beforeEach(() => {
     items.set([]);
@@ -231,7 +234,7 @@ describe('FeedbackPanelComponent', () => {
     showBoard();
     expect(button('Später')).toBeUndefined();
     expect(text()).toContain('Die Köpfe kleben ruhig oben.');
-    expect(el().querySelector<HTMLAnchorElement>('sc-topic-card a.page')!.getAttribute('href')).toBe('/hq');
+    expect(el().querySelector<HTMLAnchorElement>('sc-topic-card h4 a')!.getAttribute('href')).toBe('/hq');
     button('Passt').click();
     expect(board.acceptReview).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }));
   });
@@ -416,12 +419,12 @@ describe('FeedbackPanelComponent', () => {
   it('leads from the card to its place, and says so when that is gone (#549, #554)', () => {
     items.set([review('r1', 1, { route: '/hq?tab=a', view: 'hq=classic' })]);
     showBoard();
-    const link = el().querySelector<HTMLAnchorElement>('sc-topic-card h4 + .way a')!;
+    const link = el().querySelector<HTMLAnchorElement>('sc-topic-card h4 a')!;
     expect(link.getAttribute('href')).toBe('/hq?tab=a&view=classic');
-    expect(link.textContent).toContain('Hingehen');
+    expect(el().querySelector('sc-topic-card')!.textContent).not.toContain('Hingehen');
     dock.lostSpot.set('r1');
     render();
-    expect(el().querySelector('.lost')!.textContent).toContain('Stelle nicht mehr da');
+    expect(el().querySelector('h4 + .lost')!.textContent).toContain('Stelle nicht mehr da');
     const go = vi.spyOn(dock, 'goToSpot');
     link.click();
     expect(go).toHaveBeenCalledWith('r1');
@@ -443,7 +446,7 @@ describe('FeedbackPanelComponent', () => {
     dock.openTopic('r2');
     render();
     expect(el().querySelector('sc-topic-card h4')!.textContent).toBe('Titel 2');
-    expect(el().querySelector('sc-topic-card :is(h4 a, .way)')).toBeNull();
+    expect(el().querySelector('sc-topic-card :is(h4 a, .lost)')).toBeNull();
   });
 
   it('leads a topic without a stored page to the one its ship changed; its tile still opens the card (#549)', async () => {
@@ -452,9 +455,9 @@ describe('FeedbackPanelComponent', () => {
       id: 'm', feedback_id: 'r1', author_id: null, is_system: true, created_at: '2026-11-22T10:00:00Z', author: null,
       body: 'Live seit 14:05 auf `https://versecompanion-alpha.vercel.app/hq/storage` — das',
     }]]]));
-    const hrefs = [...el().querySelectorAll('sc-topic-card :is(h4, .way) a')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['/hq/storage', '/hq/storage']);
-    expect(el().querySelector('.way')!.textContent).toContain('HQ · Lager');
+    const hrefs = [...el().querySelectorAll('sc-topic-card a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(['/hq/storage']);
+    expect(titleHint()).toMatch(/^HQ · Lager: /);
     dock.show('pages');
     render();
     expect(el().querySelector('.tile')!.tagName).toBe('BUTTON');
@@ -466,9 +469,9 @@ describe('FeedbackPanelComponent', () => {
   it('leads a topic about the panel itself into the panel, by name, link and tile (#561)', () => {
     items.set([review('r1', 1, { route: '/hq/storage', target: { route: '/', panel: true } })]);
     showBoard();
-    const links = [...el().querySelectorAll<HTMLAnchorElement>('sc-topic-card :is(h4, .way) a')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/?feedback=r1', '/?feedback=r1']);
-    expect(el().querySelector('.way')!.textContent).toContain('Feedback-Panel');
+    const links = [...el().querySelectorAll<HTMLAnchorElement>('sc-topic-card a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/?feedback=r1']);
+    expect(titleHint()).toContain('Feedback-Panel');
     expect(text()).not.toContain('HQ · Lager');
     expect(text()).not.toContain('ohne Stelle gemeldet');
     dock.pointed.set(true);
@@ -511,7 +514,7 @@ describe('FeedbackPanelComponent', () => {
     const layer = TestBed.createComponent(FeedbackPinsLayerComponent);
     try {
       layer.detectChanges();
-      el().querySelector<HTMLAnchorElement>('sc-topic-card a.page')!.click();
+      el().querySelector<HTMLAnchorElement>('sc-topic-card h4 a')!.click();
       expect(dock.spotTopic()?.id).toBe('r1');
       const bubble = () => (layer.nativeElement as HTMLElement).querySelector<HTMLElement>('sc-topic-bubble');
       await vi.waitFor(() => {

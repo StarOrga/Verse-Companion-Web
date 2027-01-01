@@ -404,8 +404,9 @@ The time goes into a calendar as a 15-minute event (`calendar-event.ts`): prefil
 and an `.ics` file for Apple Calendar, Windows and Android. It carries a fixed text and a link to the board,
 never a topic or a name. Emits `feedback:reminder_add` with the target.
 
-**The way to a topic's place (#549, #554).** Every card (its title, and "Hingehen" right under it) and every
-row of a list links to the page the topic is about: the routine's `target` when it set one (below), else the
+**The way to a topic's place (#549, #554).** Every card by its title (`a[sc-title-link]`:
+an arrow after the last word, no underline; the tooltip names the page, #562) and every row of a list links
+to the page the topic is about: the routine's `target` when it set one (below), else the
 page it was filed on, the stored `route` with its query, in the mode
 its `view` names where the page reads one from the address (`topicLink`). Of the admin surface only the
 hub's own pages are linked, with nothing but their tab; a topic without a route leads to
@@ -448,7 +449,7 @@ Leaving the page ends the jump, back on it the bubble is there again; a page tha
 the card back. A topic's link emits `feedback:spot_open`.
 
 **The same way in the classic board** (#549; `sc-admin-feedback` in the corner panel with the `feedback` beta off,
-and `/admin/feedback`). An opened topic's title is the link with "Hingehen" and the page name right under it; a row
+and `/admin/feedback`). An opened topic's title is the link (same look, on one line) with "Hingehen" and the page name right under it; a row
 of the list keeps its title inside the button that opens the topic, so its link stands below that button (in
 "Geliefert" it takes the place of "Ansehen", which only knows the area). Place and address are the dock's
 (`boardPlace`, `placeLink`), so `target` wins here too.

@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { HINT_ROTATE_MS, FusionSearchHintComponent } from './fusion-search-hint.component';
-import { WindowFocusService } from '../../core/window-focus.service';
 import { FusionSearchChipComponent } from './fusion-search-chip.component';
 import { searchContextOf } from './search-context';
 import { fakeEngine, fxGroup, fxHit, setupFusionSearch } from './fusion-search.testing';
@@ -263,11 +262,12 @@ describe('FusionSearchHintComponent (A7)', () => {
       vi.advanceTimersByTime(HINT_ROTATE_MS * 2);
       expect(cmp.index(), 'paused').toBe((first + 1) % 3);
       cmp.paused.set(false);
-      const focus = TestBed.inject(WindowFocusService);
-      focus.focused.set(false);
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
       vi.advanceTimersByTime(HINT_ROTATE_MS * 2);
-      expect(cmp.index(), 'no window focus').toBe((first + 1) % 3);
-      focus.focused.set(true);
+      expect(cmp.index(), 'page hidden').toBe((first + 1) % 3);
+      visibility.mockRestore();
+      document.dispatchEvent(new Event('visibilitychange'));
       while (!cmp.current()?.q) cmp.next();
       f.detectChanges();
       const picked: string[] = [];

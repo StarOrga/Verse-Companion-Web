@@ -22,7 +22,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
 import { claimRootAttr } from '../../core/root-var';
-import { WindowFocusService } from '../../core/window-focus.service';
+import { AmbientMotionService } from '../../core/ambient-motion.service';
 import { AuthService } from '../../auth/auth.service';
 import { patchLabel } from '../../core/patch-label';
 import { NewsListComponent } from '../../news/news-list.component';
@@ -267,7 +267,7 @@ export class VerseBriefingComponent {
   private readonly votes = inject(PatchStabilityVotesService);
   private readonly translate = inject(TranslateService);
   private readonly chrome = inject(ShellChromeService);
-  private readonly windowFocus = inject(WindowFocusService);
+  private readonly motion = inject(AmbientMotionService);
   private readonly router = inject(Router);
   protected readonly camera = inject(SceneCameraService);
   readonly enabled = this.beta.isEnabled('verse');
@@ -731,15 +731,15 @@ export class VerseBriefingComponent {
       void this.auth.user()?.id; // a change of account empties the votes: ask again
       if (on() && line) untracked(() => this.votes.ensure(line));
     });
-    // Auto switch every HERO_MS; any switch (chevron or auto) restarts the clock. Without the
-    // window's focus it stands still with the rest of the background, and gets a full turn after.
+    // Auto switch every HERO_MS; any switch (chevron or auto) restarts the clock. While the
+    // background may not run (AmbientMotionService) it stands still with it, and gets a full turn after.
     // Under reduced motion the headline never changes by itself (it has no pause button): the chevrons switch it.
     const reduce = this.reducedMotion();
     effect((onCleanup) => {
       const n = this.stories().length;
       this.index();
       // The first story gets its full turn once it takes over from the app's name.
-      if (reduce || !on() || !this.windowFocus.focused() || this.heroHold() || this.brand() || n < 2) return;
+      if (reduce || !on() || !this.motion.running() || this.heroHold() || this.brand() || n < 2) return;
       const id = setTimeout(() => this.advance(), HERO_MS);
       onCleanup(() => clearTimeout(id));
     });

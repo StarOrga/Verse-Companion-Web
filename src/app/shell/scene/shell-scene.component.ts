@@ -15,7 +15,7 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Na
 import { BetaService } from '../../core/beta.service';
 import { ScreenSpanService } from '../../core/screen-span';
 import { SlowMotionService } from '../../core/slow-motion.service';
-import { WindowFocusService } from '../../core/window-focus.service';
+import { AmbientMotionService } from '../../core/ambient-motion.service';
 import {
   CameraPose,
   POSES,
@@ -95,7 +95,7 @@ export class ShellSceneComponent {
   readonly cam = inject(SceneCameraService);
   private readonly skyEl = viewChild<ElementRef<HTMLElement>>('sky');
   private readonly worldEl = viewChild<ElementRef<HTMLElement>>('world');
-  private readonly focus = inject(WindowFocusService);
+  private readonly motion = inject(AmbientMotionService);
   private readonly slow = inject(SlowMotionService);
   private readonly span = inject(ScreenSpanService);
   private readonly zone = inject(NgZone);
@@ -257,7 +257,7 @@ export class ShellSceneComponent {
         if (on !== this.newYear()) this.zone.run(() => this.newYear.set(on));
       }, NEW_YEAR_CHECK_MS),
     );
-    const stopFocus = this.focus.onChange((focused) => (focused ? this.sparkle?.resume() : this.sparkle?.pause()));
+    const stopMotion = this.motion.onChange((running) => (running ? this.sparkle?.resume() : this.sparkle?.pause()));
     const stopSlow = this.cam.reducedMotion() ? null : this.slow.start();
     let detach: (() => void) | null = null;
     inject(DestroyRef).onDestroy(() => {
@@ -266,7 +266,7 @@ export class ShellSceneComponent {
       subs.unsubscribe();
       this.document.removeEventListener('pointerdown', onDown, { capture: true });
       this.document.defaultView?.removeEventListener('resize', measureFrame);
-      stopFocus();
+      stopMotion();
       stopSlow?.();
       this.sparkle?.stop();
       detach?.();
@@ -291,7 +291,7 @@ export class ShellSceneComponent {
         this.cam.pushed.set(this.at.depth > 0);
         if (this.cam.reducedMotion() || typeof sky.animate !== 'function') return;
         this.sparkle = this.zone.runOutsideAngular(() => new StarSparkle(sky, SPARKLE_COUNT, Math.random, (a) => this.slow.adopt(a)));
-        if (!this.focus.focused()) this.sparkle.pause();
+        if (!this.motion.running()) this.sparkle.pause();
       });
     });
   }

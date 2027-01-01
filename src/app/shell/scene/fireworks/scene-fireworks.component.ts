@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, effect, inject, input, untracked, viewChild } from '@angular/core';
 import { logWarn } from '../../../core/log';
 import { onScrollTick } from '../../../core/scroll-tick';
-import { WindowFocusService } from '../../../core/window-focus.service';
+import { AmbientMotionService } from '../../../core/ambient-motion.service';
 import { ACTS } from './firework-acts';
 import { FireworkDeskService } from './firework-desk.service';
 import { FireworkRenderer } from './firework-gl';
@@ -38,7 +38,7 @@ const READING_GAIN = 0.35;
  * every word of the page stand in front of it.
  *
  * The parent mounts it only in the show's window (new-year.ts) and never under reduced motion.
- * Without the window's focus, off the hub or before the planet stands, nothing is drawn.
+ * While the background may not run (AmbientMotionService), off the hub or before the planet stands, nothing is drawn.
  */
 @Component({
   selector: 'sc-scene-fireworks',
@@ -59,7 +59,7 @@ export class SceneFireworksComponent {
   readonly playing = input(false);
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-  private readonly focus = inject(WindowFocusService);
+  private readonly motion = inject(AmbientMotionService);
   private readonly desk = inject(FireworkDeskService);
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
@@ -88,7 +88,7 @@ export class SceneFireworksComponent {
       });
     });
     this.destroyRef.onDestroy(() => {
-      cancelAnimationFrame(this.frame);
+      this.halt();
       this.renderer?.dispose();
       this.renderer = null;
     });
@@ -113,11 +113,11 @@ export class SceneFireworksComponent {
     this.fit();
     addEventListener('resize', resize);
     const offScroll = onScrollTick({ read: () => this.read(performance.now()), write: () => this.follow() });
-    const offFocus = this.focus.onChange(() => this.wake());
+    const offMotion = this.motion.onChange((running) => (running ? this.wake() : this.halt()));
     this.destroyRef.onDestroy(() => {
       removeEventListener('resize', resize);
       offScroll();
-      offFocus();
+      offMotion();
       detach();
     });
     this.tellDesk();
@@ -163,8 +163,18 @@ export class SceneFireworksComponent {
     this.frame = requestAnimationFrame(this.tick);
   }
 
+  /**
+   * Drops the pending frame. A hidden page keeps it and delivers it only once it shows again: the
+   * loop would then go on with one step as long as the whole absence, and judge the device by it.
+   */
+  private halt(): void {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.slowFrames = 0;
+  }
+
   private runs(now: number): boolean {
-    return this.focus.focused() && (this.playing() || now < this.stopAt);
+    return this.motion.running() && (this.playing() || now < this.stopAt);
   }
 
   private readonly tick = (now: number): void => {
@@ -196,6 +206,12 @@ export class SceneFireworksComponent {
   private lighten(ms: number): void {
     // Only the show itself is judged, not a sky the reader has filled.
     if (this.light || this.renderer!.air.used > this.show!.full * 0.5) return;
+    // Behind or beside another window (a game, a throttling browser) slow frames are not this device's
+    // verdict, and the lighter show would stay for good (#564).
+    if (!this.motion.focused()) {
+      this.slowFrames = 0;
+      return;
+    }
     this.slowFrames = ms > SLOW_FRAME_MS && ms < 250 ? this.slowFrames + 1 : 0;
     if (this.slowFrames < SLOW_FRAMES) return;
     this.light = true;

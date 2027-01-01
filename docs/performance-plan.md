@@ -415,6 +415,15 @@ without focus, where it does not run at all.
 - Never many gradient layers for a static picture: use one image.
 - An animation under `opacity: 0` still costs its frames.
 
+**Since 2026-12-31 (admin feedback #564) losing the focus no longer pauses.** The background
+runs as long as the page can be seen, also on a second monitor or half behind another window,
+so there it costs the "at rest" figure. It stands still when the browser reports the page as
+hidden (other tab, minimised, screen locked, and a window that is fully covered where the
+browser notices it: Chromium and Firefox on Windows). The rows "without window focus" above and
+below apply to a reader who switched on "Stop when you are not active here" in the settings
+(`profiles.ui_prefs`, key `motion.pauseWhenInactive`, off by default). One service decides:
+`AmbientMotionService` (`src/app/core/ambient-motion.service.ts`).
+
 **The remainder: frames, not layers.** With every animation frozen and only the planet
 and the moons at 15 Hz, /verse costs 35. With nothing but the three 5 px stars running
 and no planet, it costs 68. Filters, `backdrop-filter`, blend modes and `will-change` make
