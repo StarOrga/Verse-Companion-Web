@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, N
 import { onScrollTick, scrollTickTime } from '../../../core/scroll-tick';
 import { logWarn } from '../../../core/log';
 import { AmbientMotionService } from '../../../core/ambient-motion.service';
+import { OPERA_MODE, OPERA_TICK_MS, sceneDpr } from '../../../core/opera-mode';
 import { PLANET_SOURCES, PlanetSources, loadBakedPlanet, nightSize } from './planet/planet-assets';
 import { PlanetRenderer } from './planet/planet-gl';
 import { PlanetBackend, PlanetScene, PlanetStatus, PlanetView } from './planet/planet-scene';
@@ -73,6 +74,8 @@ export class BriefingPlanetComponent {
   private readonly zone = inject(NgZone);
   private readonly loader = inject(PLANET_SOURCES);
   private readonly motion = inject(AmbientMotionService);
+  /** Fewer pixels, and a slower pace at rest (opera-mode.ts). It is still followed every frame while it moves. */
+  private readonly opera = inject(OPERA_MODE);
   private readonly injector = inject(Injector);
   private stopped = false;
   private cleanup: (() => void)[] = [];
@@ -277,13 +280,14 @@ export class BriefingPlanetComponent {
    * only a planet that moves on screen is followed every frame.
    */
   private loop(planet: PlanetBackend, glCanvas: HTMLCanvasElement, reduce: boolean): void {
+    const idleMs = this.opera ? OPERA_TICK_MS : IDLE_TICK_MS;
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let followUntil = 0;
     let last: PlanetView | null = null;
     let suspended = !reduce && !this.motion.running();
     let suspendedDraw = 0;
-    const resize = () => planet.resize(glCanvas.clientWidth, glCanvas.clientHeight, devicePixelRatio);
+    const resize = () => planet.resize(glCanvas.clientWidth, glCanvas.clientHeight, sceneDpr(this.opera));
     /** The planet in the canvas's own coordinates (the canvas is sticky, the anchor scrolls). */
     // In the canvas's LAYOUT pixels: a transform on a common ancestor (the scene's push-in under
     // a large popup, `scale` 1 → 1.04) scales the drawn canvas as a whole already. Measured in
@@ -334,7 +338,7 @@ export class BriefingPlanetComponent {
       if (!onScreen || suspended || parked) return;
       if (drawnAt !== now) step(geometry(), now, now);
       if (now < followUntil) frame = requestAnimationFrame(tick);
-      else timer = setTimeout(() => { timer = null; frame = requestAnimationFrame(tick); }, IDLE_TICK_MS);
+      else timer = setTimeout(() => { timer = null; frame = requestAnimationFrame(tick); }, idleMs);
     };
     /** The planet is about to move: follow it from the next frame, not from the next timer. */
     const follow = () => {

@@ -10,6 +10,7 @@
 import { readAppRelease } from '../core/analytics.service';
 import type { BetaArea } from '../core/analytics.service';
 import { BETA_AREAS } from '../core/beta.service';
+import { browserOf } from '../core/browser';
 import { PHONE_QUERY } from '../core/viewport-mode';
 
 /** Column limits mirrored from `admin_feedback_context_check`; longer values are cut, never rejected. */
@@ -115,26 +116,6 @@ export function routeOf(url: string): string {
   if (hash >= 0) path = path.slice(0, hash);
   if (!path.startsWith('/')) path = `/${path}`;
   return clip(path, FEEDBACK_CONTEXT_LIMITS.route);
-}
-
-/**
- * A coarse browser name + major version from a user agent: `Chrome 131`, `Firefox 133`, `Safari 18`,
- * `Edge 131`, `Unknown`. Order matters: Edge and Opera also say Chrome, Chrome also says Safari.
- */
-export function browserOf(userAgent: string | undefined): string {
-  const ua = userAgent ?? '';
-  const table: readonly [string, RegExp][] = [
-    ['Edge', /\b(?:Edg|EdgA|EdgiOS)\/(\d+)/],
-    ['Opera', /\b(?:OPR|OPiOS)\/(\d+)/],
-    ['Firefox', /\b(?:Firefox|FxiOS)\/(\d+)/],
-    ['Chrome', /\b(?:Chrome|CriOS)\/(\d+)/],
-    ['Safari', /\bVersion\/(\d+)[\s\S]*\bSafari\//],
-  ];
-  for (const [name, re] of table) {
-    const m = re.exec(ua);
-    if (m) return `${name} ${m[1]}`;
-  }
-  return 'Unknown';
 }
 
 /** `0.302.4+7226987` / `0.302.4` / `dev`: the release meta without its `v`, plus the commit when known. */

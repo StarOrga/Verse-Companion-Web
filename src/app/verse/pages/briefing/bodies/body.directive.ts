@@ -1,5 +1,6 @@
 import { DestroyRef, Directive, ElementRef, Injectable, NgZone, afterNextRender, inject, input, signal } from '@angular/core';
 import { logWarn } from '../../../../core/log';
+import { OPERA_MODE } from '../../../../core/opera-mode';
 import { BodyEngine, BodyKind } from './body-engine';
 import { pagePosterSlot, posterClock } from './body-posters';
 
@@ -15,6 +16,7 @@ export const ENGINE_LINGER_MS = 5 * 60_000;
 @Injectable({ providedIn: 'root' })
 export class VerseBodiesService {
   private readonly zone = inject(NgZone);
+  private readonly light = inject(OPERA_MODE);
   private engine: BodyEngine | null = null;
   private failed = false;
   private users = 0;
@@ -29,7 +31,7 @@ export class VerseBodiesService {
       if (!this.engine) {
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         // The page's poster slot: the scene shows that poster until the first live frame replaces it.
-        this.engine = BodyEngine.create({ still, clock0: posterClock(pagePosterSlot()) }, (err) => logWarn('verse.bodies', 'WebGL unavailable, keeping the CSS bodies', err));
+        this.engine = BodyEngine.create({ still, light: this.light, clock0: posterClock(pagePosterSlot()) }, (err) => logWarn('verse.bodies', 'WebGL unavailable, keeping the CSS bodies', err));
         if (!this.engine) {
           this.failed = true;
           return () => undefined;

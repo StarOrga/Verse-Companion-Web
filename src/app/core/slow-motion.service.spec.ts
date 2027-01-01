@@ -1,6 +1,7 @@
 import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { SLOW_TICK_MS, SlowMotionService } from './slow-motion.service';
 import { AmbientMotionService } from './ambient-motion.service';
+import { OPERA_MODE, OPERA_TICK_MS } from './opera-mode';
 
 describe('SlowMotionService', () => {
   let host: HTMLElement, style: HTMLStyleElement, stop: (() => void) | null;
@@ -45,6 +46,23 @@ describe('SlowMotionService', () => {
     const t0 = Number(a.currentTime);
     tick(SLOW_TICK_MS * 3);
     expect(Number(a.currentTime) - t0).toBeCloseTo(SLOW_TICK_MS * 3, -1);
+    stop();
+    stop = null;
+    discardPeriodicTasks();
+  }));
+
+  it('steps half as often in Opera, at the same speed (#574)', fakeAsync(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: OPERA_MODE, useValue: true }] });
+    const el = add('animation: sm-test 10s linear infinite');
+    stop = TestBed.inject(SlowMotionService).start();
+    const a = only(el);
+    tick(OPERA_TICK_MS + 16);
+    const t0 = Number(a.currentTime);
+    tick(SLOW_TICK_MS);
+    expect(Number(a.currentTime), 'no step yet').toBe(t0);
+    tick(OPERA_TICK_MS * 3 - SLOW_TICK_MS);
+    expect(Number(a.currentTime) - t0).toBeCloseTo(OPERA_TICK_MS * 3, -1);
     stop();
     stop = null;
     discardPeriodicTasks();

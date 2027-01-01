@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.332.11] - 2027-01-01
+
+### Fixed
+- Opera: planets, projections and fireworks run with lighter graphics, in Opera only, and the settings say so; other browsers keep the full picture, also in energy saver mode. → /settings
+
 ## [0.332.10] - 2027-01-01
 
 ### Fixed
