@@ -1,7 +1,47 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.332.5",
+  "current": "0.332.7",
   "releases": [
+    {
+      "version": "0.332.7",
+      "date": "2027-01-01",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Files: translations and 3D uploads need far fewer reads from the file storage, in preparation for the move to Backblaze. Nothing switches yet.",
+              "topic": "Files"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.93.0: sends model lists and ship drawings together with the confirmation, so the server need not read them back.",
+              "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.332.6",
+      "date": "2027-01-01",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Verse: \"Show only the fireworks\" in the fireworks window hides everything except planets, stations and the window itself. Escape or the same button brings the page back.",
+              "area": "verse",
+              "link": "/verse"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.332.5",
       "date": "2027-01-01",
