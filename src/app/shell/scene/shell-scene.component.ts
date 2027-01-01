@@ -19,6 +19,8 @@ import { AmbientMotionService } from '../../core/ambient-motion.service';
 import {
   CameraPose,
   POSES,
+  SCENE_COVER_VEIL,
+  SCENE_EXIT_MS,
   SCENE_FADE_OUT_SHARE,
   SCENE_FLIGHT_MS,
   SCENE_OBJECTS,
@@ -27,6 +29,8 @@ import {
   SCENE_PUSH_ZOOM,
   ScenePoseId,
   doorRects,
+  exitsHq,
+  isHqPose,
   sceneTargetOf,
   starmapCarry,
   zoomAbout,
@@ -154,9 +158,14 @@ export class ShellSceneComponent {
   /**
    * The live planet parks while the pose hides it (admin, the Verse sub-pages): once the fade-out
    * flight is over, so the planet keeps riding the camera while it is still visible; it wakes at
-   * once when a pose shows it again.
+   * once when a pose shows it again. Under the HQ star chart it stays in view as a still picture: it
+   * parks when the camera stands and wakes with the next flight, so it rides every move.
    */
   readonly planetParked = signal(false);
+  private readonly chartOver = computed(() => this.cam.covered() && isHqPose(this.cam.target()));
+  private readonly planetRests = computed(
+    () => !(POSES[this.cam.target()].show.planet ?? 0) || (this.chartOver() && !this.cam.flying() && this.cam.planetState() !== 'pending'),
+  );
   private parkTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly preview = inject(HolidayPreviewService);
@@ -175,8 +184,9 @@ export class ShellSceneComponent {
   readonly vars = computed(() => {
     const def = POSES[this.cam.target()];
     const move = this.cam.moveMs();
+    const veil = this.chartOver() ? Math.max(def.veil, SCENE_COVER_VEIL) : def.veil;
     const out: Record<string, string | number> = {
-      '--scene-veil': Math.min(0.8, def.veil + (this.cam.pushed() ? SCENE_PUSH_VEIL : 0)),
+      '--scene-veil': Math.min(0.8, veil + (this.cam.pushed() ? SCENE_PUSH_VEIL : 0)),
       '--scene-move': `${move}ms`,
       ...this.posterVars,
     };
@@ -202,7 +212,7 @@ export class ShellSceneComponent {
   constructor() {
     const root = this.document.documentElement;
     effect(() => {
-      const hidden = this.cam.covered() || !(POSES[this.cam.target()].show.planet ?? 0);
+      const hidden = this.planetRests();
       const ms = this.cam.moveMs();
       untracked(() => {
         if (this.parkTimer !== null) clearTimeout(this.parkTimer);
@@ -324,7 +334,9 @@ export class ShellSceneComponent {
     // Deeper than before: push in towards the click; shallower or a new pose: the pose itself (pull-out).
     const pushIn = next.depth > 0 && (next.pose !== prev.pose || next.depth > prev.depth);
     const dest: CameraPose = next.depth > 0 ? (pushIn ? this.pushPose(base) : this.cam.current()) : base;
-    const ms = next.pose !== prev.pose ? SCENE_FLIGHT_MS : SCENE_PUSH_MS;
+    // Out of the HQ: first off the surface, then across; a new click on the way out keeps going out first.
+    const via = exitsHq(prev.pose, next.pose) || (this.cam.outbound() && exitsHq('hq', next.pose)) ? this.cam.camOf('verse') : undefined;
+    const ms = via ? SCENE_EXIT_MS : next.pose !== prev.pose ? SCENE_FLIGHT_MS : SCENE_PUSH_MS;
     this.pointer = null;
     // Leaving the hub: its doors go with the page, the scene's pieces under them carry on with the camera.
     const token = ++this.carryToken;
@@ -333,13 +345,13 @@ export class ShellSceneComponent {
       this.cam.pushed.set(next.depth > 0);
       this.carry.set(carry);
     };
-    const flight = this.flyNamed(next.pose, dest, ms, next.depth > 0 && next.pose === prev.pose && !pushIn, apply);
+    const flight = this.flyNamed(next.pose, dest, ms, next.depth > 0 && next.pose === prev.pose && !pushIn, apply, via);
     void flight.then(() => {
       if (token === this.carryToken) this.carry.set(false);
     });
   }
 
-  private flyNamed(pose: ScenePoseId, dest: CameraPose, ms: number, stay: boolean, apply: () => void): Promise<void> {
+  private flyNamed(pose: ScenePoseId, dest: CameraPose, ms: number, stay: boolean, apply: () => void, via?: CameraPose): Promise<void> {
     if (stay) {
       // Sideways between two detail pages: the camera stays pushed in.
       this.cam.target.set(pose);
@@ -348,6 +360,7 @@ export class ShellSceneComponent {
     }
     return this.cam.flyTo(dest, {
       durationMs: ms,
+      via,
       apply: () => {
         this.cam.target.set(pose);
         apply();

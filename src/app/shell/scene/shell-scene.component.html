@@ -8,7 +8,7 @@
          (its anchor), so it rides every camera move. Loaded lazily; the CSS planet stands in until
          it is drawn and wherever no WebGL comes. -->
     @defer (on timer(700ms)) {
-      <div class="live-planet"><sc-briefing-planet [anchor]="planetEl" [paused]="planetParked()" (drawn)="onPlanet('drawn')" (unavailable)="onPlanet('failed')" /></div>
+      <div class="live-planet"><sc-briefing-planet [anchor]="planetEl" [paused]="planetParked()" [standAt]="cam.target()" (drawn)="onPlanet('drawn')" (unavailable)="onPlanet('failed')" /></div>
       <!-- The hub's living planets in the scene's pieces (D8), and the body engine kept warm (D12). -->
       <sc-scene-bodies [canvases]="{ news: newsGl, patches: patchesGl, gallery: galleryGl }" (warmed)="warming.set(false)" />
     } @error {
