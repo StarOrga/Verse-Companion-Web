@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildItemBody, canAutoCloseServiceItem, checkSignalSecret, constantTimeEqual, decideBoardAction, fixedByShipping, funnelSignal, hogIso, intervalToSec,
+  buildItemBody, canAutoCloseServiceItem, checkSignalSecret, constantTimeEqual, decideBoardAction, fixedByShipping, funnelSignal, hogIso, intervalToSec, notNewerVersion,
   httpFailureNote, lcpSignal, nextHealth, parseBilling, quotaRef, quotaStatus, saverTarget, serviceLevel, serviceTransition, ROUTINE_LINE,
 } from './posthog-guard.ts';
 import { aiCard, parseBudgetUsd, attentionCount, errorsCard, queryReachable, feedbackPrefill, quotaCard, servicesCard, sortCards, type Card } from '../telemetry-overview/_cards.ts';
@@ -44,6 +44,22 @@ test('board decision: a group whose fix has shipped is not filed again (#557)', 
   assert.equal(decideBoardAction({ ...base, lastSeen: '2026-12-29T09:20:00Z', existingOpen: true }), 'append', 'an open item still gets its reply');
   for (const bad of [undefined, null, '', 'nope']) assert.equal(at(bad), 'create', 'unknown last-seen reports');
   assert.equal(decideBoardAction({ ...base, lastShippedAt: null, lastSeen: '2026-12-29T09:20:00Z' }), 'create', 'nothing shipped');
+});
+
+test('board decision: a finding from a longer window is told once, a declined one stays declined', () => {
+  const base = { existingOpen: false, existingAnyStatus: false, oncePerPeriod: false, newToday: 0 };
+  assert.equal(decideBoardAction({ ...base, existingOpen: true, told: true }), 'skip');
+  assert.equal(decideBoardAction({ ...base, existingOpen: true, told: false }), 'append');
+  assert.equal(decideBoardAction({ ...base, declined: true, newToday: 3 }), 'skip', 'no overflow line either');
+  assert.equal(decideBoardAction({ ...base, beforeFix: true }), 'suppress');
+});
+
+test('a fix is only in a version after the one it was reported from', () => {
+  assert.equal(notNewerVersion('0.92.0', '0.92.0'), true);
+  assert.equal(notNewerVersion('0.91.10', '0.92.0'), true);
+  assert.equal(notNewerVersion('0.93.0', '0.92.0'), false);
+  assert.equal(notNewerVersion('0.100.0', '0.92.0'), false);
+  for (const bad of [undefined, null, '', 'dev']) assert.equal(notNewerVersion('0.92.0', bad), false, 'unknown version reports');
 });
 
 test('fixedByShipping reads times without an offset as UTC', () => {

@@ -94,6 +94,14 @@ Feature flags are NOT used for admin/collaborator UI (browser-evaluated, consent
   A new error group (trends) whose topic is already shipped is not filed again while its last occurrence is older than
   `shipped_at` + 15 min deploy buffer (`fixedByShipping`, #557); a later occurrence, or an unreadable time, is reported as usual.
   The webhook carries no last-seen time and always reports.
+- **Warnings of the Data Uploader** (trends run, `posthog-signal/_uploader.ts`): a run that finishes with warnings is no
+  `$exception`, so neither the alert nor the error-group query sees it, although its warnings are about content (a model not
+  built, a record not read). The guard reads the `desktop:job_diagnostics_report` events of the last 3 days with their R2 logs
+  and files one item per step and wording (`external_ref` `uploader:<kind>:<wording>`), with the affected parts and packages in
+  the body; at most 5 causes per run, inside the same daily cap. Log not stored (R2 cost gate closed) → the wording comes from
+  `desktop:uploader_finding`, without names. A timeout is only filed while no later run of that step on the same PC and channel
+  got through. An occurrence the open item already tells of adds no message, a declined cause stays declined, and a shipped one
+  comes back only from a newer uploader version than the one it was reported from (`admin_feedback.app_version`).
 - **needs_input flow:** the feedback routine (`docs/routine/tasks/scc-feedback-headless/SKILL.md`, rule b0) only DIAGNOSES such
   items — reads the PostHog link via MCP, finds the code cause, posts problem + link + solution proposal, sets `needs_input`.
   It builds only after a human admin answered approving it.

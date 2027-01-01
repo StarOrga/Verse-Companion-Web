@@ -44,3 +44,9 @@ export function capLog(text: string, max = MAX_LOG_BYTES): { text: string; bytes
   const cut = new TextDecoder().decode(bytes.subarray(0, max)).replace(/�+$/, '');
   return { text: cut + '\n[truncated]', bytes: bytes.length, truncated: true };
 }
+
+/** `r2://<bucket>/<key>` → `<key>` (null for anything else). */
+export function diagKeyOf(ref: string): string | null {
+  const m = /^r2:\/\/[^/]+\/(.+)$/.exec(ref);
+  return m ? m[1] : null;
+}

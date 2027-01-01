@@ -12,8 +12,8 @@
 // (storage.md § R2 cost guard). A log is an extra: refused or failed, the
 // telemetry event goes out without it.
 
-import { deleteObject, listObjects, objectUrl, r2FromEnv, writeRefusal, type R2Config } from '../ingest-skins/_r2.ts';
-import { DIAG_PREFIX, DIAG_RETENTION_DAYS, capLog, diagKey, expiresAt, isExpired, randomHex } from './diag-key.ts';
+import { deleteObject, getObject, listObjects, objectUrl, r2FromEnv, writeRefusal, type R2Config } from '../ingest-skins/_r2.ts';
+import { DIAG_PREFIX, DIAG_RETENTION_DAYS, MAX_LOG_BYTES, capLog, diagKey, expiresAt, isExpired, randomHex } from './diag-key.ts';
 
 const PUT_TIMEOUT_MS = 15_000;
 
@@ -83,6 +83,19 @@ export async function presignDiagLog(cfg: R2Config, key: string, seconds = 900):
   url.searchParams.set('X-Amz-Expires', String(seconds));
   const signed = await cfg.client.sign(new Request(url, { method: 'GET' }), { aws: { signQuery: true } });
   return signed.url;
+}
+
+/** One stored log as text; null when it is gone or R2 does not answer (the caller goes on without it). */
+export async function readDiagLog(cfg: R2Config, key: string): Promise<string | null> {
+  if (!key.startsWith(DIAG_PREFIX)) return null;
+  try {
+    const max = MAX_LOG_BYTES + 1024; // the marker line of a cut log
+    const bytes = await getObject(cfg, key, max);
+    return bytes.length > max ? null : new TextDecoder().decode(bytes);
+  } catch (e) {
+    console.warn(`[diag-log] read failed: ${(e as Error).message}`);
+    return null;
+  }
 }
 
 /** Delete every diag log older than the retention. Returns the number deleted. */

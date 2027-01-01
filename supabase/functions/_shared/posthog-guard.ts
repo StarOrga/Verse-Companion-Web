@@ -57,16 +57,29 @@ export function fixedByShipping(lastSeen: string | null | undefined, shippedAt: 
   return !!seen && !!shipped && Date.parse(seen) < Date.parse(shipped) + DEPLOY_BUFFER_MS;
 }
 
+/** `seen` is the version the fixed item was reported from, or an older one: an installed app that has not updated yet. */
+export function notNewerVersion(seen: string | null | undefined, reported: string | null | undefined): boolean {
+  const parse = (v: string | null | undefined) => /^(\d+)\.(\d+)\.(\d+)/.exec(v ?? '')?.slice(1).map(Number);
+  const a = parse(seen);
+  const b = parse(reported);
+  if (!a || !b) return false;
+  const i = a.findIndex((n, k) => n !== b[k]);
+  return i < 0 || a[i] < b[i];
+}
+
 /** What to do with one machine finding.
- *  - same external_ref still open → append a system thread message (never a second item);
+ *  - same external_ref still open → append a system thread message (never a second item), nothing when it was told already;
+ *  - an admin declined the ref and the finding respects that (`declined`) → skip;
  *  - a once-per-period ref (quota) that already exists in any status → skip;
- *  - last seen before the newest shipped item of the same ref was live → suppress (no item, no cap use);
+ *  - last seen before the newest shipped item of the same ref was live, or in an app version the fix is not in
+ *    (`beforeFix`) → suppress (no item, no cap use);
  *  - today's cap of new machine items reached → overflow (goes to the day's summary item);
  *  - otherwise create. */
-export function decideBoardAction(i: { existingOpen: boolean; existingAnyStatus: boolean; oncePerPeriod: boolean; newToday: number; cap?: number; lastSeen?: string | null; lastShippedAt?: string | null }): BoardAction {
-  if (i.existingOpen) return 'append';
+export function decideBoardAction(i: { existingOpen: boolean; existingAnyStatus: boolean; oncePerPeriod: boolean; newToday: number; cap?: number; lastSeen?: string | null; lastShippedAt?: string | null; told?: boolean; declined?: boolean; beforeFix?: boolean }): BoardAction {
+  if (i.existingOpen) return i.told ? 'skip' : 'append';
+  if (i.declined) return 'skip';
   if (i.oncePerPeriod && i.existingAnyStatus) return 'skip';
-  if (fixedByShipping(i.lastSeen, i.lastShippedAt)) return 'suppress';
+  if (i.beforeFix || fixedByShipping(i.lastSeen, i.lastShippedAt)) return 'suppress';
   return i.newToday >= (i.cap ?? MAX_MACHINE_ITEMS_PER_DAY) ? 'overflow' : 'create';
 }
 

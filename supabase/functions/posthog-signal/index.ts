@@ -1,7 +1,8 @@
 // posthog-signal - turns PostHog findings into admin-board items (H1/H3/H5/H6, E1/E4 server part).
 //
 //   POST (header x-signal-secret = POSTHOG_SIGNAL_SECRET)       webhook: PostHog error-tracking alert (issue created / reopened)
-//   POST {"mode":"trends"}  pg_cron daily 06:30 UTC             HogQL: LCP p75 vs 7-day mean (+25 %), login funnel (-10 pt), new error groups
+//   POST {"mode":"trends"}  pg_cron daily 06:30 UTC             HogQL: LCP p75 vs 7-day mean (+25 %), login funnel (-10 pt), new error groups,
+//                                                               warnings of the Data Uploader (one item per cause, _uploader.ts)
 //   POST {"mode":"quota"}   pg_cron every 6 h                   PostHog billing API: >= 80 % / forecast > 100 % → one item per product and
 //                                                               period; forecast >= 95 % → feature flag telemetry-saver on (off again later)
 //
@@ -25,6 +26,9 @@ import {
   saverTarget, utcDay, type QuotaProduct,
 } from '../_shared/posthog-guard.ts';
 import { failedCompletely } from '../_shared/job-result.ts';
+import { diagR2, readDiagLog } from '../_shared/diag-log.ts';
+import { diagKeyOf } from '../_shared/diag-key.ts';
+import { UPLOADER_CAUSES_PER_RUN, UPLOADER_PHASES, UPLOADER_WINDOW_DAYS, causesOf, parseTranscript, phaseOf, uploaderItem, type JobReport, type LogLine, type StepRun } from './_uploader.ts';
 import { parseSignal } from './_webhook.ts';
 
 const FN = 'posthog-signal';
@@ -104,8 +108,49 @@ async function trends(db: Db): Promise<Response> {
   }
   out.newErrors = errs == null ? 'unreachable' : reported;
   out.fixedErrors = suppressed;
-  if (failedCompletely([lcp, fun, errs].map((r) => (r == null ? 'failed' : 'ok')))) return json({ ok: false, error: 'posthog_unreachable', ...out }, 502);
+  const uploader = await uploaderWarnings(db);
+  out.uploader = uploader ?? 'unreachable';
+  if (failedCompletely([lcp, fun, errs, uploader].map((r) => (r == null ? 'failed' : 'ok')))) return json({ ok: false, error: 'posthog_unreachable', ...out }, 502);
   return json({ ok: true, ...out });
+}
+
+/** Content the Data Uploader could not process: its warnings are no `$exception`, so nothing above sees them. */
+async function uploaderWarnings(db: Db): Promise<number | null> {
+  const since = `timestamp >= now() - interval ${UPLOADER_WINDOW_DAYS} day`;
+  const [reports, steps, findings] = await Promise.all([
+    hogql(`select timestamp, distinct_id, toString(properties.app_version), toString(properties.detail), toString(properties.log_url)
+      from events where event = 'desktop:job_diagnostics_report' and properties.product = 'data-uploader' and ${since} order by timestamp desc limit 20`, 'guard-uploader-reports'),
+    hogql(`select timestamp, distinct_id, toString(properties.phase), toString(properties.outcome), toString(properties.game_channel), toString(properties.patch_version)
+      from events where event = 'desktop:uploader_phase' and toString(properties.phase) in (${UPLOADER_PHASES.map((p) => `'${p}'`).join(', ')}) and ${since} order by timestamp desc limit 200`, 'guard-uploader-steps'),
+    hogql(`select timestamp, distinct_id, toString(properties.phase), toString(properties.finding), toString(properties.message), toInt(properties.count)
+      from events where event = 'desktop:uploader_finding' and toString(properties.finding) in ('warning', 'error') and ${since} order by timestamp desc limit 200`, 'guard-uploader-findings'),
+  ]);
+  if (!reports || !steps) return null;
+  const r2 = diagR2();
+  const jobs: JobReport[] = await Promise.all(reports.map(async (r) => {
+    const at = hogIso(r[0]) ?? new Date().toISOString();
+    const kind = (() => { try { return String(JSON.parse(String(r[3])).kind ?? ''); } catch { return ''; } })();
+    const key = diagKeyOf(String(r[4] ?? ''));
+    const text = r2 && key ? await readDiagLog(r2, key) : null;
+    // No log (not stored while the R2 cost gate is closed): the step's findings have the wording, without the names.
+    const wording = (): LogLine[] => (findings ?? [])
+      .filter((f) => f[1] === r[1] && f[2] === phaseOf(kind) && Math.abs(Date.parse(hogIso(f[0]) ?? '') - Date.parse(at)) <= 60_000)
+      .map((f) => ({ level: f[3] === 'error' ? 'error' : 'warn', message: String(f[4]), count: Number(f[5]) || 1 }));
+    return { at, install: String(r[1]), version: String(r[2]), kind, ...(text == null ? { lines: wording(), partial: true } : parseTranscript(text)) };
+  }));
+  const runs: StepRun[] = steps.map((s) => ({ at: hogIso(s[0]) ?? '', install: String(s[1]), phase: String(s[2]), outcome: String(s[3]), channel: String(s[4] ?? ''), patch: String(s[5] ?? '') }));
+  const url = await link('/activity/explore');
+  let filed = 0;
+  for (const c of causesOf(jobs, runs)) {
+    if (filed >= UPLOADER_CAUSES_PER_RUN) break; // causes the board knows already do not use these up
+    const item = uploaderItem(c);
+    const r = await fileFinding(db, {
+      origin: 'posthog', ref: c.ref, lastSeen: c.at, once: true, appVersion: c.version,
+      body: buildItemBody({ ...item, link: url }), line: item.line,
+    });
+    if (r.action !== 'skipped' && r.action !== 'suppressed') filed++;
+  }
+  return filed;
 }
 
 async function quota(db: Db): Promise<Response> {

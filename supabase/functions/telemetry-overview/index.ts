@@ -17,10 +17,11 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import type { Db } from '../_shared/guard-board.ts';
 import { diagR2, presignDiagLog } from '../_shared/diag-log.ts';
+import { diagKeyOf } from '../_shared/diag-key.ts';
 import { billing, hogql, personalKey, projectId } from '../_shared/posthog-api.ts';
 import { captureServerException, withPosthog } from '../_shared/posthog.ts';
 import { fromDbHealth, hogIso, parseBilling, quotaStatus, type QuotaRow } from '../_shared/posthog-guard.ts';
-import { aiCard, attentionCount, parseBudgetUsd, desktopCard, queryReachable, diagKeyOf, errorsCard, projectUrl, quotaCard, servicesCard, sortCards, usageCard, type Card, type DiagItem, type Mover, type NewIssue } from './_cards.ts';
+import { aiCard, attentionCount, parseBudgetUsd, desktopCard, queryReachable, errorsCard, projectUrl, quotaCard, servicesCard, sortCards, usageCard, type Card, type DiagItem, type Mover, type NewIssue } from './_cards.ts';
 
 const FN = 'telemetry-overview';
 const CACHE_MS = 5 * 60_000;

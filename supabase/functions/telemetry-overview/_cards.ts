@@ -188,12 +188,6 @@ export function aiCard(i: { monthCostUsd: number; day: number; daysInMonth: numb
 /** A desktop job-diagnostics report: `logLink` is a presigned 24 h URL of the stored r2:// log (null when R2 is not configured). */
 export interface DiagItem { product: string; version: string; message: string; logLink: string | null }
 
-/** `r2://<bucket>/<key>` → `<key>` (null for anything else). */
-export function diagKeyOf(ref: string): string | null {
-  const m = /^r2:\/\/[^/]+\/(.+)$/.exec(ref);
-  return m ? m[1] : null;
-}
-
 export function desktopCard(rows: { product: string; version: string; installs: number }[], reachable: boolean, projectUrl: string, diag: DiagItem[] = []): Card {
   const links = [{ labelKey: 'desktopEvents', url: `${projectUrl}/activity/explore` }];
   if (!reachable) return { id: 'desktop', level: 'unknown', kpi: { value: null, display: '–', unitKey: 'desktopInstalls' }, top: [], links };

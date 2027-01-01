@@ -2,7 +2,7 @@
 // the same external_ref = one item (repeat → system thread message), overflow → one summary item per day.
 // Imported by posthog-signal and service-health (Deno only; the decisions live in posthog-guard.ts and are tested).
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2.121.0';
-import { MAX_MACHINE_ITEMS_PER_DAY, buildSummaryBody, decideBoardAction, isSummaryRef, summaryRef, utcDay, type Origin } from './posthog-guard.ts';
+import { MAX_MACHINE_ITEMS_PER_DAY, buildSummaryBody, decideBoardAction, hogIso, isSummaryRef, notNewerVersion, summaryRef, utcDay, type Origin } from './posthog-guard.ts';
 
 // Untyped service-role client: the generated Database types do not exist for these tables, so an explicit
 // any-schema client keeps rows typed as any instead of never (and keeps createClient() results assignable).
@@ -20,6 +20,11 @@ export interface MachineFinding {
   oncePerPeriod?: boolean;
   /** When the finding last occurred. Given: no new item if a shipped one for the ref is newer (fixedByShipping). */
   lastSeen?: string;
+  /** Reported from a window longer than the cron's rhythm: an occurrence the open item already tells of adds no message,
+   *  and a ref an admin declined stays declined. Needs `lastSeen`. */
+  once?: boolean;
+  /** Version of the installed app the finding comes from, stored on the item: a shipped fix is only in a later one. */
+  appVersion?: string;
 }
 
 export type FileResult = { action: 'created' | 'appended' | 'skipped' | 'suppressed' | 'overflow'; id?: string };
@@ -27,6 +32,15 @@ export type FileResult = { action: 'created' | 'appended' | 'skipped' | 'suppres
 async function addSystemMessage(db: Db, feedbackId: string, body: string) {
   const { error } = await db.from('admin_feedback_messages').insert({ feedback_id: feedbackId, author_id: null, is_system: true, body });
   if (error) console.warn(`[guard-board] system message failed: ${error.message}`);
+}
+
+/** The item itself, or its newest system message, is younger than the occurrence. */
+async function alreadyTold(db: Db, id: string, lastSeen: string): Promise<boolean> {
+  const item = await db.from('admin_feedback').select('created_at').eq('id', id).limit(1);
+  const msg = await db.from('admin_feedback_messages').select('created_at').eq('feedback_id', id).eq('is_system', true)
+    .like('body', 'Erneut aufgetreten%').order('created_at', { ascending: false }).limit(1);
+  const seen = Date.parse(hogIso(lastSeen) ?? '');
+  return [item.data?.[0]?.created_at, msg.data?.[0]?.created_at].some((t) => !!t && seen <= Date.parse(String(t)));
 }
 
 export async function fileFinding(db: Db, f: MachineFinding, now = new Date()): Promise<FileResult> {
@@ -38,18 +52,26 @@ export async function fileFinding(db: Db, f: MachineFinding, now = new Date()): 
     const any = await db.from('admin_feedback').select('id').eq('external_ref', f.ref).limit(1);
     anyExists = !!any.data?.length;
   }
+  let told = false;
+  let declined = false;
+  if (f.once && f.lastSeen) {
+    if (existingOpen) told = await alreadyTold(db, existingOpen, f.lastSeen);
+    else declined = !!(await db.from('admin_feedback').select('id').eq('external_ref', f.ref).eq('status', 'rejected').limit(1)).data?.length;
+  }
   let lastShippedAt: string | null = null;
+  let beforeFix = false;
   if (f.lastSeen && !existingOpen) {
-    const shipped = await db.from('admin_feedback').select('shipped_at').eq('external_ref', f.ref).eq('status', 'shipped')
+    const shipped = await db.from('admin_feedback').select('shipped_at, app_version').eq('external_ref', f.ref).eq('status', 'shipped')
       .not('shipped_at', 'is', null).order('shipped_at', { ascending: false }).limit(1);
     if (shipped.error) console.warn(`[guard-board] shipped lookup failed: ${shipped.error.message}`);
     lastShippedAt = (shipped.data?.[0]?.shipped_at as string | undefined) ?? null;
+    beforeFix = notNewerVersion(f.appVersion, shipped.data?.[0]?.app_version as string | undefined);
   }
   const since = `${day}T00:00:00.000Z`;
   const cnt = await db.from('admin_feedback').select('id, external_ref', { count: 'exact' }).neq('origin', 'human').gte('created_at', since);
   const newToday = ((cnt.data ?? []) as { external_ref: string | null }[]).filter((r) => !isSummaryRef(r.external_ref)).length;
 
-  const action = decideBoardAction({ existingOpen: !!existingOpen, existingAnyStatus: anyExists, oncePerPeriod: !!f.oncePerPeriod, newToday, cap: MAX_MACHINE_ITEMS_PER_DAY, lastSeen: f.lastSeen, lastShippedAt });
+  const action = decideBoardAction({ existingOpen: !!existingOpen, existingAnyStatus: anyExists, oncePerPeriod: !!f.oncePerPeriod, newToday, cap: MAX_MACHINE_ITEMS_PER_DAY, lastSeen: f.lastSeen, lastShippedAt, told, declined, beforeFix });
 
   if (action === 'append' && existingOpen) {
     await addSystemMessage(db, existingOpen, `Erneut aufgetreten (${now.toISOString().slice(0, 16).replace('T', ' ')} UTC): ${f.line}`);
@@ -58,7 +80,7 @@ export async function fileFinding(db: Db, f: MachineFinding, now = new Date()): 
   if (action === 'skip') return { action: 'skipped' };
   if (action === 'suppress') return { action: 'suppressed' };
   if (action === 'create') {
-    const ins = await db.from('admin_feedback').insert({ author_id: null, body: f.body, status: 'open', origin: f.origin, external_ref: f.ref }).select('id').single();
+    const ins = await db.from('admin_feedback').insert({ author_id: null, body: f.body, status: 'open', origin: f.origin, external_ref: f.ref, ...(f.appVersion ? { app_version: f.appVersion.slice(0, 80) } : {}) }).select('id').single();
     if (ins.error) {
       // 23505 = a parallel run created the same open ref first → treat as a repeat.
       if (ins.error.code === '23505') {
