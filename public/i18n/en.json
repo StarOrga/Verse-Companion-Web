@@ -11280,6 +11280,7 @@
     "title": "Fireworks",
     "open": "Launch fireworks yourself",
     "auto": "On their own",
+    "amount": "Amount",
     "tempo": "Speed",
     "launch": {
       "twinkle": "Light up towns",
