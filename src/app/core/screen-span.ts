@@ -54,7 +54,7 @@ export function spanInsets(v: SpanInput): SpanInsets {
 const WATCH_MS = 1000;
 
 /**
- * Sets `--sc-span-l` / `--sc-span-r` and `data-sc-span` on <html> ("WIDE WINDOWS" in styles.scss).
+ * Sets `--sc-span-l` / `--sc-span-r` and `data-sc-span` on <html> (_screen-span.scss).
  * Started by AppComponent, so its `resize` listener runs before those that measure the page.
  */
 @Injectable({ providedIn: 'root' })

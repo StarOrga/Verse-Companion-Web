@@ -244,7 +244,7 @@ export interface SceneFrame {
 
 export const FULL_FRAME: SceneFrame = { k: 1, mid: 50, left: 0 };
 
-/** Same numbers as `--sc-su` (styles.scss "WIDE WINDOWS"). */
+/** Same numbers as `--sc-su` (core/_screen-span.scss). */
 const STAGE_MAX_RATIO = 2.35;
 const STAGE_MIN_PX = 1460;
 

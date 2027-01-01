@@ -4,6 +4,7 @@
 @use 'app/shell/scene/starfield' as boot-stars;
 // The compact (phone on its side) media query, once (core/viewport-mode.ts mirrors it).
 @use 'app/shell/viewport' as vp;
+@use 'app/core/screen-span'; // --sc-span-*, --sc-vw, --sc-mid, --sc-su, --sc-cu ("WIDE WINDOWS")
 
 // The two shared star fields as custom properties (_starfield.scss): one copy for the boot sky and the scene.
 :root { @include boot-stars.shared-fields; }
@@ -179,33 +180,6 @@
    above 1440 CSS px (16px → 32px), so 80rem and every rem token scale
    with tall screens. The β off keeps every token above untouched.
    ============================================================ */
-/* WIDE WINDOWS — ultrawide monitors and one window over several monitors
-   (owner, 2026-12-31; rules: .claude/deep-knowledge/design-system.md rule 12).
-   A normal window never notices any of this: the insets are 0 and the caps lie
-   beyond its shape.
-
-   --sc-span-l / -r  what lies left / right of the UI's monitor while ONE window
-                     spans several (core/screen-span.ts sets them on <html>,
-                     with data-sc-span). The scenery (sky, scene, scrims) spans
-                     the window, the UI stands on that one monitor, so no text
-                     and no control ever sits under a bezel.
-   --sc-vw           1 % of the UI's monitor: use it where a size really means
-                     "the width of the screen"; plain vw is the whole window.
-   --sc-mid          `left` of a centred position: fixed element (never 50 %).
-   --sc-su           the stage unit: 1 % of a stage picture's width. A stage laid
-                     out by width alone grows out of its height on a wide window,
-                     so the picture is at most 2.35 times as wide as the window is
-                     high and stands in the middle; only the backdrop fills the rest.
-   --sc-cu           the same inside a size container (1cqw instead of 1vw).
-   The 14.6px floor keeps a phone on its side on the plain width. */
-:root {
-  --sc-span-l: 0px;
-  --sc-span-r: 0px;
-  --sc-vw: calc((100vw - var(--sc-span-l) - var(--sc-span-r)) / 100);
-  --sc-mid: calc(50% + (var(--sc-span-l) - var(--sc-span-r)) / 2);
-  --sc-su: min(var(--sc-vw), max(14.6px, 2.35vh));
-  --sc-cu: min(1cqw, max(14.6px, 2.35vh));
-}
 :root {
   --sc-page-max: clamp(1280px, 50 * var(--sc-vw) + 320px, 1600px);
   --sc-page-gutter: 28px;
@@ -1212,7 +1186,7 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-/* One window over several monitors: the page stands on the UI's monitor ("WIDE WINDOWS" above).
+/* One window over several monitors: the page stands on the UI's monitor ("WIDE WINDOWS", core/_screen-span.scss).
    Everything in flow follows from here; a position: fixed element counts the insets in itself. */
 body { padding-inline: var(--sc-span-l) var(--sc-span-r); }
 

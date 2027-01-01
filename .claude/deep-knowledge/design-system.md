@@ -113,7 +113,7 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
 12. **Wide windows are a supported case: ultrawide monitors (21:9, 32:9) and one window over
     several monitors.** The usual window stays the main case and keeps every pixel; the rest only
     applies once somebody makes the window that wide (owner, 2026-12-31). Shared rule with the app:
-    StarUI `docs/DESIGN-RULES.md` section 8. Tokens: `src/styles.scss` "WIDE WINDOWS".
+    StarUI `docs/DESIGN-RULES.md` section 8. Tokens: `src/app/core/_screen-span.scss`.
     - The scenery (sky, scene, scrims) fills the window. The interface stands on **one** monitor while the
       window spans several: `core/screen-span.ts` reads the bezels from `window.screen` and sets
       `--sc-span-l` / `--sc-span-r` on `<html>` (0 otherwise). `body` pads by them, so everything in flow follows.
