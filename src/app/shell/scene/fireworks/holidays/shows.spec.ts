@@ -73,6 +73,22 @@ describe('the holidays\' shows', () => {
     }
   });
 
+  it('launch rockets while the store for lanterns and snow is full, and the other way round', () => {
+    for (const holiday of ['lunar', 'christmas'] as const) {
+      const count = (air: { used: number; room: number; drift: number }): { lasting: number; brief: number } => {
+        const n = { lasting: 0, brief: 0 };
+        const show = showOf(holiday, (_, __, lasting) => void n[lasting ? 'lasting' : 'brief']++, air, seeded(5));
+        for (let t = 0; t < 12; t += 1 / 30) show.step(1 / 30, DESKTOP);
+        return n;
+      };
+      const full = count({ used: 0, room: 1e6, drift: 0 }), busy = count({ used: 0, room: 0, drift: 1e6 });
+      expect(full.lasting, holiday).toBe(0);
+      expect(full.brief, holiday).toBeGreaterThan(3);
+      expect(busy.brief, holiday).toBe(0);
+      expect(busy.lasting, holiday).toBeGreaterThan(3);
+    }
+  });
+
   it('follow the desk\'s amount: nothing by itself at 0, never more than the sky holds at the most', () => {
     for (const holiday of OTHERS) {
       expect(run(holiday, 8, DESKTOP, (s) => (s.amount = 0)), holiday).toEqual([]);

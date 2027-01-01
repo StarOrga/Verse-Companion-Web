@@ -132,7 +132,7 @@ void main(){
       // Lit paper around a flame near its open bottom, a soft shine about it.
       vec2 q = vQ / vec2(0.46, 0.62);
       q.x *= 1.0 + 0.22 * q.y;
-      float body = 1.0 - smoothstep(0.72, 1.0, length(q)), low = smoothstep(0.9, -0.7, q.y);
+      float body = 1.0 - smoothstep(0.72, 1.0, length(q)), low = 1.0 - smoothstep(-0.7, 0.9, q.y);
       vec2 f = (vQ + vec2(0.0, 0.3)) * vec2(3.4, 2.6);
       c = vN * body * (0.35 + 0.65 * low) + vC * exp(-dot(f, f) * 1.6) * body + vN * exp(-r2 * 4.0) * (1.0 - r2) * 0.28;
     } else if (vKind < 9.5) {
@@ -196,7 +196,8 @@ export class FireworkRenderer {
     const drifting = (this.drifting = { ring: new ParticleRing(DRIFT_BASE, max >> 2), buffer: null });
     this.air = {
       get used() { return sparks.ring.used + drifting.ring.used; },
-      get room() { return Math.min(sparks.ring.room, drifting.ring.room); },
+      get room() { return sparks.ring.room; },
+      get drift() { return drifting.ring.room; },
     };
     this.setup();
     canvas.addEventListener('webglcontextlost', this.onLost);

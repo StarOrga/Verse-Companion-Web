@@ -69,7 +69,7 @@ export class ChristmasShow extends HolidayShow {
   /** It snows as long as the towns are lit by themselves, and as much as the desk says. */
   protected override ambient(dt: number, v: ShowView): void {
     super.ambient(dt, v);
-    if (!this.on.twinkle || !this.amount || v.r <= 0 || v.w <= 0 || this.air.room < this.cost.twinkle) return;
+    if (!this.on.twinkle || !this.amount || v.r <= 0 || v.w <= 0 || this.roomFor(true) < this.cost.twinkle) return;
     const all = FLAKES * Math.min(2.4, (v.w * v.h) / 1e6) * (0.4 + 0.6 * this.density) * Math.min(2, this.amount), first = this.snow < 0;
     this.snow = (first ? all * SNOWED_IN : this.snow) + (dt * all) / FALL_S;
     const n = Math.floor(this.snow);

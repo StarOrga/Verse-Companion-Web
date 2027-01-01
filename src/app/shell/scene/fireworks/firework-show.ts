@@ -73,6 +73,8 @@ export type Launch = (pinned: boolean, write: (emit: Emit) => void, lasting?: bo
 export interface Air {
   readonly used: number;
   readonly room: number;
+  /** Room for `lasting` launches, when they are kept apart. */
+  readonly drift?: number;
 }
 
 /** What tells one rocket from the next, before the show has found its place and colours. */
@@ -202,8 +204,13 @@ export class FireworkShow {
     else this.giant(v, byHand);
   }
 
+  /** How much more fits where a launch goes: a sky full of lanterns or snow never holds back a rocket. */
+  protected roomFor(lasting: boolean): number {
+    return lasting ? (this.air.drift ?? this.air.room) : this.air.room;
+  }
+
   private fits(act: Act): boolean {
-    return this.air.room >= this.cost[act] && !(this.strained && this.air.used > this.full);
+    return this.roomFor(act === 'twinkle' && this.popsLast) >= this.cost[act] && !(this.strained && this.air.used > this.full);
   }
 
   private release(v: ShowView): void {
@@ -225,7 +232,7 @@ export class FireworkShow {
   }
 
   private celebrate(dt: number, v: ShowView): void {
-    if (!this.towns.length || this.air.room < this.cost.twinkle) return;
+    if (!this.towns.length || this.roomFor(this.popsLast) < this.cost.twinkle) return;
     const { rnd } = this, { unit } = this.room(v), share = Math.min(1, TOWNS_FULL / this.towns.length);
     this.launch(false, (emit) => {
       for (const t of this.towns) {
