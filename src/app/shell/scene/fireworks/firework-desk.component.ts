@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnalyticsService } from '../../../core/analytics.service';
 import { ViewportModeService } from '../../../core/viewport-mode';
@@ -8,6 +8,7 @@ import { ScTooltipDirective } from '../../../shared/tooltip/sc-tooltip.directive
 import { PageCornerService } from '../../corners/page-corner.service';
 import { ACTS } from './firework-acts';
 import { AMOUNT_MAX, AMOUNT_MIN, FireworkDeskService, TEMPO_MAX, TEMPO_MIN } from './firework-desk.service';
+import { FireworkViewService } from './firework-view.service';
 
 const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M18.4 5.6l-2.9 2.9M8.5 15.5l-2.9 2.9';
 
@@ -15,7 +16,8 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
  * The firework desk: a quiet button at the bottom of the hub on New Year's. It opens a small panel
  * to send up towns, rockets, the HQ salute and giants by hand, as often as one likes, to switch
  * each of them off, to choose how much goes up by itself, and to slow time down. It stays open
- * beside the show until it is closed. Where the Tools dial is drawn (phone, tablet) the button is
+ * beside the show until it is closed. Its last button hides the page around the show
+ * (firework-view.service). Where the Tools dial is drawn (phone, tablet) the button is
  * one of its entries instead.
  */
 @Component({
@@ -25,9 +27,9 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (desk.live()) {
-      <aside class="wrap" [attr.aria-label]="'fireworks.title' | translate">
-        @if (!inDial()) {
-          <button type="button" class="fab" aria-haspopup="dialog" [attr.aria-expanded]="open()"
+      <aside class="wrap" [class.idle]="view.idle() && !open()" [attr.aria-label]="'fireworks.title' | translate">
+        @if (!inDial() || view.on()) {
+          <button #fab type="button" class="fab" aria-haspopup="dialog" [attr.aria-expanded]="open()"
                   [attr.aria-label]="'fireworks.open' | translate" [scTooltip]="'fireworks.open' | translate" scTooltipTier="label"
                   (click)="toggle()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon" /></svg>
@@ -36,7 +38,7 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
         @if (open()) {
           <div class="panel">
             <sc-popup kind="panel" size="menu" [float]="true" [backClose]="false" initialFocus="container"
-                      [title]="'fireworks.title' | translate" (closed)="open.set(false)">
+                      [title]="'fireworks.title' | translate" (closed)="close()">
               <div class="body">
                 <p class="auto" aria-hidden="true">{{ 'fireworks.auto' | translate }}</p>
                 @for (act of acts; track act) {
@@ -60,6 +62,7 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
                          [attr.aria-valuetext]="percent()" (input)="desk.setTempo(+$any($event.target).value)" />
                   <span class="value">{{ percent() }}</span>
                 </label>
+                <button scAction type="button" class="only" (click)="toggleView()">{{ (view.on() ? 'fireworks.all' : 'fireworks.only') | translate }}</button>
               </div>
             </sc-popup>
           </div>
@@ -80,8 +83,11 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
     .fab {
       display: inline-grid; place-items: center; width: var(--_d); height: var(--_d); padding: 0; cursor: pointer;
       border: 1px solid transparent; border-radius: 50%; background: none; color: var(--sc-fg-2);
-      transition: color var(--sc-t-fast), border-color var(--sc-t-fast), background var(--sc-t-fast);
+      transition: color var(--sc-t-fast), border-color var(--sc-t-fast), background var(--sc-t-fast), opacity var(--sc-t-slow, 420ms);
     }
+    /* Only the fireworks, and nobody has touched anything for a while. */
+    .wrap.idle .fab { opacity: 0.25; }
+    @media (prefers-reduced-motion: reduce) { .fab { transition: none; } }
     .fab:hover, .fab[aria-expanded='true'] { color: var(--sc-accent); border-color: var(--sc-border); background: var(--sc-bg-1); }
     .fab:focus-visible, .sw:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
@@ -111,6 +117,9 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
 })
 export class FireworkDeskComponent {
   protected readonly desk = inject(FireworkDeskService);
+  protected readonly view = inject(FireworkViewService);
+  private readonly injector = inject(Injector);
+  private readonly fab = viewChild<ElementRef<HTMLButtonElement>>('fab');
   private readonly corner = inject(PageCornerService);
   private readonly mode = inject(ViewportModeService);
   private readonly analytics = inject(AnalyticsService);
@@ -136,5 +145,25 @@ export class FireworkDeskComponent {
   protected toggle(): void {
     this.open.update((o) => !o);
     if (this.open()) this.analytics.track('app:fireworks_desk_open');
+  }
+
+  protected close(): void {
+    this.open.set(false);
+    // What opened the desk may be hidden now (the Tools dial): focus goes to the desk's own button.
+    if (this.view.on()) afterNextRender(() => this.fab()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  /** Only the fireworks, or the whole page again (#576). */
+  protected toggleView(): void {
+    if (this.view.on()) this.view.end();
+    else this.view.start(() => this.onEscape());
+    this.analytics.track('app:fireworks_view_toggle', { only_fireworks: this.view.on() });
+  }
+
+  /** In the fireworks-only view: the first Escape closes the desk, the next one brings the page back. */
+  private onEscape(): boolean {
+    if (this.open()) this.close();
+    else this.toggleView();
+    return true;
   }
 }
