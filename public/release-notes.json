@@ -1,9 +1,9 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.332.10",
+  "current": "0.332.12",
   "releases": [
     {
-      "version": "0.332.10",
+      "version": "0.332.12",
       "date": "2027-01-01",
       "sections": [
         {
@@ -19,6 +19,42 @@
               "title": "",
               "text": "Data Uploader 0.93.0: sends model lists and ship drawings together with the confirmation, so the server need not read them back.",
               "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.332.11",
+      "date": "2027-01-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Opera: planets, projections and fireworks run with lighter graphics, in Opera only, and the settings say so; other browsers keep the full picture, also in energy saver mode.",
+              "topic": "Opera",
+              "link": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.332.10",
+      "date": "2027-01-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: the planet stays zoomed in behind the star chart and no longer pops in and out; leaving the HQ first zooms out, then glides across space to the next page.",
+              "topic": "HQ",
+              "link": "/hq"
             }
           ]
         }
