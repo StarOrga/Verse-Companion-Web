@@ -1,7 +1,42 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.332.2",
+  "current": "0.332.4",
   "releases": [
+    {
+      "version": "0.332.4",
+      "date": "2026-12-31",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Animations on the start page keep running while the page can be seen, also on a second monitor or half behind another window. A new setting stops them while you are not active here.",
+              "area": "settings",
+              "link": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.332.3",
+      "date": "2026-12-31",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Beta feedback panel: the topic title alone leads to its place, with a small arrow and a soft hover instead of underlined lines; the extra link line under it is gone.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.332.2",
       "date": "2026-12-31",
