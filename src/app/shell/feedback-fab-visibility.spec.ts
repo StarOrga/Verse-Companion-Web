@@ -14,7 +14,7 @@ import { FeedbackFabComponent } from './feedback-fab.component';
 import { UserFeedbackFabComponent } from './user-feedback-fab.component';
 import { BetaFabComponent } from './corners/beta-fab.component';
 import { fakeSupabase } from '../testing/fake-supabase';
-import { BetaService } from '../core/beta.service';
+import { BetaArea, BetaService } from '../core/beta.service';
 import { RouteLoadRecoveryService } from '../core/route-load-recovery.service';
 
 // Both panels are Supabase-backed and only render once the FAB is opened; this
@@ -147,7 +147,7 @@ describe('feedback launcher visibility', () => {
     expect([fab.isOpen(), fab.mounted()]).toEqual([false, true]);
   });
 
-  function betaFab(role: 'admin' | 'collaborator' | 'viewer') {
+  function betaFab(role: 'admin' | 'collaborator' | 'viewer', area: BetaArea | null = 'feedback') {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [BetaFabComponent],
@@ -164,7 +164,7 @@ describe('feedback launcher visibility', () => {
       ],
     });
     const fixture = TestBed.createComponent(BetaFabComponent);
-    fixture.componentRef.setInput('area', 'shell');
+    fixture.componentRef.setInput('area', area);
     fixture.detectChanges();
     return fixture;
   }
@@ -184,6 +184,17 @@ describe('feedback launcher visibility', () => {
       expect(hasFab(fixture)).toBe(true);
     });
   }
+
+  it('offers staff only the areas still in beta, and a viewer no button where nothing is', () => {
+    localStorage.removeItem(KEY);
+    const admin = betaFab('admin', null);
+    admin.nativeElement.querySelector('button.fab').click();
+    admin.detectChanges();
+    const rows = Array.from((admin.nativeElement as HTMLElement).querySelectorAll('[role="switch"] .label'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('beta.area.feedback');
+    expect(hasFab(betaFab('viewer', null))).toBe(false);
+  });
 
   it("keeps a viewer's beta switch — their setting never mentions it", () => {
     localStorage.setItem(KEY, '1');

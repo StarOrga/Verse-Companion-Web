@@ -1,5 +1,5 @@
 /**
- * Every HQ page of the beta shell as a screenshot plus its load figures, against scripts/perf/hq-fixtures.cjs.
+ * Every HQ page as a screenshot plus its load figures, against scripts/perf/hq-fixtures.cjs.
  *
  *   npm start                                      # or any served build
  *   node scripts/perf/hq-shots.cjs --out=/tmp/hq [--mode=live|off|empty] [--pages=start,storage] [--views=desktop,phone] [--view=chart|classic] [--full] [--de] [--seq]
@@ -46,7 +46,6 @@ const fonts = {};
     await ctx.addInitScript(([s, consent, hqView]) => {
       localStorage.setItem('sc.hq.view', hqView);
       localStorage.setItem('sc.auth', s); localStorage.setItem('sc.consent', consent);
-      localStorage.setItem('sc.beta', JSON.stringify({ verse: true, shell: true, codex: true }));
       window.__lt = []; window.__lcp = 0;
       new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push(e.duration))).observe({ type: 'longtask', buffered: true });
       new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__lcp = e.startTime))).observe({ type: 'largest-contentful-paint', buffered: true });

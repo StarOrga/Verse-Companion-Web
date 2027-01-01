@@ -40,7 +40,8 @@
     opacity var(--sc-bar-hide-ms) ease;
 }
 :host(.hidden) {
-  transform: translateY(calc(-100% - var(--sc-space-2)));
+  // Past the lift too: without it a strip of the (invisible) capsule stayed inside the viewport.
+  transform: translateY(calc(-100% - var(--sc-chrome-top) - var(--sc-space-2)));
   opacity: 0;
 }
 :host(.hidden) .cap,

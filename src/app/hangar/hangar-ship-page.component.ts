@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom, filter } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../auth/auth.service';
 import { BetaService } from '../core/beta.service';
@@ -13,11 +12,11 @@ import { HangarService } from './hangar.service';
 /**
  * `/hq/hangar/:id` - the page of one of the reader's own ships.
  *
- * Shell beta: the Codex ship view (holotable, variant switch, loadout save, own-ship actions) renders in
+ * The Codex ship view (holotable, variant switch, loadout save, own-ship actions) renders in
  * place under HQ > Hangar > ship; the variant is `?v=` on this URL (the active one when absent). Codex
  * itself has no personal mode there. An unknown id goes back to the hangar list.
  *
- * Without the shell beta the old hangar detail page stays gone: old links and bookmarks are sent on to the
+ * With the page frame killed by its flag the old hangar detail page stays gone: old links and bookmarks are sent on to the
  * ship's personal Codex view (active variant), or to the hangar list when the entry no longer exists.
  */
 @Component({
@@ -43,9 +42,7 @@ export class HangarShipPageComponent implements OnInit {
   private readonly hangar = inject(HangarService);
   private readonly ownership = inject(HqOwnershipService);
   private readonly auth = inject(AuthService);
-  private readonly beta = inject(BetaService);
-  private readonly shellBeta = this.beta.isEnabled('shell');
-  private readonly shellPending = toObservable(this.beta.isPending('shell'));
+  private readonly shellBeta = inject(BetaService).isEnabled('shell');
   private readonly destroyRef = inject(DestroyRef);
 
   /** The hangar ship this page shows (shell beta), once resolved. */
@@ -71,10 +68,6 @@ export class HangarShipPageComponent implements OnInit {
       void this.router.navigate([hqHangar], { replaceUrl: true });
       return;
     }
-    // The shell flag may still be in flight (PostHog): deciding now would read the default and bounce a
-    // beta reader through /codex/ship/...?mine= and back.
-    await firstValueFrom(this.shellPending.pipe(filter((pending) => !pending)));
-    if (id !== (this.route.snapshot.paramMap.get('id') ?? '')) return;
     const configs = this.ownership.configsForShip(ship.id);
     if (!this.shellBeta()) {
       const link = ownShipLink(ship, configs);

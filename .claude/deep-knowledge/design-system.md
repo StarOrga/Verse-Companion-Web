@@ -135,10 +135,14 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
 - Shared since the last revision of this file: one `sc-page-header` on Codex, Hangar, admin and legal pages;
   fragment landing and Back/Forward scroll restore (`core/fragment-scroll.ts`); `closeBeside` info popups.
 
-## Scope notes (2026-11-21)
+## Scope notes (2026-12-31)
 
-- Changes to the web look happen in the beta view only (shell beta, `sc.beta` in
-  localStorage). Holo table and other beta content are fine to touch.
-- **Leave the ship detail page alone for now**, classic and beta.
-- Admin pages: unnest box-in-box layouts in the beta view (phase 2).
+- Verse, Codex/HQ and the page frame are live for everyone since 2026-12-31 (#565):
+  no switch, `sc.beta` no longer counts for them. The web look is changed there.
+- A new area or a rebuild starts in beta again (`src/app/core/beta.service.ts` says how an area enters
+  and leaves). In beta now: only `feedback` ("Feedback am Ort", staff).
+- The old views (old topbar, Verse News list as `/verse`) still exist as the fallback of the PostHog kill
+  switch `beta-<area>` = false. Leave them as they are.
+- **Leave the ship detail page alone for now**, classic and holo.
+- Admin pages: unnest box-in-box layouts (phase 2).
 - Tabs are being reworked in parallel; align them after that lands.

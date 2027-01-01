@@ -5915,7 +5915,6 @@
           "lang": "sc.lang — dil seçimin.",
           "consent": "sc.consent — depolama kategorileri hakkındaki kararın, böylece her ziyarette yeniden sormayız.",
           "composer": "sc.composer.sendOnEnter — geri bildirim alanında Enter tuşunun gönderip göndermediği ya da yeni satır ekleyip eklemediği.",
-          "verseBeta": "sc.beta — hangi menü öğeleri (Verse, Codex ve HQ) için yeni β arayüzünü açtığın veya kapattığın. Salt bir görünüm tercihi, izleme için kullanılmaz.",
           "preferences": "\"Tercihler\" kategorisi — haber filtreleri, kaydedilen makaleler, favori gemiler ve aramada en son açılan sayfalar gibi kolaylık durumu. Yalnızca izin verirsen yazılır; rızanı geri çekmek bu girdileri hemen siler.",
           "statistics": "\"İstatistik\" kategorisi — anonim ürün analitiğinin (PostHog) durumu. Yalnızca izin verirsen oluşur; rızanı geri çekmek onu hemen siler."
         },
@@ -9615,9 +9614,6 @@
   "beta": {
     "aria": "Yeni görünüm (β)",
     "area": {
-      "verse": "Verse",
-      "codex": "Codex ve HQ",
-      "shell": "Sayfa çerçevesi",
       "feedback": "Yerinde geri bildirim"
     },
     "staffOnly": "Yalnızca ekip",

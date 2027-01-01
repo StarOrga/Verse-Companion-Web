@@ -5,6 +5,10 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { VerseFlight, verseFlightResolver } from './verse-flight';
 import { verseEmblemShown, verseFlightOf, verseFrameOf, verseWorldOf } from './verse-world';
+import { useBeta } from '../../testing/use-beta';
+
+/** The flight without the scene; the shell case below switches it on by itself. */
+beforeEach(() => useBeta({ shell: false }));
 
 describe('verseEmblemShown (shell β, Kamera-Welt C5)', () => {
   it('drops the head emblem where the scene shows the planet big; the Sternkarte keeps it', () => {

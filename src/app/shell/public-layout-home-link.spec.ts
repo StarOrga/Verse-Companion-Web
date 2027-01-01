@@ -5,6 +5,10 @@ import { provideTranslateService } from '@ngx-translate/core';
 
 import { FooterComponent } from './footer.component';
 import { PublicLayoutComponent } from './public-layout.component';
+import { useBeta } from '../testing/use-beta';
+
+/** The old topbar: what is left when the kill switch of the page frame is thrown. */
+beforeEach(() => useBeta({ shell: false }));
 
 // The footer pulls in the release-notes service; the escape hatch under test
 // has nothing to do with it.
