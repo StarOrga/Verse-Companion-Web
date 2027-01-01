@@ -1,4 +1,5 @@
 import { logWarn } from '../../../../core/log';
+import { sceneDpr } from '../../../../core/opera-mode';
 import { scrollingNow } from '../../../../core/scroll-activity';
 import { afterNextPaint } from '../after-paint';
 import { BodyKind, BodyStage } from './body-gl';
@@ -18,6 +19,8 @@ export interface BodyEngineOptions {
   readonly clock0?: number;
   /** Map raster width in pixels (height is half). */
   readonly mapWidth?: number;
+  /** Opera mode (core/opera-mode.ts): fewer pixels, half the pictures. */
+  readonly light?: boolean;
   /** Starts the worker; null keeps the bodies on the page. Default: the real one, where supported. */
   readonly spawn?: () => Worker | null;
 }
@@ -56,6 +59,8 @@ interface BodyBackend {
 /** The worker's script has to run within this time, or the page draws itself. How long WebGL then takes is its own business. */
 export const BODY_WORKER_DEADLINE_MS = 4000;
 const PAUSE_CHECK_MS = 500;
+/** Opera mode: a body is drawn as often as one shown at half its size (body-gl `frameEvery`), every second frame. */
+const LIGHT_RATE = 0.5;
 /** A body grows this much under the pointer (`.pl:hover`). */
 const HOVER_SCALE = 1.06;
 
@@ -142,7 +147,7 @@ export class BodyEngine {
       // Read here, where layout is clean: a resize changes the layout size, and nobody polls for it.
       e.ro = new ResizeObserver(() => {
         e.css = canvas.clientWidth;
-        if (e.added) this.backend?.setSize(e.id, e.css * e.lod, devicePixelRatio, e.lod);
+        if (e.added) this.size(e);
       });
       e.ro.observe(canvas);
     }
@@ -152,7 +157,7 @@ export class BodyEngine {
       const lod = bodyLod(scale, e.lod);
       if (lod !== e.lod) {
         e.lod = lod;
-        if (e.added && e.css > 0) this.backend?.setSize(e.id, e.css * lod, devicePixelRatio, lod);
+        if (e.added && e.css > 0) this.size(e);
       }
       if (shown !== e.shown) {
         e.shown = shown;
@@ -177,7 +182,7 @@ export class BodyEngine {
     for (const e of this.entries) {
       if (!e.added) continue;
       e.css = e.canvas.clientWidth;
-      this.backend?.setSize(e.id, e.css * e.lod, devicePixelRatio, e.lod);
+      this.size(e);
     }
     this.backend?.redraw();
   }
@@ -203,9 +208,17 @@ export class BodyEngine {
     if (!this.backend || e.added) return;
     e.added = true;
     e.css = e.canvas.clientWidth;
-    this.backend.add(e, e.css * e.lod, devicePixelRatio);
+    this.backend.add(e, e.css * e.lod, sceneDpr(!!this.opts.light));
+    // A body starts at the full rate; its size report carries the slower one.
+    if (this.opts.light) this.size(e);
     // Not read here: this runs while a new page renders, where it forced one more style pass per body.
     this.armPauseCheck();
+  }
+
+  /** Tells the drawing side a body's size, and with it its rate. */
+  private size(e: Entry): void {
+    const light = !!this.opts.light;
+    this.backend?.setSize(e.id, e.css * e.lod, sceneDpr(light), light ? e.lod * LIGHT_RATE : e.lod);
   }
 
   private waitForWorker(worker: Worker): void {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, aft
 import { logWarn } from '../../../core/log';
 import { onScrollTick } from '../../../core/scroll-tick';
 import { AmbientMotionService } from '../../../core/ambient-motion.service';
+import { OPERA_MODE } from '../../../core/opera-mode';
 import { ACTS } from './firework-acts';
 import { FireworkDeskService } from './firework-desk.service';
 import { FireworkRenderer } from './firework-gl';
@@ -21,11 +22,17 @@ const SMALL_PX = 720;
 const MAX_DPR = 1.5;
 /** Faster displays skip frames: nothing here gains from more than about 80 a second. */
 const MIN_FRAME_MS = 11.5;
+/** Opera mode: about 30 a second. */
+const OPERA_MIN_FRAME_MS = 30;
 /** After a scroll or a camera flight the planet's place is read every frame this long; at rest a few times a second. */
 const FOLLOW_MS = 300;
 const REST_READ_MS = 250;
-/** A frame slower than this counts as slow; so many in a row and the show gets lighter (fewer sparks, fewer pixels). */
-const SLOW_FRAME_MS = 30;
+/**
+ * A frame slower than this counts as slow; so many in a row and the show gets lighter (fewer sparks,
+ * fewer pixels). Above the 33 ms of a browser that caps itself at 30 pictures a second to save energy:
+ * that is a choice, not a device that cannot keep up (#574).
+ */
+const SLOW_FRAME_MS = 40;
 const SLOW_FRAMES = 45;
 /** Slower than this on average and the reader's further launches wait until the sky clears: it may stutter, never freeze. */
 const STRAINED_MS = 140;
@@ -64,6 +71,8 @@ export class SceneFireworksComponent {
   private readonly desk = inject(FireworkDeskService);
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly opera = inject(OPERA_MODE);
+  private readonly minFrameMs = this.opera ? OPERA_MIN_FRAME_MS : MIN_FRAME_MS;
   private renderer: FireworkRenderer | null = null;
   private show: FireworkShow | null = null;
   private frame = 0;
@@ -77,7 +86,8 @@ export class SceneFireworksComponent {
   private pace = 16;
   /** A phone's stage when the show began. */
   private small = false;
-  private light = false;
+  /** The lighter show: this device turned out too slow for the full one, or this is Opera (from the start, for good). */
+  private light = this.opera;
   /** The amount the show got lighter at. */
   private lightAt = 1;
 
@@ -101,7 +111,7 @@ export class SceneFireworksComponent {
 
   private start(): void {
     this.small = innerWidth <= SMALL_PX;
-    const air = this.small ? AIR_SMALL : AIR;
+    const air = this.small || this.opera ? AIR_SMALL : AIR;
     try {
       this.renderer = new FireworkRenderer(this.canvas().nativeElement, air.base, air.max);
     } catch (err) {
@@ -191,7 +201,7 @@ export class SceneFireworksComponent {
     if (!renderer || !show || !this.runs(now)) return;
     this.frame = requestAnimationFrame(this.tick);
     const ms = this.last ? now - this.last : 16;
-    if (ms < MIN_FRAME_MS) return;
+    if (ms < this.minFrameMs) return;
     this.last = now;
     this.lighten(ms);
     if (!this.view || now < this.followUntil || now - this.readAt > REST_READ_MS) this.read(now);

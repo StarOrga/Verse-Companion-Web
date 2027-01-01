@@ -26,6 +26,7 @@ import { ComposerPrefsService } from '../core/composer-prefs.service';
 import { ConsentService } from '../core/consent.service';
 import { PwaInstallService } from '../core/pwa/pwa-install.service';
 import { MotionPrefsService } from '../core/motion-prefs.service';
+import { OPERA_MODE } from '../core/opera-mode';
 import { FeedbackFabPrefsService } from '../core/feedback-fab-prefs.service';
 import { RoutineTintPrefsService } from '../admin/feedback/routine-tint-prefs.service';
 import { CodexPrefsService } from '../codex/codex-prefs.service';
@@ -315,6 +316,14 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
               <div class="sc-card section" data-testid="settings-motion">
                 <h3>{{ 'settings.motion.title' | translate }}</h3>
                 <p class="hint">{{ 'settings.motion.hint' | translate }}</p>
+                @if (opera) {
+                  <!-- #574: only here are costly background elements drawn with less detail (core/opera-mode.ts). -->
+                  <div class="opera-note" role="note" data-testid="settings-opera">
+                    <strong>{{ 'settings.motion.opera.title' | translate }}</strong>
+                    <p>{{ 'settings.motion.opera.body' | translate }}</p>
+                    <p>{{ 'settings.motion.opera.tip' | translate }}</p>
+                  </div>
+                }
                 <div class="row">
                   <span class="label">{{ 'settings.motion.pauseWhenInactive.label' | translate }}</span>
                   <span class="value">
@@ -735,6 +744,22 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
 
     .hint { color: var(--sc-fg-2); margin: 0 0 12px; font-size: 0.85rem; }
 
+    /* ds-ok: an inline warning in the shape of the login page's .notice (4px radius, warning border on its own tint). */
+    .opera-note {
+      display: grid;
+      gap: 4px;
+      margin: 0 0 12px;
+      padding: 12px 16px;
+      border: 1px solid var(--sc-warning);
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--sc-warning) 10%, transparent);
+      color: var(--sc-fg-1);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    .opera-note strong { color: var(--sc-warning); font-weight: 600; }
+    .opera-note p { margin: 0; }
+
     .consent-desc { color: var(--sc-fg-2); font-size: max(0.78rem, var(--sc-fs-floor)); margin: 4px 0 10px; line-height: 1.45; }
     .consent-pill {
       display: inline-block;
@@ -891,6 +916,7 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly pwa = inject(PwaInstallService);
   readonly composerPrefs = inject(ComposerPrefsService);
   readonly motionPrefs = inject(MotionPrefsService);
+  readonly opera = inject(OPERA_MODE);
   readonly feedbackFabPrefs = inject(FeedbackFabPrefsService);
   readonly routineTintPrefs = inject(RoutineTintPrefsService);
   readonly codexPrefs = inject(CodexPrefsService);
