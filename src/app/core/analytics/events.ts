@@ -59,6 +59,7 @@ export const EVENTS = {
   'app:install_finish': ev<{ platform: 'android-native' | 'ios' | 'other' }>('app', 'Die App wurde installiert (appinstalled).'),
   'app:tools_dial_open': ev<{ mode: 'phone' | 'compact' | 'tablet'; actions: number }>('app', 'Der Werkzeug-Knopf (Fächer aus Ansicht, Beta, Teilen) wurde auf einem Handy oder Tablet geöffnet.'),
   'app:fireworks_desk_open': ev('app', 'Das Feuerwerk-Pult (Silvestershow auf der Verse-Startseite, 31.12. und 1.1.) wurde geöffnet.'),
+  'app:fireworks_view_toggle': ev<{ only_fireworks: boolean }>('app', 'Im Feuerwerk-Pult wurde „Nur Feuerwerk zeigen“ ein- oder ausgeschaltet (auch per Escape beendet).'),
   'app:defer_chunk_fail': ev<{ source: string; outcome: 'reloading' | 'hint'; release: string }>('app', 'Ein dekorativer @defer-Block (quiet) konnte seinen Chunk nicht laden, meist ein veralteter Tab nach einem Deploy; der Fallback blieb sichtbar (Block, ob die Seite einmal neu lädt oder nicht mehr, Release). outcome=hint gehäuft = dauerhaft kaputter Chunk.'),
 
   // --- auth --------------------------------------------------------------

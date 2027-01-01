@@ -11279,6 +11279,8 @@
   "fireworks": {
     "title": "Fireworks",
     "open": "Launch fireworks yourself",
+    "only": "Show only the fireworks",
+    "all": "Show everything again",
     "auto": "On their own",
     "amount": "Amount",
     "tempo": "Speed",

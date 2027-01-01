@@ -1,0 +1,31 @@
+// "Show only the fireworks" (#576, firework-view.service.ts): the scene and the firework desk stay,
+// everything else fades out and is then out of reach. Visibility takes it out of the tab order and the
+// accessibility tree and, set on every descendant, also covers what mounts later or sets its own.
+// Global (styles.scss): it reaches across the app root, the shell and the page.
+//
+// On <html>: 'on' while the view is up, 'back' while the page fades in again.
+$time: var(--sc-t-slow, 420ms);
+$away: 'sc-root > :not(.routed-content), sc-shell > :not(sc-shell-scene, sc-firework-desk)';
+
+html[data-sc-fireworks-only='on'] {
+  overflow: hidden;
+  overscroll-behavior: none;
+
+  :is(#{$away}),
+  :is(#{$away}) * {
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: visibility 0s $time !important;
+  }
+  :is(#{$away}) {
+    opacity: 0 !important;
+    transition: opacity $time ease, visibility 0s $time !important;
+  }
+}
+
+html[data-sc-fireworks-only='back'] :is(#{$away}) { transition: opacity $time ease !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-sc-fireworks-only] :is(#{$away}),
+  html[data-sc-fireworks-only] :is(#{$away}) * { transition: none !important; }
+}
