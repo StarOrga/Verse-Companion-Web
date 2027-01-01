@@ -1,9 +1,9 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.332.9",
+  "current": "0.332.10",
   "releases": [
     {
-      "version": "0.332.9",
+      "version": "0.332.10",
       "date": "2027-01-01",
       "sections": [
         {
@@ -19,6 +19,23 @@
               "title": "",
               "text": "Data Uploader 0.93.0: sends model lists and ship drawings together with the confirmation, so the server need not read them back.",
               "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.332.9",
+      "date": "2027-01-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel: a team member's topic that needs no release says so and can be declined on its card, and the list of running topics no longer reads as if they were not submitted yet.",
+              "area": "feedback"
             }
           ]
         }
