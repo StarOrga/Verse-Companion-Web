@@ -18,9 +18,12 @@ export const CATEGORY_INDEX_QUERY: Record<LandingCategory, Params> = {
   tool: { kind: 'weapon', wg: 'ship', wsg: 'utility' },
 };
 
-/** "+ N weitere": the category's index, filtered to what is new or updated in the last patch. */
-export function searchQueryFor(category: LandingCategory): Params {
-  return { ...CATEGORY_INDEX_QUERY[category], fresh: '1' };
+/**
+ * The category's index, filtered to the last patch: `new` = only the really new entries
+ * ("N neue in 5.0", the same list the count stands for, #569), else new and updated ones.
+ */
+export function searchQueryFor(category: LandingCategory, fresh: 'new' | '1' = '1'): Params {
+  return { ...CATEGORY_INDEX_QUERY[category], fresh };
 }
 
 /**
@@ -127,7 +130,8 @@ export function activeBlock(category: LandingCategory, entries: readonly (Landin
  * with the page, as many rows as the pane's height holds (the entry on the table always
  * among them). The pane is as tall as its content, at most the shared height. A category with
  * nothing new at all offers entries of its own to discover instead (title
- * without "neu", never an empty middle). "+ N neue & aktualisierte" (discovery: "+ N weitere")
+ * without "neu", never an empty middle). "N neue in 5.0" opens exactly the really new entries
+ * in the index; without any, "+ N neue & aktualisierte" (discovery: "+ N weitere")
  * counts the active category's entries off the list, "Alle <Kategorie>" closes the pane. A tab click
  * puts that category on the table and holds it; the held tab again resumes the
  * rotation. An entry click puts that entry on the table (held) — its small arrow
@@ -209,14 +213,18 @@ export function activeBlock(category: LandingCategory, entries: readonly (Landin
       }
       <div class="foot">
         @if (activeRow(); as r) {
-          <!-- One group: "Alle …" is the pane's main step, "+ N neue & aktualisierte" its quieter cut of the same index. -->
+          <!-- One group: "Alle …" is the pane's main step, "+ N neue & aktualisierte" its quieter cut of the same index ("N neue in 5.0" where the patch brought new entries). -->
           <div class="cta">
             <a class="all" scAction tier="secondary" routerLink="/codex/index" [queryParams]="indexQuery(r.category)">
               {{ 'codex.landing.codex.all' | translate: { category: ('codex.landing.categories.' + r.category | translate) } }} <i aria-hidden="true">↗</i>
             </a>
             @if (r.entries.length) {
               <div class="more-slot">
-                @if (more() > 0) {
+                @if (r.count > 0) {
+                  <a class="more" routerLink="/codex/index" [queryParams]="newQuery(r.category)">
+                    {{ 'codex.landing.codex.allNew' | translate: { count: r.count, patch: codex()?.patch ?? '' } }} <i aria-hidden="true">↗</i>
+                  </a>
+                } @else if (more() > 0) {
                   <a class="more" routerLink="/codex/index" [queryParams]="r.discover ? indexQuery(r.category) : searchQuery(r.category)">
                     {{ (r.discover ? 'codex.landing.codex.moreDiscover' : 'codex.landing.codex.more') | translate: { count: more() } }} <i aria-hidden="true">↗</i>
                   </a>
@@ -377,6 +385,9 @@ export class CodexLandingCodexPaneComponent {
   }
   searchQuery(cat: LandingCategory): Params {
     return searchQueryFor(cat);
+  }
+  newQuery(cat: LandingCategory): Params {
+    return searchQueryFor(cat, 'new');
   }
   indexQuery(cat: LandingCategory): Params {
     return CATEGORY_INDEX_QUERY[cat];

@@ -254,6 +254,8 @@ export type { AreaNode, AreaTarget } from './codex-browse-params';
                 </label>
                 @if (!isUpcoming()) {
                   @if (freshAvailable()) {
+                    <button type="button" class="fresh-toggle" data-fresh="new" [class.on]="patchNew()" [attr.aria-pressed]="patchNew()"
+                            (click)="setFreshMode(patchNew() ? null : 'new')">{{ 'codex.browse.newFilter' | translate }}</button>
                     <button type="button" class="fresh-toggle" [class.on]="patchFresh()" [attr.aria-pressed]="patchFresh()"
                             (click)="setPatchFresh(!patchFresh())">{{ 'codex.browse.freshFilter' | translate }}</button>
                   }
@@ -288,7 +290,7 @@ export type { AreaNode, AreaTarget } from './codex-browse-params';
               } @else if (listLength() === 0) {
                 <div class="empty">
                   <strong>{{ 'codex.empty.title' | translate }}</strong>
-                  @if (hasActiveFilters() || searchInput().trim()) {
+                  @if (hasActiveFilters() || searchInput().trim() || (patchNew() && freshAvailable())) {
                     <p>{{ 'codex.empty.filtered' | translate }}</p>
                     @if (searchInput().trim()) {
                       <sc-codex-did-you-mean [names]="suggestions()" (pick)="searchFor($event)" />
@@ -978,8 +980,10 @@ export class CodexBrowseComponent implements OnInit {
    * Every kind the build diff covers ({@link NEW_SORT_KINDS}).
    */
   readonly sortNew = signal(false);
-  /** `?fresh=1`: only what is new or updated in the last patch. */
-  readonly patchFresh = signal(false);
+  /** `?fresh=1` ("all"): what is new or updated in the last patch; `?fresh=new`: only the really new entries. */
+  readonly freshMode = signal<'all' | 'new' | null>(null);
+  readonly patchFresh = computed(() => this.freshMode() === 'all');
+  readonly patchNew = computed(() => this.freshMode() === 'new');
   readonly freshAvailable = computed(() => NEW_SORT_KINDS.includes(this.kind()));
   private readonly auth = inject(AuthService);
   private readonly itemPath = inject(ItemPathService);
@@ -1243,7 +1247,12 @@ export class CodexBrowseComponent implements OnInit {
   }
 
   setPatchFresh(on: boolean): void {
-    this.patchFresh.set(on);
+    this.setFreshMode(on ? 'all' : null);
+  }
+
+  /** The two patch filters exclude each other: one mode, or null for neither. */
+  setFreshMode(mode: 'all' | 'new' | null): void {
+    this.freshMode.set(mode);
   }
 
   setOwnedOnly(on: boolean): void {
@@ -1939,7 +1948,9 @@ export class CodexBrowseComponent implements OnInit {
       add('fits', 'codex.filters.fits', this.fitsName() ?? this.fitsItem(), () => this.fitsItem.set(''));
     }
     if (this.kind() === 'weapon' && this.ammoOf()) add('ammo', 'codex.filters.ammo', this.ammoOf(), () => this.ammoOf.set(''));
-    if (this.patchFresh() && this.freshAvailable()) add('fresh', 'codex.browse.freshFilter', null, () => this.setPatchFresh(false));
+    if (this.freshMode() && this.freshAvailable()) {
+      add('fresh', this.patchNew() ? 'codex.browse.newFilter' : 'codex.browse.freshFilter', null, () => this.setFreshMode(null));
+    }
     if (this.ownedOnly() && this.ownedAvailable()) add('own', 'blueprint.owned.filter', null, () => this.setOwnedOnly(false));
     if (this.size()) add('size', 'codex.filters.size', 'S' + this.size(), () => this.setSize(''));
     if (this.grade()) add('grade', 'codex.filters.grade', this.grade(), () => this.setGrade(''));
@@ -2182,7 +2193,7 @@ export class CodexBrowseComponent implements OnInit {
       this.manufacturer();
       this.fitsItem();
       this.ammoOf();
-      this.patchFresh();
+      this.freshMode();
       this.sortNew();
       this.ownedKey();
       this.size();
@@ -2302,7 +2313,7 @@ export class CodexBrowseComponent implements OnInit {
       mfr: this.manufacturer() || null,
       fits: this.kind() === 'ship' ? this.fitsItem() || null : null,
       ammo: this.kind() === 'weapon' ? this.ammoOf() || null : null,
-      fresh: this.patchFresh() && this.freshAvailable() ? '1' : null,
+      fresh: !this.freshAvailable() ? null : this.patchNew() ? 'new' : this.patchFresh() ? '1' : null,
       sort: this.sortNew() ? 'new' : null,
       own: this.ownedOnly() && this.kind() === 'blueprint' ? '1' : null,
       size: this.size() || null,
@@ -2541,7 +2552,8 @@ export class CodexBrowseComponent implements OnInit {
       this.rangeTexts.set(texts);
       this.appliedRangeTexts.set(texts);
     }
-    this.patchFresh.set(NEW_SORT_KINDS.includes(this.kind()) && q.get('fresh') === '1');
+    const fresh = NEW_SORT_KINDS.includes(this.kind()) ? q.get('fresh') : null;
+    this.freshMode.set(fresh === '1' ? 'all' : fresh === 'new' ? 'new' : null);
     this.ownedOnly.set(this.kind() === 'blueprint' && q.get('own') === '1');
     this.sortNew.set(NEW_SORT_KINDS.includes(this.kind()) && q.get('sort') === 'new');
   }
@@ -2813,6 +2825,7 @@ export class CodexBrowseComponent implements OnInit {
 
   /** The filtered empty state's way out: the search AND the facets, not the facets alone. */
   resetAll(): void {
+    this.freshMode.set(null);
     this.clearSearch();
     this.resetFilters();
   }
@@ -2969,9 +2982,11 @@ export class CodexBrowseComponent implements OnInit {
 
   private baseRestriction(kind: CodexKind): Promise<string[]> | undefined {
     const lookup = this.ownedRestriction(kind) ?? this.lookupRestriction(kind);
-    if (!this.patchFresh() || !NEW_SORT_KINDS.includes(kind)) return lookup;
+    const mode = this.freshMode();
+    if (!mode || !NEW_SORT_KINDS.includes(kind)) return lookup;
     const diff = this.injector.get(CodexBuildDiffService);
-    const fresh = diff.patchFresh(kind).then((n) => [...new Set([...n.added, ...n.changed])]);
+    const fresh =
+      mode === 'new' ? diff.patchNew(kind).then((n) => n.added) : diff.patchFresh(kind).then((n) => [...new Set([...n.added, ...n.changed])]);
     if (!lookup) return fresh;
     return Promise.all([lookup, fresh]).then(([names, f]) => {
       const keep = new Set(f);

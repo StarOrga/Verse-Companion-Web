@@ -10,6 +10,7 @@ import { patchLabel, releaseLabel } from '../../core/patch-label';
 import { patchLineOf } from '../../news/patch-notes';
 import { isEditionRecord } from '../../news/patch-new-ships';
 import { CodexBuildDiffService } from '../codex-build-diff.service';
+import { dedupeByName, landingName } from '../codex-patch-new';
 import {
   CodexKind,
   CodexListRow,
@@ -87,49 +88,24 @@ export function pickNewest(candidates: readonly string[], added: ReadonlySet<str
 }
 
 /**
- * Drops the re-filed records: a class name new in this patch whose display name an entry
- * that is not new carries too. 5.0 filed the Caterpillar's Command Module a second time
- * (`DRAK_Command_Module_Collector_Industrial`), which made the old module "neu" (feedback
- * #569). The known record stays and stands for the name.
- */
-export function withoutRefiled<T extends Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>>(
-  rows: readonly T[],
-  added: ReadonlySet<string>,
-): T[] {
-  const known = new Set(rows.filter((r) => !added.has(r.classNameSlug)).map(nameKey));
-  return rows.filter((r) => !added.has(r.classNameSlug) || !known.has(nameKey(r)));
-}
-
-/**
  * What the patch did to a category's rows, each row in one group only: new ones first, then
  * new editions of known hulls (ships only: Wikelo specials, no new ships), then the rows
  * whose values changed.
  */
 export function freshPool(
-  category: LandingCategory,
   rows: CodexListRow[],
-  addedIds: ReadonlySet<string>,
-  changedIds: ReadonlySet<string>,
+  news: { added: readonly string[]; editions: readonly string[]; changed: readonly string[] },
 ): CategoryPool {
-  const isEdition = (r: CodexListRow) => category === 'ship' && isEditionRecord(r);
-  const recorded = rows.filter((r) => addedIds.has(r.classNameSlug));
-  const added = recorded.filter((r) => !isEdition(r));
-  const editions = recorded.filter(isEdition);
-  const updated = rows.filter((r) => changedIds.has(r.classNameSlug) && !addedIds.has(r.classNameSlug));
+  const pick = (names: readonly string[]) => {
+    const ids = new Set(names);
+    return rows.filter((r) => ids.has(r.classNameSlug));
+  };
+  const added = pick(news.added);
+  const editions = pick(news.editions);
+  const isNew = new Set([...news.added, ...news.editions]);
+  const updated = pick(news.changed).filter((r) => !isNew.has(r.classNameSlug));
   const ids = (list: CodexListRow[]) => new Set(list.map((r) => r.classNameSlug));
   return { rows, fresh: [...added, ...editions, ...updated], added: ids(added), editions: ids(editions), updated: ids(updated) };
-}
-
-/**
- * The row's real display name, or null when the extract carries none: no localised name,
- * an unresolved `@item_Name…` key, the game's "! … NOT FOUND !" marker, or the class name
- * itself. 4.10.3 brought dozens of such records (ship thrusters, cargo grids, unreleased
- * weapon tints) - shown as their key names, they flooded "neu in" (feedback #360).
- */
-export function landingName(r: Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>): string | null {
-  const n = (r.nameLocalized ?? '').trim();
-  if (!n || n.startsWith('@') || n.startsWith('!') || n.toLowerCase() === r.classNameSlug.toLowerCase()) return null;
-  return n;
 }
 
 /**
@@ -147,29 +123,6 @@ export function namedRows<T extends Pick<CodexListRow, 'nameLocalized' | 'classN
 /** Name of a list entry: the display name, else the humanised class name, never the raw key. */
 export function entryName(r: Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>): string {
   return landingName(r) ?? humanizeClassName(r.classNameSlug);
-}
-
-/** Display name used to spot the same ship listed under two class names. */
-function nameKey(r: Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>): string {
-  return (r.nameLocalized ?? r.classNameSlug).trim().toLowerCase();
-}
-
-const DISPLAY_COPY = /_Display$/i;
-
-/**
- * One row per display name, first-occurrence order. The catalog carries showroom
- * copies (<Ship>_Display: same name, no hull skins) next to the flyable ship;
- * the flyable row represents the group, so the holotable finds its 3D hull and
- * the filmstrip does not show the ship twice.
- */
-export function dedupeByName<T extends Pick<CodexListRow, 'nameLocalized' | 'classNameSlug'>>(rows: readonly T[]): T[] {
-  const best = new Map<string, T>();
-  for (const r of rows) {
-    const k = nameKey(r);
-    const cur = best.get(k);
-    if (!cur || (DISPLAY_COPY.test(cur.classNameSlug) && !DISPLAY_COPY.test(r.classNameSlug))) best.set(k, r);
-  }
-  return [...best.values()];
 }
 
 const SHIP_VALUES: readonly { path: string; unit: LandingValue['unit'] }[] = [
@@ -494,9 +447,11 @@ export class CodexLandingDataService {
 
   private async loadPool(category: LandingCategory): Promise<CategoryPool> {
     const candidates = namedRows(category, (await this.candidates(category)).filter((r) => !r.isVariant));
-    const news = await this.diff.patchFresh(KIND_OF[category]);
-    const added = new Set(news.added);
-    return freshPool(category, dedupeByName(withoutRefiled(candidates, added)), added, new Set(news.changed));
+    const kind = KIND_OF[category];
+    const [{ changed }, { added, editions, dropped }] = await Promise.all([this.diff.patchFresh(kind), this.diff.patchNew(kind)]);
+    const noEntry = new Set(dropped);
+    const rows = dedupeByName(candidates.filter((r) => !noEntry.has(r.classNameSlug)));
+    return freshPool(rows, { added, editions, changed });
   }
 
   private async loadNewest(category: LandingCategory): Promise<LandingItem | null> {
