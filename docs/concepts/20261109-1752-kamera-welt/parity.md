@@ -9,6 +9,7 @@ The checklist lives in `briefs/implement.md`. This file only maps each line to t
 | C5 Sternkarte | rounds/05.html | `#d5-starmap` `d5-starmap-morph`, planet opacity 0.3 | 1.1 s |
 | C5 Admin | rounds/05.html | `#d5-admin` (station only, 6×) | 1.1 s |
 | C6 HQ / Lager | rounds/05.html | `#d5-hq`, `#d5-hq-lager`, `.d5-o-hqst`, `.d5-calm` veil 0.38 | 1.1 s |
+| C6 under the star chart (#571, 2027-01) | none (`scene.model.ts` `SCENE_COVER_VEIL`, `exitAt`) | the C6 planet stays as the chart's ground, veil 0.6, not redrawn at rest | leaving: out, then across, 1.7 s as one move; to Verse 1.1 s (the zoom-out itself) |
 | E2 entrance | rounds/05.html | `#d5-pb-main` steps, `d5-pb-main-cam`, `-fadein`, title scan `-r*-ln` | 0.8 / 2.7 / 2.2 / 3.5 / 4.3 / 5.0 → 5.5 s |
 | E4 menu switch | rounds/05.html | `#d5-pb-nav` | 1.1 s pan, 0.75 / 1.05 / 1.3 / 1.55 s |
 | E5 projector cycle | rounds/05.html | `#d5-pb-cycle` `-b*` beam, `-s*` slab, `-h*` halo, timeline `-cur` | +5 s, 0.6 s ignite, 5 s on, 5 s off; pause = reverse projection (r5 pin) |

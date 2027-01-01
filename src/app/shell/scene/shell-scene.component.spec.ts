@@ -355,8 +355,8 @@ describe('Shell scene — camera and component', () => {
   it('parks the planet under the chart once the camera stands and wakes it with the next flight', async () => {
     await go('/hq');
     world().getAnimations()[0].finish();
-    await world().getAnimations()[0]?.finished;
-    await Promise.resolve();
+    await new Promise((r) => setTimeout(r));
+    expect(cam.flying()).toBe(false);
     vi.useFakeTimers();
     try {
       cam.planetState.set('drawn');
