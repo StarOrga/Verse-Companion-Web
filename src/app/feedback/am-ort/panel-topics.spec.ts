@@ -2,7 +2,7 @@ import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback
 import { buildTurnItems } from '../../admin/feedback/am-ort/admin-turn.logic';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import {
-  PANEL_TILE, boardTopics, fitPicture, isOwnCut, linkedTopic, ownTopics, pageGroup, pageName, pageTiles, panelPins, placeOf, stackOf, stationCount, stationTopics, topicLink, topicPicture, withOwnQuestions,
+  PANEL_TILE, boardTopics, fitPicture, isOwnCut, linkedTopic, ownTopics, pageGroup, pageName, pageTiles, panelPins, placeOf, stackOf, startsUnasked, stationCount, stationTopics, topicLink, topicPicture, withOwnQuestions,
 } from './panel-topics';
 
 const SPOT = { selector: '#x', label: 'X', rect: { x: 600, y: 400, w: 100, h: 50 }, viewport: { w: 1200, h: 800 } };
@@ -43,6 +43,38 @@ describe('boardTopics (an admin sees the whole board)', () => {
     });
     expect(topics.find((t) => t.id === 'no')).toMatchObject({ text: 'Gibt es schon', quote: false });
     expect(stationTopics(topics, 'turn').map((t) => t.id)).toEqual(['release', 'held', 'review']);
+  });
+
+  it('puts a non-admin topic on the admin\'s step exactly while it waits on them, in every state (#570)', () => {
+    const say = (id: string, system: boolean): FeedbackMessage => ({ id: `m-${id}`, feedback_id: id, author_id: null, is_system: system, body: 'x', created_at: '2026-11-25T10:00:00Z', author: null });
+    const PR = 'https://github.com/o/r/pull/1';
+    const SHIPPED = { status: 'shipped', shipped_at: '2026-11-22T10:00:00Z' } as const;
+    // [id, row, newest thread message by the routine (true) or a person (false)], then step, what it asks for, starts unasked
+    const table: [string, Partial<FeedbackRow>, boolean | null, string, string | null, boolean][] = [
+      ['untriaged', { triaged: false }, null, 'turn', 'release', false],
+      ['answeredFreely', { triaged: false }, false, 'turn', 'release', false],
+      ['released', { triaged: true }, null, 'received', null, true],
+      ['answeredByOption', { triaged: true }, false, 'received', null, true],
+      ['working', { triaged: true, status: 'in_progress' }, null, 'in_progress', null, false],
+      ['held', { triaged: true, status: 'in_progress', ship_ref: PR }, true, 'turn', 'answer', false],
+      ['adminAsked', { triaged: true, status: 'needs_input' }, true, 'turn', 'answer', false],
+      ['adminAskedAgain', { triaged: false, status: 'needs_input' }, true, 'turn', 'answer', false],
+      ['adminAnswered', { triaged: true, status: 'needs_input' }, false, 'received', null, true],
+      ['authorAsked', { triaged: false, status: 'needs_input_author' }, null, 'in_progress', null, false],
+      ['review', { triaged: true, ...SHIPPED }, true, 'turn', 'review', false],
+      ['done', { triaged: true, ...SHIPPED, reviewed_at: '2026-11-23T10:00:00Z' }, true, 'live', null, false],
+      ['declined', { triaged: false, status: 'declined' }, null, 'live', null, false],
+    ];
+    for (const role of ['viewer', 'collaborator']) {
+      const rows = table.map(([id, over]) => row(id, { source: 'user', author: { display_name: null, username: 'x', role }, ...over }));
+      const threads = new Map(table.flatMap(([id, , system]) => (system === null ? [] : [[id, [say(id, system)]] as const])));
+      const topics = new Map(board(rows, threads).map((t) => [t.id, t]));
+      for (const [id, , , station, asks, unasked] of table) {
+        const t = topics.get(id)!;
+        expect([t.station, t.item?.kind ?? null, startsUnasked(t), t.filer?.key], `${role} ${id}`).toEqual([station, asks, unasked, role]);
+      }
+    }
+    expect(startsUnasked(board([row('admin')])[0])).toBe(false);
   });
 
   it('leads to the page of the ship reply when no route is stored, without a pin or a tile there (#549)', () => {

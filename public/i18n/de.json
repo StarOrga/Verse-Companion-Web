@@ -11444,6 +11444,7 @@
       "reopen": "Nachbessern",
       "reopenTopic": "Wieder öffnen",
       "later": "Später",
+      "released": "Keine Freigabe nötig: Die Routine setzt das Thema von selbst um.",
       "comment": "Kommentieren",
       "commentPlaceholder": "Was soll die Routine dazu wissen?",
       "commentSend": "Kommentar senden",
@@ -11477,11 +11478,11 @@
         "next": "Nächster Klick: {{what}}"
       },
       "nextUp": {
-        "title": "Auf dem Weg hierher:",
+        "title": "Schon eingereicht, geht ohne dich weiter:",
         "working": "{{count}} in Arbeit",
         "queued": "{{count}} in der Warteschlange",
         "asked": "{{count}} mit Rückfrage beim Absender",
-        "none": "Auch unterwegs ist gerade nichts.",
+        "none": "Auch in Arbeit ist gerade nichts.",
         "look": "Schau {{when}} noch mal rein, dann ist das nächste Thema wahrscheinlich hier.",
         "when": {
           "clock": "gegen {{time}}",
