@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { NewsListComponent } from './news-list.component';
@@ -13,6 +13,8 @@ import { PatchNewShipsService } from './patch-new-ships.service';
  * Verse News navigations must be real anchors (admin feedback d2171662): middle
  * click, Ctrl/⌘+click and "open link in new tab" are browser features and only
  * work on an `<a href>`. These specs assert the rendered DOM, not the handler.
+ *
+ * Live, both lead to the item's own page (`/verse/news/:id`), in this tab.
  *
  * Rewritten for the "Bühne · Befund · Strom" entry (2026-08-20 rethink): the
  * video rail is gone, so the two surfaces that carry a link are now the stage
@@ -94,21 +96,19 @@ describe('Verse News — clickable items are real links (d2171662)', () => {
     return fixture.nativeElement.querySelector(selector) as T | null;
   }
 
-  it('renders the stage headline as an <a> pointing at the source', () => {
+  it('renders the stage headline as an <a> to the item\'s own page', () => {
     const link = el<HTMLAnchorElement>('.stage .stage-link');
     expect(link, 'stage link').not.toBeNull();
     expect(link!.tagName).toBe('A');
-    expect(link!.getAttribute('href')).toBe(STAGE_URL);
-    expect(link!.getAttribute('target')).toBe('_blank');
-    expect(link!.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link!.getAttribute('href')).toBe('/verse/news/v1');
+    expect(link!.getAttribute('target')).toBeNull();
   });
 
-  it('renders the stream tile headline as an <a> pointing at the source', () => {
+  it('renders the stream tile headline as an <a> to the item\'s own page', () => {
     const link = el<HTMLAnchorElement>('.card .card-link');
     expect(link, 'stream tile link').not.toBeNull();
-    expect(link!.getAttribute('href')).toBe(CARD_URL);
-    expect(link!.getAttribute('target')).toBe('_blank');
-    expect(link!.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link!.getAttribute('href')).toBe('/verse/news/a1');
+    expect(link!.getAttribute('target')).toBeNull();
   });
 
   it('routes the verdict card to the patch board with a routerLink, not a click handler', () => {
@@ -128,13 +128,13 @@ describe('Verse News — clickable items are real links (d2171662)', () => {
     expect(el('.stage[tabindex]')).toBeNull();
   });
 
-  it('keeps a plain left click in the app (detail overlay opens, no navigation)', () => {
+  it('keeps a plain left click in the app (the item\'s route opens, no page load)', () => {
     const c = fixture.componentInstance;
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const ev = new MouseEvent('click', { button: 0, cancelable: true });
     c.onItemClick(ev, feed().news[0]);
     expect(ev.defaultPrevented, 'plain click is handled in-app').toBe(true);
-    expect(c.selected()).not.toBeNull();
-    c.closeDetail();
+    expect(nav).toHaveBeenCalledWith(['/verse/news', feed().news[0].id]);
   });
 
   it('lets a Ctrl/⌘ or middle click through to the browser', () => {

@@ -19,6 +19,10 @@ import { FooterComponent } from './footer.component';
 import { QuickSearchComponent } from './quick-search.component';
 import { ShellComponent } from './shell.component';
 import { UserFeedbackFabComponent } from './user-feedback-fab.component';
+import { useBeta } from '../testing/use-beta';
+
+/** The old topbar: what is left when the kill switch of the page frame is thrown. */
+beforeEach(() => useBeta({ shell: false, verse: false }));
 
 @Component({ selector: 'sc-quick-search', standalone: true, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class QuickSearchStub {}
@@ -59,8 +63,6 @@ describe('ShellComponent menu navigation', () => {
   let recovering: ReturnType<typeof signal<boolean>>;
   let recoveryReload: Mock;
   let recoveryDismiss: Mock;
-
-  afterEach(() => localStorage.removeItem('sc.beta'));
 
   async function setup(admin = false) {
     isAdmin = signal(admin);
@@ -156,7 +158,7 @@ describe('ShellComponent menu navigation', () => {
   });
 
   it('puts the Admin hub into the account menu: red, admin-only in words, next to API-Tokens', async () => {
-    localStorage.setItem('sc.beta', JSON.stringify({ shell: true }));
+    useBeta({ shell: true });
     const fixture = await setup(true);
     openMenu(fixture);
     const items = Array.from(
@@ -171,7 +173,7 @@ describe('ShellComponent menu navigation', () => {
   });
 
   it('shows a plain viewer no Admin entry in the account menu', async () => {
-    localStorage.setItem('sc.beta', JSON.stringify({ shell: true }));
+    useBeta({ shell: true });
     const fixture = await setup(false);
     openMenu(fixture);
     expect(fixture.nativeElement.querySelector('.dropdown a[href^="/admin"]')).toBeNull();

@@ -5932,7 +5932,7 @@
           "lang": "sc.lang — your language choice.",
           "consent": "sc.consent — your decision about the storage categories, so we do not ask again on every visit.",
           "composer": "sc.composer.sendOnEnter — whether the Enter key sends in the feedback box or adds a new line.",
-          "verseBeta": "sc.beta — which menu items (Verse, Codex & HQ) you switched the new β interface on or off for. A pure display preference, not used for tracking.",
+          "verseBeta": "sc.beta — which beta areas you switched on or off. A pure display preference, not used for tracking.",
           "preferences": "\"Preferences\" category — convenience state such as news filters, saved articles, favorited ships and recently opened search pages. Only written if you allow it; withdrawing your consent deletes those entries immediately.",
           "statistics": "\"Statistics\" category — the state of the anonymous product analytics (PostHog). Only created if you allow it; withdrawing your consent deletes it immediately."
         },
@@ -10049,9 +10049,6 @@
   "beta": {
     "aria": "New view (β)",
     "area": {
-      "verse": "Verse",
-      "codex": "Codex & HQ",
-      "shell": "Page shell",
       "feedback": "Feedback on the spot"
     },
     "staffOnly": "Team only",

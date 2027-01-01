@@ -5915,7 +5915,6 @@
           "lang": "sc.lang — sua escolha de idioma.",
           "consent": "sc.consent — sua decisão sobre as categorias de armazenamento, para não perguntarmos de novo a cada visita.",
           "composer": "sc.composer.sendOnEnter — se a tecla Enter envia no campo de feedback ou insere uma nova linha.",
-          "verseBeta": "sc.beta — para quais itens do menu (Verse, Codex e HQ) você ativou ou desativou a nova interface β. Uma mera preferência de exibição, não usada para rastreamento.",
           "preferences": "Categoria \"Preferências\" — estado de conveniência, como filtros de notícias, artigos salvos, naves favoritas e páginas de busca abertas recentemente. Só é gravada se você permitir; revogar o consentimento apaga essas entradas imediatamente.",
           "statistics": "Categoria \"Estatísticas\" — o estado da análise de produto anônima (PostHog). Só é criada se você permitir; revogar o consentimento a apaga imediatamente."
         },
@@ -9615,9 +9614,6 @@
   "beta": {
     "aria": "Nova visualização (β)",
     "area": {
-      "verse": "Verse",
-      "codex": "Codex e HQ",
-      "shell": "Estrutura da página",
       "feedback": "Feedback no local"
     },
     "staffOnly": "Somente equipe",

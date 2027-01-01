@@ -12,8 +12,9 @@ are in `.claude/deep-knowledge/design-system.md`; read it before the first edit.
 
 ## Rules for this repo
 
-- **Web: beta view only.** Polish targets the beta shell (`sc.beta`). The classic
-  view stays as it is. **Do not touch the ship detail page** (classic or beta)
+- **Web: the live view only.** Polish targets what everyone sees (no `sc.beta` needed
+  since 2026-12-31). The old fallback views behind the kill switch stay as they are.
+  **Do not touch the ship detail page** (classic or holo)
   until Jerry lifts that.
 - **Uploader:** small polishes only (spacing, borders, type floor); its colours
   and background stay.

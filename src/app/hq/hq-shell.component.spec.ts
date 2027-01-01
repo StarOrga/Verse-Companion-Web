@@ -7,6 +7,7 @@ import { Component } from '@angular/core';
 @Component({ standalone: true, template: '' })
 class BlankPage {}
 import { provideTranslateService } from '@ngx-translate/core';
+import { useBeta } from '../testing/use-beta';
 import { HQ_TABS, HqShellComponent } from './hq-shell.component';
 import { HqOpsComponent } from './hq-ops.component';
 
@@ -22,6 +23,7 @@ describe('HqShellComponent', () => {
   }
 
   it('renders the category tabs as real anchors: Übersicht, Spind, Hangar, Einsätze', () => {
+    useBeta({ shell: false }); // the tab strip is the kill-switch view; live, the HQ page bar navigates
     const el: HTMLElement = setup().nativeElement;
     const hrefs = Array.from(el.querySelectorAll('nav.hq-tabs a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(['/hq', '/hq/locker', '/hq/hangar', '/hq/ops', '/hq/spots']);
@@ -29,6 +31,7 @@ describe('HqShellComponent', () => {
   });
 
   it('scrolls the tab strip on a narrow screen instead of pushing the labels into each other', () => {
+    useBeta({ shell: false });
     const el: HTMLElement = setup().nativeElement;
     const strip = el.querySelector<HTMLElement>('nav.hq-tabs')!;
     strip.style.width = '140px';
