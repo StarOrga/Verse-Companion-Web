@@ -4713,6 +4713,11 @@
     "motion": {
       "title": "Animationen",
       "hint": "Der bewegte Hintergrund, zum Beispiel Planet und Sterne auf der Startseite.",
+      "opera": {
+        "title": "In Opera siehst du weniger Grafik",
+        "body": "Planeten, Projektionen und Feuerwerk laufen hier mit weniger Details und weniger Bildern pro Sekunde, weil sie in Opera ruckeln können. Alle Funktionen sind gleich. Volle Grafik gibt es in anderen Browsern, zum Beispiel Chrome, Edge oder Firefox.",
+        "tip": "Ruckelt es trotzdem, prüfe in den Opera-Einstellungen, ob die Hardwarebeschleunigung eingeschaltet ist."
+      },
       "pauseWhenInactive": {
         "label": "Anhalten, wenn du hier nicht aktiv bist",
         "descOn": "Arbeitest du in einem anderen Fenster, steht der Hintergrund still, bis du zurückkommst. Das entlastet deinen PC neben dem Spiel.",

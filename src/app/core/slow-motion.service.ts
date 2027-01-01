@@ -1,5 +1,6 @@
 import { Injectable, NgZone, inject } from '@angular/core';
 import { AmbientMotionService } from './ambient-motion.service';
+import { OPERA_MODE, OPERA_TICK_MS } from './opera-mode';
 import { scrollingNow, watchScrollActivity } from './scroll-activity';
 
 /** The background's frame rate, the same 15 Hz as the planet and the moons. */
@@ -26,12 +27,13 @@ interface Driven {
  *
  * Each animation is paused and its time advanced by hand. While the background may
  * not run (AmbientMotionService) the clock stops entirely; the stylesheet's own pause
- * holds what is new.
+ * holds what is new. In Opera it steps half as often (opera-mode.ts).
  */
 @Injectable({ providedIn: 'root' })
 export class SlowMotionService {
   private readonly motion = inject(AmbientMotionService);
   private readonly zone = inject(NgZone);
+  private readonly tickMs = inject(OPERA_MODE) ? OPERA_TICK_MS : SLOW_TICK_MS;
   private readonly driven = new Map<Animation, Driven>();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private holdTimer: ReturnType<typeof setInterval> | null = null;
@@ -76,7 +78,7 @@ export class SlowMotionService {
           this.tickFrame = 0;
           this.tick();
         });
-      }, SLOW_TICK_MS);
+      }, this.tickMs);
       this.holdTimer = setInterval(() => {
         this.holdFrame ||= requestAnimationFrame(() => {
           this.holdFrame = 0;

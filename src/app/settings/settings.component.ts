@@ -38,6 +38,7 @@ import { PICKER_REGIONS } from '../core/locale/region.data';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { readEdgeErrorCode } from '../core/edge-error';
 import { toErrorKey } from '../core/describe-error';
+import { OperaNoteComponent } from './opera-note.component';
 import { RsiHandleComponent } from './rsi-handle.component';
 import { RecentHistoryService } from '../core/recent-history.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
@@ -117,7 +118,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'sc-settings',
   standalone: true,
-  imports: [ScActionDirective, PasswordFormComponent, RsiHandleComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent, PageHeaderComponent],
+  imports: [ScActionDirective, PasswordFormComponent, RsiHandleComponent, OperaNoteComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page" [class.pm-on]="shellOn()">
@@ -315,6 +316,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
               <div class="sc-card section" data-testid="settings-motion">
                 <h3>{{ 'settings.motion.title' | translate }}</h3>
                 <p class="hint">{{ 'settings.motion.hint' | translate }}</p>
+                <sc-opera-note />
                 <div class="row">
                   <span class="label">{{ 'settings.motion.pauseWhenInactive.label' | translate }}</span>
                   <span class="value">
