@@ -4,24 +4,35 @@ import { logWarn } from './log';
 
 export type { BetaArea } from './analytics.service';
 
-/** Every β switch, in menu order: the top-level nav items, then the app-wide `shell`. */
+/** Every area that has or had a β switch: the top-level nav items, then the app-wide ones. */
 export const BETA_AREAS: readonly BetaArea[] = ['verse', 'codex', 'shell', 'feedback'];
 
-/** The β switches that belong to a nav item (and so to a URL prefix); `shell` is app-wide. */
+/**
+ * Areas that left beta (Verse, Codex/HQ and the page frame `shell` on 2026-12-31, feedback #565): on for
+ * everyone, no switch, a stored choice no longer counts. Only the PostHog kill switch turns one off, and
+ * then the page falls back to its old view.
+ *
+ * Into beta: add the area to `BetaArea` (events.ts), `BETA_AREAS` and `BETA_DEFAULTS` (false = opt-in), plus
+ * `beta.area.<area>` in de/en and `NAV_BETA_AREAS` if it is a nav item. Out of beta: add it here. That is all
+ * the switches, guards and pages read.
+ */
+const LIVE_AREAS: ReadonlySet<BetaArea> = new Set<BetaArea>(['verse', 'codex', 'shell']);
+
+/** The areas still in beta, in menu order: the only ones a β switch is offered for. */
+export const BETA_SWITCHES: readonly BetaArea[] = BETA_AREAS.filter((a) => !LIVE_AREAS.has(a));
+
+/** The areas that belong to a nav item (and so to a URL prefix); `shell` and `feedback` are app-wide. */
 const NAV_BETA_AREAS: readonly BetaArea[] = ['verse', 'codex'];
 
 /**
- * State without an explicit choice or flag. Verse's new view is still opt-in;
- * the Codex/HQ split was live for everyone before it got its switch, so it
- * stays on until the reader turns it off. `shell` (header/footer/page-type
- * redesign, layout contract) is opt-in and app-wide. `feedback` ("Feedback am Ort": the pin dock instead of the FAB panel) is opt-in, per person,
- * and only ever offered to staff (the panels show it to admins and collaborators).
+ * State without an explicit choice or flag. `feedback` ("Feedback am Ort": the pin dock instead of the FAB
+ * panel) is opt-in, per person, and only ever offered to staff (a team tool, shown to admins and collaborators).
  */
-const BETA_DEFAULTS: Readonly<Record<BetaArea, boolean>> = { verse: false, codex: true, shell: false, feedback: false };
+const BETA_DEFAULTS: Readonly<Record<BetaArea, boolean>> = { verse: true, codex: true, shell: true, feedback: false };
 
-/** localStorage key of the per-nav-item β opt-ins. */
+/** localStorage key of the β choices. */
 export const BETA_STORAGE_KEY = 'sc.beta';
-/** The former per-Verse-sub-area key; read once, folded into `verse`, removed. */
+/** The former per-Verse-sub-area key; the Verse is live, so it is only removed. */
 const LEGACY_VERSE_KEY = 'sc.verse.beta';
 
 /** PostHog flag key for an area, e.g. `beta-codex`. */
@@ -30,14 +41,13 @@ export function betaFlagKey(area: BetaArea): string {
 }
 
 /**
- * The nav item a URL belongs to, if that item has a β switch. Every page under
- * it differs between on and off — at the very least the nav itself does
- * (Verse: the Starscape entry, Codex: the HQ entry) — so the switch is offered
- * on all of them and nowhere else.
+ * The nav item a URL belongs to, if that item is still in beta. Every page under it differs between on and
+ * off, so the switch is offered on all of them and nowhere else. Null while no nav item is in beta.
  */
 export function betaAreaOf(url: string): BetaArea | null {
   const path = url.split(/[?#]/, 1)[0];
   for (const area of NAV_BETA_AREAS) {
+    if (LIVE_AREAS.has(area)) continue;
     if (path === `/${area}` || path.startsWith(`/${area}/`)) return area;
   }
   return null;
@@ -46,12 +56,13 @@ export function betaAreaOf(url: string): BetaArea | null {
 type Choices = Partial<Record<BetaArea, boolean>>;
 
 /**
- * One β switch per top-level nav item: on = the new view of that item, off =
- * what it replaced. A switch only ever changes its own item.
+ * One β switch per area in beta: on = the new view of that area, off = what
+ * it replaced. A switch only ever changes its own area.
  *
  * Resolution per area: a PostHog flag `beta-<area>` set to `false` is a kill
- * switch (forces off); otherwise the user's explicit choice wins; with no
- * choice a boolean flag decides; else the area's default. Flags are only ever
+ * switch (forces off), for a live area too; a live area is otherwise always
+ * on. In beta the user's explicit choice wins; with no choice a boolean flag
+ * decides; else the area's default. Flags are only ever
  * read after statistics consent (`AnalyticsService.flags`).
  *
  * The choice is persisted in localStorage like the composer's key mapping: a
@@ -71,6 +82,7 @@ export class BetaService {
     for (const area of BETA_AREAS) {
       const flag = flags[betaFlagKey(area)];
       if (flag === false) out[area] = false;
+      else if (LIVE_AREAS.has(area)) out[area] = true;
       else if (chosen[area] !== undefined) out[area] = chosen[area] === true;
       else out[area] = typeof flag === 'boolean' ? flag : BETA_DEFAULTS[area];
     }
@@ -92,15 +104,15 @@ export class BetaService {
   /**
    * The area's state is not final yet: the user made no explicit choice and the PostHog flag that may decide
    * it has not arrived, so `isEnabled` still shows the default. A decision that is costly to take back (a
-   * redirect) waits for this to be false.
+   * redirect) waits for this to be false. A live area is never pending: it does not wait for the kill switch.
    */
   isPending(area: BetaArea): Signal<boolean> {
-    return computed(() => this.choices()[area] === undefined && this.analytics.flagsPending());
+    return computed(() => !LIVE_AREAS.has(area) && this.choices()[area] === undefined && this.analytics.flagsPending());
   }
 
-  /** Records the user's choice, persists it and emits `beta_toggle`. */
+  /** Records the user's choice, persists it and emits `beta_toggle`. No-op for a live area. */
   set(area: BetaArea, enabled: boolean): void {
-    if (!BETA_AREAS.includes(area)) return;
+    if (!BETA_SWITCHES.includes(area)) return;
     this.choices.update((c) => ({ ...c, [area]: enabled }));
     writeChoices(this.choices());
     this.analytics.track('settings:beta_toggle', { area, enabled });
@@ -123,36 +135,21 @@ export class BetaService {
 
 function readChoices(): Choices {
   try {
+    localStorage.removeItem(LEGACY_VERSE_KEY);
     const out: Choices = {};
     const raw = localStorage.getItem(BETA_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (parsed && typeof parsed === 'object') {
-      for (const area of BETA_AREAS) {
+      for (const area of BETA_SWITCHES) {
         const v = (parsed as Record<string, unknown>)[area];
         if (typeof v === 'boolean') out[area] = v;
       }
-    }
-    const legacy = migrateLegacyVerse();
-    if (out.verse === undefined && legacy !== undefined) {
-      out.verse = legacy;
-      writeChoices(out);
     }
     return out;
   } catch (err) {
     logWarn('beta', 'storage read failed', err);
     return {};
   }
-}
-
-/** Old per-sub-area Verse choices: any area opted in → the whole Verse is. */
-function migrateLegacyVerse(): boolean | undefined {
-  const raw = localStorage.getItem(LEGACY_VERSE_KEY);
-  if (raw === null) return undefined;
-  localStorage.removeItem(LEGACY_VERSE_KEY);
-  const parsed: unknown = JSON.parse(raw);
-  if (!parsed || typeof parsed !== 'object') return undefined;
-  const values = Object.values(parsed as Record<string, unknown>).filter((v): v is boolean => typeof v === 'boolean');
-  return values.length ? values.some(Boolean) : undefined;
 }
 
 function writeChoices(c: Choices): void {

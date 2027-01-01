@@ -16,6 +16,7 @@ import type { KpiStripCell } from '../codex-kpi-sets';
 import type { HardpointFrame } from '../hardpoint-map';
 import { fakeSupabase } from '../../testing/fake-supabase';
 import { vi } from 'vitest';
+import { useBeta } from '../../testing/use-beta';
 
 const CAPS: ShipCapabilities = { hasCargo: false, hasQuantum: true, hasMining: false, hasSalvage: false };
 
@@ -1022,9 +1023,8 @@ describe('CodexHoloStageComponent — a hull without a 3D model (#536)', () => {
 });
 
 describe('CodexHoloStageComponent — the beta table opens on a view that has something to draw (#536)', () => {
-  beforeEach(() => localStorage.setItem('sc.beta', JSON.stringify({ shell: true })));
+  beforeEach(() => useBeta({ shell: true }));
   afterEach(() => {
-    localStorage.removeItem('sc.beta');
     localStorage.removeItem('sc.codex.holo.surface');
   });
 

@@ -17,6 +17,7 @@ import { FooterComponent } from './footer.component';
 import { QuickSearchComponent } from './quick-search.component';
 import { ShellComponent } from './shell.component';
 import { UserFeedbackFabComponent } from './user-feedback-fab.component';
+import { useBeta } from '../testing/use-beta';
 
 @Component({ selector: 'sc-quick-search', standalone: true, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class QuickSearchStub {}
@@ -40,10 +41,9 @@ class Blank {}
  * The shell no longer renders a stage slot of its own: pages own it under their hero (G1).
  */
 describe('ShellComponent beta header across main ↔ subpage', () => {
-  afterEach(() => localStorage.removeItem('sc.beta'));
 
   async function setup() {
-    localStorage.setItem('sc.beta', JSON.stringify({ shell: true, verse: true, codex: true }));
+    useBeta({ shell: true, verse: true, codex: true });
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       providers: [

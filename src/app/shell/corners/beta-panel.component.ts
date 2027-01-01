@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BETA_AREAS, BetaArea, BetaService } from '../../core/beta.service';
+import { BETA_SWITCHES, BetaArea, BetaService } from '../../core/beta.service';
 import { HolidayPreviewService } from '../scene/fireworks/holiday-preview.service';
 import { HOLIDAYS, HolidayId } from '../scene/fireworks/holidays';
 import { SceneCameraService } from '../scene/scene-camera.service';
@@ -24,7 +24,7 @@ import { SceneCameraService } from '../scene/scene-camera.service';
                 [disabled]="beta.locked()[a]"
                 (click)="beta.toggle(a)">
           <span class="label">{{ ('beta.area.' + a) | translate }}
-            @if (staff() && (a === 'shell' || a === 'feedback')) { <span class="sc-sr-only">{{ 'beta.staffOnly' | translate }}</span> }
+            @if (staff() && a === 'feedback') { <span class="sc-sr-only">{{ 'beta.staffOnly' | translate }}</span> }
           </span>
           <span class="knob-track" aria-hidden="true"><span class="knob"></span></span>
         </button>
@@ -83,6 +83,6 @@ export class BetaPanelComponent {
   protected readonly still = inject(SceneCameraService).reducedMotion();
   /** null = whatever the calendar says. */
   protected readonly holidays: readonly (HolidayId | null)[] = [null, ...HOLIDAYS];
-  readonly areas = input<readonly BetaArea[]>(BETA_AREAS);
+  readonly areas = input<readonly BetaArea[]>(BETA_SWITCHES);
   readonly staff = input(false);
 }

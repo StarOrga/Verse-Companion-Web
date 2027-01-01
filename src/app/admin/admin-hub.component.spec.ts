@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AdminHubComponent, adminStationSlot } from './admin-hub.component';
+import { useBeta } from '../testing/use-beta';
 
 describe('AdminHubComponent', () => {
   it('links every admin page as a real anchor, grouped: people, operations, content', () => {
@@ -31,10 +32,9 @@ describe('AdminHubComponent', () => {
 });
 
 describe('AdminHubComponent stage slot (beta shell)', () => {
-  afterEach(() => localStorage.removeItem('sc.beta'));
 
   function render(shell: boolean) {
-    localStorage.setItem('sc.beta', JSON.stringify({ shell }));
+    useBeta({ shell });
     TestBed.configureTestingModule({
       imports: [AdminHubComponent],
       providers: [provideTranslateService(), provideRouter([])],

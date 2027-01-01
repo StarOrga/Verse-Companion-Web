@@ -7,8 +7,8 @@ import { legacyStorageKey } from './storage-keys';
  * The app sets no cookies — it uses localStorage in three categories:
  *  - `essential`: required for the app to function. Auth session (`sc.auth`),
  *    language and region (`sc.lang`, `sc.region`, each with its `.former` marker), the composer's Enter-key mapping
- *    (`sc.composer.sendOnEnter`, see `ComposerPrefsService`), the per-nav-item
- *    β opt-ins (`sc.beta`, see `BetaService` — a deliberate UI
+ *    (`sc.composer.sendOnEnter`, see `ComposerPrefsService`), the
+ *    β choices (`sc.beta`, see `BetaService` — a deliberate UI
  *    preference, no tracking), and the consent decision itself (`sc.consent`).
  *    Not configurable — without these, login, language selection and a
  *    deliberately chosen keyboard mapping or UI version break.

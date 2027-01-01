@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { useBeta } from '../testing/use-beta';
 import { NewsListComponent } from './news-list.component';
 import { NewsService, VerseFeed, VerseNewsItem } from './news.service';
 import { ConsentService } from '../core/consent.service';
@@ -71,7 +72,7 @@ describe('Verse News — harmonised controls', () => {
   let fixture: ComponentFixture<NewsListComponent>;
   let svc: NewsService;
 
-  beforeEach(async () => {
+  async function mount(): Promise<void> {
     localStorage.clear();
     TestBed.configureTestingModule({
       imports: [NewsListComponent],
@@ -102,7 +103,9 @@ describe('Verse News — harmonised controls', () => {
     fixture.detectChanges();
     for (let i = 0; i < 4; i++) await Promise.resolve();
     fixture.detectChanges();
-  });
+  }
+
+  beforeEach(mount);
 
   afterEach(() => {
     fixture.componentInstance.closeDetail();
@@ -293,7 +296,12 @@ describe('Verse News — harmonised controls', () => {
   describe('detail overlay', () => {
     let panel: HTMLElement;
 
-    beforeEach(() => {
+    beforeEach(async () => {
+      // The overlay is the kill-switch view; live, an item opens on its own route /verse/news/:id.
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      useBeta({ shell: false });
+      await mount();
       fixture.componentInstance.openDetail(feed().news[1]);
       fixture.detectChanges();
       panel = document.querySelector('sc-popup .scp-frame') as HTMLElement;

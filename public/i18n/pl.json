@@ -5915,7 +5915,6 @@
           "lang": "sc.lang — wybrany przez Ciebie język.",
           "consent": "sc.consent — Twoja decyzja dotycząca kategorii przechowywania, abyśmy nie pytali przy każdej wizycie.",
           "composer": "sc.composer.sendOnEnter — czy klawisz Enter w polu opinii wysyła wiadomość, czy dodaje nowy wiersz.",
-          "verseBeta": "sc.beta — dla jakich pozycji menu (Verse, Codex i HQ) nowy interfejs β jest włączony lub wyłączony. Czysto wizualne ustawienie, niewykorzystywane do śledzenia.",
           "preferences": "Kategoria „Preferencje” — stan dla wygody, jak filtry newsów, zapisane artykuły, ulubione statki i ostatnio otwierane strony wyszukiwania. Zapisywane tylko za Twoją zgodą; wycofanie zgody natychmiast usuwa te wpisy.",
           "statistics": "Kategoria „Statystyka” — stan anonimowej analityki produktu (PostHog). Powstaje tylko za Twoją zgodą; wycofanie zgody natychmiast go usuwa."
         },
@@ -9615,9 +9614,6 @@
   "beta": {
     "aria": "Nowy widok (β)",
     "area": {
-      "verse": "Verse",
-      "codex": "Codex i HQ",
-      "shell": "Szkielet strony",
       "feedback": "Opinia w miejscu"
     },
     "staffOnly": "Tylko zespół",

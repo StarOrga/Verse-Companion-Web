@@ -699,11 +699,12 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   styles: [`
     .page { display: flex; flex-direction: column; gap: 20px; }
     /* The section bar sticks under the shell header (--sc-header-h is the
-       header's measured height, 0 while it is scrolled away).
+       header's measured height, 0 while it is scrolled away), the docked bar
+       (--sc-topbar-h) and the phone's route line (--sc-route-h).
        ds-new: sticky in-page section bar (pill strip of text anchors), StarUI candidate "section bar"; the section rail is an icon edge rail, not a labelled bar. */
     .section-bar {
       position: sticky;
-      top: calc(var(--sc-header-h, 0px) + var(--sc-space-2));
+      top: calc(var(--sc-imp-banner-h, 0px) + var(--sc-header-h, 0px) + var(--sc-topbar-h, 0px) + var(--sc-route-h, 0px) + var(--sc-space-2));
       z-index: 2;
       display: flex;
       align-items: center;
