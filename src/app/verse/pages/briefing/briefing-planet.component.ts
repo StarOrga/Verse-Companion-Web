@@ -57,6 +57,8 @@ export class BriefingPlanetComponent {
    * the render loop parks until it shows again — an invisible canvas drew 15 frames a second.
    */
   readonly paused = input(false);
+  /** Where the host's camera stands: under reduced motion nothing else tells the still planet that its place has changed. */
+  readonly standAt = input<unknown>(null);
   /** Fires once the planet is drawn for the first time. */
   readonly drawn = output<void>();
   /** Fires when no live planet will come (no WebGL). */
@@ -354,7 +356,8 @@ export class BriefingPlanetComponent {
     const onResize = () => {
       resize();
       if (reduce) planet.draw(geometry(), performance.now());
-      else if (suspended) drawSuspended();
+      // A parked planet may still be in view (under the HQ star chart): a new size empties its canvas.
+      else if (suspended || parked) drawSuspended();
       else follow();
     };
     const onScroll = () => {
@@ -405,7 +408,14 @@ export class BriefingPlanetComponent {
         if (onScreen && !frame && timer === null) frame = requestAnimationFrame(tick);
       });
     }, { injector: this.injector });
+    let stood: unknown = untracked(this.standAt);
+    const restand = reduce ? effect(() => {
+      const at = this.standAt();
+      if (at !== stood) drawSuspended();
+      stood = at;
+    }, { injector: this.injector }) : null;
     this.cleanup.push(() => {
+      restand?.destroy();
       park?.destroy();
       halt();
       cancelAnimationFrame(suspendedDraw);

@@ -247,6 +247,13 @@ export function toVwRect(r: { left: number; top: number; width: number; height: 
 
 /** Main ↔ main flight (r2 decision). */
 export const SCENE_FLIGHT_MS = 1100;
+/** Leaving the HQ for another area: first out of the planet's surface, then across (two blended phases, one move). */
+export const SCENE_EXIT_MS = 1700;
+/** Share of the exit flight after which the camera is out, and the share at which the way across begins (they overlap, so it never stops). */
+export const SCENE_EXIT_OUT = 0.6;
+export const SCENE_EXIT_ACROSS = 0.35;
+/** Veil over the HQ's ground while the star chart stands on it: bodies, orbits and labels stay clear. */
+export const SCENE_COVER_VEIL = 0.6;
 /** Push-in towards the clicked element / pull-out on back (detail playbook `d4-pb-detail`). */
 export const SCENE_PUSH_MS = 700;
 /** Reduced motion: crossfade instead of any flight. */
@@ -285,6 +292,25 @@ export function poseAt(a: CameraPose, b: CameraPose, u: number): CameraPose {
   const cx = a.s * (fx + a.x);
   const cy = a.s * (fy + a.y);
   return { s, x: cx / s - fx, y: cy / s - fy };
+}
+
+/**
+ * The exit path at linear time `t` (0…1): out from `a` to `via`, then across to `b`. The second leg starts
+ * before the first has ended and always from where the first stands, so the camera neither stops nor cuts.
+ */
+export function exitAt(a: CameraPose, via: CameraPose, b: CameraPose, t: number): CameraPose {
+  const out = poseAt(a, via, easeInOutCubic(t / SCENE_EXIT_OUT));
+  return poseAt(out, b, easeInOutCubic((t - SCENE_EXIT_ACROSS) / (1 - SCENE_EXIT_ACROSS)));
+}
+
+/** The poses on the planet's surface. */
+export function isHqPose(id: ScenePoseId): boolean {
+  return id === 'hq' || id === 'hq-sub';
+}
+
+/** Leaving the HQ sideways needs the way out first; the hub's own view (and `deep`, which shares it) is the way out itself. */
+export function exitsHq(from: ScenePoseId, to: ScenePoseId): boolean {
+  return isHqPose(from) && !isHqPose(to) && to !== 'verse' && to !== 'deep';
 }
 
 /** The CSS transform of a pose (world layer). */
