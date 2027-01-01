@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MotionPrefsService } from '../../../core/motion-prefs.service';
 import { flushScrollTick } from '../../../core/scroll-tick';
 import { BriefingPlanetComponent, forgetPlanetSession } from './briefing-planet.component';
 import { PlanetStatus, PlanetView } from './planet/planet-scene';
@@ -51,6 +52,7 @@ class HostComponent {
 
 describe('BriefingPlanetComponent — worker path', () => {
   let link: FakeLink | null, spawned: number, frames: FrameRequestCallback[], reduce: boolean;
+  const pauseWhenInactive = signal(false);
 
   const planet = (f: ComponentFixture<HostComponent>) =>
     f.debugElement.children.find((d) => d.componentInstance instanceof BriefingPlanetComponent)!.componentInstance as BriefingPlanetComponent;
@@ -73,11 +75,15 @@ describe('BriefingPlanetComponent — worker path', () => {
     spawned = 0;
     frames = [];
     reduce = false;
+    pauseWhenInactive.set(false);
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => frames.push(cb));
     vi.spyOn(window, 'cancelAnimationFrame').mockReturnValue(undefined as never);
     vi.spyOn(window, 'matchMedia').mockImplementation((q: string) => ({ matches: q.includes('reduced-motion') && reduce, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList);
     TestBed.configureTestingModule({
-      providers: [{ provide: PLANET_LINK, useValue: () => { spawned++; return link; } }],
+      providers: [
+        { provide: PLANET_LINK, useValue: () => { spawned++; return link; } },
+        { provide: MotionPrefsService, useValue: { pauseWhenInactive } },
+      ],
     });
   });
 
@@ -122,7 +128,33 @@ describe('BriefingPlanetComponent — worker path', () => {
     expect(frames.length).toBe(1);
   });
 
-  it('stands without focus, stays under the page, and carries on with focus', async () => {
+  it('turns on without focus while the page can be seen (#564)', async () => {
+    await mount();
+    fakeIdle();
+    runFrames(16);
+    window.dispatchEvent(new Event('blur'));
+    expect(link!.suspended).toBe(0);
+    idle(90);
+    runFrames(106);
+    expect(link!.views.length).toBe(2);
+  });
+
+  it('built in a background tab it draws one picture and turns once the page shows', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    await mount();
+    runFrames(16);
+    expect(link!.suspended).toBe(1);
+    expect(link!.draws.length).toBe(1);
+    expect(link!.views.length, 'no turn').toBe(0);
+    visibility.mockRestore();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(link!.woken).toBe(1);
+    runFrames(32);
+    expect(link!.views.length).toBe(1);
+  });
+
+  it('with the setting on it stands without focus, stays under the page, and carries on with focus', async () => {
+    pauseWhenInactive.set(true);
     await mount();
     fakeIdle();
     runFrames(16);
@@ -153,6 +185,7 @@ describe('BriefingPlanetComponent — worker path', () => {
 
   it('reduced motion: drawn once, no animation frame, redrawn only on scroll and resize', async () => {
     reduce = true;
+    pauseWhenInactive.set(true);
     await mount();
     expect(link!.reduce).toBe(true);
     expect(link!.draws.length).toBe(1);

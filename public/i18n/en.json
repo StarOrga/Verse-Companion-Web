@@ -4708,6 +4708,15 @@
         "AE": "United Arab Emirates"
       }
     },
+    "motion": {
+      "title": "Animations",
+      "hint": "The moving background, for example the planet and the stars on the start page.",
+      "pauseWhenInactive": {
+        "label": "Stop when you are not active here",
+        "descOn": "While you work in another window, the background stands still until you come back. That spares your PC next to the game.",
+        "descOff": "The background keeps running as long as the page can be seen, also on a second monitor. It pauses in another tab, minimised or fully covered."
+      }
+    },
     "composer": {
       "title": "Input",
       "hint": "Applies to every message field — new topic, thread reply, and the answer box in the processing mode.",
