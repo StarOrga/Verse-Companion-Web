@@ -7,11 +7,15 @@ import { SceneCameraService } from './scene-camera.service';
 import {
   CameraPose,
   POSES,
+  SCENE_COVER_VEIL,
+  SCENE_EXIT_MS,
   SCENE_FLIGHT_MS,
   SCENE_PUSH_MS,
   WORLD_RECTS,
   doorRects,
   easeInOutCubic,
+  exitAt,
+  exitsHq,
   framedInto,
   framedLikeNews,
   poseAt,
@@ -182,6 +186,35 @@ describe('Shell scene — model', () => {
     expect(poseAt(POSES.verse.cam, POSES.codex.cam, 0.5)).toEqual({ s: 1, x: -162.5, y: -43.75 });
   });
 
+  it('leaves the HQ out first, then across, without a stop or a cut (#571)', () => {
+    const [a, via, b] = [POSES.hq.cam, POSES.verse.cam, POSES.codex.cam];
+    expect(exitAt(a, via, b, 0)).toEqual(a);
+    expect(exitAt(a, via, b, 1)).toEqual(b);
+    // Out: at a third of the way the zoom has shrunk while the camera is not yet on its way across.
+    expect(exitAt(a, via, b, 0.34)).toEqual(poseAt(a, via, easeInOutCubic(0.34 / 0.6)));
+    expect(exitAt(a, via, b, 0.34).s).toBeLessThan(a.s * 0.7);
+    // Across: out at the hub's zoom, the rest is a pan.
+    expect(exitAt(a, via, b, 0.7).s).toBeCloseTo(1, 6);
+    // No cut and no stop: every step moves the centre of the view or the zoom, none of them by a jump.
+    let last = a;
+    for (let i = 1; i <= 100; i++) {
+      const p = exitAt(a, via, b, i / 100);
+      const zoom = Math.abs(Math.log(p.s / last.s));
+      expect(Number.isFinite(p.x + p.y + p.s)).toBe(true);
+      expect(zoom).toBeLessThan(0.1);
+      if (i > 10 && i < 90) expect(zoom + Math.abs(p.x - last.x) + Math.abs(p.y - last.y)).toBeGreaterThan(0.01);
+      last = p;
+    }
+  });
+
+  it('only a way sideways out of the HQ needs the way out first', () => {
+    expect(exitsHq('hq', 'codex')).toBe(true);
+    expect(exitsHq('hq-sub', 'news')).toBe(true);
+    expect(exitsHq('hq', 'hq-sub')).toBe(false);
+    expect(exitsHq('hq', 'verse')).toBe(false); // the hub's view is the way out
+    expect(exitsHq('codex', 'hq')).toBe(false);
+  });
+
   it('zoomAbout keeps the clicked screen point in place', () => {
     const p = zoomAbout(POSES.codex.cam, 1.12, 30, 20);
     const base = POSES.codex.cam;
@@ -301,6 +334,67 @@ describe('Shell scene — camera and component', () => {
     expect(scene().style.getPropertyValue('--o-gallery')).toBe('0');
     await go('/hq');
     expect(scene().style.getPropertyValue('--scene-veil')).toBe('0.38');
+  });
+
+  it('keeps the zoomed-in planet under the HQ star chart, only dimmed (#571)', async () => {
+    await go('/hq');
+    const planet = el().querySelector('.o.planet') as HTMLElement;
+    const near = el().querySelector('.tilt.near') as HTMLElement;
+    cam.covered.set(true);
+    fixture.detectChanges();
+    expect(scene().style.getPropertyValue('--o-planet')).toBe('1');
+    expect(getComputedStyle(near).visibility).toBe('visible');
+    expect(getComputedStyle(near).opacity).toBe('1');
+    expect(getComputedStyle(planet).visibility).toBe('visible');
+    expect(scene().style.getPropertyValue('--scene-veil')).toBe(String(SCENE_COVER_VEIL));
+    // The page is still there while the camera leaves: the veil already belongs to the next pose.
+    await go('/codex');
+    expect(scene().style.getPropertyValue('--scene-veil')).toBe('0');
+  });
+
+  it('parks the planet under the chart once the camera stands and wakes it with the next flight', async () => {
+    await go('/hq');
+    world().getAnimations()[0].finish();
+    await world().getAnimations()[0]?.finished;
+    await Promise.resolve();
+    vi.useFakeTimers();
+    try {
+      cam.planetState.set('drawn');
+      cam.covered.set(true);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.planetParked()).toBe(false);
+      vi.advanceTimersByTime(SCENE_FLIGHT_MS + 200);
+      expect(fixture.componentInstance.planetParked()).toBe(true);
+      void cam.flyTo('codex');
+      fixture.detectChanges();
+      expect(fixture.componentInstance.planetParked()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('flies out of the HQ in two phases; a click on the way out goes on outwards first', async () => {
+    let t = 0;
+    cam.now = () => t;
+    await go('/hq');
+    world().getAnimations()[0].finish();
+    await new Promise((r) => setTimeout(r));
+    await go('/codex');
+    const ends = (): unknown[] => {
+      const [anim] = world().getAnimations();
+      const frames = (anim.effect as KeyframeEffect).getKeyframes();
+      return [anim.effect!.getTiming().duration, frames[0]['transform'], frames.at(-1)!['transform']];
+    };
+    expect(ends()).toEqual([SCENE_EXIT_MS, poseTransform(POSES.hq.cam), poseTransform(POSES.codex.cam)]);
+    t = SCENE_EXIT_MS * 0.3;
+    expect(cam.outbound()).toBe(true);
+    const mid = cam.current();
+    await go('/verse/news');
+    expect(ends()).toEqual([SCENE_EXIT_MS, poseTransform(mid), poseTransform(cam.camOf('news'))]);
+    t += SCENE_EXIT_MS * 0.8;
+    expect(cam.outbound()).toBe(false);
+    await go('/codex');
+    expect(ends()[0]).toBe(SCENE_FLIGHT_MS);
   });
 
   it('crossfades in 420 ms instead of flying under reduced motion (C8)', async () => {

@@ -7,7 +7,9 @@ import {
   ScenePoseId,
   VerseAnchors,
   VwRect,
+  SCENE_EXIT_OUT,
   easeInOutCubic,
+  exitAt,
   poseCam,
   poseAt,
   poseTransform,
@@ -19,12 +21,16 @@ export const SCENE_GHOST_CLASS = 'scene-ghost';
 
 /** Keyframes per flight: enough that the linear segments between them read as the curve. */
 const SAMPLES = 32;
+/** The longer two-phase flight out of the HQ. */
+const EXIT_SAMPLES = 48;
 
 export interface SceneFlyOptions {
   /** Start pose; default = wherever the camera stands right now (mid-flight retarget). */
   from?: ScenePoseId | CameraPose;
   /** Flight length; default 1100 ms. Ignored under reduced motion (420 ms crossfade). */
   durationMs?: number;
+  /** Fly out to this pose first, then across to the target, as one move (leaving the HQ). */
+  via?: CameraPose;
   /**
    * State that belongs to the new scene (target pose, push veil): applied as the flight starts —
    * under reduced motion inside the crossfade, so the old scene state is captured untouched.
@@ -35,6 +41,7 @@ export interface SceneFlyOptions {
 interface Flight {
   from: CameraPose;
   to: CameraPose;
+  via?: CameraPose;
   start: number;
   duration: number;
 }
@@ -64,7 +71,10 @@ export class SceneCameraService {
   readonly target = signal<ScenePoseId>('verse');
   /** A pushed-in (detail) page: extra veil. */
   readonly pushed = signal(false);
-  /** A page draws its own world over the scene (HQ star chart): the scene keeps its sky and parks its planets. */
+  /**
+   * The HQ star chart stands over the scene. The planet stays, zoomed in, as its ground: it is dimmed and, once the
+   * camera stands, no longer redrawn. It is never hidden, so nothing pops when a page comes or goes (#571).
+   */
   readonly covered = signal(false);
   readonly flying = signal(false);
   /** Bumped on every reduced-motion jump so the crossfade restarts. */
@@ -151,7 +161,13 @@ export class SceneCameraService {
     if (!f) return this.pose;
     const t = f.duration > 0 ? (this.now() - f.start) / f.duration : 1;
     if (t >= 1) return f.to;
-    return poseAt(f.from, f.to, easeInOutCubic(t));
+    return along(f, t);
+  }
+
+  /** An exit flight is still on its first leg: a retarget now has to go on outwards first. */
+  outbound(): boolean {
+    const f = this.flight;
+    return !!f?.via && (this.now() - f.start) / f.duration < SCENE_EXIT_OUT;
   }
 
   /**
@@ -182,12 +198,13 @@ export class SceneCameraService {
     this.moveMs.set(duration);
     const worldFrames: Keyframe[] = [];
     const skyFrames: Keyframe[] = [];
-    for (let i = 0; i <= SAMPLES; i++) {
-      const p = poseAt(from, dest, easeInOutCubic(i / SAMPLES));
-      worldFrames.push({ transform: poseTransform(p), offset: i / SAMPLES });
-      skyFrames.push({ transform: skyTransform(p), offset: i / SAMPLES });
+    const flight: Flight = { from, to: dest, via: opts.via, start: this.now(), duration };
+    const samples = opts.via ? EXIT_SAMPLES : SAMPLES;
+    for (let i = 0; i <= samples; i++) {
+      const p = along(flight, i / samples);
+      worldFrames.push({ transform: poseTransform(p), offset: i / samples });
+      skyFrames.push({ transform: skyTransform(p), offset: i / samples });
     }
-    const flight: Flight = { from, to: dest, start: this.now(), duration };
     this.flight = flight;
     this.pose = dest;
     this.flying.set(true);
@@ -274,6 +291,11 @@ export class SceneCameraService {
     this.settle = null;
     s?.();
   }
+}
+
+/** Where a flight stands at linear time `t` (0…1). */
+function along(f: Flight, t: number): CameraPose {
+  return f.via ? exitAt(f.from, f.via, f.to, t) : poseAt(f.from, f.to, easeInOutCubic(t));
 }
 
 function same(a: CameraPose, b: CameraPose): boolean {

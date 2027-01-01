@@ -173,7 +173,7 @@ export class HqShellComponent {
     });
     // A feedback topic says which of the two was on screen (#552).
     inject(PageModesService).publish('hq', () => (this.viewable() ? this.view.view() : null), destroyRef);
-    // The chart brings its own planets: the shell's scene keeps only its sky behind it.
+    // The chart stands over the scene's planet, zoomed in as its ground: the scene dims it and stops redrawing it.
     const scene = inject(SceneCameraService);
     effect(() => scene.covered.set(this.chartOn()));
     destroyRef.onDestroy(() => {

@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, effect, inject, untracked, viewChild } from '@angular/core';
+import { NavigationCancel, NavigationError, NavigationSkipped, NavigationStart, Router } from '@angular/router';
+import { isHqPose, sceneTargetOf } from '../../shell/scene/scene.model';
 import { type Rgb, type SurfaceSpot, spotOf } from '../world/hq-world.model';
 import { HqChartEngine } from './hq-chart.engine';
 import { type ChartBody, ChartLens, type ChartPose, type ChartWindow, discsOf, mixPose, poseFor, poseGap } from './hq-chart.scene';
 import { HqChartService } from './hq-chart.service';
+import { ChartHandover } from './hq-chart-handover';
 
 const FLIGHT_MS = 1150;
 const ENTRANCE_MS = 1900;
@@ -63,6 +66,11 @@ export class HqChartStageComponent {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    // Leaving the HQ: the picture moves over to the shell's scene before the page under it goes.
+    const nav = inject(Router).events.subscribe((e) => {
+      if (e instanceof NavigationStart && !isHqPose(sceneTargetOf(e.url).pose)) this.handOver();
+      else if (e instanceof NavigationStart || e instanceof NavigationCancel || e instanceof NavigationError || e instanceof NavigationSkipped) this.takeBack();
+    });
     this.chart.poke = () => this.wake();
     // Everything a picture depends on; a change starts a flight or, at rest, one more frame.
     effect(() => {
@@ -77,11 +85,14 @@ export class HqChartStageComponent {
     });
     afterNextRender(() => this.zone.runOutsideAngular(() => this.start(destroyRef)));
     destroyRef.onDestroy(() => {
+      nav.unsubscribe();
       cancelAnimationFrame(this.raf);
       clearTimeout(this.gone);
       clearTimeout(this.stand);
-      this.engine?.destroy();
+      const engine = this.engine;
       this.engine = null;
+      if (this.handover) this.handover.finish(() => engine?.destroy());
+      else engine?.destroy();
       this.chart.poke = () => undefined;
     });
   }
@@ -127,6 +138,21 @@ export class HqChartStageComponent {
       removeEventListener('pointermove', move);
     });
     this.aim();
+  }
+
+  private handover: ChartHandover | null = null;
+
+  private handOver(): void {
+    if (this.handover || this.still || !this.engine?.ready) return;
+    this.handover = ChartHandover.begin(this.host, this.cv().nativeElement);
+    // The moved canvas shows its picture at once, not with the next frame of the resting loop.
+    const win = this.chart.window();
+    if (this.handover && win && this.goal) this.picture(performance.now(), win);
+  }
+
+  private takeBack(): void {
+    this.handover?.cancel();
+    this.handover = null;
   }
 
   /** The canvas covers the window from the page's top left corner on, wherever the HQ frame itself stands. */
