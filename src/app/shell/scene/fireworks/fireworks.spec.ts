@@ -5,7 +5,7 @@ import { KIND, Particle, ShellPlan, ShellType, writeShell, writeTwinkle } from '
 import { ACTS, Act } from './firework-acts';
 import { FIREWORK_STORAGE_KEY, FireworkDeskService } from './firework-desk.service';
 import { COST, FireworkShow, ShowView } from './firework-show';
-import { isNewYearShow } from './new-year';
+import { isNewYearShow, isNewYearsDay } from './new-year';
 import { FLOATS, ParticleRing } from './particle-ring';
 
 const TYPES: readonly ShellType[] = ['peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crossette', 'crackle'];
@@ -28,6 +28,13 @@ describe('New Year\'s fireworks', () => {
     expect(isNewYearShow(new Date(2026, 11, 31, 12, 0))).toBe(true);
     expect(isNewYearShow(new Date(2027, 0, 1, 23, 59))).toBe(true);
     expect(isNewYearShow(new Date(2027, 0, 2, 0, 0))).toBe(false);
+  });
+
+  it('knows 1 January from its first to its last minute', () => {
+    expect(isNewYearsDay(new Date(2026, 11, 31, 23, 59, 59))).toBe(false);
+    expect(isNewYearsDay(new Date(2027, 0, 1, 0, 0, 0))).toBe(true);
+    expect(isNewYearsDay(new Date(2027, 0, 1, 23, 59, 59))).toBe(true);
+    expect(isNewYearsDay(new Date(2027, 0, 2, 0, 0, 0))).toBe(false);
   });
 
   it('comes back every year', () => {
@@ -186,6 +193,85 @@ describe('New Year\'s fireworks', () => {
     });
   });
 
+  describe('how much goes up by itself', () => {
+    /** The show over a real ring of a desktop's size; counts what each act bursts, second by second. */
+    const watch = (setup: (s: FireworkShow) => void, seconds: number, during?: (s: FireworkShow, t: number) => void) => {
+      const ring = new ParticleRing(2_000, 900_000);
+      let clock = 0, flashes = 0, peak = 0;
+      const perSecond: number[] = [];
+      const show = new FireworkShow((pinned, w) => ring.write(clock, pinned, (v) => v, (emit) => w((p) => {
+        if (p.kind === KIND.flash) flashes++;
+        emit(p);
+      })), seeded(9), ring);
+      setup(show);
+      for (let i = 0; i < seconds * 30; i++) {
+        during?.(show, clock);
+        show.step(1 / 30, DESKTOP);
+        clock += 1 / 30;
+        ring.settle(clock);
+        peak = Math.max(peak, ring.used);
+        if (i % 30 === 29) perSecond.push(flashes), (flashes = 0);
+      }
+      return { perSecond, total: perSecond.reduce((a, b) => a + b, 0), peak };
+    };
+    const act = (one: Act, over: Partial<Pick<FireworkShow, 'amount' | 'newDay'>> = {}) => (s: FireworkShow): void => {
+      for (const a of ACTS) s.on[a] = a === one;
+      Object.assign(s, over);
+    };
+
+    it('sends up far more on 1 January, above all on the planet, without a gap', () => {
+      const day = watch(act('twinkle'), 20), fire = watch(act('twinkle', { newDay: true }), 20);
+      expect(fire.total).toBeGreaterThan(day.total * 6);
+      expect(Math.min(...fire.perSecond)).toBeGreaterThan(150);
+      for (const [one, times] of [['rocket', 3.5], ['hq', 2.5], ['giant', 6]] as const) {
+        expect(watch(act(one, { newDay: true }), 60).total, one).toBeGreaterThan(watch(act(one), 60).total * times);
+      }
+    });
+
+    it('turns to continuous fire at midnight while it runs', () => {
+      const { perSecond } = watch(act('twinkle'), 20, (s, t) => (s.newDay = t >= 10));
+      const mean = (a: number[]): number => a.reduce((x, y) => x + y, 0) / a.length;
+      expect(mean(perSecond.slice(0, 10))).toBeLessThan(50);
+      expect(mean(perSecond.slice(11))).toBeGreaterThan(200);
+    });
+
+    it('launches nothing by itself at 0 %, but still what is pressed', () => {
+      for (const newDay of [false, true]) {
+        expect(watch((s) => Object.assign(s, { amount: 0, newDay }), 30).total).toBe(0);
+        const byHand = watch((s) => {
+          Object.assign(s, { amount: 0, newDay });
+          for (let i = 0; i < 3; i++) s.press('giant');
+        }, 10);
+        expect(byHand.total).toBe(3);
+      }
+    });
+
+    it('launches five times as many at 500 %', () => {
+      for (const one of ACTS) {
+        const ratio = watch(act(one, { amount: 5 }), 120).total / watch(act(one), 120).total;
+        expect(ratio, one).toBeGreaterThan(4);
+        expect(ratio, one).toBeLessThan(6);
+      }
+    });
+
+    it('stays bounded at 500 % on 1 January and leaves room for the reader', () => {
+      const { peak, perSecond } = watch((s) => Object.assign(s, { amount: 5, newDay: true }), 40);
+      expect(peak).toBeLessThan(600_000);
+      expect(Math.min(...perSecond.slice(2))).toBeGreaterThan(500);
+    });
+
+    it('knows when the reader fills the sky', () => {
+      const show = new FireworkShow(() => undefined, seeded(1));
+      show.step(1 / 30, DESKTOP);
+      expect(show.joined).toBe(false);
+      show.press('rocket');
+      show.step(1 / 30, DESKTOP);
+      expect(show.joined).toBe(true);
+      for (let i = 0; i < 400; i++) show.step(1 / 30, DESKTOP);
+      expect(show.joined).toBe(false);
+    });
+  });
+
   describe('launched by hand', () => {
     /** The real show over the real ring, without a screen: every particle still burning is checked for its place. */
     const sky = (base: number, max: number) => {
@@ -295,6 +381,22 @@ describe('New Year\'s fireworks', () => {
       desk.launch('hq');
       expect(got).toEqual(Array(100).fill('giant'));
       expect(desk.live()).toBe(false);
+    });
+
+    it('stores the amount, and reads what was stored before there was one', () => {
+      const first = TestBed.inject(FireworkDeskService);
+      expect(first.amount()).toBe(1);
+      first.setAmount(9);
+      expect(first.amount()).toBe(5);
+      first.setAmount(0);
+      TestBed.resetTestingModule();
+      expect(TestBed.inject(FireworkDeskService).amount()).toBe(0);
+      const { amount: _, ...old } = JSON.parse(localStorage.getItem(FIREWORK_STORAGE_KEY)!);
+      localStorage.setItem(FIREWORK_STORAGE_KEY, JSON.stringify({ ...old, tempo: 0.5 }));
+      TestBed.resetTestingModule();
+      const again = TestBed.inject(FireworkDeskService);
+      expect(again.amount()).toBe(1);
+      expect(again.tempo()).toBe(0.5);
     });
 
     it('remembers its settings for this New Year\'s only', () => {

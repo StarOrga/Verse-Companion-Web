@@ -239,9 +239,9 @@ function writeCrackle(star: Body, t0: number, life: number, s: ShellPlan, rnd: (
   }
 }
 
-/** One of the thousands far down: a pop of a few sparks over a town, and its light on the ground. */
-export function writeTwinkle(from: Vec3, up: Vec3, radius: number, colour: Rgb, rnd: () => number, emit: Emit): void {
-  const p = add(from, up, radius * (0.9 + rnd() * 0.8)), n = 9 + Math.floor(rnd() * 9), k = 2.6;
+/** One of the thousands far down: a pop of a few sparks over a town, and its light on the ground. `sparse`: about half the sparks. */
+export function writeTwinkle(from: Vec3, up: Vec3, radius: number, colour: Rgb, rnd: () => number, emit: Emit, sparse = false): void {
+  const p = add(from, up, radius * (0.9 + rnd() * 0.8)), n = sparse ? 6 + Math.floor(rnd() * 4) : 9 + Math.floor(rnd() * 9), k = 2.6;
   const rise = 0.35 + rnd() * 0.25, climb: Body = { p: from, v: scale(up, (radius * 1.3) / glide(1, rise)), up, k: 1, vt: 0 };
   emit({ ...climb, at: 0, life: rise, size: 1, c1: GOLD, c2: GOLD, kind: KIND.ember });
   emit({ p, v: [0, 0, 0], up, k: 1, vt: 0, at: rise, life: 0.3, size: radius * 1.5, c1: colour, c2: colour, kind: KIND.flash });

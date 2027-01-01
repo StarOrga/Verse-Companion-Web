@@ -11289,6 +11289,7 @@
     "title": "Feuerwerk",
     "open": "Feuerwerk selbst zünden",
     "auto": "Von selbst",
+    "amount": "Menge",
     "tempo": "Tempo",
     "launch": {
       "twinkle": "Städte zünden",
