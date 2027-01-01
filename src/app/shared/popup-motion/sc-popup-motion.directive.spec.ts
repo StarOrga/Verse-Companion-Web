@@ -49,7 +49,9 @@ class HostComponent {
   readonly motions = viewChildren(ScPopupMotionDirective);
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** The real timer, also while `holdTimers()` has stopped the directive's own. */
+const realTimeout = window.setTimeout.bind(window);
+const sleep = (ms: number) => new Promise((r) => realTimeout(r, ms));
 /** Waits for a condition instead of a wall-clock guess: a loaded full-suite run is slow. */
 async function until(ok: () => boolean, ms = 3000): Promise<void> {
   const end = performance.now() + ms;
@@ -174,6 +176,7 @@ describe('ScPopupMotionDirective (Vektor-Aufriss)', () => {
   });
 
   it('C2: a window that grows while it opens keeps the frame on its real box', async () => {
+    holdTimers();
     const f = mount((c) => { c.showSmall.set(false); c.showLarge.set(true); });
     await f.whenStable();
     const win = f.nativeElement.querySelector('.win') as HTMLElement;
