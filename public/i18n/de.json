@@ -4702,6 +4702,15 @@
         "AE": "Vereinigte Arabische Emirate"
       }
     },
+    "motion": {
+      "title": "Animationen",
+      "hint": "Der bewegte Hintergrund, zum Beispiel Planet und Sterne auf der Startseite.",
+      "pauseWhenInactive": {
+        "label": "Anhalten, wenn du hier nicht aktiv bist",
+        "descOn": "Arbeitest du in einem anderen Fenster, steht der Hintergrund still, bis du zurückkommst. Das entlastet deinen PC neben dem Spiel.",
+        "descOff": "Der Hintergrund läuft weiter, solange die Seite zu sehen ist, auch auf dem zweiten Bildschirm. Er pausiert in einem anderen Tab, minimiert oder ganz verdeckt."
+      }
+    },
     "composer": {
       "title": "Eingabe",
       "hint": "Gilt für jedes Nachrichtenfeld — neues Thema, Antwort im Thread, Antwortfeld im Abarbeiten-Modus.",
