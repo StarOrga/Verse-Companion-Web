@@ -166,7 +166,7 @@ export interface LogGroup {
   /** The wording with names, numbers and paths taken out — the same for every occurrence. */
   template: string;
   count: number;
-  /** Class name of the first occurrence, when the line named one. */
+  /** Class name, else the game file, of the first occurrence, when the line named one. */
   example: string | null;
 }
 
@@ -188,6 +188,12 @@ export function templateOf(message: string): string {
     .slice(0, MAX_TEMPLATE);
 }
 
+/** `part Data/…/armor/syfb_helmet_01.cdf: …` is about that file, whatever class names its folders look like. */
+function exampleOf(message: string): string | null {
+  const file = /\b(?:Data|Objects|UI|Libs)[\\/][^\s"'|:]*?([^\s"'|:\\/.]+)\.\w+/i.exec(message)?.[1];
+  return file ?? /\b[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b/.exec(message)?.[0] ?? null;
+}
+
 export class LogGroups {
   private readonly groups = new Map<string, LogGroup>();
   warnings = 0;
@@ -207,7 +213,7 @@ export class LogGroups {
       return;
     }
     if (!template || this.groups.size >= MAX_GROUPS) return;
-    const example = /\b[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b/.exec(redactHome(message))?.[0] ?? null;
+    const example = exampleOf(redactHome(message));
     this.groups.set(key, { level, template, count: 1, example: example && NAME.test(example) ? example : null });
   }
 

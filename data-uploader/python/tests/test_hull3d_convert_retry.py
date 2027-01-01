@@ -57,7 +57,7 @@ def _fake_converter(seen, fail_with_textures: bool):
 
 def test_a_material_the_converter_cannot_read_is_retried_texture_free(tmp_path, monkeypatch):
     exp, cga, seen = _exporter(tmp_path), _mirror(tmp_path), []
-    monkeypatch.setattr(hull3d_mod.subprocess, "run", _fake_converter(seen, True))
+    monkeypatch.setattr(hull3d_mod, "run_converter", _fake_converter(seen, True))
     out = tmp_path / "raw.glb"
     exp._cgf_to_glb(cga, tmp_path / "work" / "Data", "paint.mtl", out)
     assert seen == [True, False]
@@ -66,7 +66,7 @@ def test_a_material_the_converter_cannot_read_is_retried_texture_free(tmp_path, 
 
 def test_a_hull_that_converts_first_time_keeps_its_material(tmp_path, monkeypatch):
     exp, cga, seen = _exporter(tmp_path), _mirror(tmp_path), []
-    monkeypatch.setattr(hull3d_mod.subprocess, "run", _fake_converter(seen, False))
+    monkeypatch.setattr(hull3d_mod, "run_converter", _fake_converter(seen, False))
     exp._cgf_to_glb(cga, tmp_path / "work" / "Data", "paint.mtl", tmp_path / "raw.glb")
     assert seen == [True]
     assert (cga.parent / "paint.mtl").read_bytes() == MTL_XML

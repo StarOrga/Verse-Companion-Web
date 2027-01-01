@@ -21,9 +21,10 @@ const MAX_LOG_CHARS = 300;
  *
  * Extraction (and every other job): generous enough to clear the longest
  * opaque stages (open the archive, decompress the DataCore). The 3D build
- * (`skin`) runs cgf-converter (up to 600 s per call) and gltf-transform (up to
- * 900 s per call) — its window has to outlast the longest single tool call, or
- * a slow part is reported as a hang.
+ * (`skin`) runs gltf-transform (up to 900 s per call, silent) — its window has
+ * to outlast the longest silent tool call, or a slow part is reported as a hang.
+ * cgf-converter may take longer on a busy PC, but says every two minutes that it
+ * is still at it (`python/sc_extract/converter_run.py`).
  */
 export const JOB_STALL_MS = 5 * 60_000;
 export const SKIN_STALL_MS = 20 * 60_000;

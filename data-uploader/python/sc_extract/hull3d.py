@@ -40,6 +40,7 @@ from typing import Callable, Dict, List, Optional
 
 from . import stage_timing
 from .converter_report import is_transient
+from .converter_run import run_converter
 from .p4k_index import P4KEntry, P4KNames
 
 LogFn = Callable[[str, str], None]
@@ -297,7 +298,7 @@ class Hull3DExporter:
         # before a hull that may take minutes, and names the hull if it hangs.
         self.log("info", f"  convert {cga_disk.name}")
         with stage_timing.timed("convert"):
-            r = subprocess.run(cmd, cwd=str(cga_disk.parent), capture_output=True, timeout=600)
+            r = run_converter(cmd, cwd=str(cga_disk.parent), log=self.log, name=cga_disk.name)
             if mtl_rel and self._bad_material(r, produced):
                 # Converter bug on a material with two texture slots it cannot
                 # name (RSI Salvation, VNCL Blade): the geometry is fine, and
@@ -308,7 +309,7 @@ class Hull3DExporter:
                 mtl_disk.write_bytes(strip_mtl_textures(mtl_disk.read_bytes()))
                 self.log("info", f"  {cga_disk.name}: material texture slots the converter "
                                  "cannot read — converted with a texture-free copy")
-                r = subprocess.run(cmd, cwd=str(cga_disk.parent), capture_output=True, timeout=600)
+                r = run_converter(cmd, cwd=str(cga_disk.parent), log=self.log, name=cga_disk.name)
         # cgf-converter's exit code is unreliable (non-zero on success in some
         # paths), so the freshly-produced output file is the success signal —
         # robust now that any stale glb was unlinked above. rc is logged only.

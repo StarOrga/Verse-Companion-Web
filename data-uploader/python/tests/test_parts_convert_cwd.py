@@ -42,7 +42,7 @@ def test_converter_runs_from_the_scratch_root_with_the_tree_intact(tmp_path, mon
         write_glb(mesh.with_suffix(".glb"), gltf, b"")
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(parts_mod.subprocess, "run", fake_converter)
+    monkeypatch.setattr(parts_mod, "run_converter", fake_converter)
     scratch = tmp_path / "work" / "part_0123456789ab"
 
     produced = _store(tmp_path).convert_raw(MESH, MTL, scratch)
@@ -81,14 +81,14 @@ def test_material_with_unnamed_texture_slots_is_retried_texture_free(tmp_path, m
         write_glb(mesh.with_suffix(".glb"), {"asset": {"version": "2.0", "generator": "x" * 256}}, b"")
         return SimpleNamespace(returncode=0, stdout=b"")
 
-    monkeypatch.setattr(parts_mod.subprocess, "run", fake_converter)
+    monkeypatch.setattr(parts_mod, "run_converter", fake_converter)
     produced = store.convert_raw(MESH, MTL, tmp_path / "work" / "part_a")
     assert seen == [True, False] and produced.exists()
 
 
 def test_unconvertible_mesh_reports_the_converter_reason(tmp_path, monkeypatch):
     out = b"  ArgumentException: boom\r\n"
-    monkeypatch.setattr(parts_mod.subprocess, "run",
+    monkeypatch.setattr(parts_mod, "run_converter",
                         lambda cmd, **kw: SimpleNamespace(returncode=1, stdout=out))
     try:
         _store(tmp_path).convert_raw(MESH, None, tmp_path / "work" / "part_b")

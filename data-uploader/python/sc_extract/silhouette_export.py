@@ -30,13 +30,13 @@ import os
 import re
 import shutil
 import struct
-import subprocess
 import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from .converter_run import run_converter
 from .glb_materials import read_glb, strip_noop_skins
 from .stage_timing import timed
 from .hull3d import _safe_join, safe_id
@@ -631,7 +631,7 @@ class SilhouetteExporter:
         produced.unlink(missing_ok=True)
         cmd = [str(self.cfg.cgf_converter), mesh_disk.name, "-glb",
                "-objectdir", str(objectdir), "-loglevel", "Error"]
-        r = subprocess.run(cmd, cwd=str(mesh_disk.parent), capture_output=True, timeout=600)
+        r = run_converter(cmd, cwd=str(mesh_disk.parent), log=self.cfg.on_log, name=mesh_disk.name)
         if not produced.exists() or produced.stat().st_size < 256:
             raise RuntimeError(
                 f"{CONVERTER_NO_OUTPUT} for {mesh_disk.name} (rc={r.returncode}{_stderr_tail(r)})")

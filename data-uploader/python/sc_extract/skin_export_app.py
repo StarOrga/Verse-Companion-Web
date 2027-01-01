@@ -617,6 +617,19 @@ def _mark_incomplete(package_dir: Path, missing: List[str]) -> None:
         marker.write_text("\n".join(missing), encoding="utf-8")
 
 
+def _name_lost_packages(failed: List[dict], per_line: int = 8, max_lines: int = 5) -> None:
+    """Say which packages stay as they are on the server. A part's own warning
+    comes once and names the part only, while ten packages may wait for it. Short
+    lines: the run report cuts a long one. ``packages not built: `` is read by
+    the guard that files the report (`supabase/functions/posthog-signal`)."""
+    names = [f["className"] for f in failed]
+    shown = names[:per_line * max_lines]
+    for i in range(0, len(shown), per_line):
+        rest = len(names) - len(shown) if i + per_line >= len(shown) else 0
+        log("warn", "packages not built: " + ", ".join(shown[i:i + per_line])
+                    + (f", +{rest} more" if rest else ""))
+
+
 def _package_done(ship_dir: Path) -> bool:
     return (ship_dir / "package.json").exists() and not (ship_dir / PACKAGE_RETRY).exists()
 
@@ -1031,6 +1044,7 @@ def main() -> int:
         if run is not None and run.pkg:
             run_result["failed_packages"] = run.pkg.failed
             run_result["withheld_packages"] = run.pkg.withheld
+            _name_lost_packages(run.pkg.failed)
             run.pkg.store.flush()  # rows of in-process ships since the last checkpoint
         if args.package or args.fps or args.items:
             if run is not None and run.pkg:

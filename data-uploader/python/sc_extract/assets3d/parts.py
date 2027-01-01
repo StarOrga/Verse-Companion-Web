@@ -24,7 +24,6 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,6 +32,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from .. import glb_materials, stage_timing
 from ..build_cache import copy_whole
 from ..converter_report import is_transient, timed_out
+from ..converter_run import run_converter
 
 LogFn = Callable[[str, str], None]
 # (in_glb, out_glb, texture_size, simplify_error) -> None; raises on failure.
@@ -568,12 +568,12 @@ class PartStore:
         # before a part that may take minutes, and names the part if it hangs.
         self.log("info", f"  convert {geometry_path}")
         with stage_timing.timed("convert"):
-            r = subprocess.run(cmd, cwd=str(root), capture_output=True, timeout=600)
+            r = run_converter(cmd, cwd=str(root), log=self.log, name=geometry_path)
             if self._bad_material(r, produced) and material_path and self.exists(material_path):
                 # Converter bug on materials with unnamed texture slots: the
                 # geometry is fine, so retry with a texture-free material.
                 mtl.write_bytes(glb_materials.strip_mtl_textures(self.read(material_path)))
-                r = subprocess.run(cmd, cwd=str(root), capture_output=True, timeout=600)
+                r = run_converter(cmd, cwd=str(root), log=self.log, name=geometry_path)
         if not produced.exists() or produced.stat().st_size < 256:
             raise RuntimeError(f"cgf-converter produced no glb (rc={r.returncode}"
                                f"{self._converter_reason(r)})")

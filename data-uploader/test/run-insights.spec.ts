@@ -106,6 +106,16 @@ describe('LogGroups', () => {
     expect(g.list()[1]?.example).toBe('AEGS_A');
     expect(g.counts()).toEqual({ warnings: 3, errors: 1, warning_kinds: 2 });
   });
+
+  it('names the game file a part warning is about, and counts all its timeouts as one wording', () => {
+    const g = new LogGroups();
+    for (const [part, s] of [['srvl/m_srvl_helmet_01_06.cdf', 612], ['syfb/syfb_flightsuit_helmet_01.cdf', 1804]] as const) {
+      g.add({ type: 'log', level: 'warn', message: `  part Data/Objects/Characters/Human/male_v7/armor/${part}: ConverterTimeout: timed out after ${s} s (3 s of CPU)` });
+    }
+    expect(g.list()).toEqual([
+      { level: 'warn', count: 2, example: 'm_srvl_helmet_01_06', template: 'part <path>: ConverterTimeout: timed out after # s (# s of CPU)' },
+    ]);
+  });
 });
 
 describe('findingsOf', () => {

@@ -278,6 +278,8 @@ A package whose part file is gone or damaged on disk is marked (`package.retry`)
 again by the next run, and counts too. The extract stays until both parts landed or were given up.
 An outline the converter is known not to produce (`final` in `silhouettes/skips.json`)
 and a ship without hardpoint anchors keep nothing open.
+A converter that gets on slowly next to a busy PC is no timeout: its limit counts CPU time,
+and the clock only ends one that stands still or runs for an hour (`converter_run.py`).
 A tool timeout, a full disk or a locked file is never cached as "has no geometry":
 the hull (`retry` in skins.json) or package (`package.retry` next to package.json)
 is built again within that limit. Until then neither is uploaded: the complete one on

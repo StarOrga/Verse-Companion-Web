@@ -38,7 +38,7 @@ def test_a_part_conversion_logs_its_path_before_the_converter_runs(tmp_path, mon
                   {"asset": {"version": "2.0", "generator": "x" * 256}}, b"")
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(parts_mod.subprocess, "run", fake_converter)
+    monkeypatch.setattr(parts_mod, "run_converter", fake_converter)
     store = PartStore(tmp_path / "store", FILES.__getitem__, FILES.__contains__,
                       tmp_path / "cgf-converter.exe", lambda *a, **k: None, tmp_path / "work",
                       on_log=lambda lvl, m: logs.append((lvl, m)))
@@ -61,7 +61,7 @@ def test_a_hull_conversion_logs_its_mesh_before_the_converter_runs(tmp_path, mon
         (Path(cwd) / cmd[1]).with_suffix(".glb").write_bytes(b"g" * 5000)
         return SimpleNamespace(returncode=0, stdout=b"")
 
-    monkeypatch.setattr(hull3d_mod.subprocess, "run", fake_converter)
+    monkeypatch.setattr(hull3d_mod, "run_converter", fake_converter)
     exp._cgf_to_glb(cga, tmp_path / "work" / "Data", None, tmp_path / "raw.glb")
     assert logs == [("info", "  convert hull.cga")]
 

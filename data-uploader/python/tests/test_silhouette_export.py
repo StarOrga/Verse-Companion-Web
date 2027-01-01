@@ -209,7 +209,7 @@ def _exporter_with_real_cwd(tmp_path, monkeypatch, files: dict):
         return real_run([sys.executable, "-c", "import shutil,sys; shutil.copy(sys.argv[1], sys.argv[2])",
                          str(template), out], cwd=cwd, capture_output=True, check=True)
 
-    monkeypatch.setattr(silhouette_export.subprocess, "run", fake_converter)
+    monkeypatch.setattr(silhouette_export, "run_converter", fake_converter)
     cfg = SilhouetteExportConfig(cgf_converter=tmp_path / "cgf-converter.exe", work_dir=tmp_path / "w",
                                  cache_dir=tmp_path / "cache", tool_version="0.0.0",
                                  on_log=lambda level, msg: None)
@@ -273,7 +273,7 @@ def _failing_exporter(tmp_path, monkeypatch, files: dict, logs: list):
     def no_output(cmd, cwd=None, **kwargs):
         return SimpleNamespace(returncode=1, stdout=b"", stderr=b"boom")
 
-    monkeypatch.setattr(silhouette_export.subprocess, "run", no_output)
+    monkeypatch.setattr(silhouette_export, "run_converter", no_output)
     converter = tmp_path / "cgf-converter.exe"
     converter.write_bytes(b"v1")
     cfg = SilhouetteExportConfig(cgf_converter=converter, work_dir=tmp_path / "w",
