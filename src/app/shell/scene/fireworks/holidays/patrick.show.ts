@@ -82,7 +82,7 @@ export class PatrickShow extends HolidayShow {
       for (let i = 0; i < n; i++) {
         const u = (i + rnd()) / n, across = rnd(), colour = RAINBOW[Math.min(6, Math.floor(across * 7))], a = Math.PI * u, r = half * 1.02 - band * across;
         const at = grow * u + rnd() * 0.15, life = RAINBOW_S - at - 1.3 * rnd();
-        const p: Vec3 = [side * (half - r * Math.cos(a)), 0.995 - drop * u * u + r * Math.sin(a) * 1.05, -0.03];
+        const p: Vec3 = [side * (half - r * Math.cos(a)), 0.995 - drop * u * u + r * Math.sin(a) * 0.8, -0.03];
         emit({ p, v: [0, 0, 0], up: [0, 1, 0], k: 1, vt: 0, at, life, size: 1.7 + 0.9 * rnd(), c1: scale(colour, dim), c2: scale(colour, dim), kind: KIND.glow });
         if (i % 3 === 0) emit({ p, v: scale(anyDirection(rnd), unit * 0.01), up: [0, 1, 0], k: 1.2, vt: unit * (0.04 + 0.08 * rnd()), at: at + life * 0.82, life: 1.4 + 1.6 * rnd(), size: 1.1, c1: colour, c2: GOLD, kind: KIND.ember });
       }
