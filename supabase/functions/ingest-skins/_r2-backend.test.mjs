@@ -28,7 +28,11 @@ function b2({ stored = {}, bucket = {}, b = 99, total = { bytes: 5, at: Date.now
   const cfg = {
     origin: 'https://s3.test', accountId: '', bucket: 'b', quotaBytes: 100, analyticsToken: '',
     book: {
-      spend: async (kind) => { asked.push(`spend ${kind}`); if (kind === 'b' && left-- <= 0) throw new StorageShareError('uploads', 'b'); },
+      spend: async (kind, n = 1, leave = 0) => {
+        asked.push(`spend ${kind}`);
+        if (kind === 'b' && left - n < leave) throw new StorageShareError('uploads', 'b');
+        left -= n;
+      },
       sizes: async (keys) => new Map(keys.filter((k) => books.has(k)).map((k) => [k, books.get(k)])),
       under: async (p) => new Map([...books].filter(([k]) => k.startsWith(p))),
       record: async (m) => { for (const [k, v] of m) books.set(k, v); },
@@ -87,7 +91,17 @@ describe('B2: sizes from the books', () => {
     assert.equal((await r2.settledSizes(cfg, [{ key: KEY, expected: null }])).has(KEY), false);
     assert.equal(books.size, 0);
   });
-  it('the signed size counts without a call; an unknown one is refused without a share left', async () => {
+  it('a part that never arrived is noticed while the share lasts', async () => {
+    const { cfg } = b2({ b: 400 });
+    assert.equal((await r2.settledSizes(cfg, [{ key: KEY, expected: 9 }])).has(KEY), false);
+  });
+  it('later the signed size counts, and the last calls are kept for objects of unknown size', async () => {
+    const { cfg, asked } = b2({ b: 200, bucket: { 'ship-skins/_hulls/h.glb': 5 } });
+    assert.equal((await r2.settledSizes(cfg, [{ key: KEY, expected: 9 }])).get(KEY), 9);
+    assert.ok(!asked.includes('HEAD'));
+    assert.equal((await r2.settledSizes(cfg, [{ key: 'ship-skins/_hulls/h.glb', expected: null }])).get('ship-skins/_hulls/h.glb'), 5);
+  });
+  it('without a share left an unknown size is refused', async () => {
     const { cfg, asked } = b2({ b: 0 });
     assert.equal((await r2.settledSizes(cfg, [{ key: KEY, expected: 9 }])).get(KEY), 9);
     await assert.rejects(r2.settledSizes(cfg, [{ key: 'ship-skins/_hulls/h.glb', expected: null }]), StorageShareError);
@@ -110,6 +124,20 @@ describe('B2: sizes from the books', () => {
     const { cfg, asked } = b2({ b: 0, bucket: { x: 1 } });
     await assert.rejects(r2.getObject(cfg, 'x', 10), StorageShareError);
     assert.deepEqual(asked, ['spend b']);
+  });
+});
+
+describe('putObject with B2', () => {
+  const put = async (statuses) => {
+    const { cfg } = b2();
+    let n = 0;
+    cfg.client.fetch = async () => new Response(null, { status: statuses[Math.min(n++, statuses.length - 1)] });
+    const ok = await r2.putObject(cfg, 'x', '{}', 'application/json').then(() => true, () => false);
+    return [ok, n];
+  };
+  it('repeats an outage, not a refusal', async () => {
+    assert.deepEqual(await put([503, 500, 200]), [true, 3]);
+    assert.deepEqual(await put([403]), [false, 1]);
   });
 });
 

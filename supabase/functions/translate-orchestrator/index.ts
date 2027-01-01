@@ -129,9 +129,10 @@ Deno.serve(withPosthog('translate-orchestrator', async (req) => {
   const apiKey = (Deno.env.get('TRANSLATE_ANTHROPIC_API_KEY') ?? '').trim();
   const llm = apiKey ? makeLlm(apiKey) : null;
   // The worker's calls to the provider: the key stays here (service key only, see classifyToken).
-  if (op === 'llm') return kind === 'service' ? await serveLlm(llm, body, CORS) : json({ error: 'forbidden' }, 403);
-
   const r2 = r2FromEnv((k) => Deno.env.get(k), 'translate');
+  if (op === 'llm') {
+    return kind === 'service' ? await serveLlm(llm, body, CORS, r2 ? `${r2.origin}/${r2.bucket}` : '') : json({ error: 'forbidden' }, 403);
+  }
   if (!r2) return json({ error: 'translate.r2_not_configured' }, 503);
   const store: Store = {
     async getJson(key) {

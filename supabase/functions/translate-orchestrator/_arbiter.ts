@@ -12,6 +12,7 @@ import { saveTm, tmIndexKey } from './_io.ts';
 import type { CardRow } from './_learn_db.ts';
 import { hasLearn, jsonParams, learnKey, readLearnBatch, resultJson, spendBlock, submitLearnBatch } from './_learn_batch.ts';
 import type { LearnBatch } from './_learn_batch.ts';
+import { MAX_RESUBMITS, STALE_SUBMIT_MS } from './_job.ts';
 import type { BatchResult, Deps } from './_job.ts';
 import { priceOf } from './_cost.ts';
 import { sameMultiset, tokensOf } from './_mask.ts';
@@ -250,6 +251,8 @@ interface ArbiterState {
   v: 1;
   queue: Queued[];
   batch: LearnBatch<Queued[]> | null;
+  /** A create is or was under way: the time of the latest one, and how many ended without an answer. */
+  sending?: { at: string; tries: number };
 }
 
 export const arbiterKey = (lang: string) => learnKey(lang, 'arbiter');
@@ -362,15 +365,33 @@ export async function arbitrate(deps: Deps, lang: string, conflicts: Conflict[])
   if (cards.length) sum.cards = await createCards(d.learn, cards, undefined, d.store, d.now);
   await d.store.putJson(reviseKey(lang), revise);
 
-  // 3. submit the next batch; its id is saved at once, so only a kill inside that one write can orphan it.
+  // 3. submit the next batch. The intent is stored first: a create whose answer or whose id was lost is not repeated
+  // before it is STALE_SUBMIT_MS old, and not more than MAX_RESUBMITS times - each of them may be a paid batch.
   if (!state.batch && state.queue.length) {
     const take = state.queue.slice(0, BATCH_CONFLICTS);
     const est = estimatePairUsd(take, settings.arbiter_model);
-    const block = await spendBlock(d, settings, est);
+    const block = state.sending && d.now().getTime() - Date.parse(state.sending.at) < STALE_SUBMIT_MS
+      ? 'sending'
+      : (state.sending?.tries ?? 0) > MAX_RESUBMITS ? 'resubmit_limit' : await spendBlock(d, settings, est);
     if (block) sum.blocked = block;
     else {
       const reqs = pairRequests(lang, settings.arbiter_model, take, glossary, await d.learn.getStyle(lang));
-      const id = await submitLearnBatch(d, reqs);
+      const before = state.sending;
+      state.sending = { at: d.now().toISOString(), tries: (before?.tries ?? 0) + 1 };
+      await d.store.putJson(arbiterKey(lang), state);
+      let id: string;
+      try {
+        id = await submitLearnBatch(d, reqs);
+      } catch (e) {
+        // Refused (4xx): nothing was created, so the next try is no possible duplicate.
+        const status = (e as { status?: unknown })?.status;
+        if (typeof status === 'number' && status >= 400 && status < 500) {
+          state.sending = before;
+          await d.store.putJson(arbiterKey(lang), state);
+        }
+        throw e;
+      }
+      delete state.sending;
       state.batch = { id, submitted_at: d.now().toISOString(), items: take };
       state.queue = state.queue.slice(take.length);
       sum.submitted = take.length;

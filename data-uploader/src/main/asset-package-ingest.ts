@@ -216,12 +216,16 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
         async () => {
           const r = await deps.call({ action: 'package_commit', ...base, manifest: manifestBytes.toString('utf-8'), ...(entity.shipId ? { ship_id: entity.shipId } : {}) });
           // 409s name a real defect (missing object, size) — retrying cannot fix them.
-          if (!r.ok && /^(package_|manifest_|unsafe_id|uploader_outdated)/.test(r.error ?? '')) return r;
+          if (!r.ok && (isSkinGateCode(r.error) || /^(package_|manifest_|unsafe_id|uploader_outdated)/.test(r.error ?? ''))) return r;
           if (!r.ok) throw new HttpError(r.error ?? 'commit failed', r.status);
           return r;
         },
         { retryable: (e) => !isInterrupt(e) },
       );
+      if (!committed.ok && isSkinGateCode(committed.error)) {
+        deps.onLog(`${label}: R2 cost gate closed (${committed.error}) — package upload stopped`, 'error');
+        return { ok: false, entity: label, uploaded, error: committed.error, gate: committed.error };
+      }
       if (!committed.ok) {
         deps.onLog(`${label}: package commit failed — ${committed.error}`, 'warn');
         return { ok: false, entity: label, uploaded, error: committed.error, ...refusalOf(committed) };

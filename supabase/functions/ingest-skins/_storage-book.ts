@@ -31,8 +31,8 @@ export class StorageShareError extends Error {
 }
 
 export interface StorageBook {
-  /** Books `n` calls or throws StorageShareError. */
-  spend(kind: CallKind, n?: number): Promise<void>;
+  /** Books `n` calls or throws StorageShareError. `leave` = calls of the share this one must not touch. */
+  spend(kind: CallKind, n?: number, leave?: number): Promise<void>;
   sizes(keys: string[]): Promise<Map<string, number>>;
   under(prefix: string): Promise<Map<string, number>>;
   record(objects: Map<string, number>): Promise<void>;
@@ -58,8 +58,8 @@ export function storageBook(url: string, serviceKey: string, who: Purpose, fetch
   };
   const toMap = (v: unknown) => new Map(Object.entries((v ?? {}) as Record<string, number>).map(([k, n]) => [k, Number(n)]));
   return {
-    async spend(kind, n = 1) {
-      const ok = await call('rpc/storage_spend', { p_who: who, p_kind: kind, p_n: n, p_limit: DAILY_SHARE[who][kind] });
+    async spend(kind, n = 1, leave = 0) {
+      const ok = await call('rpc/storage_spend', { p_who: who, p_kind: kind, p_n: n, p_limit: DAILY_SHARE[who][kind] - leave });
       if (ok !== true) throw new StorageShareError(who, kind);
     },
     sizes: async (keys) => (keys.length ? toMap(await call('rpc/storage_sizes', { p_keys: keys })) : new Map()),

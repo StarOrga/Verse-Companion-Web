@@ -271,7 +271,6 @@ async function handlePackage(
   const unchanged = (current as { manifest_sha256?: string } | null)?.manifest_sha256 === manifestSha;
 
   if (body.action === 'package_sign') {
-    if (unchanged) return json({ ok: true, unchanged: true });
     const objects = Array.isArray(body.objects) ? body.objects : [];
     if (!objects.length || objects.length > MAX_OBJECTS_PER_SIGN) {
       return json({ error: 'invalid_body', message: `objects must hold 1-${MAX_OBJECTS_PER_SIGN} entries` }, 400);
@@ -283,6 +282,16 @@ async function handlePackage(
       parsed.push(p);
     }
     const unique = [...new Map(parsed.map((p) => [p.path, p])).values()];
+    // The row names this manifest already. With the books it is also cheap to see that its objects are still there: one
+    // that got lost is asked for again instead of staying broken for good.
+    if (unchanged) {
+      try {
+        const there = r2.book ? await sizesOf(r2, unique.map((o) => SKINS_PREFIX + o.path)) : null;
+        if (!there || unique.every((o) => there.has(SKINS_PREFIX + o.path))) return json({ ok: true, unchanged: true });
+      } catch (e) {
+        return r2Failed('sign_failed', e);
+      }
+    }
     const refused = await r2Gate(r2);
     if (refused) return refused;
     try {

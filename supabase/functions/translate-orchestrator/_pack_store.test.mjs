@@ -52,13 +52,13 @@ describe('packStore', () => {
     const first = packStore(b);
     await readAll(first);
     assert.deepEqual([b.n.get, b.n.list], [9, 1]);
-    assert.deepEqual(await first.save(), { saved: 2, dropped: 0 });
+    assert.deepEqual(await first.save(), { saved: 2, dropped: 0, failed: 0 });
     reset(b);
     const restored = [];
     const second = packStore(b, { onRestore: async (n) => { restored.push(n); } });
     await readAll(second);
     assert.deepEqual([b.n.get, b.n.list, restored.length], [3, 1, 2]);
-    assert.deepEqual(await second.save(), { saved: 0, dropped: 0 });
+    assert.deepEqual(await second.save(), { saved: 0, dropped: 0, failed: 0 });
   });
 
   it('a file that is not listed is not asked for', async () => {
@@ -107,7 +107,7 @@ describe('packStore', () => {
     await t.deleteKey(work(1));
     await t.deleteKey(work(2));
     assert.equal(await t.getJson(work(1)), null);
-    assert.deepEqual(await t.save(), { saved: 0, dropped: 1 });
+    assert.deepEqual(await t.save(), { saved: 0, dropped: 1, failed: 0 });
     assert.deepEqual(b.keys(), []);
   });
 
@@ -127,6 +127,18 @@ describe('packStore', () => {
       await t.save();
       assert.equal(b.m.has(pack), there, `day ${d}`);
     }
+  });
+
+  it('a pack that cannot be written costs only itself and is tried again', async () => {
+    const b = bucket({ [tm('00')]: { v: 1 }, [work(1)]: { w: 1 } });
+    const s = packStore(b);
+    await s.getJson(tm('00'));
+    await s.getJson(work(1));
+    const put = b.put;
+    b.put = async (k, v) => { if (k.includes('tm-de')) throw new Error('HTTP 503'); await put(k, v); };
+    assert.deepEqual(await s.save(), { saved: 1, dropped: 0, failed: 1 });
+    b.put = put;
+    assert.deepEqual(await s.save(), { saved: 1, dropped: 0, failed: 0 });
   });
 
   it('a damaged pack is ignored and written again', async () => {

@@ -7,10 +7,11 @@ import type { BatchResult, Llm } from './_job.ts';
 
 type Body = { call?: unknown; id?: unknown; requests?: unknown; record?: unknown };
 
-export async function serveLlm(llm: Llm | null, body: Body, headers: Record<string, string>): Promise<Response> {
+/** `storage` = where the edge function keeps its files: the worker must use the same bucket (`checkHost`). */
+export async function serveLlm(llm: Llm | null, body: Body, headers: Record<string, string>, storage = ''): Promise<Response> {
   const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { ...headers, 'content-type': 'application/json' } });
-  if (body.call === 'ping') return json({ ok: true, configured: !!llm });
-  if (!llm) return json({ error: 'translate.no_api_key' }, 503);
+  if (body.call === 'ping') return json({ ok: true, configured: !!llm, storage });
+  if (!llm) return json({ error: 'translate.no_api_key' }, 424);
   const id = String(body.id ?? '');
   if (body.call !== 'create' && !/^[A-Za-z0-9_-]{4,128}$/.test(id)) return json({ error: 'bad_params' }, 400);
   try {
@@ -52,6 +53,26 @@ export async function serveLlm(llm: Llm | null, body: Body, headers: Record<stri
   }
 }
 
+/**
+ * Why the worker must not start or go on, or null. Job rows are shared, files are not: with the edge function on
+ * another bucket (a switch half done, a way back) a plan would be missing there and its paid batches be dropped.
+ */
+export async function checkHost(url: string, serviceKey: string, storage: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const res = await fetchImpl(url, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ op: 'llm', call: 'ping' }),
+    signal: AbortSignal.timeout(30_000),
+  }).catch(() => null);
+  if (!res?.ok) return `edge function answers ${res ? `HTTP ${res.status}` : 'nothing'}`;
+  const host = await res.json().catch(() => null) as { configured?: unknown; storage?: unknown } | null;
+  if (host?.configured !== true) return 'edge function has no provider key';
+  return host.storage === storage ? null : 'edge function uses another bucket';
+}
+
+/** Answers of the edge function or its gateway that come before the provider is asked: nothing can have been created. */
+const NEVER_SENT = new Set([400, 401, 403, 404, 413, 424]);
+
 class ProviderError extends Error {
   status?: number;
 }
@@ -69,6 +90,7 @@ export function remoteLlm(url: string, serviceKey: string, fetchImpl: typeof fet
     const err = new ProviderError(`llm ${body.call} failed: HTTP ${res.status}`);
     const s = (await res.json().catch(() => null))?.provider_status;
     if (typeof s === 'number') err.status = s;
+    else if (NEVER_SENT.has(res.status)) err.status = res.status;
     throw err;
   };
   return {

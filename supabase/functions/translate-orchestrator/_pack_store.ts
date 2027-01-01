@@ -25,8 +25,9 @@ export interface Remote {
 }
 
 export interface PackStore extends Store {
-  /** Writes the packs whose content changed and drops those nobody needs any more. Call it once, at the end. */
-  save(): Promise<{ saved: number; dropped: number }>;
+  /** Writes the packs whose content changed and drops those nobody needs any more. A pack that cannot be written costs
+   *  only reads later, so it is counted, not thrown. */
+  save(): Promise<{ saved: number; dropped: number; failed: number }>;
 }
 
 export const PACK_PREFIX = 'translation-pack/';
@@ -153,18 +154,24 @@ export function packStore(remote: Remote, opts: { now?: () => Date; onRestore?: 
       return [...(await listed()).keys()].filter((k) => k.startsWith(prefix) && !k.startsWith(PACK_PREFIX));
     },
     async save() {
-      if (!listing) return { saved: 0, dropped: 0 };
+      if (!listing) return { saved: 0, dropped: 0, failed: 0 };
       const all = await listed();
       let saved = 0;
       let dropped = 0;
+      let failed = 0;
       for (const [name, p] of groups) {
         const g = await p.catch(() => null);
         if (!g?.dirty || !g.files.size) continue;
         const body = gzipSync(JSON.stringify({ used: g.used || dayOf(now()), files: [...g.files] }));
-        await remote.put(packKey(name), new Uint8Array(body));
-        all.set(packKey(name), { key: packKey(name), size: body.byteLength });
-        g.dirty = false;
-        saved++;
+        g.dirty = false; // before the write: a file that changes meanwhile marks it again
+        try {
+          await remote.put(packKey(name), new Uint8Array(body));
+          all.set(packKey(name), { key: packKey(name), size: body.byteLength });
+          saved++;
+        } catch {
+          g.dirty = true;
+          failed++;
+        }
       }
       // Packs without a file of their own left: a job that was swept, a table no run reads any more.
       const alive = new Set([...all.keys()].filter((k) => !k.startsWith(PACK_PREFIX)).map(groupOf));
@@ -173,11 +180,15 @@ export function packStore(remote: Remote, opts: { now?: () => Date; onRestore?: 
         const name = o.key.slice(PACK_PREFIX.length, -'.gz'.length);
         const written = o.modified ? Date.parse(o.modified) : now().getTime();
         if (isTable(name) ? written >= oldest : alive.has(name)) continue;
-        await remote.delete(o.key);
-        all.delete(o.key);
-        dropped++;
+        try {
+          await remote.delete(o.key);
+          all.delete(o.key);
+          dropped++;
+        } catch {
+          failed++;
+        }
       }
-      return { saved, dropped };
+      return { saved, dropped, failed };
     },
   };
 }

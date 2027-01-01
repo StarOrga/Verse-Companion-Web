@@ -199,7 +199,7 @@ async function createBatch(
     reqs = await requests();
   } catch (e) {
     // Nothing was sent yet, so the intent goes back: the next try is no possible second batch.
-    await deps.db.cas(cur, { stats: addStats(cur, { submit: job.stats?.submit }) });
+    await deps.db.cas(cur, { stats: addStats(cur, { submit: job.stats?.submit, resubmits: job.stats?.resubmits }) });
     throw e;
   }
   let id: string;

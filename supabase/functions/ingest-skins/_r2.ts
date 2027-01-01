@@ -14,7 +14,7 @@
 import { AwsClient } from 'https://esm.sh/aws4fetch@1.0.20';
 import { USAGE_QUERY, isFresh, monthStart, parseUsage, usageGate } from './_r2-usage.ts';
 import type { UsageReading } from './_r2-usage.ts';
-import { storageBook } from './_storage-book.ts';
+import { StorageShareError, storageBook } from './_storage-book.ts';
 import type { Purpose, StorageBook } from './_storage-book.ts';
 
 export interface R2Config {
@@ -194,9 +194,10 @@ export async function sizesOf(cfg: R2Config, keys: string[]): Promise<Map<string
 }
 
 /**
- * Sizes at commit, when the uploader says its PUTs are through. The books do not know a new object yet. Where the size
- * is known (`expected`), it counts without a call: the upload was signed for exactly that length, and the daily listing
- * removes an entry whose object never came. Without one the bucket is asked (one HEAD).
+ * Sizes at commit, when the uploader says its PUTs are through. The books do not know a new object yet. The bucket
+ * is asked with one HEAD. Where the size is known (`expected`), only as long as HEADS_KEPT calls of today's share are
+ * left for those that have none; after that the signed size counts (the bucket takes no other length), and the daily
+ * listing finds an object that never came.
  */
 export async function settledSizes(cfg: R2Config, wanted: { key: string; expected: number | null }[]): Promise<Map<string, number>> {
   const known = await sizesOf(cfg, wanted.map((w) => w.key));
@@ -206,7 +207,11 @@ export async function settledSizes(cfg: R2Config, wanted: { key: string; expecte
   const queue = wanted.filter((w) => !known.has(w.key));
   await Promise.all(Array.from({ length: Math.min(8, queue.length) }, async () => {
     for (let w = queue.shift(); w !== undefined; w = queue.shift()) {
-      const size = w.expected ?? await headSize(cfg, book, w.key);
+      const { key, expected } = w;
+      const size = await headSize(cfg, book, key, expected === null ? 0 : HEADS_KEPT).catch((e) => {
+        if (expected !== null && e instanceof StorageShareError) return expected;
+        throw e;
+      });
       if (size !== null) fresh.set(w.key, size);
     }
   }));
@@ -214,8 +219,10 @@ export async function settledSizes(cfg: R2Config, wanted: { key: string; expecte
   return new Map([...known, ...fresh]);
 }
 
-async function headSize(cfg: R2Config, book: StorageBook, key: string): Promise<number | null> {
-  await book.spend('b');
+const HEADS_KEPT = 200;
+
+async function headSize(cfg: R2Config, book: StorageBook, key: string, leave: number): Promise<number | null> {
+  await book.spend('b', 1, leave);
   const res = await cfg.client.fetch(objectUrl(cfg, key), { method: 'HEAD', signal: AbortSignal.timeout(R2_FETCH_TIMEOUT_MS) });
   await res.body?.cancel();
   if (res.status === 404) return null;
@@ -244,13 +251,27 @@ export async function getObject(cfg: R2Config, key: string, maxBytes: number): P
  * itself (ingest-catalog's localization shards), not for uploader bytes.
  */
 export async function putObject(cfg: R2Config, key: string, body: string | Uint8Array<ArrayBuffer>, contentType: string): Promise<void> {
-  const res = await cfg.client.fetch(objectUrl(cfg, key), {
-    method: 'PUT',
-    body,
-    headers: { 'content-type': contentType },
-    signal: AbortSignal.timeout(R2_FETCH_TIMEOUT_MS * 3),
-  });
-  if (!res.ok) throw new Error(`R2 put ${key} failed: HTTP ${res.status}`);
+  // The B2 client repeats little because reads are counted; a write is free and may carry the id of a paid batch.
+  const tries = cfg.book ? 5 : 1;
+  for (let attempt = 1; ; attempt++) {
+    let problem: string;
+    try {
+      const res = await cfg.client.fetch(objectUrl(cfg, key), {
+        method: 'PUT',
+        body,
+        headers: { 'content-type': contentType },
+        signal: AbortSignal.timeout(R2_FETCH_TIMEOUT_MS * 3),
+      });
+      await res.body?.cancel();
+      if (res.ok) return;
+      problem = `HTTP ${res.status}`;
+      if (res.status < 500 && res.status !== 429) attempt = tries;
+    } catch (e) {
+      problem = (e as Error).name === 'TimeoutError' ? 'timeout' : (e as Error).message;
+    }
+    if (attempt >= tries) throw new Error(`R2 put ${key} failed: ${problem}`);
+    await new Promise((r) => setTimeout(r, 300 * 2 ** attempt));
+  }
 }
 
 /** Writes an object under `ship-skins/` whose bytes came with the request, and books it. */

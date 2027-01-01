@@ -14,74 +14,94 @@ import { deleteObject, getObject, listBucket, putObject, r2FromEnv, writeRefusal
 import { storageBook } from '../ingest-skins/_storage-book.ts';
 import { makeDeps } from './_deps.ts';
 import { isPause } from './_errors.ts';
-import { remoteLlm } from './_llm_proxy.ts';
+import { checkHost, remoteLlm } from './_llm_proxy.ts';
 import { tickAll } from './_machine.ts';
 import { packStore } from './_pack_store.ts';
 import type { Remote } from './_pack_store.ts';
 import { drain, publicLine } from './_worker_loop.ts';
 
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
-const say = (msg: string, data?: Record<string, unknown>) => console.log(publicLine(msg, data));
+let stepErrors = 0;
+const say = (msg: string, data?: Record<string, unknown>) => {
+  // What the machine reports of a step that failed and will be tried again (_machine.ts, _pass.ts).
+  if (/ (step error|failed)$/.test(msg)) stepErrors++;
+  console.log(publicLine(msg, data));
+};
 const MAX_OBJECT = 128 * 1024 * 1024;
 const RUN_MS = 45 * 60_000;
 
-const url = env('SUPABASE_URL');
-const key = env('SUPABASE_SERVICE_ROLE_KEY');
-const cfg = r2FromEnv((k) => Deno.env.get(k), 'translate');
-if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');
-if (!cfg?.book) {
-  say('no Backblaze key set: the edge function still does this work');
-  Deno.exit(0);
-}
-
-const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-let paused = false;
-const guard = async <T>(p: Promise<T>): Promise<T> => {
-  try {
-    return await p;
-  } catch (e) {
-    if (isPause(e)) paused = true;
-    throw e;
+async function main(): Promise<boolean> {
+  const url = env('SUPABASE_URL');
+  const key = env('SUPABASE_SERVICE_ROLE_KEY');
+  const cfg = r2FromEnv((k) => Deno.env.get(k), 'translate');
+  if (!cfg?.book) {
+    say('no Backblaze key set: the edge function still does this work');
+    return true;
   }
-};
-const remote: Remote = {
-  get: (k) => guard(getObject(cfg, k, MAX_OBJECT)).catch((e) => {
-    if (/HTTP 404$/.test((e as Error).message)) return null;
-    throw e;
-  }),
-  put: (k, body) => putObject(cfg, k, body, typeof body === 'string' ? 'application/json' : 'application/gzip'),
-  delete: (k) => deleteObject(cfg, k),
-  list: (prefix) => guard(listBucket(cfg, prefix)),
-};
-const megabytes = storageBook(url, key, 'translate-mb');
-const store = packStore(remote, { onRestore: (bytes) => guard(megabytes.spend('b', Math.ceil(bytes / 1e6))) });
-const deps = makeDeps(admin, store, remoteLlm(`${url}/functions/v1/translate-orchestrator`, key), {
-  ghToken: env('GITHUB_TOKEN') || undefined,
-  log: say,
-});
+  if (!url || !key) {
+    say('SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing');
+    return false;
+  }
+  const edge = `${url}/functions/v1/translate-orchestrator`;
+  const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  let paused = false;
+  const guard = async <T>(p: Promise<T>): Promise<T> => {
+    try {
+      return await p;
+    } catch (e) {
+      if (isPause(e)) paused = true;
+      throw e;
+    }
+  };
+  const remote: Remote = {
+    get: (k) => guard(getObject(cfg, k, MAX_OBJECT)).catch((e) => {
+      if (/HTTP 404$/.test((e as Error).message)) return null;
+      throw e;
+    }),
+    put: (k, body) => putObject(cfg, k, body, typeof body === 'string' ? 'application/json' : 'application/gzip'),
+    delete: (k) => deleteObject(cfg, k),
+    list: (prefix) => guard(listBucket(cfg, prefix)),
+  };
+  const megabytes = storageBook(url, key, 'translate-mb');
+  const store = packStore(remote, { onRestore: (bytes) => guard(megabytes.spend('b', Math.ceil(bytes / 1e6))) });
+  const deps = makeDeps(admin, store, remoteLlm(edge, key), { ghToken: env('GITHUB_TOKEN') || undefined, log: say });
 
-const refusal = await writeRefusal(cfg);
-if (refusal) {
-  say('storage refuses writes', { status: refusal.code });
-  Deno.exit(1);
+  const refusal = await writeRefusal(cfg);
+  if (refusal) {
+    say('storage refuses writes', { status: refusal.code });
+    return false;
+  }
+  try {
+    const { ticks, ended } = await drain({
+      tick: (fast) => tickAll(deps, { fast, sliceBudgetMs: 20_000, budgetMs: 60_000 }),
+      before: async () => {
+        const why = await checkHost(edge, key, `${cfg.origin}/${cfg.bucket}`);
+        if (!why) say('packs', { ...await store.save() });
+        return why;
+      },
+      pending: async () => {
+        const { data, error } = await admin.rpc('translation_work_pending');
+        if (error) throw new Error('translation_work_pending failed');
+        return data === true;
+      },
+      errors: () => {
+        const n = stepErrors;
+        stepErrors = 0;
+        return n;
+      },
+      stop: () => paused,
+      say,
+      maxMs: RUN_MS,
+    });
+    say('done', { ticks, ended, paused });
+    return !ended;
+  } finally {
+    say('packs', { ...await store.save() });
+  }
 }
-let failed = false;
-try {
-  const { ticks } = await drain({
-    tick: () => tickAll(deps, { sliceBudgetMs: 20_000, budgetMs: 60_000 }),
-    pending: async () => {
-      const { data, error } = await admin.rpc('translation_work_pending');
-      if (error) throw new Error('translation_work_pending failed');
-      return data === true;
-    },
-    stop: () => paused,
-    say,
-    maxMs: RUN_MS,
-  });
-  say('done', { ticks, paused });
-} catch (e) {
-  failed = true;
+
+const ok = await main().catch((e) => {
   say('stopped', { error: e });
-}
-say('packs', await store.save());
-if (failed) Deno.exit(1);
+  return false;
+});
+Deno.exit(ok ? 0 : 1);

@@ -16,6 +16,13 @@ export class DbError extends Error {
 /** The JSON reply for a failure caught around R2 calls: 503 transient, or 500 for a `DbError`. */
 export function r2Failure(code: string, e: unknown, headers: Record<string, string>, path?: string): Response {
   const message = e instanceof Error ? e.message : String(e);
+  // The day's share of bucket calls is used up (_storage-book.ts). Trying again helps only tomorrow, so the answer is a
+  // code of the cost gate every uploader knows: it stops the run instead of failing each remaining file.
+  if (e instanceof Error && e.name === 'StorageShareError') {
+    return new Response(JSON.stringify({ error: 'r2_free_tier_guard', message, ...(path ? { path } : {}) }), {
+      status: 507, headers: { 'content-type': 'application/json', ...headers },
+    });
+  }
   const db = e instanceof DbError;
   const body = { error: code, ...(db ? {} : { transient: true }), message, ...(path ? { path } : {}) };
   return new Response(JSON.stringify(body), {
