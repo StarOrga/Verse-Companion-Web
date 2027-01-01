@@ -11282,6 +11282,8 @@
   "fireworks": {
     "title": "Feuerwerk",
     "open": "Feuerwerk selbst zünden",
+    "only": "Nur Feuerwerk zeigen",
+    "all": "Alles wieder einblenden",
     "auto": "Von selbst",
     "amount": "Menge",
     "tempo": "Tempo",
