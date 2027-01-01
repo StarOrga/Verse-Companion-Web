@@ -14,8 +14,9 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
 /**
  * The firework desk: a quiet button at the bottom of the hub on New Year's. It opens a small panel
  * to send up towns, rockets, the HQ salute and giants by hand, as often as one likes, to switch
- * each of them off, to choose how much goes up by itself, and to slow time down. It stays open beside the show until it is closed. Where
- * the Tools dial is drawn (phone, tablet) the button is one of its entries instead.
+ * each of them off, to choose how much goes up by itself, and to slow time down. It stays open
+ * beside the show until it is closed. Where the Tools dial is drawn (phone, tablet) the button is
+ * one of its entries instead.
  */
 @Component({
   selector: 'sc-firework-desk',
@@ -123,7 +124,6 @@ export class FireworkDeskComponent {
   /** The Tools dial takes the button in (the same condition as FabDialComponent.shown). */
   protected readonly inDial = computed(() => this.mode.phone() || this.mode.compact() || this.mode.tablet());
   protected readonly percent = computed(() => `${Math.round(this.desk.tempo() * 100)} %`);
-
   protected readonly amountPercent = computed(() => `${Math.round(this.desk.amount() * 100)} %`);
 
   constructor() {
