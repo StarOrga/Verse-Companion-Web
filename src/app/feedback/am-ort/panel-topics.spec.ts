@@ -67,7 +67,8 @@ describe('boardTopics (an admin sees the whole board)', () => {
     ];
     for (const role of ['viewer', 'collaborator']) {
       const rows = table.map(([id, over]) => row(id, { source: 'user', author: { display_name: null, username: 'x', role }, ...over }));
-      const threads = new Map(table.flatMap(([id, , system]) => (system === null ? [] : [[id, [say(id, system)]] as const])));
+      const threads = new Map<string, FeedbackMessage[]>();
+      for (const [id, , system] of table) if (system !== null) threads.set(id, [say(id, system)]);
       const topics = new Map(board(rows, threads).map((t) => [t.id, t]));
       for (const [id, , , station, asks, unasked] of table) {
         const t = topics.get(id)!;
