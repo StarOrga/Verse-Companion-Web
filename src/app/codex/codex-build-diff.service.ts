@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { logWarn } from '../core/log';
-import { CARD_PAYLOAD_KEYS, CODEX_ENTITY_TABLES, CodexKind, CodexListRow, CodexService } from './codex.service';
-import { CodexBuild } from './codex.types';
+import { CARD_PAYLOAD_KEYS, CodexKind, CodexListRow, CodexService } from './codex.service';
+import { CODEX_ENTITY_TABLES, CodexBuild } from './codex.types';
 import { comparePatchVersion } from './codex-format';
 import { DIFF_LOOKBACK, diffPair } from './codex-diff-pair';
 import { PatchNew, sortPatchNew } from './codex-patch-new';

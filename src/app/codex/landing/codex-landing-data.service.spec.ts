@@ -12,16 +12,14 @@ import { LandingPaint } from './codex-landing-data.types';
 import {
   CodexLandingDataService,
   classCohort,
-  dedupeByName,
   entryName,
   factsFor,
-  landingName,
   namedRows,
   withClassStats,
   isNewPaint,
   overviewFor,
   paintRecency,
-  freshPool, pickNewest, withoutRefiled,
+  freshPool, pickNewest,
   earlierLabel,
   pickPatchThread,
   sortPaints,
@@ -29,6 +27,7 @@ import {
   MAX_TOP_VALUES,
   NEW_PAINT_DAYS,
 } from './codex-landing-data.service';
+import { dedupeByName, landingName } from '../codex-patch-new';
 
 const paint = (id: string, name: string, recencyAt: string): LandingPaint => ({
   id,
@@ -49,30 +48,11 @@ describe('codex-landing-data pure helpers', () => {
   it('freshPool lists new before updated and never counts a new row as updated', () => {
     const row = (classNameSlug: string) => ({ classNameSlug }) as CodexListRow;
     const rows = [row('a'), row('b'), row('c'), row('d')];
-    const pool = freshPool('tool', rows, new Set(['c']), new Set(['a', 'c', 'gone']));
-    expect(pool.fresh.map((r) => r.classNameSlug)).toEqual(['c', 'a']);
+    const pool = freshPool(rows, { added: ['c'], editions: ['d'], changed: ['a', 'c', 'd', 'gone'] });
+    expect(pool.fresh.map((r) => r.classNameSlug)).toEqual(['c', 'd', 'a']);
     expect([...pool.added]).toEqual(['c']);
+    expect([...pool.editions]).toEqual(['d']);
     expect([...pool.updated]).toEqual(['a']);
-  });
-
-  it('a re-filed record of a known ship and a Wikelo edition are no new ships (#569)', () => {
-    const row = (classNameSlug: string, nameLocalized: string) => ({ classNameSlug, nameLocalized }) as CodexListRow;
-    const added = new Set(['DRAK_Command_Module_Collector_Industrial', 'DRAK_Ironclad_Collector_Industrial', 'ORIG_m60']);
-    const rows = withoutRefiled(
-      [
-        row('DRAK_Command_Module_Collector_Industrial', 'Drake Command Module'),
-        row('DRAK_Ironclad_Collector_Industrial', 'Drake Ironclad Wikelo Work Special'),
-        row('ORIG_m60', 'Origin M60'),
-        row('DRAK_Command_Module', 'Drake Command Module'),
-        row('AEGS_Gladius', 'Aegis Gladius'),
-      ],
-      added,
-    );
-    const pool = freshPool('ship', rows, added, new Set(['DRAK_Command_Module']));
-    expect([...pool.added]).toEqual(['ORIG_m60']);
-    expect([...pool.editions]).toEqual(['DRAK_Ironclad_Collector_Industrial']);
-    expect([...pool.updated]).toEqual(['DRAK_Command_Module']);
-    expect(pool.fresh.map((r) => r.classNameSlug)).toEqual(['ORIG_m60', 'DRAK_Ironclad_Collector_Industrial', 'DRAK_Command_Module']);
   });
 
   it('topValuesFor ships: curated order, skips missing and zero, caps at 7', () => {
@@ -246,6 +226,7 @@ describe('CodexLandingDataService: opening the landing', () => {
           useValue: {
             addedShipsMemo: none, patchHistoryMemo: none,
             patchFresh: () => Promise.resolve({ added: [], changed: [] }),
+            patchNew: () => Promise.resolve({ added: [], editions: [], dropped: [] }),
           },
         },
         { provide: UpcomingShipsService, useValue: { ensureLoaded: none, newIds: () => new Set(), concept: () => [] } },

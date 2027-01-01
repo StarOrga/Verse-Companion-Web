@@ -642,6 +642,7 @@
         "openPage": "Open page: {{name}}",
         "more": "+ {{count}} new & updated",
         "moreDiscover": "+ {{count}} more",
+        "allNew": "{{count}} new in {{patch}}",
         "all": "All {{category}}",
         "held": "held",
         "edition": "Edition",
@@ -3391,7 +3392,8 @@
       "listSearch": "Search {{area}}",
       "listSearchPh": "Search {{area}} …",
       "listSearchClear": "Clear search",
-      "freshFilter": "New/updated in the last patch"
+      "freshFilter": "New/updated in the last patch",
+      "newFilter": "New in the last patch"
     },
     "contract": {
       "eyebrow": "Mission",

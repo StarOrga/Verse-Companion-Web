@@ -131,7 +131,7 @@ describe('CodexBrowseComponent', () => {
       /** UEX does not answer. */
       offersDown?: boolean;
       /** The build diff behind `?fresh=1`. */
-      diff?: { added: string[]; changed: string[] };
+      diff?: { added: string[]; changed: string[]; dropped?: string[] };
       /** Beta shell flag; undefined = the real BetaService (shell off). */
       shell?: boolean;
       /** The value-range data (r9-d-filters): on-foot catalogs, weapon cohort, armour ratings. */
@@ -214,7 +214,7 @@ describe('CodexBrowseComponent', () => {
         { provide: RoleService, useValue: { isCollaborator: signal(false) } },
         { provide: UexShopService, useValue: uex },
         ...(opts.diff
-          ? [{ provide: CodexBuildDiffService, useValue: { patchFresh: async () => opts.diff!, addedClassNamesMemo: async () => opts.diff!.added } }]
+          ? [{ provide: CodexBuildDiffService, useValue: { patchFresh: async () => opts.diff!, patchNew: async () => ({ added: opts.diff!.added.filter((cn) => !opts.diff!.dropped?.includes(cn)), editions: [], dropped: opts.diff!.dropped ?? [] }), addedClassNamesMemo: async () => opts.diff!.added } }]
           : []),
         ...(opts.shell === undefined
           ? []
@@ -273,6 +273,19 @@ describe('CodexBrowseComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
+  });
+
+  it('?fresh=new lists only the really new entries, and no patch filter lists a re-filed record (#569)', async () => {
+    const { fixture, cmp, listByKind } = await setup({ query: { kind: 'ship', fresh: 'new' }, diff: { added: ['NEW', 'REFILED'], changed: ['OLD'], dropped: ['REFILED'] } });
+    await fixture.whenStable();
+    expect(cmp.patchNew()).toBe(true);
+    expect(cmp.patchFresh()).toBe(false);
+    expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toEqual(['NEW']);
+    cmp.setPatchFresh(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(cmp.patchNew()).toBe(false);
+    expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toEqual(['NEW', 'OLD']);
   });
 
   describe('beside the area tree on a tablet', () => {

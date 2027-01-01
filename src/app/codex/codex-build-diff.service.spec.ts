@@ -68,6 +68,7 @@ describe('CodexBuildDiffService', () => {
     });
     const codex = {
       build: () => CUR,
+      listByKind: vi.fn().mockName('listByKind').mockImplementation(async (_kind: string, f: { classNameIn: string[] }) => ({ rows: f.classNameIn.map(row), count: f.classNameIn.length })),
       recentLiveBuilds: vi.fn().mockName('recentLiveBuilds').mockResolvedValue(opts.builds),
       getShipsByClassNames: vi.fn().mockName('getShipsByClassNames').mockImplementation(async (cns: string[]) => new Map(cns.map((cn) => [cn, row(cn)] as const))),
     };
@@ -243,6 +244,19 @@ describe('CodexBuildDiffService', () => {
             : { data: ['WRONG'] },
       });
       expect(await recorded.svc.patchFresh('weapon')).toEqual({ added: ['A'], changed: ['B'] });
+    });
+
+    it('patchNew drops a recorded name another ship of the build carries, read once (#569)', async () => {
+      const { svc, codex } = setup({
+        builds: [CUR, PREV],
+        answer: (call) =>
+          call.target === 'codex_patch_news'
+            ? { data: [{ class_name: 'REFILED', status: 'added' }, { class_name: 'KRIG_X', status: 'added' }] }
+            : { data: [{ class_name: 'KNOWN', name_localized: 'REFILED' }, { class_name: 'KRIG_X', name_localized: 'KRIG_X' }] },
+      });
+      expect(await svc.patchNew('ship')).toEqual({ added: ['KRIG_X'], editions: [], dropped: ['REFILED'] });
+      await svc.patchNew('ship');
+      expect(codex.listByKind).toHaveBeenCalledTimes(1);
     });
 
     it('patchFresh falls back to the two-build diff when the record is empty', async () => {

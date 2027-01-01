@@ -2986,7 +2986,13 @@ export class CodexBrowseComponent implements OnInit {
     if (!mode || !NEW_SORT_KINDS.includes(kind)) return lookup;
     const diff = this.injector.get(CodexBuildDiffService);
     const fresh =
-      mode === 'new' ? diff.patchNew(kind).then((n) => n.added) : diff.patchFresh(kind).then((n) => [...new Set([...n.added, ...n.changed])]);
+      mode === 'new'
+        ? diff.patchNew(kind).then((n) => n.added)
+        : Promise.all([diff.patchNew(kind), diff.patchFresh(kind)]).then(([n, f]) => {
+            // Without the re-filed records: they are neither new nor updated (#569).
+            const dropped = new Set(n.dropped);
+            return [...new Set([...f.added, ...f.changed])].filter((cn) => !dropped.has(cn));
+          });
     if (!lookup) return fresh;
     return Promise.all([lookup, fresh]).then(([names, f]) => {
       const keep = new Set(f);

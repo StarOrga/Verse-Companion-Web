@@ -83,7 +83,7 @@ describe('Codex landing pane', () => {
     host.style.cssText = `display:flex;flex-direction:column;width:200px;${size};position:absolute;left:0;top:0;`;
     document.body.appendChild(host);
     fixture.componentRef.setInput('items', news.map((n) => item(n.category, `I_${n.category}`)));
-    fixture.componentRef.setInput('codex', { patch: '4.10', categories: news.map((n) => ({ ...n, count: n.discover ? 0 : n.entries.length, announced: 0 })) });
+    fixture.componentRef.setInput('codex', { patch: '4.10', categories: news.map((n) => ({ ...n, count: n.entries.filter((e) => e.isNew).length, announced: 0 })) });
     fixture.componentRef.setInput('active', active);
     fixture.componentRef.setInput('current', current);
     fixture.detectChanges();
@@ -128,6 +128,15 @@ describe('Codex landing pane', () => {
     expect(Array.from(host.querySelectorAll('.new .upd')).map((e) => e.textContent!.trim())).toEqual(['Edition', 'aktualisiert']);
   });
 
+  it('"N neu in 5.0" names the really new entries and opens exactly those in the index (#569)', () => {
+    const list = entries(20).map((e, i) => ({ ...e, ...(i < 5 ? { isNew: true } : { updated: true }) }));
+    mount([{ category: 'ship', entries: list }], 'ship', item('ship', 'E0'));
+    settle();
+    const link = host.querySelector<HTMLAnchorElement>('a.more')!;
+    expect(link.textContent).toContain('5 neu in 4.10');
+    expect(link.getAttribute('href')).toBe('/codex/index?kind=ship&fresh=new');
+  });
+
   it('a plain click on an entry puts it on the table (held), the arrow opens the page; no wheel', () => {
     mount([{ category: 'tool', entries: entries(4) }], 'tool', item('tool', 'E0'));
     settle();
@@ -166,7 +175,7 @@ describe('Codex landing pane', () => {
       [
         { category: 'ship', entries: entries(2, 'S', 'Anvil Liberator').map((e) => ({ ...e, isNew: true })) },
         { category: 'fpsWeapon', entries: entries(1, 'W', 'Gun') },
-        { category: 'tool', entries: entries(2, 'T', 'Tool') },
+        { category: 'tool', entries: entries(2, 'T', 'Tool').map((e) => ({ ...e, isNew: true })) },
       ],
       'tool',
       null,
