@@ -124,9 +124,8 @@ export class SceneFireworksComponent {
 
   private start(): void {
     this.small = innerWidth <= SMALL_PX;
-    const air = this.small || this.opera ? AIR_SMALL : AIR;
     try {
-      this.renderer = new FireworkRenderer(this.canvas().nativeElement, air.base, air.max);
+      this.renderer = new FireworkRenderer(this.canvas().nativeElement, this.air().base, this.air().max);
     } catch (err) {
       logWarn('shell.scene', 'no WebGL for the fireworks, the sky stays quiet', err);
       return;
@@ -154,7 +153,7 @@ export class SceneFireworksComponent {
     if (!this.renderer) return; // start() stages it
     const show = showOf(holiday, this.renderer.launch, this.renderer.air);
     show.density = this.density();
-    show.full = (this.small ? AIR_SMALL : AIR).full;
+    show.full = this.air().full;
     this.show = show;
     this.detach?.();
     this.desk.begin(holiday, this.preview.holiday() === null);
@@ -241,6 +240,10 @@ export class SceneFireworksComponent {
     if (this.playing()) show.step(dt, v);
     renderer.draw(dt, v, 1 - (1 - READING_GAIN) * reading, real);
   };
+
+  private air(): typeof AIR {
+    return this.small || this.opera ? AIR_SMALL : AIR;
+  }
 
   private density(): number {
     return (this.small ? 0.5 : 1) * (this.light ? LIGHTER : 1);
