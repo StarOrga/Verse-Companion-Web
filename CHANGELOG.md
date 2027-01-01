@@ -4,6 +4,21 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.332.9] - 2027-01-01
+
+### Fixed
+- Feedback panel: a team member's topic that needs no release says so and can be declined on its card, and the list of running topics no longer reads as if they were not submitted yet. → /
+
+## [0.332.8] - 2027-01-01
+
+### Fixed
+- Codex: "new ships in 5.0" counts only ships that are really new; updated ships get their own line, and the number, the chips and the list behind them show the same ships. → /codex
+
+## [0.332.7] - 2027-01-01
+
+### Changed
+- The Verse, the Codex with HQ and the new page frame are out of beta: everyone sees them now, without a switch. New areas start in beta again. → /verse
+
 ## [0.332.6] - 2027-01-01
 
 ### Added

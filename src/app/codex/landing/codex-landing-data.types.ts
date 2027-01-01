@@ -46,6 +46,8 @@ export interface LandingCodexEntry {
   updated?: boolean;
   /** New in this patch (a real new entry, not a discovery pick) - rendered with the "neu" tag. */
   isNew?: boolean;
+  /** A new edition of a hull that was already there (Wikelo special), no new ship - rendered with the "Edition" tag. */
+  edition?: boolean;
   /** An earlier patch's entry (see {@link LandingCodexCategory.earlier}): the patch it was new or updated in. */
   patch?: string;
 }
@@ -53,13 +55,15 @@ export interface LandingCodexEntry {
 /** One category row of the Codex list: its new and updated items of the current patch. */
 export interface LandingCodexCategory {
   category: LandingCategory;
-  /** New and updated flight-ready items of the current patch (announced ones not counted). */
+  /** Really new flight-ready items of the current patch; editions, changed and announced ones are not counted. */
   count: number;
-  /** All of them, new before updated; announced ships last. The pane shows a window of them. */
+  /** Items that were there before and whose values the current patch changed. */
+  updated?: number;
+  /** The patch's new, edition and updated items, in that order; announced ships last. The pane shows a window of them. */
   entries: LandingCodexEntry[];
   /** Announced ships of this category (ships only, else 0). */
   announced: number;
-  /** Nothing new or updated: `entries` are picks of the category to discover (`count` is 0). */
+  /** Nothing new, no edition, nothing updated: `entries` are picks of the category to discover (`count` is 0). */
   discover?: boolean;
   /**
    * New and updated items of the patches before the current one, newest patch first, each

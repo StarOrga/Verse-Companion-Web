@@ -2,7 +2,6 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { CodexBuildDiffService } from '../codex/codex-build-diff.service';
 import { CodexListRow, CodexService } from '../codex/codex.service';
 import { ConsentService } from '../core/consent.service';
-import { SupabaseClientProvider } from '../core/supabase.client';
 import { readMigrated } from '../core/storage-keys';
 import { logWarn } from '../core/log';
 import { PatchNewShips, patchNewShips, shipNameKey } from './patch-new-ships';
@@ -29,7 +28,6 @@ const ADDED_LIMIT = 60;
 export class PatchNewShipsService {
   private readonly codex = inject(CodexService);
   private readonly diff = inject(CodexBuildDiffService);
-  private readonly sb = inject(SupabaseClientProvider);
   private readonly consent = inject(ConsentService);
 
   readonly data = signal<PatchNewShips | null>(null);
@@ -75,7 +73,7 @@ export class PatchNewShipsService {
         this.data.set({ patch: build.patchVersion, ships: [], editions: 0 });
         return;
       }
-      const known = await this.knownNames(build.id, rows);
+      const known = await this.diff.carriedNames(build.id, rows);
       const sorted = [...rows].sort((a, b) => shipNameKey(a).localeCompare(shipNameKey(b)));
       this.data.set(patchNewShips(build.patchVersion, sorted, known));
     } catch (error) {
@@ -90,27 +88,5 @@ export class PatchNewShipsService {
     const names = news.added.slice(0, ADDED_LIMIT);
     const byName = await this.codex.getShipsByClassNames(names, 'none');
     return names.map((cn) => byName.get(cn)).filter((r): r is CodexListRow => !!r);
-  }
-
-  /**
-   * Display names (folded) of the added rows that a NOT-new ship of the same build also carries:
-   * a re-filed record of a vehicle the game already had, not a new vehicle.
-   */
-  private async knownNames(buildId: string, rows: readonly CodexListRow[]): Promise<Set<string>> {
-    const added = new Set(rows.map((r) => r.classNameSlug));
-    const names = [...new Set(rows.map((r) => r.nameLocalized).filter((n): n is string => !!n))];
-    const out = new Set<string>();
-    if (names.length === 0) return out;
-    const { data, error } = await this.sb.client
-      .from('codex_ships')
-      .select('class_name, name_localized')
-      .eq('build_id', buildId)
-      .in('name_localized', names);
-    if (error) throw error;
-    for (const r of (data ?? []) as { class_name: string | null; name_localized: string | null }[]) {
-      if (!r.class_name || !r.name_localized || added.has(r.class_name)) continue;
-      out.add(r.name_localized.trim().toLowerCase());
-    }
-    return out;
   }
 }

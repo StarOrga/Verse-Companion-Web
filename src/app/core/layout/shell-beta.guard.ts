@@ -3,8 +3,8 @@ import { CanMatchFn } from '@angular/router';
 import { BetaService } from '../beta.service';
 
 /**
- * Route variants behind the `shell` beta (implement.md §0): a route entry with
- * `canMatch: [shellBetaOn]` only exists with the beta on, the entry after it
- * keeps today's behaviour for everyone else.
+ * Route variants of the page frame (`shell`, live for everyone): a route entry with
+ * `canMatch: [shellBetaOn]` matches unless the frame's kill switch is thrown; the
+ * entry after it is the old page that then takes over.
  */
 export const shellBetaOn: CanMatchFn = () => inject(BetaService).isEnabled('shell')();

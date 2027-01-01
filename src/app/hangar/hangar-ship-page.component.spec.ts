@@ -19,7 +19,6 @@ class StubCodexDetailComponent {
 
 describe('HangarShipPageComponent (/hq/hangar/:id)', () => {
   afterEach(() => {
-    localStorage.removeItem('sc.beta');
     TestBed.resetTestingModule();
   });
 
@@ -29,8 +28,9 @@ describe('HangarShipPageComponent (/hq/hangar/:id)', () => {
     return { ensureLoaded: async () => undefined, invalidate: () => (known = [...known, ...(opts.saved ?? [])]), configsForShip: () => known };
   };
 
-  async function run(opts: { id: string; ships: unknown[]; configs: unknown[]; saved?: unknown[]; shell: boolean | null; query?: Record<string, string> }, analytics = { flags: signal<Record<string, boolean>>({}), flagsPending: signal(false) }) {
-    if (opts.shell !== null) localStorage.setItem('sc.beta', JSON.stringify({ shell: opts.shell }));
+  async function run(opts: { id: string; ships: unknown[]; configs: unknown[]; saved?: unknown[]; shell: boolean; query?: Record<string, string> }, flagsPending = false) {
+    // Off = the kill switch: a live area has no other way back to its old view.
+    const analytics = { flags: signal<Record<string, boolean>>(opts.shell ? {} : { 'beta-shell': false }), flagsPending: signal(flagsPending) };
     TestBed.configureTestingModule({
       imports: [HangarShipPageComponent],
       providers: [
@@ -57,12 +57,12 @@ describe('HangarShipPageComponent (/hq/hangar/:id)', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    return { nav, fixture, analytics };
+    return { nav, fixture };
   }
 
   const gladius = { id: 's1', shipClassName: 'AEGS_Gladius' };
 
-  describe('without the shell beta', () => {
+  describe('with the page frame killed by its flag', () => {
     it('sends an old link to the personal view of the active variant', async () => {
       const { nav, fixture } = await run({ id: 's1', ships: [gladius], configs: [{ id: 'c1', isActive: true }], shell: false });
       expect(nav).toHaveBeenCalledWith(['/codex/ship', 'AEGS_Gladius'], { queryParams: { v: 'c1' }, replaceUrl: true });
@@ -75,7 +75,7 @@ describe('HangarShipPageComponent (/hq/hangar/:id)', () => {
     });
   });
 
-  describe('with the shell beta', () => {
+  describe('as shipped', () => {
     it('renders the Codex ship view in place for the hangar ship, no redirect into /codex', async () => {
       const { nav, fixture } = await run({
         id: 's1', ships: [gladius], configs: [{ id: 'c1', isActive: true }], shell: true, query: { v: 'c1' },
@@ -101,19 +101,11 @@ describe('HangarShipPageComponent (/hq/hangar/:id)', () => {
       expect(nav).not.toHaveBeenCalled();
     });
 
-    it('does not bounce through /codex while the shell flag is still loading', async () => {
-      const analytics = { flags: signal<Record<string, boolean>>({}), flagsPending: signal(true) };
+    it('does not wait for the feature flags: the page frame is live', async () => {
       const { nav, fixture } = await run(
-        { id: 's1', ships: [gladius], configs: [{ id: 'c1', isActive: true }], shell: null, query: { v: 'c1' } },
-        analytics,
+        { id: 's1', ships: [gladius], configs: [{ id: 'c1', isActive: true }], shell: true, query: { v: 'c1' } },
+        true,
       );
-      expect(nav).not.toHaveBeenCalled(); // default (off) must not decide yet
-      expect((fixture.nativeElement as HTMLElement).querySelector('sc-codex-detail')).toBeNull();
-      analytics.flags.set({ 'beta-shell': true });
-      analytics.flagsPending.set(false);
-      fixture.detectChanges(); // flushes the effect behind toObservable
-      await fixture.whenStable();
-      fixture.detectChanges();
       expect(nav).not.toHaveBeenCalled();
       expect((fixture.nativeElement as HTMLElement).querySelector('sc-codex-detail')).not.toBeNull();
     });

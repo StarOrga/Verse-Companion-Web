@@ -360,7 +360,10 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
 - **Freigabe** (`--sc-accent-hot`): an untriaged plain-user topic with the
   routine's `summary` as assessment; Freigeben writes `triaged = true`, Ablehnen
   uses the board's decline reasons and writes `declined` + `decision_note` + the
-  author message, exactly like "Nicht umsetzen".
+  author message, exactly like "Nicht umsetzen". A non-admin's topic that needs no release (every
+  collaborator topic, the database sets `triaged` on insert; a viewer's once released) is the routine's and
+  stands in Eingegangen: its card says so instead of offering a release that would change nothing, and keeps
+  "Ablehnen" next to "Kommentieren" (`startsUnasked`, #570).
 - **Rückfrage-Entwurf** (`--sc-warning`): the routine's `feedback_author_question_drafts`
   row with its answer buttons; "An Nutzer senden" calls the RPC, "Verwerfen"
   dismisses the draft.
@@ -387,7 +390,7 @@ deleted account and an unknown role count as viewers. Settling a group's last to
 the tab leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
 
 **What comes next, on the empty tab (#558).** When nothing waits (for everyone or the group on show),
-`sc-next-up` says under the empty line what is on its way: how many topics are in work, queued or waiting
+`sc-next-up` says under the empty line what goes on without the admin ("Schon eingereicht, geht ohne dich weiter", #570): how many topics are in work, queued or waiting
 for their sender's answer, and the next three, each opening its card. Admin side only. Below stands when to
 look again, i.e. when the **first** of them is likely here (`src/app/feedback/am-ort/next-up.ts`):
 

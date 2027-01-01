@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoleService } from '../../auth/role.service';
-import { BETA_AREAS, BetaArea, BetaService } from '../../core/beta.service';
+import { BETA_SWITCHES, BetaArea, BetaService } from '../../core/beta.service';
 import { FeedbackFabPrefsService } from '../../core/feedback-fab-prefs.service';
 import { BetaPanelComponent } from './beta-panel.component';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
@@ -9,12 +9,12 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 
 /**
  * The ONE beta switch: a small round β FAB directly above the feedback
- * launcher (same size as the share button), on the beta shell and the normal
- * one alike. Its popup opens upward from there.
+ * launcher (same size as the share button). Its popup opens upward from there.
  *
- * Who sees what: a viewer gets only the switch of the area they are in
- * (`area`, from `betaAreaOf`) in the normal accent, and no FAB where there is
- * no switch. Admins and collaborators get every area; their FAB is the
+ * Who sees what: only areas still in beta are listed. A viewer gets only the
+ * switch of the area they are in (`area`, from `betaAreaOf`) in the normal
+ * accent, and no FAB where there is no switch (right now nowhere: no nav item
+ * is in beta). Admins and collaborators get every beta area; their FAB is the
  * elevated-access red and names the role in its label.
  *
  * Staff share one corner setting with the feedback launcher (feedback #339):
@@ -88,7 +88,7 @@ export class BetaFabComponent {
   protected readonly open = signal(false);
   protected readonly staff = computed(() => this.roles.isCollaborator());
   protected readonly areas = computed<readonly BetaArea[]>(() => {
-    if (this.staff()) return this.fabPrefs.show() ? BETA_AREAS : [];
+    if (this.staff()) return this.fabPrefs.show() ? BETA_SWITCHES : [];
     const a = this.area();
     return a ? [a] : [];
   });

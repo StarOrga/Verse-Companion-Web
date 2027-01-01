@@ -4,7 +4,7 @@ import { NavigationStart, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
-import { BETA_AREAS, BetaArea } from '../../core/beta.service';
+import { BETA_SWITCHES, BetaArea } from '../../core/beta.service';
 import { FeedbackFabPrefsService } from '../../core/feedback-fab-prefs.service';
 import { ViewportModeService } from '../../core/viewport-mode';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
@@ -143,7 +143,7 @@ export class FabDialComponent {
   protected readonly betaOpen = signal(false);
   protected readonly staff = computed(() => this.roles.isCollaborator());
   protected readonly betaAreas = computed<readonly BetaArea[]>(() => {
-    if (this.staff()) return this.fabPrefs.show() ? BETA_AREAS : [];
+    if (this.staff()) return this.fabPrefs.show() ? BETA_SWITCHES : [];
     const a = this.area();
     return a ? [a] : [];
   });

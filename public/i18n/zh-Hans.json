@@ -5915,7 +5915,6 @@
           "lang": "sc.lang——你选择的语言。",
           "consent": "sc.consent——你对存储类别的决定，这样我们就不必每次访问都重新询问。",
           "composer": "sc.composer.sendOnEnter——在反馈输入框中按 Enter 键是发送还是换行。",
-          "verseBeta": "sc.beta——你为哪些菜单项（Verse、Codex 和 HQ）开启或关闭了新的 β 界面。纯粹的显示偏好，不用于追踪。",
           "preferences": "“偏好”类别——便利性状态，例如新闻筛选、已收藏文章、已收藏舰船以及最近打开的搜索页面。仅在你允许时写入；撤回同意会立即删除这些条目。",
           "statistics": "“统计”类别——匿名产品分析（PostHog）的状态。仅在你允许时创建；撤回同意会立即删除。"
         },
@@ -9615,9 +9614,6 @@
   "beta": {
     "aria": "新视图（β）",
     "area": {
-      "verse": "Verse",
-      "codex": "Codex 与 HQ",
-      "shell": "页面框架",
       "feedback": "就地反馈"
     },
     "staffOnly": "仅限团队",

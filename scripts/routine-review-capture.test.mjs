@@ -107,22 +107,12 @@ test('client route policy lists the same first segments as the script', () => {
   assert.deepEqual(client, REFUSED_FIRST_SEGMENTS);
 });
 
-test('beta seed carries the feedback area, the beta shell and the nav item of the route', () => {
-  assert.deepEqual(betaSeedFor('/codex/ships?q=1'), { feedback: true, shell: true, codex: true });
-  assert.deepEqual(betaSeedFor('/verse/starmap'), { feedback: true, shell: true, verse: true });
-  assert.deepEqual(betaSeedFor('/hangar'), { feedback: true, shell: true });
-  assert.deepEqual(betaSeedFor(null), { feedback: true, shell: true });
-});
-
-test('beta seed: the switches stored with the spot win, unknown keys and non-booleans dropped', () => {
-  assert.deepEqual(betaSeedFor('/verse', { verse: true, shell: false, codex: true, feedback: false, x: true }), {
-    verse: true,
-    shell: false,
-    codex: true,
-    feedback: true,
-  });
-  assert.deepEqual(betaSeedFor('/verse', { shell: 'yes' }), { feedback: true, shell: true, verse: true });
-  assert.deepEqual(betaSeedFor('/verse', []), { feedback: true, shell: true, verse: true });
+test('beta seed: the live areas and the feedback area are on, whatever the topic recorded', () => {
+  const all = { verse: true, codex: true, shell: true, feedback: true };
+  assert.deepEqual(betaSeedFor(), all);
+  assert.deepEqual(betaSeedFor({ verse: false, shell: false, codex: false, feedback: false, x: true }), all);
+  assert.deepEqual(betaSeedFor({ shell: 'yes' }), all);
+  assert.deepEqual(betaSeedFor([]), all);
 });
 
 test('mode seed: the HQ view of the topic, nothing for other or unknown modes', () => {

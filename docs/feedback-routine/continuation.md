@@ -253,8 +253,8 @@ author, waits (capped) for the element to reach the author's height (content bui
 - A selector that no longer resolves: the viewport.
 
 The view matches the author's too: a spot filed since #464 carries the author's β switches
-(`spot.beta`) and the capture seeds exactly those; for an older one it seeds `feedback`, the beta
-`shell` and the route's nav item (`verse`/`codex`).
+(`spot.beta`) and the capture seeds those of the areas still in beta. The live areas (`verse`,
+`codex`, `shell`) and `feedback` are always on, whatever an old topic recorded.
 
 **No review shots:** the panel falls back to the author's pictures; which one and how it is cut:
 [`admin-panel.md`](admin-panel.md), "Which picture a topic shows" (#530).

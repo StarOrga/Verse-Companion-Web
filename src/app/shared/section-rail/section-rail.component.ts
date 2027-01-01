@@ -89,7 +89,7 @@ export interface SectionRailGo {
       :host:not(.inline) {
         display: block;
         position: sticky;
-        top: calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px));
+        top: calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) + var(--sc-route-h, 0px));
         z-index: 5;
         margin: 0 calc(-1 * var(--sc-page-gutter, 16px)) var(--sc-space-3, 12px);
         padding: var(--sc-space-2, 8px) var(--sc-page-gutter, 16px);

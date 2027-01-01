@@ -12,6 +12,7 @@ import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { useBeta } from '../testing/use-beta';
 import { CodexDetailComponent } from './codex-detail.component';
 import { CodexService, ResolvedEntity } from './codex.service';
 import { HangarService } from '../hangar/hangar.service';
@@ -265,6 +266,10 @@ function fakeOwnership(): Partial<HqOwnershipService> {
 }
 
 describe('CodexDetailComponent — shared link / own config on the Holotable (#646)', () => {
+  // ?v= on the Codex page is the kill-switch view; live, an own variant opens under /hq/hangar/:id
+  // (codex-detail.component.spec.ts, "personal mode lives in HQ").
+  const oldShell = () => useBeta({ shell: false });
+
   beforeEach(() => {
     localStorage.removeItem('sc.codex.holoView');
     ownedConfigs = [];
@@ -348,6 +353,7 @@ describe('CodexDetailComponent — shared link / own config on the Holotable (#6
   }));
 
   it('legacy ?config= becomes ?v= and opens THAT variant as the (saved) draft — not stock', fakeAsync(() => {
+    oldShell();
     const adopted = {
       id: 'cfg-adopted',
       hangarShipId: 'ship-1',
@@ -385,6 +391,7 @@ describe('CodexDetailComponent — shared link / own config on the Holotable (#6
   }));
 
   it('?v= of the reader puts that variant on the table and keeps v in the URL', fakeAsync(() => {
+    oldShell();
     const mine = { id: 'cfg-mine', hangarShipId: 'ship-1', name: 'Brawler', isActive: true,
       loadout: [{ portName: GUN_PORT, className: SHARED_GUN, kind: 'weapon' }] };
     ownedConfigs = [mine];
@@ -400,6 +407,7 @@ describe('CodexDetailComponent — shared link / own config on the Holotable (#6
   }));
 
   it('classic view: the last part of an own variant put back to stock keeps the save bar, and share saves it first', fakeAsync(() => {
+    oldShell();
     const mine = { id: 'cfg-mine', hangarShipId: 'ship-1', name: 'Brawler', isActive: true,
       loadout: [{ portName: GUN_PORT, className: SHARED_GUN, kind: 'weapon' }] };
     ownedConfigs = [mine];
@@ -427,6 +435,7 @@ describe('CodexDetailComponent — shared link / own config on the Holotable (#6
   }));
 
   it('a foreign ?v= falls back to codex mode, drops v and says how variants are shared', fakeAsync(() => {
+    oldShell();
     const fixture = setup({ view: 'holo', v: 'cfg-someone-else' }, {
       listAllConfigs: vi.fn().mockName('listAllConfigs').mockResolvedValue([]),
     });

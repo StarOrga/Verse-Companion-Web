@@ -25,10 +25,10 @@ npx ng build --source-map --output-path=/tmp/perf-build
 ```
 
 ```bash
-NODE_PATH=$(npm root -g) node scripts/perf/profile-startup.cjs /tmp/perf-build/browser /verse --beta --profile
+NODE_PATH=$(npm root -g) node scripts/perf/profile-startup.cjs /tmp/perf-build/browser /verse --profile
 ```
 
-- Flags: `--beta` (Verse-/Shell-Beta an, dort lebt der Planet), `--de`
+- Flags: `--de`
   (deutsche Locale), `--secs=N`, `--profile` (CPU-Profil, über Source Maps auf
   `src/`-Dateien und Funktionen aufgelöst), `--reqs` (Request-Liste), `--warm`.
 - Gibt aus: FCP, LCP, Long Tasks (Zeitpunkt:Dauer), laufende CSS-Animationen

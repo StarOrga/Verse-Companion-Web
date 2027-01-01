@@ -55,7 +55,8 @@ Hard rules for code: root [`CLAUDE.md`](../../CLAUDE.md) "Key Rules". StarUI sid
 - **Look it up, then build, then declare.** Catalog entry or token first; new or off-scale things
   are welcome but carry `ds-new: <reason>` (StarUI candidate) or `ds-ok: <reason>` (deliberate local
   look) and are named in the PR.
-- **Scope of look changes:** beta view only; the ship detail page (`/codex/ship/<className>`,
+- **Scope of look changes:** the live view (Verse, Codex/HQ and the page frame left beta on 2026-12-31), never the
+  old fallback views; the ship detail page (`/codex/ship/<className>`,
   `/codex/vehicle/...`) is off limits for look changes (scope note 2026-11-21).
 
 ---
@@ -175,7 +176,7 @@ source — `index.html` carries no second link):
 | Handwritten accent (StarUI only, not used on the web) | `--font-handwritten-accent` | Caveat |
 
 Base ([`styles.scss`](../../src/styles.scss) `html, body`): 15px, `line-height: 1.5`, antialiased. With the
-beta frame on, the root grows with window **height** (`clamp(16px, 100vh / 90, 32px)`) and body is
+live page frame on, the root grows with window **height** (`clamp(16px, 100vh / 90, 32px)`) and body is
 `0.9375rem`, so every `rem` token scales on tall screens; phones stay at 16px. Use `rem` for UI sizes.
 
 `h1`–`h4`: display face, `letter-spacing: .04em`, `margin: 0 0 .6em`. `h1` breaks long words
@@ -197,7 +198,7 @@ with `ds-ok`. Mechanism for the dense legacy scale: `font-size: max(<design rem>
 (page-header eyebrow and breadcrumb, the hero eyebrow, the secondary `scAction`, `sc-segmented`) keep
 their rem size and take the floor as a second argument:
 `max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor))`, so they are 13px at the
-classic shell's 15px root and 13.12px in the beta shell. `--sc-fs-label-min` is set in one place only:
+classic shell's 15px root and 13.12px in the live shell. `--sc-fs-label-min` is set in one place only:
 `html[data-sc-ship-freeze]` switches the floor off while the ship detail page is frozen. Text fields use
 `max(1em, var(--sc-fs-input))` (16px on touch) so iOS Safari does not zoom.
 
@@ -235,7 +236,7 @@ is the same grid; promotion to StarUI counts steps per role, not equal pixel val
 (a leaf: bubble, chip strip), with `--sc-gap-1/2/3` as sibling rhythm. Desktop 20/12/10 and 16/10/8;
 ≤ 720px 14/10/8 and 12/8/6; ≤ 480px 12/8/6 and 10/8/6. A component says **which level** it is; the
 breakpoints decide the pixels. Reason: four nested paddings ate a third of a 375px screen ("Ränder in
-Rändern in Rändern", feedback 3bc01a3d). Don't nest a card inside a card; unnest in the beta view.
+Rändern in Rändern", feedback 3bc01a3d). Don't nest a card inside a card; unnest in the live view.
 
 ### 5.3 The page frame
 
@@ -251,7 +252,7 @@ widths (620…1180px).
 | `--sc-content-narrow` | Narrower column inside the frame (forms), `56rem` |
 | `--sc-page-lead` | 11px optical head room for a page that opens on a hard edge (card border, hero) instead of an `<h1>`; a page that opens on a heading must **not** use it |
 
-**Beta frame** (an element carries `data-layout`): exactly two widths, margin `--sc-rand =
+**Live frame** (an element carries `data-layout`): exactly two widths, margin `--sc-rand =
 clamp(16px, 2.5vw, 64px)` (16px on phones). **A** = the stage (100% − 2·Rand): only a stage hub's first,
 unscrolled view (`/verse`, `/codex`, `/hq`, `/admin/hub`, auth stages). **B** = `--sc-b-w =
 min(100% − 2·Rand, max(80rem, 67vw), 200vh)`: every other page and every section below a stage; the
@@ -291,7 +292,7 @@ StarUI `--radius-sm/md/lg/xl` top out at 4px, desktop only).
 Known off-scale values in the **central** styles (found by the scanner, no pragma yet):
 tertiary action `7px` ([`styles.scss`](../../src/styles.scss) `.sc-action--tertiary`), subheader
 `--sc-sub-radius: 5px`, one `border-radius: 5px` in the loading system. They are candidates for
-`ds-ok` or snapping to 4/8 in the beta view.
+`ds-ok` or snapping to 4/8 in the live view.
 
 Do / Don't
 - Do snap an off-scale radius to the next step (fixed repeatedly: 10px → 8px skeleton fallback
@@ -456,7 +457,7 @@ Opens every Codex, Hangar, admin and legal page: real-anchor crumbs, eyebrow (ac
 `level="2"` keeps the h1 look with an h2 outline. A detail page's parent crumb comes from `originCrumb()`
 ([`NavOriginService`](../../src/app/shared/page-header/nav-origin.service.ts)) so it leads back to where
 the reader came from (index with filters, FPS list, the ship), never a hard-wired "← Zurück". A page whose
-title lives in its own stage passes no `title`, only crumbs and `rememberAs`. On phones in the beta shell
+title lives in its own stage passes no `title`, only crumbs and `rememberAs`. On phones in the live shell
 the crumbs are hidden (the subheader's route line carries them).
 
 Do / Don't: don't hand-build a `.head` / `.kb-head` / `.crumbrow` / `.top-row` (that was the state before
@@ -530,7 +531,7 @@ telemetry time-range picker so there is one "pick exactly one" look instead of a
 (feedback 1f78e57f).
 
 ### 10.8 Tabs, chips, steppers, tri-state
-- **Tabs** — beta shell (`role="tab"` in the codex detail shell and holotable); align to the catalog entry
+- **Tabs** — live shell (`role="tab"` in the codex detail shell and holotable); align to the catalog entry
   `components.tabs` once the parallel rework lands.
 - **Filter chips** — page-local today (no shared component); not `scAction`. A chip that navigates is an
   anchor. A candidate for a shared `ds-new` component.
@@ -563,7 +564,7 @@ presentation: the page owns hrefs, scrolling and the active item.
 ### 10.10 Share button
 [`shared/share-button/`](../../src/app/shared/share-button/share-button.component.ts) · web-only.
 
-Sticky on long pages (beta): shares URL + the current section anchor (the last h2/h3 with an `id` above the
+Sticky on long pages: shares URL + the current section anchor (the last h2/h3 with an `id` above the
 reading line) — or a page-registered URL (ship page's Holotisch state) — through the Web Share API, else the
 clipboard plus a status toast. Sits bottom-right beside the feedback launcher (`--sc-fab-clear-inline`); on
 phones above the bottom bar.
@@ -744,8 +745,8 @@ The uploader (`data-uploader/src/renderer/styles.css`, `.btn`/`.btn-primary`) is
 | `translation-files.spec.ts`, `i18n-catalogue.spec.ts` | translation tables stay consistent | `npm test` |
 | Mobile gate (`docs/mobile-gate.md`) | touch floor, text floor, overflow | CI |
 
-Verify visually in the browser at desktop (1440×900) and phone (390×844) for any look change; the beta view
-(`localStorage['sc.beta'] = '{"shell":true}'`) is where look changes land.
+Verify visually in the browser at desktop (1440×900) and phone (390×844) for any look change; look
+changes land in the live view, which needs no `sc.beta`.
 
 ---
 
