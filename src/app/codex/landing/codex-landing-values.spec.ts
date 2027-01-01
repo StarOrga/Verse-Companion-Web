@@ -83,9 +83,11 @@ describe('hero claims', () => {
     expect(buildClaims(t, 'fpsWeapon', { patch: '4.10.2', news: picks }).some((l) => l.includes('Canuto'))).toBe(false);
     const changed: LandingCodexCategory = {
       category: 'tool',
-      count: 2,
+      count: 1,
+      updated: 7,
       announced: 0,
       entries: [
+        { id: 'e', name: 'Special', route: [], announced: false, edition: true },
         { id: 'n', name: 'Fresh', route: [], announced: false, isNew: true },
         { id: 'u', name: 'Tweaked', route: [], announced: false, updated: true },
       ],
@@ -93,6 +95,9 @@ describe('hero claims', () => {
     const lines = buildClaims(t, 'tool', { patch: '4.10.2', news: changed });
     expect(lines.some((l) => l.includes('Fresh'))).toBe(true);
     expect(lines.some((l) => l.includes('Tweaked'))).toBe(false);
+    expect(lines.some((l) => l.includes('Special'))).toBe(false);
+    expect(lines.some((l) => l.includes('claims.tool.count')), 'one new entry is told by its name').toBe(false);
+    expect(lines.find((l) => l.includes('claims.tool.changed'))).toContain('"count":7');
   });
 
   it('without data: the static claims fill all seven lines, never twice in a row', () => {

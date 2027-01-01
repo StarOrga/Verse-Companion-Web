@@ -286,6 +286,29 @@ describe('FeedbackPanelComponent', () => {
     expect(board.decline).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }), expect.stringContaining('schon einmal'));
   });
 
+  it('says why a released topic of a non-admin has no "Freigeben", and still lets the admin decline it (#570)', () => {
+    rows.set([
+      row('c1', 5, { status: 'open', source: 'user', triaged: true, author: { display_name: null, username: 'cleo', role: 'collaborator' } }),
+      row('a1', 4, { status: 'open', source: 'admin' }),
+    ]);
+    showBoard();
+    dock.openTopic('a1');
+    render();
+    expect(text()).not.toContain('Keine Freigabe nötig');
+    expect(button('Ablehnen')).toBeUndefined();
+    dock.openTopic('c1');
+    render();
+    expect(text()).toContain('Keine Freigabe nötig');
+    expect(button('Freigeben')).toBeUndefined();
+    expect(button('Kommentieren')).toBeDefined();
+    button('Ablehnen').click();
+    render();
+    button('Duplikat').click();
+    render();
+    button('Nicht umsetzen').click();
+    expect(board.decline).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }), expect.stringContaining('schon einmal'));
+  });
+
   it('writes "Nachbessern" in the full composer: files, Komplex from the topic, payload to the board (#498)', async () => {
     items.set([review('r1', 1, { complex: true })]);
     showBoard();
@@ -628,7 +651,7 @@ describe('FeedbackPanelComponent', () => {
 
     it('says how many come, when to look again, and offers that time for the calendar without naming a topic', () => {
       showBoard();
-      expect(lines()).toEqual(['Auf dem Weg hierher: 1 in Arbeit, 1 in der Warteschlange', 'Schau gegen 16:30 noch mal rein, dann ist das nächste Thema wahrscheinlich hier.']);
+      expect(lines()).toEqual(['Schon eingereicht, geht ohne dich weiter: 1 in Arbeit, 1 in der Warteschlange', 'Schau gegen 16:30 noch mal rein, dann ist das nächste Thema wahrscheinlich hier.']);
       expect(links().map((a) => [a.textContent!.trim(), a.target, a.rel])).toEqual([['Google', '_blank', 'noopener noreferrer'], ['Outlook', '_blank', 'noopener noreferrer']]);
       const start = new Date(2026, 11, 30, 16, 30).toISOString().slice(0, 19);
       expect(decodeURIComponent(links()[0].href)).toContain(start.replace(/[-:]/g, ''));
@@ -660,7 +683,7 @@ describe('FeedbackPanelComponent', () => {
     it('stays calm with nothing on its way, and is not there over a person\'s own topics', () => {
       rows.set(history());
       showBoard();
-      expect(lines()).toEqual(['Auch unterwegs ist gerade nichts.']);
+      expect(lines()).toEqual(['Auch in Arbeit ist gerade nichts.']);
       expect(nextUp().querySelector('ul, .cal')).toBeNull();
       fixture.componentRef.setInput('admin', false);
       render();

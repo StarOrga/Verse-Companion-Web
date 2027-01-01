@@ -548,6 +548,7 @@
       "claims": {
         "ship": {
           "count": "{{count}} new ships in {{patch}}.",
+          "changed": "{{count}} ships updated in {{patch}}.",
           "name": "{{name}} is flight-ready.",
           "announced": "{{announced}} ships announced, {{count}} flight-ready.",
           "s1": "Everything about every ship.",
@@ -557,6 +558,7 @@
         },
         "fpsWeapon": {
           "count": "{{count}} new FPS weapons in {{patch}}.",
+          "changed": "{{count}} FPS weapons updated in {{patch}}.",
           "name": "{{name}} is new in {{patch}}.",
           "announced": "{{announced}} weapons announced.",
           "s1": "Every weapon, every value.",
@@ -566,6 +568,7 @@
         },
         "armor": {
           "count": "{{count}} new armour pieces in {{patch}}.",
+          "changed": "{{count}} armour pieces updated in {{patch}}.",
           "name": "{{name}} is new in {{patch}}.",
           "announced": "{{announced}} armour sets announced.",
           "s1": "Armour for every mission.",
@@ -575,6 +578,7 @@
         },
         "component": {
           "count": "{{count}} new components in {{patch}}.",
+          "changed": "{{count}} components updated in {{patch}}.",
           "name": "{{name}} is new in {{patch}}.",
           "announced": "{{announced}} components announced.",
           "s1": "Every component, every size.",
@@ -584,6 +588,7 @@
         },
         "tool": {
           "count": "{{count}} new tools in {{patch}}.",
+          "changed": "{{count}} tools updated in {{patch}}.",
           "name": "{{name}} is new in {{patch}}.",
           "announced": "{{announced}} tools announced.",
           "s1": "Tools for every shift.",
@@ -637,8 +642,10 @@
         "openPage": "Open page: {{name}}",
         "more": "+ {{count}} new & updated",
         "moreDiscover": "+ {{count}} more",
+        "allNew": "{{count}} new in {{patch}}",
         "all": "All {{category}}",
         "held": "held",
+        "edition": "Edition",
         "updated": "updated",
         "new": "new"
       }
@@ -3385,7 +3392,8 @@
       "listSearch": "Search {{area}}",
       "listSearchPh": "Search {{area}} …",
       "listSearchClear": "Clear search",
-      "freshFilter": "New/updated in the last patch"
+      "freshFilter": "New/updated in the last patch",
+      "newFilter": "New in the last patch"
     },
     "contract": {
       "eyebrow": "Mission",
@@ -11553,6 +11561,7 @@
       "reopen": "Rework",
       "reopenTopic": "Reopen",
       "later": "Later",
+      "released": "No release needed: the routine implements this topic by itself.",
       "comment": "Comment",
       "commentPlaceholder": "What should the routine know about it?",
       "commentSend": "Send comment",
@@ -11586,11 +11595,11 @@
         "next": "Next click: {{what}}"
       },
       "nextUp": {
-        "title": "On the way here:",
+        "title": "Already submitted, moving on without you:",
         "working": "{{count}} in progress",
         "queued": "{{count}} in the queue",
         "asked": "{{count}} waiting for the sender's answer",
-        "none": "Nothing is on its way either.",
+        "none": "Nothing is in progress either.",
         "look": "Look in again {{when}}: the next topic is probably here by then.",
         "when": {
           "clock": "around {{time}}",
