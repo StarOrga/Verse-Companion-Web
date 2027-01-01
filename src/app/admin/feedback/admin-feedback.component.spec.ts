@@ -19,6 +19,7 @@ import { FeedbackComposerSeedService } from '../../feedback/feedback-composer-se
 import { FeedbackMessage, FeedbackRow, FeedbackStatus } from './feedback.types';
 import { POSTHOG_GUARD_PROFILE_ID } from '../../feedback/feedback.types';
 import { provideFakeAttachmentSigner } from '../../feedback/testing/fake-attachment-signer';
+import { useBeta } from '../../testing/use-beta';
 
 /**
  * The stream's state machine (concept 2026-09-04, direction E), rendered
@@ -1556,11 +1557,10 @@ describe('AdminFeedbackComponent — a request from outside replaces the open to
 });
 
 describe('AdminFeedbackComponent — two panes on the β board (stage D)', () => {
-  afterEach(() => localStorage.removeItem('sc.beta'));
 
   /** The routed page (not the FAB panel) at the test window's 1280px, with the shell β on or off. */
   async function mountPage(shell: boolean) {
-    localStorage.setItem('sc.beta', JSON.stringify({ shell }));
+    useBeta({ shell });
     const m = await mount(fixtureTables());
     // No whenStable() from here on: the liveness directive polls while the page header is mounted.
     m.fixture.componentRef.setInput('embedded', false);
@@ -1690,7 +1690,7 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
   });
 
   it('never splits the FAB panel, even with the β on', async () => {
-    localStorage.setItem('sc.beta', JSON.stringify({ shell: true }));
+    useBeta({ shell: true });
     const { cmp, el } = await mount(fixtureTables());
     expect(cmp.twoPane()).toBe(false);
     expect(el.querySelector('.page.two-pane')).toBeNull();

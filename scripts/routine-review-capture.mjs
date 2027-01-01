@@ -113,27 +113,24 @@ export function isRefusedRoute(route) {
   return false;
 }
 
+/** Areas that left beta (src/app/core/beta.service.ts, LIVE_AREAS): on for everyone, whatever a topic recorded. */
+const LIVE_AREAS = ['verse', 'codex', 'shell'];
 /** The β switches a topic may carry (src/app/core/beta.service.ts, BETA_AREAS). */
-export const BETA_AREAS = ['verse', 'codex', 'shell', 'feedback'];
+export const BETA_AREAS = [...LIVE_AREAS, 'feedback'];
 
 /**
- * The beta switches (`sc.beta`) the topic was filed under. A topic filed since #464 carries the
- * author's own switches in `spot.beta` (since #552 also `device.beta`, for a topic without a spot); those win. For an older one they are derived from what the
- * topic carries: the pin only exists with the `feedback` area on, a route under /verse or /codex is that
- * nav item's new view, and the people who file through the beta panel run the beta `shell` (#464,
- * 2026-12-12: without it /verse lacks the whole hub below the stage the author was looking at).
- * Without a seed the headless browser (no choices stored) would show the OFF view of an area.
+ * The beta switches (`sc.beta`) for the shot. The live areas are always on: today's app ignores the seed, a
+ * branch cut before 2026-12-31 (#565) still needs it. For an area in beta the author's own switch counts (since
+ * #464 in `spot.beta`, since #552 in `device.beta` for a topic without a spot). `feedback` is always on: the pin
+ * only exists with it.
  */
-export function betaSeedFor(route, stored = null) {
-  const seed = { feedback: true, shell: true };
-  const first = String(route ?? '').split(/[?#]/, 1)[0].split('/').filter(Boolean)[0];
-  if (first === 'verse' || first === 'codex') seed[first] = true;
+export function betaSeedFor(stored = null) {
+  const seed = {};
   if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
-    const own = {};
-    for (const area of BETA_AREAS) if (typeof stored[area] === 'boolean') own[area] = stored[area];
-    if (Object.keys(own).length > 0) return { ...own, feedback: true };
+    for (const area of BETA_AREAS) if (typeof stored[area] === 'boolean') seed[area] = stored[area];
   }
-  return seed;
+  for (const area of LIVE_AREAS) seed[area] = true;
+  return { ...seed, feedback: true };
 }
 
 /**
@@ -452,7 +449,7 @@ export async function shootOnce(browser, { url, spot, route, beta = null, view =
       } catch {
         /* storage blocked: the capture shows the default view */
       }
-    }, { 'sc.beta': JSON.stringify(betaSeedFor(route, spot?.beta ?? beta)), ...modeSeedFor(view) });
+    }, { 'sc.beta': JSON.stringify(betaSeedFor(spot?.beta ?? beta)), ...modeSeedFor(view) });
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     await testSession({ page });

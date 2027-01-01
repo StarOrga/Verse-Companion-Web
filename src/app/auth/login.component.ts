@@ -321,7 +321,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
       background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 60%, transparent), transparent) no-repeat;
       background-size: calc(100% - var(--ls-console)) 100%;
     }
-    .lg-brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; --sc-brand-channel-fs: max(12px, var(--sc-fs-floor)); }
+    .lg-brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
     .lg-nav { display: flex; gap: var(--sc-space-1, 4px); }
     .lg-nav a {
       position: relative;

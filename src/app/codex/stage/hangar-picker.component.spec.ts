@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { BETA_STORAGE_KEY } from '../../core/beta.service';
 import { HangarPickerComponent, HangarPickerItem } from './hangar-picker.component';
+import { useBeta } from '../../testing/use-beta';
 
 const ITEMS: HangarPickerItem[] = [
   { id: 'a', label: 'Avenger Stalker', active: true },
@@ -11,6 +11,9 @@ const ITEMS: HangarPickerItem[] = [
 ];
 
 describe('HangarPickerComponent', () => {
+  // The expanding chain is the kill-switch view; the live picker is covered in the describe below.
+  beforeEach(() => useBeta({ shell: false }));
+
   async function setup(items: HangarPickerItem[] = ITEMS): Promise<ComponentFixture<HangarPickerComponent>> {
     // No compileComponents(): the components are AOT-compiled, and its native
     // promise would escape fakeAsync (Angular code runs untransformed under Vitest).
@@ -223,7 +226,7 @@ describe('HangarPickerComponent', () => {
 
 describe('HangarPickerComponent - shell beta (concept r1-flag)', () => {
   async function mount(kind: 'ship' | 'set', shell: boolean): Promise<HTMLElement> {
-    localStorage.setItem(BETA_STORAGE_KEY, JSON.stringify({ shell }));
+    useBeta({ shell });
     await TestBed.configureTestingModule({
       imports: [HangarPickerComponent],
       providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'en' })],
@@ -236,7 +239,6 @@ describe('HangarPickerComponent - shell beta (concept r1-flag)', () => {
   }
 
   afterEach(() => {
-    localStorage.removeItem(BETA_STORAGE_KEY);
     TestBed.resetTestingModule();
   });
 

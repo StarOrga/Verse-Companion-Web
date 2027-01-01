@@ -548,12 +548,12 @@ describe('CodexSetComponent — flow hint and back link', () => {
     expect((filled.nativeElement as HTMLElement).querySelector('.flow-hint')).toBeNull();
   });
 
-  it('crumbs the set page into the HQ locker, whatever opened it — a real anchor', async () => {
+  it('crumbs the set page into HQ › Inventar ▸ Sets, whatever opened it — real anchors', async () => {
     const fixture = await setup({ id: 'set-a', loadouts: [SET_A] });
     const crumbs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('nav.crumbs a');
-    expect(crumbs.length).toBe(1);
-    expect(crumbs[0].getAttribute('href')).toBe('/hq/locker');
-    expect(crumbs[0].textContent?.trim()).toBe('hq.tabs.locker');
+    expect(Array.from(crumbs).map((c) => c.textContent?.trim())).toEqual(['hq.title', 'hq.pages.inventar']);
+    expect(crumbs[0].getAttribute('href')).toBe('/hq');
+    expect(crumbs[1].getAttribute('href')).toContain('bestand=inventar&cat=sets');
   });
 
   it('points the back link at the Hangar when the page was opened from there', async () => {

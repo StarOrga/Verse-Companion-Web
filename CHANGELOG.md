@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files: translations and 3D uploads need far fewer reads from the file storage, in preparation for the move to Backblaze. Nothing switches yet.
 - Data Uploader 0.93.0: sends model lists and ship drawings together with the confirmation, so the server need not read them back.
 
+## [0.332.7] - 2027-01-01
+
+### Changed
+- The Verse, the Codex with HQ and the new page frame are out of beta: everyone sees them now, without a switch. New areas start in beta again. → /verse
+
 ## [0.332.6] - 2027-01-01
 
 ### Added

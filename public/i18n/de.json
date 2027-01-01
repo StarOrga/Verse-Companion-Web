@@ -5924,7 +5924,7 @@
           "lang": "sc.lang — deine Sprachwahl.",
           "consent": "sc.consent — deine Entscheidung zu den Speicher-Kategorien, damit wir nicht bei jedem Besuch neu fragen.",
           "composer": "sc.composer.sendOnEnter — ob die Enter-Taste im Feedback-Feld absendet oder eine neue Zeile macht.",
-          "verseBeta": "sc.beta — für welche Menüpunkte (Verse, Codex & HQ) du die neue β-Oberfläche an- oder ausgeschaltet hast. Eine reine Anzeige-Einstellung, nicht fürs Tracking genutzt.",
+          "verseBeta": "sc.beta — welche Beta-Bereiche du an- oder ausgeschaltet hast. Eine reine Anzeige-Einstellung, nicht fürs Tracking genutzt.",
           "preferences": "Kategorie „Präferenzen\" — Komfort-Zustand wie News-Filter, gemerkte Artikel, favorisierte Schiffe und zuletzt geöffnete Seiten der Suche. Wird nur geschrieben, wenn du sie erlaubst; ein Widerruf löscht die Einträge sofort.",
           "statistics": "Kategorie „Statistik\" — der Zustand der anonymen Produkt-Analytik (PostHog). Entsteht nur, wenn du sie erlaubst; ein Widerruf löscht ihn sofort."
         },
@@ -10041,9 +10041,6 @@
   "beta": {
     "aria": "Neue Ansicht (β)",
     "area": {
-      "verse": "Verse",
-      "codex": "Codex & HQ",
-      "shell": "Seiten-Rahmen",
       "feedback": "Feedback am Ort"
     },
     "staffOnly": "Nur Team",

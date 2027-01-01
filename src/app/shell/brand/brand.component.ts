@@ -72,9 +72,10 @@ export class BrandLogoComponent {}
       }
       .channel {
         flex: none;
-        /* A host may raise it to the readable floor (the login header, which the mobile gate audits on phones). */
-        font-size: var(--sc-brand-channel-fs, 9px);
-        letter-spacing: 0.42em;
+        /* ds-ok: 12px, the wordmark's own size and the readable floor; the marker never outgrows the name. Tighter
+           spacing than the former 9px one, so the plate keeps its width. */
+        font-size: 12px;
+        letter-spacing: 0.2em;
         color: var(--sc-accent);
       }
     `,

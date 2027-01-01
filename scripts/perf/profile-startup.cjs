@@ -8,9 +8,9 @@
  * src/ files and functions.
  *
  *   npx ng build --source-map --output-path=/tmp/perf-build
- *   NODE_PATH=$(npm root -g) node scripts/perf/profile-startup.cjs /tmp/perf-build/browser /verse --beta --profile
+ *   NODE_PATH=$(npm root -g) node scripts/perf/profile-startup.cjs /tmp/perf-build/browser /verse --profile
  *
- * Flags: --beta (verse+shell+codex beta on), --de (German locale), --secs=N,
+ * Flags: --de (German locale), --secs=N,
  * --profile (CPU profile), --reqs (request list), --warm (load once before).
  * Needs `playwright` (preinstalled in claude.ai cloud sessions; otherwise
  * `npm i -g playwright`; CHROME_BIN points it at another Chromium). WebGL runs on SwiftShader here, so GPU-heavy numbers
@@ -35,13 +35,12 @@ const stubImage = fs.readFileSync(path.resolve(__dirname, '../../public/icons/br
   const base = `http://127.0.0.1:${server.address().port}`;
   const b = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-precise-memory-info'] });
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, locale: has('--de') ? 'de-DE' : 'en-US' });
-  await ctx.addInitScript(([s, beta]) => {
+  await ctx.addInitScript(([s]) => {
     if (!localStorage.getItem('sc.auth')) localStorage.setItem('sc.auth', s);
-    if (beta) localStorage.setItem('sc.beta', JSON.stringify({ verse: true, shell: true, codex: true }));
     window.__lt = []; window.__lcp = 0;
     new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true });
     new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__lcp = Math.round(e.startTime)))).observe({ type: 'largest-contentful-paint', buffered: true });
-  }, [JSON.stringify(session), has('--beta')]);
+  }, [JSON.stringify(session)]);
   const page = await ctx.newPage();
   const reqs = []; const errors = [];
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
@@ -77,7 +76,7 @@ const stubImage = fs.readFileSync(path.resolve(__dirname, '../../public/icons/br
     el: t ? (t.tagName.toLowerCase() + (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(/\s+/).slice(0,2).join('.') : '') + (t.parentElement ? ' < ' + t.parentElement.tagName.toLowerCase() : '')) : '-', size: r ? Math.round(r.width) + 'x' + Math.round(r.height) : '', vis: r ? (r.bottom > 0 && r.top < innerHeight) : null }; }));
   console.log('  RUNNING ANIMATIONS:', anims.length); anims.filter(a=>a.state==='running').forEach((a) => console.log('   ', a.name, 'it=' + a.it, '[' + a.props + ']', a.el, a.size, a.vis ? 'visible' : 'offscreen'));
   const ltSum = info.lt.reduce((a, x) => a + x[1], 0);
-  console.log(`ROUTE ${route} -> ${info.path} beta=${has('--beta')} de=${has('--de')} | FCP ${info.fcp} LCP ${info.lcp} | longtasks ${info.lt.length} sum ${ltSum}ms max ${Math.max(0, ...info.lt.map((x) => x[1]))} | dom ${info.dom} heap ${info.heap}MB | localRes ${info.res} ext ${reqs.length}`);
+  console.log(`ROUTE ${route} -> ${info.path} de=${has('--de')} | FCP ${info.fcp} LCP ${info.lcp} | longtasks ${info.lt.length} sum ${ltSum}ms max ${Math.max(0, ...info.lt.map((x) => x[1]))} | dom ${info.dom} heap ${info.heap}MB | localRes ${info.res} ext ${reqs.length}`);
   console.log('  longtasks@', info.lt.map((x) => x[0] + ':' + x[1]).join(' '));
   console.log('  marks', info.marks.join(' '), '| i18n', (info.i18n||[]).join(' '));
   if (errors.length) console.log('  pageerrors', errors.slice(0, 3));
