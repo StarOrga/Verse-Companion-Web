@@ -1,5 +1,6 @@
 import { fakeAsync, tick } from '@angular/core/testing';
 import { BODY_WORKER_DEADLINE_MS, BodyEngine, bodyMapWidth } from './body-engine';
+import { frameEvery } from './body-gl';
 import type { BodyCommand, BodyEvent } from './body-worker-core';
 
 class FakeWorker {
@@ -53,6 +54,19 @@ describe('body engine — worker path', () => {
     e.attach(canvas, 'sun');
     tick(START);
     expect(w.of('init')[0].clock0).toBe(38_000);
+    e.dispose();
+  }));
+
+  it('opera mode: fewer pixels and half the pictures, the full rate elsewhere (#574)', fakeAsync(() => {
+    const e = BodyEngine.create({ light: true, spawn: () => w as unknown as Worker })!;
+    e.attach(canvas, 'sun');
+    tick(START);
+    w.say({ t: 'alive' });
+    w.say({ t: 'capable', ok: true });
+    const dpr = Math.min(1, devicePixelRatio * 0.75);
+    expect(w.of('add')[0].dpr).toBe(dpr);
+    expect(w.of('size')[0]).toMatchObject({ cssWidth: 120, dpr, lod: 0.5 });
+    expect(frameEvery(0.5)).toBeCloseTo(frameEvery(1) * 2);
     e.dispose();
   }));
 

@@ -560,3 +560,36 @@ Still open:
 - `rotationItems()` waits for the build before it asks the memos, which are keyed on it. Three
   catalogues, the build list and the added ships were read twice.
 - The nine counting requests to `codex_items` are one per category, not duplicates.
+
+## 10. Opera mode (admin feedback #574, 2027-01-01)
+
+Readers reported about 5 pictures a second on `/verse` in Opera 142 (Windows, about 1893x1047), never in
+Chrome or Edge. **Not measured:** no Opera was available, so cause and gain are inferred. Opera is Chromium,
+so the page runs the same code there; what differs is around it: the battery saver, the resource limiters of
+Opera GX, the GPU it gets on a laptop, hardware acceleration switched off or blocked. In all of these a
+whole-window frame costs more, so the mode lowers how many there are and how many pixels they compute.
+
+`src/app/core/opera-mode.ts` decides once per page (`OPERA_MODE`, `html[data-sc-opera]`), by the `OPR/` user
+agent or the brand `Opera` / `Opera GX`. Opera on iOS is WebKit and stays out.
+
+| Element | Everywhere | Opera |
+|---|---|---|
+| Big planet at rest (`briefing-planet`) | 15 Hz, screen density up to 2 | 7.5 Hz, 0.75 of the screen's density, at most 1 |
+| Sun and the doors' planets (`body-engine`) | 15 Hz, screen density up to 2 | 7.5 Hz, same density rule |
+| Endless CSS animations of the scene (`SlowMotionService`) | 15 Hz | 7.5 Hz |
+| New Year's fireworks | up to about 80 a second, density up to 1.5, all sparks | about 30 a second, density 1, 45 % of the sparks |
+| Planet projection (`briefing-transmit`) | beam, wide blur, radar waves | beam only |
+
+The planet is still followed every frame while the page scrolls or the camera flies, and every function is
+the same. The settings ("Animations") tell Opera users, and only them.
+
+**Other browsers.** No earlier change had lowered the picture for everybody because of Opera. Two checks that
+judge the device judged wrongly, and the lower picture then stayed:
+
+- The fireworks and the HQ star chart (in flight) took 30 ms for slow. A browser that caps itself at 30
+  pictures a second to save energy delivers one every 33 ms. The limit is 40 ms now.
+- The HQ star chart also judged while another window, maybe a game, had the focus and the GPU. It no longer
+  does, like the fireworks since #564.
+
+Still to check in a real Opera: the frame rate on `/verse` with and without the fireworks, and what
+`opera://gpu` says about hardware acceleration.

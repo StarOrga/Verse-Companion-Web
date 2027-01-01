@@ -50,7 +50,6 @@ const MAX_EDGE = 2560;
 /** Renderers that draw on the processor: every frame would take time from the page, so they get still pictures. */
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 export const isSoftwareRenderer = (name: unknown): boolean => typeof name === 'string' && SOFTWARE.test(name);
-const STARS = 420;
 const BELT = 900;
 const FLOATS = 10;
 const MAX_SEGMENTS = 1400;
@@ -62,7 +61,7 @@ const MAX_SEGMENTS = 1400;
 export class HqChartEngine {
   readonly software: boolean;
   private readonly progs: Record<'world' | 'bake' | 'line' | 'dust' | 'star', Prog>;
-  private readonly vaos: { full: WebGLVertexArrayObject; line: WebGLVertexArrayObject; stars: WebGLVertexArrayObject; belt: WebGLVertexArrayObject };
+  private readonly vaos: { full: WebGLVertexArrayObject; line: WebGLVertexArrayObject; belt: WebGLVertexArrayObject };
   private readonly segs = new Float32Array(MAX_SEGMENTS * FLOATS);
   private readonly segBuf: WebGLBuffer;
   private segN = 0;
@@ -110,7 +109,7 @@ export class HqChartEngine {
       gl.vertexAttribPointer(loc, size, gl.FLOAT, false, FLOATS * 4, off);
       gl.vertexAttribDivisor(loc, 1);
     }
-    this.vaos = { full, line, stars: this.vao(starField(), 4), belt: this.vao(beltField(), 4) };
+    this.vaos = { full, line, belt: this.vao(beltField(), 4) };
     gl.bindVertexArray(null);
     canvas.addEventListener('webglcontextlost', this.lostListener);
     const parallel = gl.getExtension('KHR_parallel_shader_compile');
@@ -165,10 +164,10 @@ export class HqChartEngine {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const around = fr.lens.pose.around;
-    this.dust(fr, w, h, 1, 0);
+    // No stars of its own: behind the chart stands the scene's planet, and the sky beside it is the scene's too (#571).
     if (around > 0.01) {
       this.star(fr, w, h, t, around);
-      this.dust(fr, w, h, around, 1);
+      this.belt(fr, w, h, around);
       this.lines(fr, w, h, t, around);
     }
     gl.enable(gl.SCISSOR_TEST);
@@ -249,23 +248,23 @@ export class HqChartEngine {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  private dust(fr: ChartFrame, w: number, h: number, fade: number, belt: 0 | 1): void {
+  private belt(fr: ChartFrame, w: number, h: number, fade: number): void {
     const { gl, dpr } = this;
-    if (belt && fr.system.id !== 'Stanton') return;
+    if (fr.system.id !== 'Stanton') return;
     const { p, u } = this.progs.dust;
     gl.useProgram(p);
-    gl.bindVertexArray(belt ? this.vaos.belt : this.vaos.stars);
+    gl.bindVertexArray(this.vaos.belt);
     gl.uniformMatrix3fv(u['view'], false, fr.lens.matrix());
     gl.uniform3f(u['target'], fr.lens.pose.tx, fr.lens.pose.ty, fr.lens.pose.tz);
     gl.uniform2f(u['res'], w, h);
     gl.uniform2f(u['axis'], fr.lens.ox * dpr, fr.lens.oy * dpr);
-    gl.uniform1f(u['f'], (belt ? fr.lens.f : Math.max(this.css.w, this.css.h) * 0.8) * dpr);
+    gl.uniform1f(u['f'], fr.lens.f * dpr);
     gl.uniform1f(u['dist'], fr.lens.pose.dist);
-    gl.uniform1f(u['belt'], belt);
+    gl.uniform1f(u['belt'], 1);
     gl.uniform1f(u['dpr'], dpr);
-    gl.uniform1f(u['fade'], fade * (belt ? 0.55 : 0.75));
-    gl.uniform3fv(u['tint'], belt ? [0.82, 0.74, 0.64] : [0.8, 0.9, 1]);
-    gl.drawArrays(gl.POINTS, 0, belt ? BELT : STARS);
+    gl.uniform1f(u['fade'], fade * 0.55);
+    gl.uniform3fv(u['tint'], [0.82, 0.74, 0.64]);
+    gl.drawArrays(gl.POINTS, 0, BELT);
   }
 
   private lines(fr: ChartFrame, w: number, h: number, t: number, fade: number): void {
@@ -440,16 +439,6 @@ export function projectSpot(spot: SurfaceSpot, facing: SurfaceSpot): { x: number
 function rng(seed: number): () => number {
   let s = seed;
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-}
-
-function starField(): Float32Array {
-  const r = rng(7);
-  const out = new Float32Array(STARS * 4);
-  for (let i = 0; i < STARS; i++) {
-    const z = r() * 2 - 1, a = r() * Math.PI * 2, q = Math.sqrt(1 - z * z);
-    out.set([q * Math.cos(a), z, q * Math.sin(a), 0.15 + Math.pow(r(), 5) * 0.85], i * 4);
-  }
-  return out;
 }
 
 /** The Aaron Halo: the asteroid belt of Stanton, between Crusader and ArcCorp. */

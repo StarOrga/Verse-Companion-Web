@@ -1,8 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, effect, inject, untracked, viewChild } from '@angular/core';
+import { NavigationCancel, NavigationError, NavigationSkipped, NavigationStart, Router } from '@angular/router';
+import { AmbientMotionService } from '../../core/ambient-motion.service';
+import { isHqPose, sceneTargetOf } from '../../shell/scene/scene.model';
 import { type Rgb, type SurfaceSpot, spotOf } from '../world/hq-world.model';
 import { HqChartEngine } from './hq-chart.engine';
 import { type ChartBody, ChartLens, type ChartPose, type ChartWindow, discsOf, mixPose, poseFor, poseGap } from './hq-chart.scene';
 import { HqChartService } from './hq-chart.service';
+import { ChartHandover } from './hq-chart-handover';
 
 const FLIGHT_MS = 1150;
 const ENTRANCE_MS = 1900;
@@ -10,6 +14,11 @@ const ENTRANCE_MS = 1900;
 const REST_MS = 1000 / 30 - 2;
 const QUALITY = [1, 0.8, 0.62, 0.5] as const;
 const LATE = 12;
+/**
+ * In flight a picture later than this counts as late. Above the 33 ms of a browser that caps itself at 30 pictures a
+ * second to save energy: that is a choice, not a device that cannot hold the rate (#574).
+ */
+const LATE_MS = 40;
 /** A driver still busy after this long gets its planets painted with CSS until it is done, ms. */
 const PATIENCE_MS = 250;
 /** As long as the canvas takes to fade in (styles below). */
@@ -45,6 +54,7 @@ export class HqChartStageComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly cv = viewChild.required<ElementRef<HTMLCanvasElement>>('cv');
   private readonly zone = inject(NgZone);
+  private readonly motion = inject(AmbientMotionService);
 
   private engine: HqChartEngine | null = null;
   private still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,6 +73,11 @@ export class HqChartStageComponent {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    // Leaving the HQ: the picture moves over to the shell's scene before the page under it goes.
+    const nav = inject(Router).events.subscribe((e) => {
+      if (e instanceof NavigationStart && !isHqPose(sceneTargetOf(e.url).pose)) this.handOver();
+      else if (e instanceof NavigationStart || e instanceof NavigationCancel || e instanceof NavigationError || e instanceof NavigationSkipped) this.takeBack();
+    });
     this.chart.poke = () => this.wake();
     // Everything a picture depends on; a change starts a flight or, at rest, one more frame.
     effect(() => {
@@ -77,11 +92,14 @@ export class HqChartStageComponent {
     });
     afterNextRender(() => this.zone.runOutsideAngular(() => this.start(destroyRef)));
     destroyRef.onDestroy(() => {
+      nav.unsubscribe();
       cancelAnimationFrame(this.raf);
       clearTimeout(this.gone);
       clearTimeout(this.stand);
-      this.engine?.destroy();
+      const engine = this.engine;
       this.engine = null;
+      if (this.handover) this.handover.finish(() => engine?.destroy());
+      else engine?.destroy();
       this.chart.poke = () => undefined;
     });
   }
@@ -127,6 +145,21 @@ export class HqChartStageComponent {
       removeEventListener('pointermove', move);
     });
     this.aim();
+  }
+
+  private handover: ChartHandover | null = null;
+
+  private handOver(): void {
+    if (this.handover || this.still || !this.engine?.ready) return;
+    this.handover = ChartHandover.begin(this.host, this.cv().nativeElement);
+    // The moved canvas shows its picture at once, not with the next frame of the resting loop.
+    const win = this.chart.window();
+    if (this.handover && win && this.goal) this.picture(performance.now(), win);
+  }
+
+  private takeBack(): void {
+    this.handover?.cancel();
+    this.handover = null;
   }
 
   /** The canvas covers the window from the page's top left corner on, wherever the HQ frame itself stands. */
@@ -201,8 +234,9 @@ export class HqChartStageComponent {
 
   /** A device that cannot hold the rate gets fewer pixels; on the last step it gets still pictures. */
   private judge(gap: number, busy: boolean): void {
-    if (gap > 400) return;
-    this.late = gap > (busy ? 30 : REST_MS * 1.6) ? this.late + 1 : Math.max(0, this.late - 0.5);
+    // Behind another window (a game on the same GPU) late pictures are not this device's verdict, and it would stay for good.
+    if (gap > 400 || !this.motion.focused()) return;
+    this.late = gap > (busy ? LATE_MS : REST_MS * 1.6) ? this.late + 1 : Math.max(0, this.late - 0.5);
     if (this.late < LATE) return;
     this.late = 0;
     if (settled < QUALITY.length - 1) this.engine?.resize(this.size.w, this.size.h, QUALITY[++settled]);

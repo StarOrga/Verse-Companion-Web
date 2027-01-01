@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MotionPrefsService } from '../../../core/motion-prefs.service';
+import { OPERA_MODE, OPERA_TICK_MS } from '../../../core/opera-mode';
 import { flushScrollTick } from '../../../core/scroll-tick';
 import { BriefingPlanetComponent, forgetPlanetSession } from './briefing-planet.component';
 import { PlanetStatus, PlanetView } from './planet/planet-scene';
@@ -117,6 +118,21 @@ describe('BriefingPlanetComponent — worker path', () => {
     expect(frames.length, 'it moved: every frame now').toBe(1);
     runFrames(216);
     expect(link!.views.length, 'the loop goes on').toBe(3);
+  });
+
+  it('in Opera: fewer pixels and a slower pace at rest, still every frame while it moves (#574)', async () => {
+    TestBed.overrideProvider(OPERA_MODE, { useValue: true });
+    const f = await mount();
+    expect(link!.sizes[0][2]).toBe(Math.min(1, devicePixelRatio * 0.75));
+    fakeIdle();
+    runFrames(16);
+    idle(OPERA_TICK_MS - 10);
+    expect(frames.length, 'the others would have asked by now').toBe(0);
+    idle(10);
+    expect(frames.length).toBe(1);
+    (f.nativeElement.querySelector('div') as HTMLElement).style.transform = 'translateY(40px)';
+    runFrames(200);
+    expect(frames.length, 'it moved: every frame now').toBe(1);
   });
 
   it('a scroll is followed from the next frame, without waiting for the timer', async () => {

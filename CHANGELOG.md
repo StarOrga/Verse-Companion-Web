@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files: translations and 3D uploads need far fewer reads from the file storage, in preparation for the move to Backblaze. Nothing switches yet.
 - Data Uploader 0.93.0: sends model lists and ship drawings together with the confirmation, so the server need not read them back.
 
+## [0.332.11] - 2027-01-01
+
+### Fixed
+- Opera: planets, projections and fireworks run with lighter graphics, in Opera only, and the settings say so; other browsers keep the full picture, also in energy saver mode. → /settings
+
+## [0.332.10] - 2027-01-01
+
+### Fixed
+- HQ: the planet stays zoomed in behind the star chart and no longer pops in and out; leaving the HQ first zooms out, then glides across space to the next page. → /hq
+
 ## [0.332.9] - 2027-01-01
 
 ### Fixed
