@@ -390,7 +390,11 @@ describe('Shell scene — camera and component', () => {
     expect(cam.outbound()).toBe(true);
     const mid = cam.current();
     await go('/verse/news');
-    expect(ends()).toEqual([SCENE_EXIT_MS, poseTransform(mid), poseTransform(cam.camOf('news'))]);
+    const [ms, first, last] = ends();
+    expect([ms, last]).toEqual([SCENE_EXIT_MS, poseTransform(cam.camOf('news'))]);
+    // The browser writes the frame back with fewer digits.
+    const nums = (s: unknown) => (String(s).match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+    nums(first).forEach((n, i) => expect(n).toBeCloseTo(nums(poseTransform(mid))[i], 2));
     t += SCENE_EXIT_MS * 0.8;
     expect(cam.outbound()).toBe(false);
     await go('/codex');

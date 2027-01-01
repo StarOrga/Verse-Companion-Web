@@ -27,7 +27,7 @@ describe('star chart: handover to the scene (#571)', () => {
   it('a cancelled navigation puts it back', () => {
     ChartHandover.begin(host, canvas)!.cancel();
     expect(canvas.parentElement).toBe(host);
-    expect(canvas.getAttribute('style')).toBeNull();
+    expect(canvas.style.length).toBe(0);
   });
 
   it('survives its page, fades on the compositor and frees the engine only then', async () => {
