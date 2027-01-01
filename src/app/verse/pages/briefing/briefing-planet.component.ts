@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, N
 import { onScrollTick, scrollTickTime } from '../../../core/scroll-tick';
 import { logWarn } from '../../../core/log';
 import { AmbientMotionService } from '../../../core/ambient-motion.service';
+import { OPERA_MODE, OPERA_TICK_MS, sceneDpr } from '../../../core/opera-mode';
 import { PLANET_SOURCES, PlanetSources, loadBakedPlanet, nightSize } from './planet/planet-assets';
 import { PlanetRenderer } from './planet/planet-gl';
 import { PlanetBackend, PlanetScene, PlanetStatus, PlanetView } from './planet/planet-scene';
@@ -57,6 +58,8 @@ export class BriefingPlanetComponent {
    * the render loop parks until it shows again — an invisible canvas drew 15 frames a second.
    */
   readonly paused = input(false);
+  /** Where the host's camera stands: under reduced motion nothing else tells the still planet that its place has changed. */
+  readonly standAt = input<unknown>(null);
   /** Fires once the planet is drawn for the first time. */
   readonly drawn = output<void>();
   /** Fires when no live planet will come (no WebGL). */
@@ -71,6 +74,8 @@ export class BriefingPlanetComponent {
   private readonly zone = inject(NgZone);
   private readonly loader = inject(PLANET_SOURCES);
   private readonly motion = inject(AmbientMotionService);
+  /** Fewer pixels, and a slower pace at rest (opera-mode.ts). It is still followed every frame while it moves. */
+  private readonly opera = inject(OPERA_MODE);
   private readonly injector = inject(Injector);
   private stopped = false;
   private cleanup: (() => void)[] = [];
@@ -275,13 +280,14 @@ export class BriefingPlanetComponent {
    * only a planet that moves on screen is followed every frame.
    */
   private loop(planet: PlanetBackend, glCanvas: HTMLCanvasElement, reduce: boolean): void {
+    const idleMs = this.opera ? OPERA_TICK_MS : IDLE_TICK_MS;
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let followUntil = 0;
     let last: PlanetView | null = null;
     let suspended = !reduce && !this.motion.running();
     let suspendedDraw = 0;
-    const resize = () => planet.resize(glCanvas.clientWidth, glCanvas.clientHeight, devicePixelRatio);
+    const resize = () => planet.resize(glCanvas.clientWidth, glCanvas.clientHeight, sceneDpr(this.opera));
     /** The planet in the canvas's own coordinates (the canvas is sticky, the anchor scrolls). */
     // In the canvas's LAYOUT pixels: a transform on a common ancestor (the scene's push-in under
     // a large popup, `scale` 1 → 1.04) scales the drawn canvas as a whole already. Measured in
@@ -332,7 +338,7 @@ export class BriefingPlanetComponent {
       if (!onScreen || suspended || parked) return;
       if (drawnAt !== now) step(geometry(), now, now);
       if (now < followUntil) frame = requestAnimationFrame(tick);
-      else timer = setTimeout(() => { timer = null; frame = requestAnimationFrame(tick); }, IDLE_TICK_MS);
+      else timer = setTimeout(() => { timer = null; frame = requestAnimationFrame(tick); }, idleMs);
     };
     /** The planet is about to move: follow it from the next frame, not from the next timer. */
     const follow = () => {
@@ -354,7 +360,8 @@ export class BriefingPlanetComponent {
     const onResize = () => {
       resize();
       if (reduce) planet.draw(geometry(), performance.now());
-      else if (suspended) drawSuspended();
+      // A parked planet may still be in view (under the HQ star chart): a new size empties its canvas.
+      else if (suspended || parked) drawSuspended();
       else follow();
     };
     const onScroll = () => {
@@ -405,7 +412,14 @@ export class BriefingPlanetComponent {
         if (onScreen && !frame && timer === null) frame = requestAnimationFrame(tick);
       });
     }, { injector: this.injector });
+    let stood: unknown = untracked(this.standAt);
+    const restand = reduce ? effect(() => {
+      const at = this.standAt();
+      if (at !== stood) drawSuspended();
+      stood = at;
+    }, { injector: this.injector }) : null;
     this.cleanup.push(() => {
+      restand?.destroy();
       park?.destroy();
       halt();
       cancelAnimationFrame(suspendedDraw);

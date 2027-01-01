@@ -270,6 +270,10 @@
   animation-play-state: var(--sc-brief-play, running);
 }
 @keyframes wave { from { --wave: 0; } to { --wave: 1; } }
+// Opera mode (core/opera-mode.ts, #574): without the window-sized blur and the waves, which repaint
+// the window 20 times a second. The beam itself stays.
+// ds-ok: a browser-specific reduction of an atmosphere layer, no new look.
+:host-context(html[data-sc-opera]) :is(.wide, .wave) { display: none; }
 
 // ── Holo: in the planet's surface, tilted, no box ───────────────────────
 .holo {

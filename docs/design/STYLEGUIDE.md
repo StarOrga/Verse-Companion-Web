@@ -373,6 +373,11 @@ stands still when it is hidden; the reader can also stop it whenever the window 
 "Animations"). A new background loop asks [`AmbientMotionService`](../../src/app/core/ambient-motion.service.ts)
 (`running()` / `onChange`), never `blur` or `document.hasFocus()`, and picks up without a time jump.
 
+**One browser is slow: reduce there only.** Opera draws some background elements with less detail
+([`opera-mode.ts`](../../src/app/core/opera-mode.ts): token `OPERA_MODE`, `html[data-sc-opera]`), and the
+settings tell its users so (`/settings`, "Animations"). Never lower the picture for everybody because of one
+browser, and never take a function away. What is reduced: `docs/performance-plan.md`, section 10.
+
 Do / Don't
 - Do animate transform/opacity only; stagger by index with a cap (an uncapped 24th tile waited 1.4s and
   looked stuck).

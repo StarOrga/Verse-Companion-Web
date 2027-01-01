@@ -19,6 +19,7 @@ import { SupabaseClientProvider } from '../core/supabase.client';
 import { BetaService } from '../core/beta.service';
 import { RoutineTintPrefsService } from '../admin/feedback/routine-tint-prefs.service';
 import { MotionPrefsService } from '../core/motion-prefs.service';
+import { OPERA_MODE } from '../core/opera-mode';
 import { ItemArtPrefsService } from '../codex/item-art-prefs.service';
 import { SettingsComponent } from './settings.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
@@ -162,6 +163,19 @@ describe('SettingsComponent layout', () => {
     expect(card.querySelector('.consent-desc')?.textContent).toContain('settings.motion.pauseWhenInactive.descOn');
     expect(track).toHaveBeenCalledWith('settings:motion_pause_toggle', { on: true });
     motionPause.set(false);
+  });
+
+  it('tells Opera users, and nobody else, that they see less graphics (#574)', () => {
+    for (const opera of [true, false]) {
+      TestBed.resetTestingModule();
+      configure();
+      TestBed.overrideProvider(OPERA_MODE, { useValue: opera });
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      const note = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="settings-opera"]');
+      expect(!!note, `opera ${opera}`).toBe(opera);
+      if (note) expect(note.textContent).toContain('settings.motion.opera.title');
+    }
   });
 
   it('keeps what was typed into the name while the saved one was still loading', async () => {
