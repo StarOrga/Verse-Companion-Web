@@ -19,6 +19,20 @@ const PACE: Readonly<Record<Act, readonly [number, number]>> = {
   hq: [4.5, 8.5],
   giant: [7, 13],
 };
+/**
+ * How many times as often each act launches on 1 January: a good ten giants in the air at once, the
+ * outpost never pauses. (At full density; lighter devices get a smaller share of the extra.)
+ */
+const NEW_DAY: Readonly<Record<Act, number>> = { twinkle: 6, rocket: 7, hq: 8, giant: 24 };
+/** On 1 January whole quarters celebrate on top, so many a second: a pool of light and a few pops over it. */
+const QUARTERS = 34;
+const QUARTER_POPS = 7;
+/** Seconds a quarter's light lasts; its pops spread over most of it. */
+const QUARTER_S = 3;
+/** Above this many times `full` a crowded show launches nothing large by itself; the rest of the room is the reader's. */
+const CROWD_MAX = 2.2;
+/** So long after the reader's last launch the sky is the show's own again. */
+const HAND_S = 12;
 /** First launch of each act after the curtain: the show builds up instead of starting at full blast. */
 const OPENING: Readonly<Record<Act, number>> = { twinkle: 0.2, rocket: 0.9, hq: 2.2, giant: 4.2 };
 
@@ -71,6 +85,10 @@ export class FireworkShow {
   full = 180_000;
   /** The device cannot keep up: what is pressed waits until the sky has cleared a little. */
   strained = false;
+  /** How many times the day's own number goes up by itself (0 = nothing, 1 = as the day has it). Not what is pressed. */
+  amount = 1;
+  /** 1 January: continuous fire. May change while the show runs. */
+  newDay = false;
   private readonly pressed: Record<Act, number> = { twinkle: 0, rocket: 0, hq: 0, giant: 0 };
   private towns: Town[] = [];
   private lit = 0;
@@ -78,6 +96,9 @@ export class FireworkShow {
   private crowd = 0;
   private readonly wait: Record<Act, number> = { ...OPENING };
   private lane = -1;
+  private quarterDue = 0;
+  private spot = 0;
+  private sinceHand = Infinity;
   private hot: { x: number; d: number; left: number }[] = [];
 
   constructor(private readonly launch: Launch, private readonly rnd: () => number = Math.random, private readonly air: Air = { used: 0, room: Infinity }) {}
@@ -98,19 +119,42 @@ export class FireworkShow {
     return ACTS.reduce((n, a) => n + this.pressed[a], 0);
   }
 
+  /** The reader's own launches fill the sky at the moment. */
+  get joined(): boolean {
+    return this.towns.length > 0 || this.sinceHand < HAND_S;
+  }
+
+  /** More goes up by itself than on 31 December: shells are thinned sooner, so that it stays affordable. */
+  private get busy(): boolean {
+    return this.newDay || this.amount > 1;
+  }
+
+  /** How many times as often as on 31 December an act launches by itself. */
+  private rate(act: Act): number {
+    return this.amount * (this.newDay ? 1 + (NEW_DAY[act] - 1) * this.density : 1);
+  }
+
   step(dt: number, v: ShowView): void {
+    this.sinceHand += dt;
     this.crowd *= Math.exp(-dt / 1.2);
     this.release(v);
     this.celebrate(dt, v);
     for (const act of ACTS) {
-      this.wait[act] -= dt;
+      const rate = this.rate(act), many = Math.max(1, rate);
+      this.wait[act] -= dt * rate;
       // After a stall a few launches may be due at once; never more than a handful.
-      for (let i = 0; i < 8 && this.wait[act] <= 0; i++) {
+      for (let i = 0; i < 8 * many && this.wait[act] <= 0; i++) {
         const [a, b] = PACE[act];
-        this.wait[act] = Math.max(this.wait[act], -0.1) + a + this.rnd() * (b - a);
-        if (this.on[act] && this.fits(act)) this.fire(act, v);
+        this.wait[act] = Math.max(this.wait[act], -0.1 * many) + a + this.rnd() * (b - a);
+        if (this.on[act] && this.fits(act) && !this.crowded(act)) this.fire(act, v);
       }
     }
+    if (this.newDay && this.on.twinkle) this.quarters(dt, v);
+  }
+
+  /** The show's own launches leave room for the reader's. The planet never goes dark for it: its pops cost next to nothing. */
+  private crowded(act: Act): boolean {
+    return this.busy && act !== 'twinkle' && this.air.used > this.full * CROWD_MAX;
   }
 
   fire(act: Act, v: ShowView, byHand = false): void {
@@ -131,6 +175,7 @@ export class FireworkShow {
     for (const act of ACTS) {
       for (let i = 0; i < PER_STEP[act] && this.pressed[act] > 0 && this.fits(act); i++) {
         this.pressed[act]--;
+        this.sinceHand = 0;
         this.fire(act, v, true);
       }
     }
@@ -164,6 +209,32 @@ export class FireworkShow {
       }
     });
     if (this.towns[0].age >= TOWN_S) this.towns = this.towns.filter((t) => t.age < TOWN_S);
+  }
+
+  /** 1 January: quarter after quarter lights up, spread evenly (R2 sequence), so that no part of the planet stays dark. */
+  private quarters(dt: number, v: ShowView): void {
+    if (v.r <= 0 || v.w <= 0) return;
+    const { rnd } = this, { unit } = this.room(v);
+    this.quarterDue = Math.min(this.quarterDue + dt * QUARTERS * this.density * this.amount, QUARTERS);
+    for (; this.quarterDue >= 1; this.quarterDue--) {
+      if (!this.fits('twinkle')) continue;
+      if (!this.spot) this.spot = 1 + Math.floor(rnd() * 1000);
+      const n = this.spot++, x = (n * 0.7548776662466927) % 1, d = Math.max(0.01, ((n * 0.5698402909980532) % 1) ** 1.25);
+      const colours = this.pair();
+      this.launch(false, (emit) => {
+        // Above the day's own number the pools only overlap: fewer of them, dearer than any spark.
+        if (this.amount <= 1 || rnd() < 1 / this.amount) {
+          const at = this.site(v, x, d), light = scale(colours[0], 0.6 + 0.4 * rnd());
+          // Renewed once, as over a town lit by hand: the pool swells instead of only fading.
+          for (const delay of [0, 0.7]) writeTownGlow(at, unit * 0.1, light, (q) => emit({ ...q, at: q.at + delay }));
+        }
+        for (let i = 0; i < QUARTER_POPS; i++) {
+          const a = rnd() * 6.28, r = 0.04 * Math.sqrt(rnd()), delay = rnd() * QUARTER_S * 0.8;
+          const at = this.site(v, x + Math.cos(a) * r, Math.max(0.004, Math.min(1, d + Math.sin(a) * r * 2.2)));
+          writeTwinkle(at, at, (0.0035 + 0.0095 * rnd() ** 2) * unit, colours[rnd() < 0.7 ? 0 : 1], rnd, (q) => emit({ ...q, at: q.at + delay }), true);
+        }
+      });
+    }
   }
 
   /** Free sky above the planet's top, and the shorter side of the stage, both in planet radii. */
@@ -211,7 +282,7 @@ export class FireworkShow {
     // Few large ones among many tiny ones.
     const radius = (0.0028 + 0.0085 * rnd() ** 3) * this.room(v).unit;
     const colour = rnd() < 0.4 ? this.pick([GOLD, SILVER]) : this.pick(COLOURS);
-    this.launch(false, (emit) => writeTwinkle(at, at, radius, colour, rnd, emit));
+    this.launch(false, (emit) => writeTwinkle(at, at, radius, colour, rnd, emit, this.busy));
   }
 
   /** A rocket that clears the atmosphere: big enough to see how its shell is built. */
@@ -274,7 +345,8 @@ export class FireworkShow {
   ): void {
     const { rnd } = this, [c1, c2] = o.colours ?? this.pair();
     // A crowded sky needs fewer sparks per shell to look full.
-    const density = this.density * Math.max(THIN_MIN, Math.min(1, this.full / Math.max(1, this.air.used)));
+    const thin = Math.min(1, this.full / Math.max(1, this.air.used));
+    const density = this.density * Math.max(THIN_MIN, this.busy ? thin * thin : thin);
     // The giants fly straight up the screen, so one from the side does not leave the stage.
     const up: Vec3 = o.upright || pinned ? [0, 1, 0] : at;
     const lean = o.lean ?? scale([rnd() * 2 - 1, 0, 0], p.lean * p.height);

@@ -73,7 +73,13 @@ export class ParticleRing {
     });
     if (!n) return;
     this.alive.push({ n, end });
-    if (!this.replaced) this.dirty.push(...this.spans(before, n));
+    if (this.replaced) return;
+    // Launches of one frame lie side by side: they go up as one stretch.
+    for (const s of this.spans(before, n)) {
+      const last = this.dirty.at(-1);
+      if (last && last[1] === s[0]) last[1] = s[1];
+      else this.dirty.push(s);
+    }
   }
 
   /** Lets go of the launches that have burnt out, and of the extra memory once hardly anything is left. */
