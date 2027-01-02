@@ -84,6 +84,11 @@ verify_jwt = false
 # flows through this function (it reads codex_ships via the service role only).
 verify_jwt = false
 
+[functions.mining-places]
+# JWT verification OFF: public game data (Star Citizen Wiki API, one cached table per patch) on pages that may be read
+# signed out; the client sends its publishable key, which the platform gate would reject.
+verify_jwt = false
+
 [functions.rsi-roadmap]
 # JWT verification OFF (same rationale as fetch-verse-news): a public read-only
 # proxy for the RSI roadmap Release View and the patch-note bodies RSI publishes

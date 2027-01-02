@@ -28,6 +28,13 @@ export const hqMiningNew = `${hqMining}/new`;
 export const hqMiningOrder = (id: string): string[] => [hqMining, id];
 /** The form of one of the owner's orders. */
 export const hqMiningEdit = (id: string): string[] => [hqMining, id, 'edit'];
+/**
+ * The steps of mining and salvage (`/hq/mining/find`, `/rock`, `/worth`, `/refinery`, `/sell`, `/wreck`, `/runs`), pages
+ * of their own beside the orders; an order's id is a uuid, so the names never collide.
+ */
+export const hqIndustry = (step: string): string => `${hqMining}/${step}`;
+/** The shared evening of a crew: `/hq/session`, one session `/hq/session/:id`, its invitation `/hq/session#<code>`. */
+export const hqSession = '/hq/session';
 /** The refinery reference in the Codex (built by the next wave); orders link to it by its address. */
 export const codexRefinery = '/codex/refinery';
 
@@ -69,11 +76,11 @@ export function hqPageOfSegment(seg: string | null | undefined): HqPageId | null
 }
 
 /**
- * The HQ page a URL shows (`/hq` -> `start`, `/hq/plan?einsatz=1` -> `planen`, the crew work orders `/hq/mining/...` ->
- * `planen`); null off the five pages (`/hq/hangar/x`).
+ * The HQ page a URL shows (`/hq` -> `start`, `/hq/plan?einsatz=1` -> `planen`, the crew work orders `/hq/mining/...`
+ * and the shared session `/hq/session` -> `planen`); null off the five pages (`/hq/hangar/x`).
  */
 export function hqPageOfUrl(url: string | null | undefined): HqPageId | null {
-  if (/^\/hq\/mining(?:[/?#]|$)/.test(url ?? '')) return 'planen';
+  if (/^\/hq\/(?:mining|session)(?:[/?#]|$)/.test(url ?? '')) return 'planen';
   const m = /^\/hq(?:\/([^/?#]+))?\/?(?:[?#]|$)/.exec(url ?? '');
   if (!m) return null;
   return m[1] === undefined ? 'start' : hqPageOfSegment(m[1]);

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { NavOriginService, PageCrumb, originCrumb } from '../../shared/page-header/nav-origin.service';
@@ -14,6 +15,7 @@ import { HqEinsatzService } from '../data/hq-einsatz.service';
 import { newClientId } from '../data/hq-supplies-sync';
 import { codexRefinery, hqMining, hqMiningOrder } from '../hq-routes';
 import { estimateRefinery, estimateSale, lineRefines, lineValue, refinedScu, statusFlow } from './data/work-order-payout';
+import { PREFILL_PARAMS, WorkOrderPrefill, readPrefill } from './data/work-order-prefill';
 import { MaterialPrice, WorkOrderPricesService } from './data/work-order-prices.service';
 import { CREW_ROLES, REFINERIES, REFINING_METHODS, bestRefineryFor, canRefine, materialById, materialsOf, methodById, salePriceId, unitOf, usesRefinery } from './data/work-order-reference';
 import {
@@ -48,6 +50,10 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
  * A salvage order has the refinery section too, behind a switch ("Direkt verkaufen" / "Ueber eine Raffinerie"):
  * off = the order works as before (collected, sold, paid), on = station, method, fee and timer like a mining order.
  *
+ * A new order can come filled: the app and the mining and salvage pages put the values into the address
+ * (`work-order-prefill.ts`). They are read once and dropped from the address, so a reload keeps what was changed since.
+ * Nothing is saved by itself.
+ *
  * An edit is sent on the version the form was filled from. When that is no longer the stored one (another tab
  * or device saved in between), the save is refused and the form is filled again from the reloaded order: the
  * unsaved edit is dropped, so the next save can only send what the form shows.
@@ -56,7 +62,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
   selector: 'sc-mining-order-edit',
   standalone: true,
   imports: [
-    RouterLink, TranslatePipe, ScActionDirective, PageHeaderComponent, ScQtyStepperComponent, ScSelectComponent,
+    RouterLink, TranslatePipe, ScDatePipe, ScActionDirective, PageHeaderComponent, ScQtyStepperComponent, ScSelectComponent,
     ScSegmentedComponent, ScTooltipDirective, ScLaneDirective, MiningPayoutTableComponent, MiningNumberPipe, MiningPriceAgeComponent, MiningRefNoteComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -247,7 +253,12 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
               }
             </div>
           </div>
-          <p class="hint">{{ 'mining.edit.timerHint' | translate }}</p>
+          @if (startedAt(); as at) {
+            <p class="hint" data-out="started">{{ 'mining.edit.startedAt' | translate: { at: (at | scDate: 'datetime') } }}
+              <button type="button" class="to-est" scAction tier="secondary" data-reset="started" (click)="startedAt.set(null)">{{ 'mining.edit.startNow' | translate }}</button></p>
+          } @else {
+            <p class="hint">{{ 'mining.edit.timerHint' | translate }}</p>
+          }
           <!-- The "no reliable source" note belongs to the rough guide: it goes once both fields follow own orders. -->
           @if (!estimate().feeSamples) { <sc-mining-ref-note group="methodFees" /> }
           @else if (!estimate().minutesSamples) { <sc-mining-ref-note group="methodTimes" /> }
@@ -410,6 +421,8 @@ export class MiningOrderEditComponent {
   protected readonly lines = signal<readonly WorkOrderLine[]>([{ materialId: materialsOf('ship')[0]?.id ?? '', qty: 0 }]);
   protected readonly refineryId = signal<string | null>(REFINERIES[0]?.id ?? null);
   protected readonly methodId = signal<string | null>(REFINING_METHODS[0]?.id ?? null);
+  /** New order out of a filled address: when the job was handed in. Null = it starts on save. */
+  protected readonly startedAt = signal<string | null>(null);
   /** Salvage only: the order has a refinery step (the switch of section 4). A ship order always has one. */
   protected readonly salvageRefines = signal(false);
   protected readonly refineSteps: readonly ScSegmentOption[] = (['off', 'on'] as const).map((k) => ({ value: k, labelKey: `mining.edit.refineStep.${k}` }));
@@ -488,7 +501,7 @@ export class MiningOrderEditComponent {
       einsatzId: this.einsatzId(),
       crew: this.crew(),
       expenses: this.expenses(),
-      refineStartedAt: refines ? (base && usesRefinery(base) ? base.refineStartedAt : null) : null,
+      refineStartedAt: refines ? (base ? (usesRefinery(base) ? base.refineStartedAt : null) : this.startedAt()) : null,
       refineMinutes: this.minutes(),
       refineFee: this.fee(),
       // Typed = the user's own value AND not what the estimate says anyway (that would teach the estimate itself).
@@ -512,12 +525,48 @@ export class MiningOrderEditComponent {
     if (!this.friends.graph().friends.length) void this.friends.load();
     void this.prices.load();
     this.orders.saveError.set(null);
+    this.fillFromAddress();
     // Edit mode: copy the saved order into the form once it is there (the list may still be loading).
     effect(() => {
       const o = this.editing();
       if (!o || untracked(this.loaded)) return;
       untracked(() => this.fill(o));
     });
+  }
+
+  /** Reads the filled address of a new order once, then drops the values from it. */
+  private fillFromAddress(): void {
+    const route = inject(ActivatedRoute, { optional: true });
+    const params = route?.snapshot?.queryParamMap;
+    const fill = params && !route.snapshot.paramMap.has('id') ? readPrefill(params) : null;
+    if (!fill) return;
+    this.prefill(fill);
+    void this.router.navigate([], { relativeTo: route, queryParams: Object.fromEntries(PREFILL_PARAMS.map((p) => [p, null])), queryParamsHandling: 'merge', replaceUrl: true });
+    // The operation has to be one of this account: known only once they are read.
+    const einsatz = fill.einsatzId;
+    if (!einsatz) return;
+    const wait = effect(() => {
+      if (!this.einsaetze.ready()) return;
+      if (this.einsaetze.items().some((e) => e.id === einsatz)) this.einsatzId.set(einsatz);
+      wait.destroy();
+    });
+  }
+
+  private prefill(f: WorkOrderPrefill): void {
+    this.setKind(f.kind);
+    this.salvageRefines.set(f.kind === 'salvage' && f.methodId !== null);
+    if (f.refineryId) this.refineryId.set(f.refineryId);
+    if (f.methodId) this.methodId.set(f.methodId);
+    if (f.lines.length) this.lines.set(f.lines);
+    this.startedAt.set(f.startedAt);
+    if (f.minutes !== null) {
+      this.minutesTyped.set(f.minutes);
+      this.minutesByUser.set(true);
+    }
+    if (f.fee !== null) {
+      this.feeTyped.set(f.fee);
+      this.feeByUser.set(true);
+    }
   }
 
   private fill(o: WorkOrder): void {
@@ -676,7 +725,7 @@ export class MiningOrderEditComponent {
         return;
       }
       // The refinery timer starts on save: the job was just handed in at the terminal.
-      const saved = await this.orders.create({ ...d, refineStartedAt: usesRefinery(d) ? new Date().toISOString() : null });
+      const saved = await this.orders.create({ ...d, refineStartedAt: usesRefinery(d) ? (d.refineStartedAt ?? new Date().toISOString()) : null });
       if (saved) void this.router.navigate(hqMiningOrder(saved.id));
     } finally {
       this.saving.set(false);

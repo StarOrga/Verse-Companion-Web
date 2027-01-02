@@ -457,6 +457,17 @@ export const routes: Routes = [
             data: { layout: 'tool' },
             loadComponent: () => import('./hq/mining/mining-order-edit.component').then((m) => m.MiningOrderEditComponent),
           },
+          // The steps before and beside an order, mining and salvage (industry.ui.ts INDUSTRY_STEPS). Before `mining/:id`.
+          { path: 'mining/find', data: { layout: 'tool' }, loadComponent: () => import('./hq/industry/industry-find.component').then((m) => m.IndustryFindComponent) },
+          { path: 'mining/rock', data: { layout: 'tool' }, loadComponent: () => import('./hq/industry/industry-rock.component').then((m) => m.IndustryRockComponent) },
+          { path: 'mining/worth', data: { layout: 'tool' }, loadComponent: () => import('./hq/industry/industry-worth.component').then((m) => m.IndustryWorthComponent) },
+          { path: 'mining/refinery', data: { layout: 'tool' }, loadComponent: () => import('./hq/industry/industry-refinery.component').then((m) => m.IndustryRefineryComponent) },
+          { path: 'mining/sell', data: { layout: 'tool' }, loadComponent: () => import('./hq/industry/industry-sell.component').then((m) => m.IndustrySellComponent) },
+          { path: 'mining/wreck', data: { layout: 'tool' }, loadComponent: () => import('./hq/industry/industry-wreck.component').then((m) => m.IndustryWreckComponent) },
+          { path: 'mining/runs', data: { layout: 'tool' }, loadComponent: () => import('./hq/industry/industry-runs.component').then((m) => m.IndustryRunsComponent) },
+          // The shared session (docs/contracts/industry-session.md part B). The invitation code stands behind the `#`.
+          { path: 'session', data: { layout: 'tool' }, loadComponent: () => import('./hq/industry/session/crew-sessions.component').then((m) => m.CrewSessionsComponent) },
+          { path: 'session/:id', data: { layout: 'tool' }, loadComponent: () => import('./hq/industry/session/crew-session.component').then((m) => m.CrewSessionComponent) },
           {
             path: 'mining/:id/edit',
             data: { layout: 'tool' },
