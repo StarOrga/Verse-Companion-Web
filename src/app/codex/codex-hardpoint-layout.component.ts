@@ -45,6 +45,8 @@ import {
   shipModuleGroupLabelKey,
   shipModuleGroupOf,
 } from './ship-module-sections';
+import type { RemoteTurretRole } from './remote-turrets';
+import { rowDraftPaths, rowRawPorts, seatDraftPaths, seatRawPorts } from './row-seats';
 import { trackingSignalOf } from './codex-missile';
 import { overallQuality } from './codex-crafting';
 import { craftKey } from './detail/codex-craft-quality.store';
@@ -207,6 +209,8 @@ export interface LayoutSlot {
   deltaPct?: number | null;
   /** The stock occupant of a `'changed'` row: prices the figure of the section's preview (DPS, jump range). */
   stockItem?: Pick<SummaryOccupant, 'kind' | 'payload' | 'ammoPayload'> | null;
+  /** Only in the remote turret block: gun turret, point defence or camera (#541). */
+  turretRole?: RemoteTurretRole;
 }
 
 /**
@@ -826,7 +830,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                               }
                               <!-- #345: a swapped sub-slot (the gun in a gimbal) resets on its own, too. -->
                               @if (kid.draftState && kid.draftPaths?.length) {
-                                <button type="button" scAction tier="tertiary" class="slot-revert kid-revert" (click)="revertChild(kid)"
+                                <button type="button" scAction tier="tertiary" class="slot-revert kid-revert" (click)="revertChild(row, kid)"
                                         [attr.aria-label]="'codex.loadout.revert' | translate"
                                         [scTooltip]="'codex.loadout.revert' | translate" scTooltipTier="label">
                                   <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.35-5.65M4 4v4.5h4.5" /></svg>
@@ -1594,10 +1598,7 @@ export class CodexHardpointLayoutComponent {
     this.openSections.set(next);
   }
 
-  /** Raw port names a (possibly collapsed) row stands for. */
-  private rawPorts(row: GroupedSlot<LayoutSlot>): string[] {
-    return row.ports.map((p) => p.rawPort).filter((p): p is string => !!p);
-  }
+  private readonly rawPorts = rowRawPorts;
 
   emitHover(row: GroupedSlot<LayoutSlot>): void {
     const ports = this.rawPorts(row);
@@ -1642,7 +1643,7 @@ export class CodexHardpointLayoutComponent {
       slot: row.slot,
       count: row.count * child.count,
       child,
-      rawPorts: this.childRawPorts(row, child),
+      rawPorts: seatRawPorts(row, child),
     };
     // A known accepted type opens the picker for an unfitted seat too (Falle 3);
     // a sub-port the game locks opens the stat sheet, like a fixed block (#450).
@@ -1652,13 +1653,16 @@ export class CodexHardpointLayoutComponent {
     );
   }
 
+  /** Undoes the swap on every hardpoint the row stands for (#541). */
   revertRow(row: GroupedSlot<LayoutSlot>): void {
-    if (row.slot.draftPaths?.length) this.reverted.emit(row.slot.draftPaths);
+    const paths = rowDraftPaths(row);
+    if (paths.length) this.reverted.emit(paths);
   }
 
   /** #345: a sub-slot's own reset icon — emits only that sub-slot's draft paths. */
-  revertChild(kid: LayoutChild): void {
-    if (kid.draftPaths?.length) this.reverted.emit(kid.draftPaths);
+  revertChild(row: GroupedSlot<LayoutSlot>, kid: LayoutChild): void {
+    const paths = seatDraftPaths(row, kid);
+    if (paths.length) this.reverted.emit(paths);
   }
 
   /** #1311: the overflow menu of a card — its stat sheet, and crafting where the item has a recipe. */
@@ -1685,7 +1689,7 @@ export class CodexHardpointLayoutComponent {
   warmChild(row: GroupedSlot<LayoutSlot>, kid: LayoutChild): void {
     if (kid.swappable === false || (!kid.className && kid.rawTypes.length === 0)) return;
     this.swapSource.prefetch({ installed: kid.className, types: kid.rawTypes, size: kid.size });
-    this.swapWarm.emit({ slot: row.slot, count: row.count * kid.count, child: kid, rawPorts: this.childRawPorts(row, kid) });
+    this.swapWarm.emit({ slot: row.slot, count: row.count * kid.count, child: kid, rawPorts: seatRawPorts(row, kid) });
   }
 
   /** The ⓘ side button: always the full stat sheet for the mount itself. */
@@ -1705,21 +1709,8 @@ export class CodexHardpointLayoutComponent {
       slot: row.slot,
       count: row.count * child.count,
       child,
-      rawPorts: this.childRawPorts(row, child),
+      rawPorts: seatRawPorts(row, child),
     });
-  }
-
-  /**
-   * Dotted `parentRawPort.childRawPort` paths for every parent × child raw
-   * port combination the grouped row stands for (R5 approximation — see
-   * `LayoutTarget.rawPorts`).
-   */
-  private childRawPorts(row: GroupedSlot<LayoutSlot>, child: LayoutChild): string[] {
-    const parents = this.rawPorts(row);
-    const kids = child.rawPorts.length > 0 ? child.rawPorts : [child.port];
-    const out: string[] = [];
-    for (const parent of parents) for (const kid of kids) out.push(`${parent}.${kid}`);
-    return out;
   }
 
   /** A stable identity for the row, invariant across draft edits (R5/Falle 4). */

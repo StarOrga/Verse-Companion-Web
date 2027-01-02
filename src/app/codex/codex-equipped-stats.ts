@@ -917,9 +917,10 @@ export function weaponStatsUnavailable(item: EquippedItem): boolean {
 
 // A gun/turret MOUNT — something a pilot bolts a weapon onto.
 const WEAPON_MOUNT_PORT = /weapon|turret|gimbal/i;
-// …excluding the fire-group controller module and the interior rack that stores
-// the crew's personal FPS weapons. Both merely have "weapon" in the name.
-const NOT_A_MOUNT_PORT = /controller|weapon_?rack/i;
+// …excluding the fire-group controller module, the interior rack that stores the
+// crew's personal FPS weapons, and the relay and capacitor pool that feed a mount
+// (#541). They merely have "weapon" or "turret" in the name.
+const NOT_A_MOUNT_PORT = /controller|weapon_?rack|(^|_)relay(_|$)|regen_?pool/i;
 
 /**
  * Whether a port name denotes an actual ship-weapon mount. Used to tell
@@ -1135,12 +1136,15 @@ interface DraftableSlot extends GroupableSlot {
  * A `groupKey` names the STOCK identity, so a run stays one row while the pilot
  * swaps it as a whole. When only some of its hardpoints were swapped, one row
  * would claim the new part (and its total) for all of them: "2× AllStop, 6,600
- * shield HP" on a ship carrying one. Such a run splits by what is installed.
+ * shield HP" on a ship carrying one. Such a run splits by what was swapped in.
+ * A part still in stock counts as stock, not by its class: four turrets of one
+ * run carry four per-side class names (#541).
  */
 export function separateMixedDrafts<T extends DraftableSlot>(slots: readonly T[]): T[] {
+  const part = (p: { className?: string | null; draftState?: string | null }): string => (p.draftState ? (p.className ?? 'empty') : 'stock');
   const installed = (s: T): string =>
     s.draftState || s.children?.some((c) => c.draftState)
-      ? [s.className, ...(s.children ?? []).map((c) => `${c.count ?? 1}×${c.className ?? ''}`)].join('|')
+      ? [part(s), ...(s.children ?? []).map((c) => `${c.count ?? 1}×${part(c)}`)].join('|')
       : '';
   const variants = new Map<string, Set<string>>();
   for (const s of slots) if (s.groupKey) variants.set(s.groupKey, (variants.get(s.groupKey) ?? new Set()).add(installed(s)));

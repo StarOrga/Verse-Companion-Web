@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.332.17] - 2027-01-02
+
+### Fixed
+- Ship page: remote turrets are counted and grouped by what they are; the Idris-M shows its 4 remote turrets, with point defence and camera turrets in rows of their own. Changing or resetting a weapon in a grouped row reaches every turret of it. → /codex/ship/AEGS_Idris_M
+
 ## [0.332.16] - 2027-01-02
 
 ### Changed

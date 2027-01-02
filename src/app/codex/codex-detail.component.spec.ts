@@ -1938,6 +1938,81 @@ describe('CodexDetailComponent — every baseline is the same calculation', () =
     expect(rows(), 'swapped as a whole it stays one row').toEqual(['2x OTHER', '1x WEB']);
   });
 
+  // #541: the remote turrets of the Idris-M (LIVE 5.0.0) — no catalog record for the gun turrets, cameras the game calls "Remote Turret".
+  describe('remote turrets of a capital ship', () => {
+    const gun = [{ itemPortName: 'hardpoint_class_2', entityClassName: 'GUN' }];
+    const mount = (itemPortName: string) => ({ itemPortName, entityClassName: 'GIMBAL', entries: gun });
+    const ai = (itemPortName: string, side: string) => ({
+      itemPortName, entityClassName: `AEGS_Idris_SCItem_AI_Turret_${side}`, entries: [mount('turret_left'), mount('turret_right')],
+    });
+    const IDRIS = {
+      ...WEB_SHIP,
+      defaultLoadout: [
+        { itemPortName: 'hardpoint_camera_turret_upper', entityClassName: 'AEGS_Idris_Remote_Camera_Turret_Upper' },
+        { itemPortName: 'hardpoint_camera_turret_lower', entityClassName: 'AEGS_Idris_Remote_Camera_Turret_Lower' },
+        ...[1, 2, 3].map((n) => ({
+          itemPortName: `hardpoint_pdc_0${n}`, entityClassName: 'Turret_PDC_BEHR_A',
+          entries: [{ itemPortName: 'hardpoint_turret_weapon', entityClassName: 'GUN' }],
+        })),
+        ai('hardpoint_front_left_turret', 'Top_Left'),
+        ai('hardpoint_front_right_turret', 'Top_Right'),
+        ai('hardpoint_rear_tail_turret_right', 'Bottom_Right'),
+        ai('hardpoint_rear_tail_turret_left', 'Bottom_Left'),
+      ],
+    } as unknown as ShipPayload;
+    const turretPart = (className: string, subType: string) =>
+      [className, { kind: 'weapon' as const, payload: { className, entityKind: 'weapon', attachType: 'Turret', subType, stats: {} } }] as const;
+    const PARTS = new Map<string, { kind: 'weapon'; payload: unknown }>([
+      turretPart('AEGS_Idris_Remote_Camera_Turret_Upper', 'GunTurret'),
+      turretPart('AEGS_Idris_Remote_Camera_Turret_Lower', 'GunTurret'),
+      turretPart('Turret_PDC_BEHR_A', 'PDCTurret'),
+      turretPart('OTHER_MOUNT', 'GunTurret'),
+    ]);
+    const openIdris = async () => {
+      const fixture = await setup('ship', [], IDRIS, {
+        resolveEntities: async (names) =>
+          new Map(names.filter((n) => PARTS.has(n)).map((n) => [n, { kind: 'weapon', className: n, size: 4, nameLocalized: n.includes('Camera') ? 'Remote Turret' : n.includes('PDC') ? 'M2C "Swarm"' : n } as never])),
+        getEntityPayloads: async (names) => new Map([...webPayloads(names), ...names.flatMap((n) => (PARTS.has(n) ? [[n, PARTS.get(n)!] as const] : []))]),
+        getAmmoPayloads: async (names) => webAmmo(names),
+      });
+      const cmp = fixture.componentInstance;
+      const rows = () => groupIdenticalSlots(cmp.moduleSections().find((s) => s.section === 'remoteTurrets')!.slots);
+      return { cmp, rows };
+    };
+
+    it('lists four gun turrets with their eight mounts first, then point defence, then the cameras', async () => {
+      const { cmp, rows } = await openIdris();
+      expect(rows().map((g) => [g.count, g.slot.name])).toEqual([
+        [4, 'codex.detail.stageRemoteTurret'],
+        [3, 'M2C "Swarm"'],
+        [2, 'codex.detail.stageCameraTurret'],
+      ]);
+      expect(rows()[0].slot.children!.map((c) => [c.className, c.count * rows()[0].count])).toEqual([['GIMBAL', 8]]);
+      const guns = cmp.factorySummaryOccupants().filter((o) => (o.payload as { className?: string } | null)?.className === 'GUN');
+      expect(guns.reduce((n, o) => n + (o.count || 1), 0), 'one gun per mount, one per point-defence turret').toBe(11);
+      expect(cmp.stageCounts().map((c) => [c.count, c.labelKey])).toEqual([
+        [4, 'codex.moduleSection.remoteTurrets'],
+        [3, 'codex.detail.stagePointDefense'],
+        [2, 'codex.detail.stageCameraTurrets'],
+      ]);
+    });
+
+    it('keeps the row whole when all four are swapped and splits it when only one is', async () => {
+      const { cmp, rows } = await openIdris();
+      const swap = async (rawPorts: string[]) => {
+        cmp.onSwapPicked({ className: 'OTHER_MOUNT', target: { port: 'Mount', count: rawPorts.length, className: 'GIMBAL', kind: 'weapon', name: null, size: 4, rawPorts } as SwapTarget });
+        await new Promise((r) => setTimeout(r));
+      };
+      const turrets = rows()[0].ports.map((p) => p.rawPort!);
+      const seats = turrets.flatMap((t) => [`${t}.turret_left`, `${t}.turret_right`]);
+      await swap(seats.slice(0, 2));
+      expect(rows().map((g) => g.count)).toEqual([1, 3, 3, 2]);
+      await swap(seats);
+      expect(rows().map((g) => g.count)).toEqual([4, 3, 2]);
+      expect(rows()[0].slot.children![0].className).toBe('OTHER_MOUNT');
+    });
+  });
+
   it('an untouched ship ranks with the sheet its own cohort row carries', async () => {
     const { cmp } = await open();
     const row = defaultRankSheet(stockOccupants(WEB_LOADOUT, webPayloads(), webAmmo()), rankTargetShipInput(WEB_SHIP), 3);

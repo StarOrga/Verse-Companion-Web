@@ -357,7 +357,8 @@ export function buildShipFactGroups(
  * one "remote turret" is a SureGrip tractor beam, and "1 Ferngesteuerte Türme"
  * told a pilot nothing. A turret whose mounted item is a tractor beam becomes
  * its own "1 Traktorstrahl" chip; only real gun turrets stay turrets, and a
- * single one is named in the singular.
+ * single one is named in the singular. Point-defence and camera turrets count on
+ * their own too (#541): the Idris-M has 4 remote turrets, not 17.
  */
 export function buildStageCounts(
   kind: string | null,
@@ -400,12 +401,26 @@ export function buildStageCounts(
     if (group === 'remoteTurrets') {
       const all = blockSections.flatMap((s) => s.slots);
       const tractors = all.filter(isTractorBeamSlot).length;
-      const turrets = all.length - tractors;
+      const pointDefense = all.filter((s) => s.turretRole === 'pointDefense').length;
+      const cameras = all.filter((s) => s.turretRole === 'camera').length;
+      const turrets = all.length - tractors - pointDefense - cameras;
       if (turrets > 0) {
         out.push({
           group,
           count: turrets,
           labelKey: turrets === 1 ? 'codex.detail.stageRemoteTurret' : labelKey,
+          detailKey: null,
+          detailCount: 0,
+        });
+      }
+      if (pointDefense > 0) {
+        out.push({ group, count: pointDefense, labelKey: 'codex.detail.stagePointDefense', detailKey: null, detailCount: 0 });
+      }
+      if (cameras > 0) {
+        out.push({
+          group,
+          count: cameras,
+          labelKey: cameras === 1 ? 'codex.detail.stageCameraTurret' : 'codex.detail.stageCameraTurrets',
           detailKey: null,
           detailCount: 0,
         });

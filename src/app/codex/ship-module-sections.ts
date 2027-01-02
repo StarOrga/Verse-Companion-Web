@@ -206,6 +206,12 @@ export interface ShipModuleOccupant {
 const STRUCTURAL_PORT =
   /seat|access|console|cabinet|locker|weapon_?rack|door|light|ladder|interior|dashboard|flair|paint|decal|(^|_)cap(_|$)|(^|_)controller(_|$)/i;
 
+// Two more ports that only MENTION a block (feedback #541): the power relay that
+// feeds it (`hardpoint_relay_turrets`, `hardpoint_relay_escapepod_left`) and the
+// capacitor pool it draws from (`hardpoint_weapon_regen_pool_turrets`). Both read
+// as one more remote turret, gun, rack or pod on 32 ships of LIVE 5.0.0.
+const SUPPLY_PORT = /(^|_)relay(_|$)|regen_?pool/i;
+
 // Hull furniture identified by WHAT IS BOLTED IN, for ports whose NAME names a
 // module block. The Nomad's `hardpoint_power_plant_rack` carries a `Door`
 // (the reactor bay's hatch, `$uneditable` in the vehicle XML) and used to land
@@ -394,13 +400,16 @@ function classifyByRules(port: string, occupant: ShipModuleOccupant | null | und
   if (isFixedTankPort(port, occupant)) return 'structure';
   // Furniture first — it is the only rule allowed to beat the occupant's type,
   // because a turret SEAT genuinely is not a turret.
-  if (port && STRUCTURAL_PORT.test(port)) return 'structure';
+  if (port && (STRUCTURAL_PORT.test(port) || SUPPLY_PORT.test(port))) return 'structure';
   // …and furniture by OCCUPANT beats the port name, because a bay hatch on
   // `hardpoint_power_plant_rack` is a door, not a second reactor.
   if (isFurnitureOccupant(occupant)) return 'structure';
   if (port) {
     for (const [re, section] of PORT_SECTION_RULES) {
-      if (re.test(port)) return section;
+      if (!re.test(port)) continue;
+      // `hardpoint_radar_turret_bottom` holds the ship's radar, not a turret (#541).
+      if (section === 'remoteTurrets' && fromType(occupant?.attachType) === 'radar') return 'radar';
+      return section;
     }
   }
   if (occupant) {
