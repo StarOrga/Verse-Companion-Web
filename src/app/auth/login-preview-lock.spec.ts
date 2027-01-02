@@ -122,6 +122,7 @@ describe('LoginComponent — signed-out preview lock', () => {
   it('keeps the sign-in submit the one primary step in the preview too (B3.5)', () => {
     viewAs = 'anon';
     const fixture = setup();
+    fixture.componentInstance.showSignIn();
     fixture.detectChanges();
     const primaries = fixture.nativeElement.querySelectorAll('.sc-action--primary');
     expect(primaries.length).toBe(1);
@@ -131,6 +132,7 @@ describe('LoginComponent — signed-out preview lock', () => {
   it('makes the sign-in submit the primary step outside a preview (#970)', () => {
     viewAs = null;
     const fixture = setup();
+    fixture.componentInstance.showSignIn();
     fixture.detectChanges();
     const primaries = fixture.nativeElement.querySelectorAll('.sc-action--primary');
     expect(primaries.length).toBe(1);

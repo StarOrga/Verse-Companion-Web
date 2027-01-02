@@ -55,7 +55,7 @@ describe('LoginComponent — Bruecke layout', () => {
   it('header navigations are real anchors', () => {
     const el: HTMLElement = setup().nativeElement;
     const links = [...el.querySelectorAll<HTMLAnchorElement>('.lg-nav a')].map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/about', '/login']);
+    expect(links).toEqual(['/about']);
   });
 
   it('keeps the login page footer complete: badge, disclaimer, RSI link, trademarks, legal anchors (B3.4)', () => {

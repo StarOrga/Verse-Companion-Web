@@ -110,7 +110,6 @@
     "previewLocked": {
       "body": "Logowanie tutaj nie zadziała — podgląd nadpisuje to, co pokazuje ci aplikacja, nawet po udanym zalogowaniu. Najpierw zakończ podgląd w banerze u góry."
     },
-    "tagline": "Twój terminal do Verse",
     "email": "E-mail",
     "password": "Hasło",
     "signIn": "Zaloguj się",
@@ -144,9 +143,8 @@
     "or": "lub",
     "continueGoogle": "Kontynuuj z Google",
     "continueDiscord": "Kontynuuj z Discord",
-    "inviteOnly": "Dostęp tylko na zaproszenie. Poproś admina o zaproszenie.",
-    "deniedInvite": "To konto nie zostało jeszcze zaproszone. Strona jest dostępna tylko na zaproszenie — poproś admina o jego wysłanie.",
-    "deniedSignup": "To konto nie zostało jeszcze zatwierdzone. Dostęp jest tylko na zaproszenie — najpierw poproś o dostęp, a potem zaloguj się ponownie.",
+    "deniedInvite": "To konto nie jest jeszcze w klubie. Zgłoś się z tego adresu e-mail, a my się temu przyjrzymy.",
+    "deniedSignup": "To konto nie jest jeszcze w klubie. Najpierw się zgłoś, a po otrzymaniu zaproszenia zaloguj się ponownie.",
     "unavailable": {
       "title": "Nie udało się zweryfikować twojego dostępu",
       "body": "Nie udało się teraz załadować twojego profilu — zwykle to krótka usterka tuż po zalogowaniu. Nadal jesteś zalogowany.",
@@ -157,32 +155,106 @@
     "landing": {
       "appName": "Verse Companion",
       "join": "Dołącz do klubu.",
-      "pitch": "Companion to prywatny krąg — dostęp tylko na zaproszenie. Już latasz w Verse i chcesz dołączyć? Złóż zgłoszenie, a admin się nim zajmie.",
-      "perks": {
-        "hangar": "Twój hangar z loadoutami i rolami w jednym miejscu",
-        "codex": "Codex: statki, komponenty i prawdziwe wartości z gry",
-        "verse": "Newsy, tapety Starscape i narzędzia do Verse"
-      },
-      "applyCta": "Złóż zgłoszenie o dostęp",
-      "applyInline": "Złóż zgłoszenie",
+      "pitch": "Companion to prywatny klub dla ludzi, którzy żyją w Verse. Zgłosić może się każdy i nie trwa to dłużej niż skok kwantowy.",
+      "inside": "Oto, co czeka w środku:",
+      "applyCta": "Zgłoś się",
+      "notMember": "Nie ma cię jeszcze w klubie?",
+      "alreadyMember": "Jesteś już w klubie?",
       "backToSignIn": "Wróć do logowania",
       "headerNav": "Nawigacja po stronie",
-      "consoleAria": "Konsola logowania",
+      "consoleAria": "Logowanie i zgłoszenie",
+      "closeConsole": "Zamknij konsolę",
       "scene": {
         "approach": "Podejście do lądowania",
         "target": "microTech · Stanton"
+      },
+      "windows": {
+        "aria": "Trzy prawdziwe widoki z aplikacji",
+        "holo": {
+          "label": "Holostół: twój statek w 3D",
+          "alt": "Holostół w Codexie: Drake Corsair jako świecący hologram 3D z wyróżnionym uzbrojeniem."
+        },
+        "chart": {
+          "label": "Mapa HQ: gdzie leżą twoje rzeczy",
+          "alt": "Mapa gwiezdna w HQ: układ Stanton z planetami Hurston, Crusader, ArcCorp i microTech. Etykieta wskazuje jeden przedmiot przechowywany w New Babbage."
+        },
+        "order": {
+          "label": "Zlecenie załogi: uczciwy podział",
+          "alt": "Przykładowe zlecenie załogi: 4 135 900 aUEC zysku podzielone między cztery osoby. Dwie wypłaty są jeszcze otwarte."
+        }
+      },
+      "steps": {
+        "title": "Jak wejść na pokład",
+        "apply": {
+          "title": "Zgłoś się",
+          "text": "Wystarczy e-mail. Twój handle i dobry tekst nie zaszkodzą."
+        },
+        "review": {
+          "title": "Mostek się naradza",
+          "text": "Twoją transmisję czyta prawdziwy człowiek. Żaden bot, żaden Vanduul."
+        },
+        "board": {
+          "title": "Właz otwarty",
+          "text": "Jeśli pasuje, zaproszenie przyjdzie mailem. Ustaw hasło, wsiadaj, zapnij pasy."
+        }
+      },
+      "for": {
+        "tester": "Dla testerów łatek",
+        "newshound": "Dla ciekawskich",
+        "nerd": "Dla miłośników liczb",
+        "shipLover": "Dla zakochanych w statkach",
+        "tinkerer": "Dla majsterkowiczów",
+        "fighter": "Dla szybkich na spuście",
+        "trader": "Dla handlarzy",
+        "miner": "Dla górników",
+        "crew": "Dla załóg",
+        "aesthete": "Dla estetów",
+        "planner": "Dla planistów"
+      },
+      "perks": {
+        "stability": "Nowy patch się chwieje? Barometr powie ci to, zanim twój statek przeleci przez podłogę.",
+        "patchDelta": "Cichy nerf? Kładziemy starą wartość obok nowej. Przyłapani.",
+        "nextPatch": "Kiedy następny patch? My też zgadujemy, tylko że ze statystyką.",
+        "devTalk": "Comm-Linki, filmy i to, co deweloperzy zdradzają na Spectrum: jeden kanał zamiast dwunastu kart.",
+        "events": "Wydarzenia z odliczaniem. Stań na lądowisku pierwszego dnia, a nie ostatniego.",
+        "upcoming": "Wzdychaj do statków, których nie ma jeszcze w żadnym patchu. Twój portfel został ostrzeżony.",
+        "gameFiles": "Wartości prosto z plików gry. Nie od typa przy barze.",
+        "shops": "Kto sprzedaje tę część i za ile? Sprawdź, zanim przelecisz cały układ.",
+        "keybinds": "Który to był klawisz od katapulty? Sprawdzić jest zdrowiej, niż wypróbować.",
+        "languages": "Mówi w 15 językach. Tylko vanduulskiego jeszcze nie rozumiemy.",
+        "holo3d": "Statek marzeń jako hologram: obracaj, przybliżaj, rozbieraj na części. Bez zgłaszania szkody.",
+        "decks": "Przejdź się po pokładach przed zakupem. Zgubić się możesz potem w grze.",
+        "hangarImport": "Twoja flota RSI trafia do hangaru w kilka kliknięć. Przepisywanie list zostaw stażystom.",
+        "loadout": "Przebuduj statek i od razu zobacz, co zyskujesz. Nie kosztuje ani jednego aUEC.",
+        "energy": "Tarcze, broń, silniki: rozdziel energię na spokojnie, a nie pod ostrzałem.",
+        "crafting": "Schematy z listą materiałów. Wiesz, czego potrzebujesz, zanim plecak zapełni się złomem.",
+        "shareLoadout": "Skończone dłubanie? Wyślij link, a znajomi przejmą twój zestaw.",
+        "rank": "Twój statek jest dobry czy tylko drogi? Porównanie z jego klasą jest bezlitośnie szczere.",
+        "compare": "Dwa statki, jedna kłótnia na Discordzie? Postaw je obok siebie i zakończ temat.",
+        "fpsSet": "Hełm, pancerz, broń: złóż swój zestaw, zanim bunkier pokaże ci, czego brakuje.",
+        "tradeRoutes": "Jaki ładunek opłaca się stąd? Trasy z czasem lotu i zyskiem na godzinę zamiast przeczucia.",
+        "cargo": "Tetris ze skrzyń na Holostole: zobaczysz, czy ładunek się zmieści, zanim cokolwiek podniesiesz.",
+        "crack": "Ty rozłupiesz skałę czy ona ciebie? Policz wcześniej, a oszczędzisz statek.",
+        "refinery": "Która rafineria, jaka metoda, ile zostanie? Wiesz to, zanim staniesz w kolejce.",
+        "payout": "Wydobyte, sprzedane, uczciwie podzielone. O muzykę na pokładzie możecie kłócić się dalej.",
+        "session": "Jeden kod na czacie i cała załoga jest w tej samej sesji.",
+        "duel": "Kto traci więcej statków, ty czy twój najlepszy kumpel? Pojedynek to wie. Niestety.",
+        "wallpapers": "Najpiękniejsze obrazy z Verse na twój pulpit. Popracujesz jutro.",
+        "stock": "Gdzie się podział ten dobry hełm? Mapa w HQ pokazuje, gdzie czekają twoje rzeczy.",
+        "wishes": "Powiedz, czego ci brakuje, a HQ powie, skąd to wziąć. Koniec z lataniem na ślepo."
       }
     },
     "apply": {
       "title": "Złóż zgłoszenie o dostęp",
-      "hint": "Napisz krótko, kim jesteś — twoje zgłoszenie trafi prosto do adminów. Bez konta, bez hasła.",
+      "hint": "Napisz krótko, kim jesteś. Bez konta, bez hasła, tylko transmisja na mostek.",
       "handle": "Handle RSI (opcjonalnie)",
       "handlePlaceholder": "np. CitizenKane",
       "message": "Wiadomość (opcjonalnie)",
       "messagePlaceholder": "Skąd nas znasz, czym latasz?",
       "send": "Wyślij zgłoszenie",
       "sending": "Wysyłanie…",
-      "sent": "Dzięki! Twoje zgłoszenie dotarło. Jeśli admin je zaakceptuje, dostaniesz e-mail z zaproszeniem na ten adres.",
+      "sent": "Transmisja wysłana! Jeśli mostek powie „tak”, zaproszenie przyjdzie na ten adres e-mail. Zajrzyj też do spamu.",
+      "emailMissing": "Bez adresu e-mail zaproszenie cię nie znajdzie.",
       "rateLimited": "Teraz wpływa bardzo dużo zgłoszeń. Spróbuj ponownie za godzinę."
     },
     "suspended": {

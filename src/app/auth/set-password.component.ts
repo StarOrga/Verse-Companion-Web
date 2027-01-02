@@ -85,7 +85,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
           }
 
           <p class="back">
-            <a routerLink="/login">{{ 'auth.landing.backToSignIn' | translate }}</a>
+            <a routerLink="/login" [queryParams]="{ panel: 'signin' }">{{ 'auth.landing.backToSignIn' | translate }}</a>
           </p>
         }
       </div>

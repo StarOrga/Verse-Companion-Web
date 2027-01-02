@@ -86,6 +86,9 @@ const PREFERENCE_KEYS = [
   // News opened from the Merkliste and the page kinds whose slow first entry has played.
   'sc.merkliste.newsRead',
   'sc.entry.seen',
+  // The signed-out start page: which benefits it has shown, and that somebody signed in here before.
+  'sc.landing.perksSeen',
+  'sc.landing.member',
 ] as const;
 
 // PostHog namespaces its localStorage entries `ph_<projectKey>_*`, so the exact

@@ -110,7 +110,6 @@
     "previewLocked": {
       "body": "Signing in will not work here — the preview overrides what the app shows you, even after a successful sign-in. Leave the preview in the banner at the top first."
     },
-    "tagline": "Your terminal to the verse",
     "email": "Email",
     "password": "Password",
     "signIn": "Sign in",
@@ -144,10 +143,9 @@
     "or": "or",
     "continueGoogle": "Continue with Google",
     "continueDiscord": "Continue with Discord",
-    "inviteOnly": "Access is invite-only. Ask an admin to invite you.",
-    "deniedInvite": "This account hasn't been invited yet. The site is invite-only — ask an admin to send you an invitation.",
+    "deniedInvite": "This account isn't in the club yet. Apply with this email address and we'll take a look.",
     "sessionEnded": "Your session expired or was ended elsewhere. Sign in to pick up where you left off.",
-    "deniedSignup": "This account is not approved yet. Access is invite-only — request access first, then sign in again.",
+    "deniedSignup": "This account isn't in the club yet. Apply first, then sign in again once you're invited.",
     "unavailable": {
       "title": "We couldn't verify your access",
       "body": "Your profile could not be loaded just now — usually a brief hiccup right after signing in. You are still signed in.",
@@ -158,32 +156,106 @@
     "landing": {
       "appName": "Verse Companion",
       "join": "Join the Club.",
-      "pitch": "The Companion is a private circle — access is invite-only. Already flying in the verse and want in? Apply and an admin will take a look.",
-      "perks": {
-        "hangar": "Your hangar with loadouts and roles in one place",
-        "codex": "Codex: ships, components and real in-game values",
-        "verse": "News, Starscape wallpapers and tools for the verse"
-      },
-      "applyCta": "Apply for access",
-      "applyInline": "Apply now",
+      "pitch": "The Companion is a private club for people who live in the verse. Anyone can apply, and it takes no longer than a quantum jump.",
+      "inside": "Here's what's waiting inside:",
+      "applyCta": "Apply",
+      "notMember": "Not in the club yet?",
+      "alreadyMember": "Already in the club?",
       "backToSignIn": "Back to sign-in",
       "headerNav": "Site navigation",
-      "consoleAria": "Sign-in console",
+      "consoleAria": "Sign-in and application",
+      "closeConsole": "Close console",
       "scene": {
         "approach": "Approach",
         "target": "microTech · Stanton"
+      },
+      "windows": {
+        "aria": "Three real views from the app",
+        "holo": {
+          "label": "Holotable: your ship in 3D",
+          "alt": "The Holotable in the codex: a Drake Corsair as a glowing 3D hologram with its weapons highlighted."
+        },
+        "chart": {
+          "label": "HQ map: where your stuff is",
+          "alt": "The star chart in the HQ: the Stanton system with Hurston, Crusader, ArcCorp and microTech. A label marks one stored item in New Babbage."
+        },
+        "order": {
+          "label": "Crew order: split fairly",
+          "alt": "A crew order as an example: 4,135,900 aUEC profit, split between four people. Two payouts are still open."
+        }
+      },
+      "steps": {
+        "title": "How you get in",
+        "apply": {
+          "title": "Apply",
+          "text": "An email address is enough. Your handle and a good line won't hurt."
+        },
+        "review": {
+          "title": "The bridge confers",
+          "text": "A real human reads your transmission. No bot, no Vanduul."
+        },
+        "board": {
+          "title": "Hatch open",
+          "text": "If it's a match, the invitation arrives by email. Set a password, climb in, buckle up."
+        }
+      },
+      "for": {
+        "tester": "For patch testers",
+        "newshound": "For the curious",
+        "nerd": "For number crunchers",
+        "shipLover": "For ship lovers",
+        "tinkerer": "For tinkerers",
+        "fighter": "For the trigger-happy",
+        "trader": "For traders",
+        "miner": "For miners",
+        "crew": "For crews",
+        "aesthete": "For aesthetes",
+        "planner": "For planners"
+      },
+      "perks": {
+        "stability": "Is the new patch wobbly? The barometer tells you before your ship falls through the floor.",
+        "patchDelta": "Stealth nerf? We put the old value next to the new one. Busted.",
+        "nextPatch": "When does the next patch land? We're guessing too, just with statistics.",
+        "devTalk": "Comm-Links, videos and what the devs let slip on Spectrum: one feed instead of twelve tabs.",
+        "events": "Events with a countdown. Be on the pad on day one, not on the last day.",
+        "upcoming": "Swoon over ships that no patch has yet. Your wallet has been warned.",
+        "gameFiles": "Values straight from the game files. Not from that guy at the bar.",
+        "shops": "Who sells that part, and for how much? Check before you cross the whole system.",
+        "keybinds": "Which key was the ejector seat again? Looking it up is healthier than trying it out.",
+        "languages": "Speaks 15 languages. Vanduul is the only one we still can't follow.",
+        "holo3d": "Your dream ship as a hologram: turn it, zoom in, take it apart. No insurance claim needed.",
+        "decks": "Walk the decks before you buy. You can still get lost in the game.",
+        "hangarImport": "Your RSI fleet is in the hangar in a few clicks. Typing out lists is for interns.",
+        "loadout": "Refit your ship and see at once what it gets you. Costs not a single aUEC.",
+        "energy": "Shields, weapons, engines: split the power in peace instead of under fire.",
+        "crafting": "Blueprints with a parts list. Know what you need before your backpack is full of scrap.",
+        "shareLoadout": "Done tinkering? Send a link and your friends take over the setup.",
+        "rank": "Is your ship good or just expensive? The comparison with its class is brutally honest.",
+        "compare": "Two ships, one argument on Discord? Put them side by side and end it.",
+        "fpsSet": "Helmet, armor, weapon: build your set before the bunker shows you what's missing.",
+        "tradeRoutes": "Which cargo pays off from here? Routes with travel time and profit per hour, not gut feeling.",
+        "cargo": "Crate Tetris on the Holotable: see whether the load fits before you lift a box.",
+        "crack": "Will you crack the rock, or will it crack you? Doing the math first saves a ship.",
+        "refinery": "Which refinery, which method, how much is left? It's all there before you queue up.",
+        "payout": "Mined, sold, split fairly. You can go on arguing about the music on board.",
+        "session": "Drop one code in the chat and the whole crew is in the same session.",
+        "duel": "Who loses more ships, you or your best friend? The duel knows. Sadly.",
+        "wallpapers": "The prettiest pictures of the verse for your desktop. Work can wait until tomorrow.",
+        "stock": "Where did that good helmet go? The HQ map shows where your stuff is waiting.",
+        "wishes": "Say what you're missing and the HQ tells you where to get it. No more flying blind."
       }
     },
     "apply": {
       "title": "Apply for access",
-      "hint": "Tell us briefly who you are — your request goes straight to the admins. No account, no password.",
+      "hint": "Tell us briefly who you are. No account, no password, just a transmission to the bridge.",
       "handle": "RSI handle (optional)",
       "handlePlaceholder": "e.g. CitizenKane",
       "message": "Message (optional)",
       "messagePlaceholder": "How do you know us, what do you fly?",
       "send": "Send application",
       "sending": "Sending…",
-      "sent": "Thanks! Your request arrived. If an admin accepts it you will get an invite mail at this address.",
+      "sent": "Transmission sent! If the bridge says yes, the invitation goes to this email address. Check your spam folder too.",
+      "emailMissing": "Without an email address the invitation can't find you.",
       "rateLimited": "A lot of requests are coming in right now. Please try again in an hour."
     },
     "suspended": {
