@@ -1967,7 +1967,7 @@ describe('CodexDetailComponent — every baseline is the same calculation', () =
     const openIdris = async () => {
       const fixture = await setup('ship', [], IDRIS, {
         resolveEntities: async (names) =>
-          new Map(names.filter((n) => PARTS.has(n)).map((n) => [n, { kind: 'weapon', className: n, size: 4, nameLocalized: n.includes('Camera') ? 'Remote Turret' : n } as never])),
+          new Map(names.filter((n) => PARTS.has(n)).map((n) => [n, { kind: 'weapon', className: n, size: 4, nameLocalized: n.includes('Camera') ? 'Remote Turret' : n.includes('PDC') ? 'M2C "Swarm"' : n } as never])),
         getEntityPayloads: async (names) => new Map([...webPayloads(names), ...names.flatMap((n) => (PARTS.has(n) ? [[n, PARTS.get(n)!] as const] : []))]),
         getAmmoPayloads: async (names) => webAmmo(names),
       });
@@ -1980,7 +1980,7 @@ describe('CodexDetailComponent — every baseline is the same calculation', () =
       const { cmp, rows } = await openIdris();
       expect(rows().map((g) => [g.count, g.slot.name])).toEqual([
         [4, 'codex.detail.stageRemoteTurret'],
-        [3, 'Turret_PDC_BEHR_A'],
+        [3, 'M2C "Swarm"'],
         [2, 'codex.detail.stageCameraTurret'],
       ]);
       expect(rows()[0].slot.children!.map((c) => [c.className, c.count * rows()[0].count])).toEqual([['GIMBAL', 8]]);
