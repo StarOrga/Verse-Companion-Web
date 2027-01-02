@@ -5859,7 +5859,7 @@
       "what": {
         "title": "What is this?",
         "p1": "Verse Companion is a free, non-commercial companion app for the space sim Star Citizen: Verse news, a ship and equipment codex, and personal hangar and loadout tools.",
-        "p2": "News, codex and release notes are browsable without an account. An account is only needed for personal features such as your hangar, and registration is currently invite-only."
+        "p2": "Open without an account are this page with the latest improvements, the privacy policy, the site notice and anything somebody shares with you by link, such as a loadout. News, codex, hangar and the full release notes need an account. Accounts are by invitation, and anyone can apply on the start page."
       },
       "openSource": {
         "title": "Open source",
@@ -5905,7 +5905,7 @@
       },
       "account": {
         "title": "Account and application data",
-        "p1": "You only need an account for the personal features (hangar, loadouts, settings, feedback). News, codex and release notes work without one. There are exactly three ways to sign in: e-mail address plus password, the \"Continue with Google\" button, or the \"Continue with Discord\" button. The app uses no other method — no magic links, no SMS codes, no further social logins — and there is no sign-up form: accounts are created by an invitation an administrator sends to your e-mail address.",
+        "p1": "You need an account for almost everything here, including news, codex and release notes. Only the About page, the privacy policy, the site notice and whatever somebody shares with you by link work without one. There are exactly three ways to sign in: e-mail address plus password, the \"Continue with Google\" button, or the \"Continue with Discord\" button. The app uses no other method — no magic links, no SMS codes, no further social logins — and there is no sign-up form: accounts are created by an invitation an administrator sends to your e-mail address.",
         "p2": "For sign-in, our backend provider Supabase keeps an auth record about you in the EU region eu-central-1 (Frankfurt): your e-mail address, a salted password hash when you use password sign-in (never the plaintext password), the linked sign-in methods, and timestamps such as invitation, creation and last sign-in.",
         "p3": "On top of that there is a profile record with what the app needs for you: a display name (initially the part of your e-mail address before the @), the username you pick yourself, your language and game-channel preference, optionally your RSI handle and your flagship, plus your role (viewer, collaborator, admin) and whether your account is approved. Role and approval decide what you may see and do.",
         "p4": "Feature data you create (hangar ships, loadouts, ship links, saved drafts, settings) is stored under your account and readable by you — enforced with row-level security in the database. Exceptions: feedback you send is visible to the maintainers, with your account as the sender so they can reply; and what you show to friends (see \"Friends and visibility\").",

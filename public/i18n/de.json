@@ -5859,7 +5859,7 @@
       "what": {
         "title": "Was ist das hier?",
         "p1": "Verse Companion ist eine kostenlose, nicht-kommerzielle Companion-App für die Weltraumsimulation Star Citizen: Verse-News, ein Schiffs- und Ausrüstungs-Codex sowie persönliche Hangar- und Loadout-Werkzeuge.",
-        "p2": "News, Codex und Release Notes sind ohne Konto nutzbar. Ein Konto braucht es nur für persönliche Funktionen wie den Hangar — die Registrierung ist derzeit nur auf Einladung möglich."
+        "p2": "Ohne Konto offen sind diese Seite mit den neuesten Verbesserungen, der Datenschutz, das Impressum und alles, was dir jemand per Link teilt, zum Beispiel ein Loadout. Für News, Codex, Hangar und die vollständigen Release Notes brauchst du ein Konto. Das gibt es auf Einladung, und bewerben kann sich jeder auf der Startseite."
       },
       "openSource": {
         "title": "Open Source",
@@ -5905,7 +5905,7 @@
       },
       "account": {
         "title": "Konto- und Anwendungsdaten",
-        "p1": "Ein Konto brauchst du nur für die persönlichen Funktionen (Hangar, Loadouts, Einstellungen, Feedback). News, Codex und Release Notes gehen ohne. Zum Anmelden gibt es genau drei Wege: E-Mail-Adresse plus Passwort, den Knopf „Mit Google fortfahren\" oder den Knopf „Mit Discord fortfahren\". Andere Verfahren — Magic-Link, SMS-Code, weitere Social-Logins — setzt die App nicht ein, und ein Registrierungsformular gibt es nicht: Konten entstehen durch eine Einladung, die ein Administrator an deine E-Mail-Adresse schickt.",
+        "p1": "Ein Konto brauchst du für fast alles hier, auch für News, Codex und Release Notes. Ohne Konto gehen nur die Seite „Über“, der Datenschutz, das Impressum und was dir jemand per Link teilt. Zum Anmelden gibt es genau drei Wege: E-Mail-Adresse plus Passwort, den Knopf „Mit Google fortfahren\" oder den Knopf „Mit Discord fortfahren\". Andere Verfahren — Magic-Link, SMS-Code, weitere Social-Logins — setzt die App nicht ein, und ein Registrierungsformular gibt es nicht: Konten entstehen durch eine Einladung, die ein Administrator an deine E-Mail-Adresse schickt.",
         "p2": "Für die Anmeldung legt unser Backend-Anbieter Supabase in der EU-Region eu-central-1 (Frankfurt) einen Auth-Eintrag zu dir an: deine E-Mail-Adresse, bei der Passwort-Anmeldung einen gesalzenen Passwort-Hash (nie das Passwort im Klartext), die verknüpften Anmeldeverfahren und Zeitstempel wie Einladung, Anlage und letzte Anmeldung.",
         "p3": "Dazu kommt ein Profil-Datensatz mit dem, was die App für dich braucht: ein Anzeigename (beim Anlegen automatisch der Teil deiner E-Mail-Adresse vor dem @), dein selbst gewählter Nutzername, Sprach- und Spielkanal-Einstellung, optional dein RSI-Handle und dein Flaggschiff sowie deine Rolle (Viewer, Collaborator, Admin) und ob dein Konto freigeschaltet ist. Rolle und Freischaltung entscheiden, was du sehen und tun darfst.",
         "p4": "Funktionsdaten, die du anlegst (Hangar-Schiffe, Loadouts, Schiffs-Links, gespeicherte Entwürfe, Einstellungen), liegen unter deinem Konto und sind für dich lesbar — durchgesetzt per Row-Level-Security in der Datenbank. Ausnahmen: Feedback, das du absendest, sehen die Maintainer, und zwar mit deinem Konto als Absender, damit sie antworten können; und was du Freunden zeigst (siehe „Freunde und Sichtbarkeit“).",

@@ -5837,7 +5837,7 @@
       "what": {
         "title": "O que é isto?",
         "p1": "O Verse Companion é um app complementar gratuito e sem fins lucrativos para o simulador espacial Star Citizen: notícias do Verse, um codex de naves e equipamentos e ferramentas pessoais de hangar e loadout.",
-        "p2": "Notícias, codex e notas de versão podem ser acessados sem conta. Uma conta só é necessária para recursos pessoais, como o seu hangar, e o cadastro atualmente é só por convite."
+        "p2": "Sem conta, você pode ver esta página com as últimas melhorias, a política de privacidade, o aviso legal e tudo o que alguém compartilhar com você por link, por exemplo um loadout. Notícias, codex, hangar e as notas de versão completas exigem uma conta. Ela vem por convite, e qualquer pessoa pode se candidatar na página inicial."
       },
       "openSource": {
         "title": "Código aberto",
@@ -5883,7 +5883,7 @@
       },
       "account": {
         "title": "Dados da conta e do aplicativo",
-        "p1": "Você só precisa de uma conta para os recursos pessoais (hangar, loadouts, configurações, feedback). Notícias, codex e notas de versão funcionam sem ela. Há exatamente três formas de entrar: e-mail mais senha, o botão \"Continuar com o Google\" ou o botão \"Continuar com Discord\". O app não usa nenhum outro método — sem magic links, sem códigos por SMS, sem outros logins sociais — e não há formulário de cadastro: as contas são criadas por um convite que um administrador envia ao seu e-mail.",
+        "p1": "Você precisa de uma conta para quase tudo aqui, inclusive notícias, codex e notas de versão. Sem conta, só funcionam a página \"Sobre\", a política de privacidade, o aviso legal e o que alguém compartilhar com você por link. Há exatamente três formas de entrar: e-mail mais senha, o botão \"Continuar com o Google\" ou o botão \"Continuar com Discord\". O app não usa nenhum outro método — sem magic links, sem códigos por SMS, sem outros logins sociais — e não há formulário de cadastro: as contas são criadas por um convite que um administrador envia ao seu e-mail.",
         "p2": "Para o login, nosso provedor de backend Supabase mantém um registro de autenticação seu na região da UE eu-central-1 (Frankfurt): seu e-mail, um hash de senha com salt ao usar login com senha (nunca a senha em texto puro), os métodos de login vinculados e carimbos de data/hora como convite, criação e último login.",
         "p3": "Além disso há um registro de perfil com o que o app precisa de você: um nome de exibição (inicialmente a parte do e-mail antes do @), o nome de usuário que você escolhe, sua preferência de idioma e de canal do jogo, opcionalmente seu handle RSI e sua nave-capitânia, além do seu papel (visualizador, colaborador, admin) e se a sua conta está aprovada. Papel e aprovação definem o que você pode ver e fazer.",
         "p4": "Os dados de recursos que você cria (naves do hangar, loadouts, links de naves, rascunhos salvos, configurações) ficam armazenados na sua conta e só você pode lê-los — garantido por row-level security no banco de dados. Exceções: o feedback que você envia fica visível para os mantenedores, com a sua conta como remetente para que possam responder; e o que você mostra a amigos (veja \"Amigos e visibilidade\").",

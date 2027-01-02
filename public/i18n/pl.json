@@ -5837,7 +5837,7 @@
       "what": {
         "title": "Co to jest?",
         "p1": "Verse Companion to darmowa, niekomercyjna aplikacja towarzysząca symulatorowi kosmicznemu Star Citizen: newsy z Verse, Codex statków i wyposażenia oraz osobiste narzędzia do hangaru i loadoutów.",
-        "p2": "Newsy, Codex i informacje o wydaniach są dostępne bez konta. Konto jest potrzebne tylko do funkcji osobistych, takich jak hangar, a rejestracja jest obecnie możliwa wyłącznie na zaproszenie."
+        "p2": "Bez konta dostępne są: ta strona z najnowszymi ulepszeniami, polityka prywatności, nota prawna oraz wszystko, co ktoś udostępni ci linkiem, na przykład loadout. Newsy, Codex, hangar i pełne informacje o wydaniach wymagają konta. Konto jest na zaproszenie, a zgłosić może się każdy na stronie startowej."
       },
       "openSource": {
         "title": "Open source",
@@ -5883,7 +5883,7 @@
       },
       "account": {
         "title": "Dane konta i aplikacji",
-        "p1": "Konto jest potrzebne tylko do funkcji osobistych (hangar, loadouty, ustawienia, opinie). Newsy, Codex i informacje o wydaniach działają bez niego. Zalogować się można na dokładnie trzy sposoby: adresem e-mail i hasłem, przyciskiem „Kontynuuj z Google” albo przyciskiem „Kontynuuj z Discord”. Aplikacja nie używa innych metod — żadnych magic linków, kodów SMS ani innych logowań społecznościowych — i nie ma formularza rejestracji: konta powstają dzięki zaproszeniu, które administrator wysyła na Twój adres e-mail.",
+        "p1": "Konta potrzebujesz do prawie wszystkiego, także do newsów, Codexu i informacji o wydaniach. Bez konta działają tylko strona „O projekcie”, polityka prywatności, nota prawna i to, co ktoś udostępni ci linkiem. Zalogować się można na dokładnie trzy sposoby: adresem e-mail i hasłem, przyciskiem „Kontynuuj z Google” albo przyciskiem „Kontynuuj z Discord”. Aplikacja nie używa innych metod — żadnych magic linków, kodów SMS ani innych logowań społecznościowych — i nie ma formularza rejestracji: konta powstają dzięki zaproszeniu, które administrator wysyła na Twój adres e-mail.",
         "p2": "Do logowania nasz dostawca backendu Supabase przechowuje o Tobie wpis uwierzytelniania w regionie UE eu-central-1 (Frankfurt): Twój adres e-mail, przy logowaniu hasłem solony hash hasła (nigdy hasło jawnym tekstem), powiązane metody logowania oraz znaczniki czasu, takie jak zaproszenie, utworzenie i ostatnie logowanie.",
         "p3": "Do tego dochodzi profil z tym, czego aplikacja potrzebuje: nazwa wyświetlana (początkowo część Twojego adresu e-mail przed @), wybrana przez Ciebie nazwa użytkownika, preferencje języka i kanału gry, opcjonalnie Twój nick RSI i okręt flagowy, a także Twoja rola (viewer, collaborator, admin) i informacja, czy Twoje konto zostało zatwierdzone. Rola i zatwierdzenie decydują o tym, co możesz widzieć i robić.",
         "p4": "Dane funkcji, które tworzysz (statki w hangarze, loadouty, linki do statków, zapisane szkice, ustawienia), są przechowywane na Twoim koncie i dostępne dla Ciebie — wymuszone przez row-level security w bazie danych. Wyjątki: wysłane przez Ciebie opinie widzą opiekunowie, z Twoim kontem jako nadawcą, aby mogli odpowiedzieć; oraz to, co pokazujesz znajomym (zob. „Znajomi i widoczność”).",

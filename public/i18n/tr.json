@@ -5837,7 +5837,7 @@
       "what": {
         "title": "Bu nedir?",
         "p1": "Verse Companion, Star Citizen uzay simülasyonu için ücretsiz, ticari olmayan bir yardımcı uygulamadır: Verse haberleri, gemi ve ekipman Codex'i ile kişisel hangar ve loadout araçları.",
-        "p2": "Haberler, codex ve sürüm notları hesap olmadan görüntülenebilir. Hesap yalnızca hangar gibi kişisel özellikler için gerekir ve kayıt şu anda yalnızca davetle yapılabiliyor."
+        "p2": "Hesap olmadan en yeni iyileştirmeleri gösteren bu sayfa, gizlilik sayfası, künye ve birinin seninle bağlantıyla paylaştığı her şey, örneğin bir loadout, açıktır. Haberler, codex, hangar ve sürüm notlarının tamamı için hesap gerekir. Hesap davetle verilir ve herkes başlangıç sayfasından başvurabilir."
       },
       "openSource": {
         "title": "Açık kaynak",
@@ -5883,7 +5883,7 @@
       },
       "account": {
         "title": "Hesap ve uygulama verileri",
-        "p1": "Hesaba yalnızca kişisel özellikler (hangar, loadout'lar, ayarlar, geri bildirim) için ihtiyacın var. Haberler, codex ve sürüm notları hesapsız çalışır. Giriş yapmanın tam olarak üç yolu var: e-posta adresi artı parola, \"Google ile devam et\" düğmesi ya da \"Discord ile devam et\" düğmesi. Uygulama başka yöntem kullanmaz — sihirli bağlantı, SMS kodu, başka sosyal girişler yok — ve kayıt formu da yok: hesaplar, bir yöneticinin e-posta adresine gönderdiği davetle oluşur.",
+        "p1": "Haberler, codex ve sürüm notları dahil neredeyse her şey için bir hesaba ihtiyacın var. Hesapsız yalnızca \"Hakkında\" sayfası, gizlilik sayfası, künye ve birinin seninle bağlantıyla paylaştıkları çalışır. Giriş yapmanın tam olarak üç yolu var: e-posta adresi artı parola, \"Google ile devam et\" düğmesi ya da \"Discord ile devam et\" düğmesi. Uygulama başka yöntem kullanmaz — sihirli bağlantı, SMS kodu, başka sosyal girişler yok — ve kayıt formu da yok: hesaplar, bir yöneticinin e-posta adresine gönderdiği davetle oluşur.",
         "p2": "Giriş için arka uç sağlayıcımız Supabase, AB bölgesi eu-central-1'de (Frankfurt) hakkında bir auth kaydı tutar: e-posta adresin, parola girişi kullanıyorsan tuzlanmış bir parola karması (asla düz metin parola değil), bağlı giriş yöntemleri ve davet, oluşturma ve son giriş gibi zaman damgaları.",
         "p3": "Buna ek olarak, uygulamanın senin için ihtiyaç duyduğu bilgileri içeren bir profil kaydı vardır: bir görünen ad (başlangıçta e-posta adresinin @ öncesi kısmı), kendi seçtiğin kullanıcı adı, dil ve oyun kanalı tercihin, isteğe bağlı olarak RSI handle'ın ve amiral geminin, ayrıca rolün (viewer, collaborator, admin) ve hesabının onaylı olup olmadığı. Rol ve onay, neyi görüp yapabileceğini belirler.",
         "p4": "Oluşturduğun özellik verileri (hangar gemileri, loadout'lar, gemi bağlantıları, kayıtlı taslaklar, ayarlar) hesabın altında saklanır ve senin tarafından okunabilir — veritabanında row-level security ile sağlanır. İstisnalar: gönderdiğin geri bildirimi bakımcılar görür, yanıt verebilsinler diye gönderen olarak hesabınla; ve arkadaşlarına gösterdiklerin (bkz. \"Arkadaşlar ve görünürlük\").",
