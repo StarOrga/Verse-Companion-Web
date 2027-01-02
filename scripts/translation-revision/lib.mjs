@@ -13,7 +13,7 @@ export const LANG = process.env.REVISION_LANG || 'de';
 /** Work files (tables, plans, results). Outside the repo: they hold the whole string table. */
 export const WORK = path.resolve(process.env.REVISION_WORK || 'P:/Projects_scratch/vc-de-revision/work');
 export const PROJECT_REF = 'hcnqhvzlavdycidqyaai';
-export const ASSETS = 'https://sc-assets.sc-assets-worker.workers.dev';
+export const ASSETS = 'https://verse-companion-assets.vercel.app';
 export const CF_ACCOUNT = '115d75098864fcf13d36dc1aec1d874a';
 export const BUCKET = 'sc-companion-assets';
 /** Revision id stamped on every entry this run writes (`TmEntry.rv`). */
