@@ -291,12 +291,6 @@
       "noFreshBuy": "Kein frischer Kaufpreis",
       "noFreshSell": "Kein frischer Verkaufspreis",
       "missingSome": "{{n}} Waren konnten nicht geladen werden, ihre Preise fehlen in der Tabelle.",
-      "age": {
-        "min": "vor {{n}} Min.",
-        "h": "vor {{n}} Std.",
-        "d": "vor {{n}} Tagen",
-        "unknown": "ohne Datum"
-      },
       "loading": "Preise werden gelesen …",
       "loadingN": "Preise werden gelesen … {{done}} von {{of}} Waren",
       "error": "Die Preise ließen sich nicht lesen.",
@@ -360,7 +354,8 @@
       "notBought": "kein Ankauf",
       "emptyTitle": "Keine Preise",
       "emptyBody": "UEX nennt nichts, was dieser Shop kauft oder verkauft.",
-      "source": "Preise: Community-Daten von UEX Corp, über unseren Proxy gelesen. Lagerbestand nur, wo eine UEX-Meldung ihn nennt."
+      "source": "Preise: Community-Daten von UEX Corp, über unseren Proxy gelesen. Lagerbestand nur, wo eine UEX-Meldung ihn nennt.",
+      "gone": "Dieses Terminal gibt es im aktuellen Spiel nicht mehr. Du siehst seine letzten gemeldeten Preise; Preistabelle und Handelsrouten lassen es aus."
     },
     "detailShell": {
       "tabsAria": "Abschnitte",
@@ -2195,8 +2190,6 @@
       "whereToBuyPrice": "Preis",
       "whereToBuyTerminal": "Terminal",
       "whereToBuyLocation": "Standort",
-      "whereToBuyStale": "Älter als 30 Tage - der Preis kann überholt sein",
-      "whereToBuyAgeHint": "Zuletzt bei UEX aktualisiert",
       "whereToBuyAttribution": "Preise von UEX Corp — von der Community gepflegt, spiegeln evtl. nicht die Live-Server wider. Nicht mit Cloud Imperium Games verbunden.",
       "buySources": {
         "title": "Weitere Bezugsquellen",
@@ -2211,7 +2204,7 @@
         "guideAccept": "Im Wikelo Emporium den Auftrag „{{contract}}“ annehmen.",
         "guideNeeds": "Diese {{count}} Posten sammeln und abgeben:",
         "guideDeliver": "Die Belohnung „{{reward}}“ erhält nur, wer den Auftrag angenommen hat.",
-        "guideSource": "Stand Patch {{version}}. Wikelo ändert seine Aufträge mit Patches, im Spiel gegenprüfen.",
+        "guideSource": "Wikelo ändert seine Aufträge mit Patches, im Spiel gegenprüfen.",
         "sourceLink": "Quelle: Star Citizen Wiki"
       },
       "moduleOrderHint": "Zuerst kommen die konfigurierbaren Module — Waffen samt Aufhängung, Türme, Raketen, Pods, Schilde, Generator, Quantenantrieb, Radar, Kühler, Lebenserhaltung. Alles Feste steht darunter. Ein Klick auf ein Modul öffnet seine vollständige Werte-Tabelle.",
@@ -7714,14 +7707,9 @@
         "count": "Ausgezahlte Aufträge"
       }
     },
-    "refNote": "Liste vom {{date}}:",
     "price": {
       "reference": "Preis aus der Liste",
-      "loading": "Live-Preis wird geladen …",
-      "live": "Live-Preis",
-      "liveMin": "Live-Preis, vor {{n}} Min.",
-      "liveH": "Live-Preis, vor {{n}} Std.",
-      "liveD": "Live-Preis, vor {{n}} Tagen"
+      "loading": "Live-Preis wird geladen …"
     },
     "shortfall": {
       "title": "Wenn der Verkauf die Kosten nicht deckt",

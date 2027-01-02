@@ -14,6 +14,9 @@ export interface ShopRow {
   /** "Lorville · Hurston": place and planet (or the UEX location text when the parts are unknown). */
   readonly where: string;
   readonly price: number;
+  /** The stand of the price as UEX reports it. */
+  readonly updatedAt?: string | null;
+  readonly gameVersion?: string;
   readonly system: string;
   readonly planet: string | null;
   readonly map: MapPlace | null;
@@ -47,7 +50,7 @@ export function toShopRows(options: readonly BuyOption[]): ShopRow[] {
       ? { id: [system, planet, place].filter((p): p is string => !!p).map(slug).join('/'), system, planet, location: place }
       : null;
     const where = place ? [place, planet].filter(Boolean).join(' · ') : o.location;
-    rows.push({ key, terminal: o.terminal, where, price: o.price, system, planet, map, route: shopRouteOf(o) });
+    rows.push({ key, terminal: o.terminal, where, price: o.price, updatedAt: o.updatedAt, gameVersion: o.gameVersion, system, planet, map, route: shopRouteOf(o) });
   }
   return rows;
 }

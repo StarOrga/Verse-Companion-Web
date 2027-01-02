@@ -12,10 +12,10 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BetaService } from '../../core/beta.service';
-import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { LocaleService } from '../../core/locale/locale.service';
+import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
-import { MaterialPrice, WorkOrderPricesService, priceAgeMs } from './data/work-order-prices.service';
+import { MaterialPrice, WorkOrderPricesService } from './data/work-order-prices.service';
 import { REFERENCE_GROUPS, ReferenceGroupId } from './data/work-order-reference';
 import { WorkOrderKind, WorkOrderStatus } from './data/work-order.types';
 
@@ -99,17 +99,17 @@ export class MiningStatusComponent {
 }
 
 /**
- * The one quiet line per block that says where an estimate comes from: "Liste vom 29.11.2026: <source note>".
- * Replaces the prototype's "Beispieldaten" tag now that the numbers are a dated, maintained list.
+ * The one quiet note per block that says where an estimate comes from: the stand of the maintained list, as the
+ * same line as everywhere, and its source in a sentence.
  */
 @Component({
   selector: 'sc-mining-ref-note',
   standalone: true,
-  imports: [TranslatePipe, ScDatePipe],
+  imports: [TranslatePipe, DataAgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // ds-new: dated-source note — a quiet dashed-left line that marks numbers from a maintained list; StarUI has no
   // "provisional data" marker yet.
-  template: `<p class="note" [class.unverified]="info().trust === 'unverified'">{{ 'mining.refNote' | translate: { date: (info().asOf | scDate) } }} {{ info().sourceKey | translate }}</p>`,
+  template: `<p class="note" [class.unverified]="info().trust === 'unverified'">@if (info().stand; as s) {<sc-data-age [version]="s.patch" [at]="info().asOf" [source]="s.source" explain /> }{{ info().sourceKey | translate }}</p>`,
   styles: [`
     :host { display: block; }
     .note { margin: 0; padding-left: 8px; border-left: 2px dashed var(--sc-border); color: var(--sc-fg-2);
@@ -122,31 +122,40 @@ export class MiningRefNoteComponent {
   protected readonly info = computed(() => REFERENCE_GROUPS[this.group()]);
 }
 
-/** The i18n key and params that name where a price comes from: live with its age, or the dated list. */
-export function priceSource(p: Pick<MaterialPrice, 'source' | 'updatedAt'>, now: number = Date.now()): { key: string; params: Record<string, unknown> } {
-  if (p.source === 'reference') return { key: 'mining.price.reference', params: {} };
-  const ms = priceAgeMs(p, now);
-  if (ms == null) return { key: 'mining.price.live', params: {} };
-  const min = Math.max(0, Math.round(ms / 60_000));
-  if (min < 60) return { key: 'mining.price.liveMin', params: { n: min } };
-  const h = Math.round(min / 60);
-  if (h < 48) return { key: 'mining.price.liveH', params: { n: h } };
-  return { key: 'mining.price.liveD', params: { n: Math.round(h / 24) } };
+/**
+ * Where the price of one material comes from right now: `live` from a terminal, `reference` from the maintained list,
+ * `loading` = the live prices are still being read, so the list price is a stand-in.
+ */
+export type PriceKind = 'live' | 'reference' | 'loading';
+
+/** The kind of one price. While the live prices load, a list price reads "loading", never "from the list". */
+export function priceKind(p: Pick<MaterialPrice, 'source'>, state: ReturnType<WorkOrderPricesService['state']>): PriceKind {
+  return p.source === 'reference' && state === 'loading' ? 'loading' : p.source;
 }
 
-/** Where the price of one material comes from right now, as a label: live with its age, the list, or still loading. */
-export interface PriceLabel {
-  readonly key: string;
-  readonly params: Record<string, unknown>;
-  /** `loading` = no live price yet and the live prices are still being read: the list price is a stand-in. */
-  readonly kind: 'live' | 'reference' | 'loading';
-}
-
-/** The price label of one material. While the live prices load, a list price reads "loading", never "from the list". */
-export function priceLabel(prices: Pick<WorkOrderPricesService, 'priceOf' | 'state'>, materialId: string, now: number = Date.now()): PriceLabel {
-  const p = prices.priceOf(materialId);
-  if (p.source === 'reference' && prices.state() === 'loading') return { key: 'mining.price.loading', params: {}, kind: 'loading' };
-  return { ...priceSource(p, now), kind: p.source };
+/** The stand of one material price, or "loading" while the live prices are being read. */
+@Component({
+  selector: 'sc-mining-price-age',
+  standalone: true,
+  imports: [TranslatePipe, DataAgeComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @switch (kind()) {
+      @case ('loading') { {{ 'mining.price.loading' | translate }} }
+      @case ('live') { <sc-data-age [at]="price().updatedAt" source="uex" /> }
+      @default { {{ 'mining.price.reference' | translate }}: <sc-data-age [version]="list.stand?.patch ?? null" [at]="list.asOf" [source]="list.stand?.source ?? 'community'" /> }
+    }
+  `,
+  host: { '[attr.data-price]': 'kind()' },
+  styles: [`
+    :host { display: block; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-weight: 400; white-space: normal; }
+  `],
+})
+export class MiningPriceAgeComponent {
+  private readonly prices = inject(WorkOrderPricesService);
+  readonly price = input.required<MaterialPrice>();
+  protected readonly list = REFERENCE_GROUPS.materialPrices;
+  protected readonly kind = computed(() => priceKind(this.price(), this.prices.state()));
 }
 
 /**
@@ -192,8 +201,6 @@ export const MINING_SECTION_STYLES = `
   .state .s-title { color: var(--sc-fg-0); font-weight: 600; }
   .state.error .s-title { color: var(--sc-danger); }
   .ref-link { color: var(--sc-accent); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); align-self: flex-start; }
-  .src { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
-  .src.live { color: var(--sc-success); }
   .err { margin: 0; padding: 8px 12px; border-left: 2px solid var(--sc-danger); color: var(--sc-fg-1); background: var(--sc-bg-1); }
   @media (max-width: 720px) { .sec { padding: 12px 16px; } }
 `;

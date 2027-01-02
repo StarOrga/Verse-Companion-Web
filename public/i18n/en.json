@@ -291,12 +291,6 @@
       "noFreshBuy": "No fresh buy price",
       "noFreshSell": "No fresh sell price",
       "missingSome": "{{n}} commodities could not be loaded; their prices are missing from the table.",
-      "age": {
-        "min": "{{n}} min ago",
-        "h": "{{n}} h ago",
-        "d": "{{n}} days ago",
-        "unknown": "no date"
-      },
       "loading": "Reading prices …",
       "loadingN": "Reading prices … {{done}} of {{of}} commodities",
       "error": "The prices could not be read.",
@@ -360,7 +354,8 @@
       "notBought": "not bought",
       "emptyTitle": "No prices",
       "emptyBody": "UEX lists nothing this shop buys or sells.",
-      "source": "Prices: community data of UEX Corp, read through our proxy. Stock only where a UEX report names it."
+      "source": "Prices: community data of UEX Corp, read through our proxy. Stock only where a UEX report names it.",
+      "gone": "This terminal is no longer in the live game. You see the last prices reported for it; the price table and the trade routes leave it out."
     },
     "detailShell": {
       "tabsAria": "Sections",
@@ -2195,8 +2190,6 @@
       "whereToBuyPrice": "Price",
       "whereToBuyTerminal": "Terminal",
       "whereToBuyLocation": "Location",
-      "whereToBuyStale": "Older than 30 days - the price may be out of date",
-      "whereToBuyAgeHint": "Last updated at UEX",
       "whereToBuyAttribution": "Prices from UEX Corp — community-maintained, may not reflect live servers. Not affiliated with Cloud Imperium Games.",
       "buySources": {
         "title": "Other sources",
@@ -2211,7 +2204,7 @@
         "guideAccept": "Accept the contract “{{contract}}” at the Wikelo Emporium.",
         "guideNeeds": "Collect and hand in these {{count}} entries:",
         "guideDeliver": "Only the player who accepted the contract receives the reward “{{reward}}”.",
-        "guideSource": "As of patch {{version}}. Wikelo changes his contracts with patches, double-check in game.",
+        "guideSource": "Wikelo changes his contracts with patches, check in the game.",
         "sourceLink": "Source: Star Citizen Wiki"
       },
       "moduleOrderHint": "Configurable modules come first — weapons and their mounts, turrets, ordnance, pods, shields, power plant, quantum drive, radar, coolers, life support. Everything fixed sits below. Click any module for its full stat table.",
@@ -7714,14 +7707,9 @@
         "count": "Orders paid out"
       }
     },
-    "refNote": "List of {{date}}:",
     "price": {
       "reference": "Price from the list",
-      "loading": "Loading live price …",
-      "live": "Live price",
-      "liveMin": "Live price, {{n}} min ago",
-      "liveH": "Live price, {{n}} h ago",
-      "liveD": "Live price, {{n}} days ago"
+      "loading": "Loading live price …"
     },
     "shortfall": {
       "title": "When the sale does not cover the costs",

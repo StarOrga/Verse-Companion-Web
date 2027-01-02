@@ -316,7 +316,7 @@ import { ShipLinkService } from './ship-link.service';
 import { AuthService } from '../auth/auth.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
 import { shopRouteOf } from './shops/data/shop.util';
-import { priceAge } from './price-age';
+import { DataAgeComponent } from '../shared/data-age/data-age.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NeuroFieldDirective } from '../core/neuro-field.directive';
 import { HoloSilhouette } from './holo-silhouette';
@@ -358,7 +358,7 @@ let shipHardpointsSeq = 0;
 @Component({
   selector: 'sc-codex-detail',
   standalone: true,
-  imports: [ScPatchPipe, CodexExtraStatsComponent, ScSkeletonComponent, DeferErrorComponent,ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexShipPicturesComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
+  imports: [ScPatchPipe, DataAgeComponent, CodexExtraStatsComponent, ScSkeletonComponent, DeferErrorComponent,ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexShipPicturesComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
   providers: [ShipLinkFormStore, CodexLoadoutDraftStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -938,6 +938,7 @@ let shipHardpointsSeq = 0;
           [showRaw]="showRaw()"
           [rawJson]="rawJson()"
           [provenance]="provenance()"
+          [checkedAt]="buildCheckedAt()"
           (toggleSpec)="toggleSpec()"
           (toggleRaw)="toggleRaw()" />
         }
@@ -1108,6 +1109,7 @@ let shipHardpointsSeq = 0;
               [showRaw]="showRaw()"
               [rawJson]="rawJson()"
               [provenance]="provenance()"
+              [checkedAt]="buildCheckedAt()"
               (toggleSpec)="toggleSpec()"
               (toggleRaw)="toggleRaw()" />
           </sc-codex-holo-stage>
@@ -1347,6 +1349,7 @@ let shipHardpointsSeq = 0;
       [showRaw]="showRaw()"
       [rawJson]="rawJson()"
       [provenance]="provenance()"
+      [checkedAt]="buildCheckedAt()"
       (toggleSpec)="toggleSpec()"
       (toggleRaw)="toggleRaw()" />
     }
@@ -1401,11 +1404,9 @@ let shipHardpointsSeq = 0;
                 </thead>
                 <tbody>
                   @for (opt of buyOptions(); track opt.terminal + opt.price) {
-                    <tr [class.buy-stale]="kind() !== 'ship' && buyAge(opt)?.stale">
+                    <tr>
                       <td class="buy-price">{{ fmt(opt.price) }} aUEC
-                        @if (kind() !== 'ship' && buyAge(opt); as age) {
-                          <small class="buy-age" [scTooltip]="(age.stale ? 'codex.detail.whereToBuyStale' : 'codex.detail.whereToBuyAgeHint') | translate">{{ age.text }}</small>
-                        }
+                        <sc-data-age class="buy-age" [version]="opt.gameVersion" [at]="opt.updatedAt" source="uex" />
                       </td>
                       <td>@if (shopRoute(opt); as to) { <a class="buy-shop" [routerLink]="to" data-out="shop-link">{{ opt.terminal }}</a> } @else { {{ opt.terminal }} }</td>
                       <td class="muted">{{ opt.location }}</td>
@@ -1872,9 +1873,7 @@ let shipHardpointsSeq = 0;
     /* Shop link to /codex/shops/<id> when UEX names the terminal (shopRouteOf), as on the classic view. */
     .buy-shop { color: var(--sc-accent); text-decoration: none; }
     .buy-shop:hover { text-decoration: underline; }
-    /* Price age (non-ship only): a quiet line under the price; a price past the stale threshold dims. */
-    .buy-age { display: block; font-family: var(--sc-font-body, inherit); font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-    .buy-stale td { opacity: 0.6; }
+    .buy-age { display: block; font-family: var(--sc-font-body, inherit); }
     .buy-attribution { margin: 10px 0 0; font-style: italic; }
 
     /* Damage bars */
@@ -5212,6 +5211,7 @@ export class CodexDetailComponent implements OnInit {
   });
 
   readonly build = computed(() => this.svc.build());
+  readonly buildCheckedAt = computed(() => this.svc.buildCheckedAt());
 
   readonly currentUserId = computed<string | null>(() => this.auth.user()?.id ?? null);
 
@@ -6030,10 +6030,6 @@ export class CodexDetailComponent implements OnInit {
   }
   /** The shop page of a where-to-buy row (`/codex/shops/<id>`), null when UEX names no terminal. */
   protected readonly shopRoute = shopRouteOf;
-  /** Age of a UEX shop price for the where-to-buy list; null without a date. Ships do not show it. */
-  buyAge(opt: BuyOption): { text: string; stale: boolean } | null {
-    return priceAge(opt.updatedAt, Date.now(), (k, v) => this.t.instant(k, v) as string);
-  }
   fmtQty(n: number): string {
     return formatQuantity(n);
   }

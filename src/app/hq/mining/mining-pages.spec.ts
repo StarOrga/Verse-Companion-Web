@@ -22,6 +22,7 @@ import { MiningOrderEditComponent } from './mining-order-edit.component';
 import { MiningOrderComponent, parseSaleAmount } from './mining-order.component';
 import { MiningOrdersComponent } from './mining-orders.component';
 import { MiningPayoutTableComponent } from './mining-payout-table.component';
+import { providePatchDates } from '../../testing/patch-dates';
 
 const member = (id: string, over: Partial<WorkOrderCrewMember> = {}): WorkOrderCrewMember => ({
   id, name: id === 'me' ? '' : id, userId: null, isOwner: id === 'me', role: 'miner', shares: 1, paid: false, payout: 0, ...over,
@@ -81,6 +82,7 @@ async function mount<T>(cmp: Type<T>, inputs: Record<string, unknown> = {}, arra
   TestBed.configureTestingModule({
     imports: [cmp],
     providers: [
+      providePatchDates(),
       provideRouter([{ path: '**', children: [] }]),
       provideLocationMocks(),
       provideTranslateService({ fallbackLang: 'de' }),
@@ -684,10 +686,10 @@ describe('parseSaleAmount', () => {
     expect(q(fx, '[data-price]')?.textContent).toContain(de.mining.price.reference);
     expect(q(fx, 'sc-mining-ref-note')).toBeTruthy();
 
-    f.prices.live.set(new Map([['quantanium', { materialId: 'quantanium', price: 90_000, source: 'live', updatedAt: new Date(Date.now() - 12 * 60_000).toISOString(), terminal: 'TDD' }]]));
+    f.prices.live.set(new Map([['quantanium', { materialId: 'quantanium', price: 90_000, source: 'live', updatedAt: new Date(Date.now() - 12.5 * 60_000).toISOString(), terminal: 'TDD' }]]));
     fx.detectChanges();
     expect(q(fx, '[data-price]')?.getAttribute('data-price')).toBe('live');
-    expect(q(fx, '[data-price]')?.textContent).toContain('Live-Preis, vor 12 Min.');
+    expect(q(fx, '[data-price]')?.textContent).toContain('vor 12 Min.');
     expect(q(fx, 'sc-mining-ref-note')).toBeNull();
   });
 

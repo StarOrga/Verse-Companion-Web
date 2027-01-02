@@ -2126,8 +2126,6 @@
         "title": "Voce non trovata",
         "body": "Questa voce non è presente nella build attuale. Potrebbe essere stata rinominata o rimossa."
       },
-      "whereToBuyStale": "Più vecchio di 30 giorni: il prezzo potrebbe non essere aggiornato",
-      "whereToBuyAgeHint": "Ultimo aggiornamento su UEX",
       "buySources": {
         "title": "Altre fonti",
         "rsi": "Negozio pledge RSI",
@@ -2141,7 +2139,6 @@
         "guideAccept": "Accetta il contratto “{{contract}}” al Wikelo Emporium.",
         "guideNeeds": "Raccogli e consegna queste {{count}} voci:",
         "guideDeliver": "Solo chi ha accettato il contratto riceve la ricompensa “{{reward}}”.",
-        "guideSource": "Aggiornato alla patch {{version}}. Wikelo cambia i contratti con le patch, controlla in gioco.",
         "sourceLink": "Fonte: Star Citizen Wiki"
       },
       "chipSize": "Taglia S{{size}}",
@@ -3488,12 +3485,6 @@
       "count": "{{n}} merci",
       "noBuy": "Non acquistabile da nessuna parte",
       "noSell": "Non vendibile da nessuna parte",
-      "age": {
-        "min": "{{n}} min fa",
-        "h": "{{n}} h fa",
-        "d": "{{n}} giorni fa",
-        "unknown": "senza data"
-      },
       "loading": "Lettura dei prezzi …",
       "loadingN": "Lettura dei prezzi … {{done}} di {{of}} merci",
       "error": "Non è stato possibile leggere i prezzi.",
@@ -10984,11 +10975,7 @@
     },
     "price": {
       "loading": "Caricamento prezzo live …",
-      "reference": "Prezzo dall'elenco",
-      "live": "Prezzo live",
-      "liveMin": "Prezzo live, {{n}} min fa",
-      "liveH": "Prezzo live, {{n}} h fa",
-      "liveD": "Prezzo live, {{n}} giorni fa"
+      "reference": "Prezzo dall'elenco"
     },
     "edit": {
       "einsatzLoading": "Caricamento missioni …",
@@ -11245,7 +11232,6 @@
       "loading": "Caricamento ordini …",
       "loadError": "Impossibile caricare gli ordini di equipaggio."
     },
-    "refNote": "Elenco del {{date}}:",
     "shortfall": {
       "title": "Quando la vendita non copre i costi",
       "reimburse": "Rimborso proporzionale, nessuna quota di profitto",

@@ -4,12 +4,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { CODEX_ROOT_CRUMB } from '../../shared/page-header/nav-origin.service';
+import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.component';
 import { ScSegmentOption, ScSegmentedComponent } from '../../shared/segmented-control.component';
 import { hqMining, hqMiningNew } from '../../hq/hq-routes';
 import { refinedScu } from '../../hq/mining/data/work-order-payout';
-import { MaterialPrice, WorkOrderPricesService } from '../../hq/mining/data/work-order-prices.service';
+import { WorkOrderPricesService } from '../../hq/mining/data/work-order-prices.service';
 import {
   BASE_RECOVERY,
   MATERIALS,
@@ -27,7 +28,7 @@ import {
   salePriceId,
   materialById,
 } from '../../hq/mining/data/work-order-reference';
-import { MiningNumberPipe, MiningRefNoteComponent, priceSource } from '../../hq/mining/mining.ui';
+import { MiningNumberPipe, MiningPriceAgeComponent, MiningRefNoteComponent } from '../../hq/mining/mining.ui';
 import { materialRoute } from '../materials/material-page.util';
 
 type RefTab = 'materials' | 'methods' | 'refineries' | 'sources';
@@ -49,7 +50,7 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
   standalone: true,
   imports: [
     RouterLink, TranslatePipe, ScDatePipe, ScActionDirective, PageHeaderComponent, ScSelectComponent, ScSegmentedComponent,
-    MiningNumberPipe, MiningRefNoteComponent,
+    DataAgeComponent, MiningNumberPipe, MiningPriceAgeComponent, MiningRefNoteComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -102,8 +103,7 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
         <div class="net">
           <dt>{{ 'mining.ref.calc.value' | translate }}</dt>
           <dd data-out="value">{{ r.value | mpNum }} <small>aUEC</small></dd>
-          @let src = sourceOf(r.price);
-          <span class="src" [class.ref]="r.price.source === 'reference'" data-out="price-source">{{ src.key | translate: src.params }} · {{ r.price.price | mpNum }} aUEC / {{ 'mining.unit.scu' | translate }}</span>
+          <div class="src" data-out="price-source">{{ r.price.price | mpNum }} aUEC / {{ 'mining.unit.scu' | translate }} <sc-mining-price-age [price]="r.price" /></div>
         </div>
       </dl>
       <p class="hint">{{ 'mining.ref.calc.formula' | translate: { base: base * 100 } }}</p>
@@ -132,7 +132,6 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
               <tbody>
                 @for (m of materials(); track m.id) {
                   @let p = prices.priceOf(priceId(m));
-                  @let ps = sourceOf(p);
                   <tr [attr.data-material]="m.id">
                     <th scope="row">
                       <a class="mat-link" [routerLink]="materialLink(m.id)" data-out="material-link">{{ m.name }}</a>
@@ -141,7 +140,7 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
                     <td><span class="chips">@for (k of m.kinds; track k) { <span class="chip">{{ 'mining.kind.' + k | translate }}</span> }</span></td>
                     <td class="num">
                       {{ p.price | mpNum }}
-                      <span class="src" [class.ref]="p.source === 'reference'">{{ ps.key | translate: ps.params }}@if (p.source === 'reference' && m.priceMidpoint) { · {{ 'mining.ref.midpoint' | translate }} }</span>
+                      <div class="src"><sc-mining-price-age [price]="p" />@if (p.source === 'reference' && m.priceMidpoint) { {{ 'mining.ref.midpoint' | translate }} }</div>
                     </td>
                     <td>
                       @if (refinable(m)) {
@@ -227,7 +226,7 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
               <li [attr.data-source]="g.id">
                 <span class="src-state" [attr.data-trust]="g.info.trust">{{ 'mining.ref.trust.' + g.info.trust | translate }}</span>
                 <span class="src-topic">{{ 'mining.ref.topic.' + g.id | translate }}</span>
-                <span class="src-note">{{ g.info.asOf | scDate }} · {{ g.info.sourceKey | translate }}</span>
+                <span class="src-note">@if (g.info.stand; as s) { <sc-data-age [version]="s.patch" [at]="g.info.asOf" [source]="s.source" /> } {{ g.info.sourceKey | translate }}</span>
               </li>
             }
           </ul>
@@ -268,7 +267,6 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
     .result .net dd { color: var(--sc-accent); font-size: 1.125rem; }
     .src { display: block; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-weight: 400; white-space: normal; }
     /* ds-ok: the list's fallback price is marked with the dashed "from the list" underline the ref note uses. */
-    .src.ref { text-decoration: underline dashed var(--sc-border); text-underline-offset: 3px; }
     .hint { margin: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); max-width: var(--sc-measure); }
     .tabs { margin-top: 24px; max-width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -381,11 +379,6 @@ export class RefineryReferenceComponent {
   }
   protected factorOf(me: RefiningMethod): number {
     return BASE_RECOVERY * YIELD_FACTOR[me.yieldTier];
-  }
-  protected sourceOf(p: MaterialPrice) {
-    // While the live prices load, a list price says so instead of reading as the final source.
-    if (p.source === 'reference' && this.prices.state() === 'loading') return { key: 'mining.price.loading', params: {} };
-    return priceSource(p);
   }
   /** A bonus as "+7 %" / "−4 %" / "0 %" (a real minus sign). */
   protected pct(v: number): string {

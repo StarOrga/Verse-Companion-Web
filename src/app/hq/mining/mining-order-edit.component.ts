@@ -14,7 +14,7 @@ import { HqEinsatzService } from '../data/hq-einsatz.service';
 import { newClientId } from '../data/hq-supplies-sync';
 import { codexRefinery, hqMining, hqMiningOrder } from '../hq-routes';
 import { estimateRefinery, estimateSale, lineRefines, lineValue, refinedScu, statusFlow } from './data/work-order-payout';
-import { WorkOrderPricesService } from './data/work-order-prices.service';
+import { MaterialPrice, WorkOrderPricesService } from './data/work-order-prices.service';
 import { CREW_ROLES, REFINERIES, REFINING_METHODS, bestRefineryFor, canRefine, materialById, materialsOf, methodById, salePriceId, unitOf, usesRefinery } from './data/work-order-reference';
 import {
   CrewRole,
@@ -30,7 +30,7 @@ import {
 import { WORK_ORDER_ERRORS, WORK_ORDER_LABEL_MAX, WORK_ORDER_MEMBER_NAME_MAX, WORK_ORDER_NAME_MAX, WorkOrdersService } from './data/work-orders.service';
 import { MINING_HQ_CRUMB, MINING_LIST_CRUMB, MINING_PLAN_CRUMB } from './mining-orders.component';
 import { MiningPayoutTableComponent } from './mining-payout-table.component';
-import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningNumberPipe, MiningRefNoteComponent, PriceLabel, priceLabel, wireMiningPage } from './mining.ui';
+import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningNumberPipe, MiningPriceAgeComponent, MiningRefNoteComponent, wireMiningPage } from './mining.ui';
 
 const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
 
@@ -57,7 +57,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
   standalone: true,
   imports: [
     RouterLink, TranslatePipe, ScActionDirective, PageHeaderComponent, ScQtyStepperComponent, ScSelectComponent,
-    ScSegmentedComponent, ScTooltipDirective, ScLaneDirective, MiningPayoutTableComponent, MiningNumberPipe, MiningRefNoteComponent,
+    ScSegmentedComponent, ScTooltipDirective, ScLaneDirective, MiningPayoutTableComponent, MiningNumberPipe, MiningPriceAgeComponent, MiningRefNoteComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -173,8 +173,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
                   <span>→ {{ refinedOf(l) | mpNum }} {{ 'mining.unit.scu' | translate }}</span>
                 }
                 <span class="worth">{{ worthOf(l) | mpNum }} aUEC</span>
-                @let src = sourceOf(l);
-                <span class="src" [class.live]="src.kind === 'live'" [attr.data-price]="src.kind">{{ src.key | translate: src.params }}</span>
+                <sc-mining-price-age class="src" [price]="priceOf(l)" />
               </span>
               <button type="button" scAction tier="tertiary" tone="danger" [disabled]="lines().length === 1"
                 [attr.aria-label]="'mining.edit.removeLine' | translate" [scTooltip]="'mining.edit.removeLine' | translate" scTooltipTier="label" (click)="removeLine(i)">
@@ -343,8 +342,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
     .qty .sc-input { width: 128px; max-width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
     .unit { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); min-width: 3ch; }
     .yield { display: flex; flex-direction: column; align-items: flex-end; min-width: 140px; color: var(--sc-fg-1); font-variant-numeric: tabular-nums; }
-    .worth, .src { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
-    .src.live { color: var(--sc-success); }
+    .worth { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
     .line-note { flex-basis: 100%; }
     /* The label names its source ("aus deinen letzten n Auftraegen ..."): it wraps inside the field instead of running off a phone. */
     .to-est { max-width: 100%; white-space: normal; text-align: start; }
@@ -635,8 +633,8 @@ export class MiningOrderEditComponent {
   protected worthOf(l: WorkOrderLine): number {
     return Math.round(lineValue(this.draft(), l, (id) => this.prices.priceOf(id).price));
   }
-  protected sourceOf(l: WorkOrderLine): PriceLabel {
-    return priceLabel(this.prices, salePriceId(l.materialId));
+  protected priceOf(l: WorkOrderLine): MaterialPrice {
+    return this.prices.priceOf(salePriceId(l.materialId));
   }
   protected noteOf(l: WorkOrderLine): string | null {
     return materialById(l.materialId)?.noteKey ?? null;

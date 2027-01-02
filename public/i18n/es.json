@@ -2126,8 +2126,6 @@
         "title": "Entrada no encontrada",
         "body": "Esta entrada no está en la build actual. Puede que se haya renombrado o eliminado."
       },
-      "whereToBuyStale": "Más de 30 días: el precio puede estar desactualizado",
-      "whereToBuyAgeHint": "Última actualización en UEX",
       "buySources": {
         "title": "Otras fuentes",
         "rsi": "Tienda de pledges de RSI",
@@ -2141,7 +2139,6 @@
         "guideAccept": "Acepta el contrato «{{contract}}» en el Wikelo Emporium.",
         "guideNeeds": "Reúne y entrega estas {{count}} entradas:",
         "guideDeliver": "Solo quien haya aceptado el contrato recibe la recompensa «{{reward}}».",
-        "guideSource": "A fecha del parche {{version}}. Wikelo cambia sus contratos con los parches; compruébalo en el juego.",
         "sourceLink": "Fuente: Star Citizen Wiki"
       },
       "chipSize": "Tamaño S{{size}}",
@@ -3488,12 +3485,6 @@
       "count": "{{n}} mercancías",
       "noBuy": "No se vende en ningún sitio",
       "noSell": "No se compra en ningún sitio",
-      "age": {
-        "min": "hace {{n}} min",
-        "h": "hace {{n}} h",
-        "d": "hace {{n}} días",
-        "unknown": "sin fecha"
-      },
       "loading": "Leyendo precios …",
       "loadingN": "Leyendo precios … {{done}} de {{of}} mercancías",
       "error": "No se pudieron leer los precios.",
@@ -10984,11 +10975,7 @@
     },
     "price": {
       "loading": "Cargando precio en vivo …",
-      "reference": "Precio de la lista",
-      "live": "Precio en vivo",
-      "liveMin": "Precio en vivo, hace {{n}} min",
-      "liveH": "Precio en vivo, hace {{n}} h",
-      "liveD": "Precio en vivo, hace {{n}} días"
+      "reference": "Precio de la lista"
     },
     "edit": {
       "einsatzLoading": "Cargando misiones …",
@@ -11245,7 +11232,6 @@
       "loading": "Cargando órdenes …",
       "loadError": "No se pudieron cargar las órdenes de tripulación."
     },
-    "refNote": "Lista del {{date}}:",
     "shortfall": {
       "title": "Cuando la venta no cubre los costes",
       "reimburse": "Reembolsar a prorrata, sin parte del beneficio",

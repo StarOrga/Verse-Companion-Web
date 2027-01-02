@@ -1,15 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { toErrorKey } from '../../core/describe-error';
 import { MiningNumberPipe } from '../../hq/mining/mining.ui';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { CODEX_ROOT_CRUMB, NavOriginService, PageCrumb, originCrumb, withoutRepeats } from '../../shared/page-header/nav-origin.service';
+import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ScSkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { CommodityPricesService } from '../commodities/data/commodity-prices.service';
-import { ageLabel, isFresh, pricesAtTerminal } from '../commodities/data/commodity-prices.util';
+import { pricesAtTerminal } from '../commodities/data/commodity-prices.util';
 import { ShopCatalogService } from './data/shop-catalog.service';
 import { ShopOffer, ShopTerminal, commodityTableLink, parseTerminalId, placeLine } from './data/shop.util';
 
@@ -28,7 +29,7 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
 @Component({
   selector: 'sc-codex-shop',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSkeletonComponent],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, DataAgeComponent, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
@@ -60,6 +61,7 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
         </section>
       }
       @default {
+        @if (gone()) { <p class="sc-card gone" role="note" data-state="gone">{{ 'codex.shops.gone' | translate }}</p> }
         <ng-container *ngTemplateOutlet="offers" />
         @if (prices.state() === 'loading' || prices.state() === 'idle') {
           <section class="sc-card sec state" aria-busy="true" data-state="commodities-loading">
@@ -91,7 +93,7 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
                     <tr [attr.data-commodity]="c.commodityId">
                       <th scope="row">
                         <a class="name" [routerLink]="to.link" [queryParams]="to.queryParams" data-out="commodity-link">{{ c.commodity }}</a>
-                        <ng-container *ngTemplateOutlet="age; context: { $implicit: c.updatedAt }" />
+                        <sc-data-age [at]="c.updatedAt" source="uex" data-out="age" />
                       </th>
                       <td class="num" data-side="buy">
                         @if (c.buy !== null) {
@@ -138,7 +140,7 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
                     <tr>
                       <th scope="row">
                         <span class="name">{{ o.name }}</span>
-                        <ng-container *ngTemplateOutlet="age; context: { $implicit: o.updatedAt }" />
+                        <sc-data-age [version]="o.gameVersion" [at]="o.updatedAt" source="uex" data-out="age" />
                       </th>
                       <td class="num">
                         @if (o.buy !== null) { <b class="price">{{ o.buy | mpNum }} <small>aUEC</small></b> }
@@ -169,14 +171,11 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
       }
     }
 
-    <ng-template #age let-at>
-      @let a = ageOf(at);
-      <span class="age" [class.stale]="!fresh(at)" data-out="age">{{ a.key | translate: a.params }}</span>
-    </ng-template>
   `,
   styles: [`
     :host { display: block; min-width: 0; }
     sc-page-header { display: block; }
+    .gone { margin: 16px 0 0; padding: 12px 20px; color: var(--sc-warning); }
     .sec { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; margin-top: 16px; min-width: 0; }
     .sec h2 { margin: 0; font-size: 16px; color: var(--sc-fg-0); }
     .n { color: var(--sc-fg-2); font-weight: 400; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
@@ -200,7 +199,6 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
     .price { display: block; color: var(--sc-fg-0); font-weight: 600; }
     .price small, .stock, .age, .muted { font-weight: 400; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .stock, .age { display: block; }
-    .age.stale { color: var(--sc-warning); }
     @media (max-width: 720px) {
       .sec { padding: 12px 8px; }
       .sec h2, .hint, .attr, .state { padding-inline: 8px; }
@@ -228,10 +226,10 @@ export class ShopComponent {
   protected readonly metaError = signal<string | null>(null);
   private readonly terminal = signal<ShopTerminal | null>(null);
   private readonly offers = signal<readonly ShopOffer[]>([]);
-  /** Re-read once a minute so the ages follow the clock. */
-  private readonly now = signal(Date.now());
 
-  protected readonly commodities = computed(() => (this.terminalId === null ? [] : pricesAtTerminal(this.prices.prices(), this.terminalId)));
+  protected readonly commodities = computed(() => (this.terminalId === null ? [] : pricesAtTerminal(this.prices.allPrices(), this.terminalId)));
+  /** A patch removed this terminal: what the page shows are its last prices. */
+  protected readonly gone = computed(() => this.terminalId !== null && this.prices.terminals().get(this.terminalId)?.available === false);
   protected readonly name = computed(() => this.terminal()?.name || this.commodities()[0]?.terminal || '');
   protected readonly subtitle = computed(() => {
     const t = this.terminal();
@@ -266,8 +264,6 @@ export class ShopComponent {
       void this.prices.load();
       void this.loadMeta();
     }
-    const timer = setInterval(() => this.now.set(Date.now()), 60_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
   protected retry(): void {
@@ -283,12 +279,6 @@ export class ShopComponent {
 
   protected tableLink(commodity: string) {
     return commodityTableLink(commodity);
-  }
-  protected ageOf(at: string | null) {
-    return ageLabel(at, this.now());
-  }
-  protected fresh(at: string | null): boolean {
-    return isFresh(at, this.now());
   }
 
   private async loadMeta(): Promise<void> {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnalyticsService } from '../../core/analytics.service';
+import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { isWikeloReward, wikeloContractFor } from '../wikelo-contracts';
 
@@ -21,7 +22,7 @@ export const RSI_PLEDGE_SHIPS_URL = 'https://robertsspaceindustries.com/en/pledg
 @Component({
   selector: 'sc-codex-buy-sources',
   standalone: true,
-  imports: [TranslatePipe, RouterLink, ScActionDirective],
+  imports: [TranslatePipe, RouterLink, DataAgeComponent, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (showRsi() || contract()) {
@@ -79,7 +80,8 @@ export const RSI_PLEDGE_SHIPS_URL = 'https://robertsspaceindustries.com/en/pledg
                     <li>{{ 'codex.detail.buySources.guideDeliver' | translate: { reward: k.reward } }}</li>
                   </ol>
                   <p class="bs-src">
-                    {{ 'codex.detail.buySources.guideSource' | translate: { version: k.gameVersion } }}
+                    <sc-data-age [version]="k.gameVersion" [at]="k.checkedAt" source="sc-wiki" />
+                    {{ 'codex.detail.buySources.guideSource' | translate }}
                     <a class="bs-link" [href]="k.sourceUrl" target="_blank" rel="noopener noreferrer">{{ 'codex.detail.buySources.sourceLink' | translate }} <span aria-hidden="true">↗</span></a>
                   </p>
                 }

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnalyticsService } from '../../core/analytics.service';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import { HqInventoryService } from '../../hq/data/hq-inventory.service';
 import { ItemPathService, PLACE_WITH_ME } from '../../hq/data/item-path.service';
 import { WishlistStore } from '../../hq/data/wishlist.store';
@@ -27,7 +28,7 @@ type WishState = 'idle' | 'busy' | 'error';
 @Component({
   selector: 'sc-codex-holo-buy-tab',
   standalone: true,
-  imports: [TranslatePipe, ScActionDirective, NgTemplateOutlet, RouterLink],
+  imports: [TranslatePipe, DataAgeComponent, ScActionDirective, NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading()) {
@@ -101,7 +102,7 @@ type WishState = 'idle' | 'busy' | 'error';
 
     <ng-template #rowTpl let-r>
       <div class="row" [class.done]="wishedFrom() === shopSourceOf(r)">
-        <div class="who"><b>@if (r.route; as to) {<a class="lnk" [routerLink]="to" data-out="shop-link">{{ r.terminal }}</a>} @else {<span>{{ r.terminal }}</span>}</b><small>{{ r.where }}</small></div>
+        <div class="who"><b>@if (r.route; as to) {<a class="lnk" [routerLink]="to" data-out="shop-link">{{ r.terminal }}</a>} @else {<span>{{ r.terminal }}</span>}</b><small>{{ r.where }}</small><sc-data-age [version]="r.gameVersion" [at]="r.updatedAt" source="uex" /></div>
         <span class="price">{{ fmt(r.price) }} <small>{{ 'codex.holo.akte.buy.aUEC' | translate }}</small></span>
         <ng-container [ngTemplateOutlet]="wishTpl" [ngTemplateOutletContext]="{ $implicit: shopSourceOf(r), source: 'shop' }" />
       </div>

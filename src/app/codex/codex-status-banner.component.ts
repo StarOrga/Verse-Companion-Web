@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { DataAgeComponent } from '../shared/data-age/data-age.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { CODEX_KINDS, CodexService } from './codex.service';
 import { RoleService } from '../auth/role.service';
@@ -24,7 +25,7 @@ interface CoverageRow {
 @Component({
   selector: 'sc-codex-status-banner',
   standalone: true,
-  imports: [TranslatePipe, RouterLink, ScTooltipDirective],
+  imports: [TranslatePipe, RouterLink, DataAgeComponent, ScTooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (svc.build(); as b) {
@@ -55,6 +56,7 @@ interface CoverageRow {
 
         @if (expanded()) {
           <div class="detail">
+            <sc-data-age [version]="b.patchVersion" [at]="svc.buildCheckedAt()" source="scc-web" explain />
             @if (extractedLabel(); as e) {
               <div class="meta-row"><span>{{ 'codex.status.extracted' | translate }}</span><strong>{{ e }}</strong></div>
             }

@@ -35,6 +35,8 @@ export interface WikeloContract {
   readonly needs: readonly WikeloContractNeed[];
   /** Game build the source read the contract from. */
   readonly gameVersion: string;
+  /** The day the list was read from its source (ISO). */
+  readonly checkedAt: string;
   readonly sourceUrl: string;
 }
 
@@ -69,6 +71,7 @@ export const WIKELO_CONTRACTS: readonly WikeloContract[] = [
       { name: 'RCMBNT-XTL-3', qty: 5 },
     ],
     gameVersion: '4.10.3',
+    checkedAt: '2026-11-29',
     sourceUrl: 'https://starcitizen.tools/Special_Idris_For_Killing',
   },
   {
@@ -85,6 +88,7 @@ export const WIKELO_CONTRACTS: readonly WikeloContract[] = [
       { name: 'Tevarin War Service Marker (Pristine)', qty: 4 },
     ],
     gameVersion: '4.10.3',
+    checkedAt: '2026-11-29',
     sourceUrl: 'https://starcitizen.tools/F8_War_Mod',
   },
 ];

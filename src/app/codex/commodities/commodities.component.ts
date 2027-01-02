@@ -5,6 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { MiningNumberPipe } from '../../hq/mining/mining.ui';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { CODEX_ROOT_CRUMB } from '../../shared/page-header/nav-origin.service';
+import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.component';
 import { ScSkeletonComponent } from '../../shared/skeleton/skeleton.component';
@@ -19,10 +20,8 @@ import {
   CommoditySort,
   FRESH_MS,
   SortDir,
-  ageLabel,
   bestOffers,
   defaultDir,
-  isFresh,
   normName,
   sortRows,
   systemsOf,
@@ -37,7 +36,7 @@ import {
 @Component({
   selector: 'sc-commodities',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSelectComponent, ScSkeletonComponent, ScTooltipDirective, CommodityTerminalComponent],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, DataAgeComponent, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSelectComponent, ScSkeletonComponent, ScTooltipDirective, CommodityTerminalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
@@ -169,8 +168,7 @@ import {
             <b class="price">{{ o.price | mpNum }} <small>aUEC</small></b>
           </span>
           <span class="where"><sc-commodity-terminal [terminalId]="o.terminalId" [name]="o.terminal" />@if (placeOf(o); as pl) { <span class="pl"> · {{ pl }}</span> }</span>
-          @let a = age(o);
-          <span class="age" [class.stale]="!isFreshOffer(o)" data-out="age">{{ a.key | translate: a.params }}</span>
+          <sc-data-age [at]="o.updatedAt" source="uex" data-out="age" />
         </span>
       } @else {
         <!-- With "nur frische Preise" on, an empty cell only means no FRESH price: an old one may exist. -->
@@ -229,7 +227,6 @@ import {
     .outlier:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
     .price small, .where, .age, .muted { font-weight: 400; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .where { text-align: right; overflow-wrap: anywhere; }
-    .age.stale { color: var(--sc-warning); }
     @media (max-width: 720px) {
       .sec { padding: 12px 8px; }
       .filters, .hint, .count, .attr { padding-inline: 8px; }
@@ -354,12 +351,6 @@ export class CommoditiesComponent {
   protected placeOf(o: BestOffer): string | null {
     const parts = [o.place, o.system].filter((p): p is string => !!p && !o.terminal.includes(p));
     return parts.length ? parts.join(' · ') : null;
-  }
-  protected age(o: BestOffer) {
-    return ageLabel(o.updatedAt, this.now());
-  }
-  protected isFreshOffer(o: BestOffer): boolean {
-    return isFresh(o.updatedAt, this.now());
   }
 
   private readUrl(): void {

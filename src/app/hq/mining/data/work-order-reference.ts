@@ -1,3 +1,4 @@
+import type { DataSource } from '../../../shared/data-age/data-age';
 import type { CrewRole, WorkOrder, WorkOrderKind } from './work-order.types';
 
 /**
@@ -29,6 +30,8 @@ export type ReferenceTrust = 'names' | 'sourced' | 'formula' | 'unverified' | 'd
 
 export interface ReferenceGroupInfo {
   readonly asOf: string;
+  /** The patch the values were checked in, and who says so; null = no game data (a decision of this app). */
+  readonly stand: { readonly patch: string; readonly source: DataSource } | null;
   readonly trust: ReferenceTrust;
   /** i18n key of the one-line source note (`miningData.source.*` in public/i18n). */
   readonly sourceKey: string;
@@ -46,19 +49,19 @@ export type ReferenceGroupId =
   | 'roleWeights';
 
 export const REFERENCE_GROUPS: Readonly<Record<ReferenceGroupId, ReferenceGroupInfo>> = {
-  materialNames: { asOf: '2026-11-30', trust: 'names', sourceKey: 'miningData.source.materialNames' },
+  materialNames: { asOf: '2026-11-30', stand: { patch: '4.10.3', source: 'sc-wiki' }, trust: 'names', sourceKey: 'miningData.source.materialNames' },
   // UEX average sell price per SCU, snapshot of this day; the live price wins.
-  materialPrices: { asOf: '2026-11-30', trust: 'sourced', sourceKey: 'miningData.source.materialPrices' },
-  methodNames: { asOf: '2026-11-30', trust: 'names', sourceKey: 'miningData.source.methodNames' },
+  materialPrices: { asOf: '2026-11-30', stand: { patch: '4.10.3', source: 'uex' }, trust: 'sourced', sourceKey: 'miningData.source.materialPrices' },
+  methodNames: { asOf: '2026-11-30', stand: { patch: '4.10.3', source: 'sc-wiki' }, trust: 'names', sourceKey: 'miningData.source.methodNames' },
   // Star Citizen Wiki "Refining" (28 Nov 2026) and the UEX method records, fetched 2026-11-30.
-  methodTiers: { asOf: '2026-11-30', trust: 'sourced', sourceKey: 'miningData.source.methodTiers' },
-  yieldFormula: { asOf: '2026-11-30', trust: 'formula', sourceKey: 'miningData.source.yieldFormula' },
+  methodTiers: { asOf: '2026-11-30', stand: { patch: '4.10.3', source: 'community' }, trust: 'sourced', sourceKey: 'miningData.source.methodTiers' },
+  yieldFormula: { asOf: '2026-11-30', stand: { patch: '4.10.3', source: 'community' }, trust: 'formula', sourceKey: 'miningData.source.yieldFormula' },
   // No source gives absolute fees or run times that match real reports: pages show the tier only.
-  methodFees: { asOf: '2026-11-30', trust: 'unverified', sourceKey: 'miningData.source.methodFees' },
-  methodTimes: { asOf: '2026-11-30', trust: 'unverified', sourceKey: 'miningData.source.methodTimes' },
+  methodFees: { asOf: '2026-11-30', stand: { patch: '4.10.3', source: 'community' }, trust: 'unverified', sourceKey: 'miningData.source.methodFees' },
+  methodTimes: { asOf: '2026-11-30', stand: { patch: '4.10.3', source: 'community' }, trust: 'unverified', sourceKey: 'miningData.source.methodTimes' },
   // UEX refinery yields, monthly values modified 2026-10-16 to 2026-11-19: the date is the newest one.
-  stationBonuses: { asOf: '2026-11-19', trust: 'sourced', sourceKey: 'miningData.source.stationBonuses' },
-  roleWeights: { asOf: '2026-11-29', trust: 'decision', sourceKey: 'miningData.source.roleWeights' },
+  stationBonuses: { asOf: '2026-11-19', stand: { patch: '4.10.3', source: 'uex' }, trust: 'sourced', sourceKey: 'miningData.source.stationBonuses' },
+  roleWeights: { asOf: '2026-11-29', stand: null, trust: 'decision', sourceKey: 'miningData.source.roleWeights' },
 };
 
 export type MaterialGroup = 'ore' | 'gem' | 'salvage';

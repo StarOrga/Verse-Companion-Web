@@ -2126,8 +2126,6 @@
         "title": "Nie znaleziono wpisu",
         "body": "Tego wpisu nie ma w bieżącym buildzie. Mógł zostać przemianowany lub usunięty."
       },
-      "whereToBuyStale": "Starsza niż 30 dni - cena może być nieaktualna",
-      "whereToBuyAgeHint": "Ostatnia aktualizacja w UEX",
       "buySources": {
         "title": "Inne źródła",
         "rsi": "Sklep pledge RSI",
@@ -2141,7 +2139,6 @@
         "guideAccept": "Przyjmij kontrakt „{{contract}}” w Wikelo Emporium.",
         "guideNeeds": "Zbierz i oddaj te pozycje (liczba: {{count}}):",
         "guideDeliver": "Nagrodę „{{reward}}” dostaje tylko gracz, który przyjął kontrakt.",
-        "guideSource": "Stan na patch {{version}}. Wikelo zmienia kontrakty wraz z patchami, sprawdź w grze.",
         "sourceLink": "Źródło: Star Citizen Wiki"
       },
       "chipSize": "Rozmiar S{{size}}",
@@ -3488,12 +3485,6 @@
       "count": "Towary: {{n}}",
       "noBuy": "Nigdzie do kupienia",
       "noSell": "Nigdzie do sprzedania",
-      "age": {
-        "min": "{{n}} min temu",
-        "h": "{{n}} godz. temu",
-        "d": "{{n}} dni temu",
-        "unknown": "bez daty"
-      },
       "loading": "Odczytywanie cen …",
       "loadingN": "Odczytywanie cen … {{done}} z {{of}} towarów",
       "error": "Nie udało się odczytać cen.",
@@ -10984,11 +10975,7 @@
     },
     "price": {
       "loading": "Wczytywanie ceny na żywo …",
-      "reference": "Cena z listy",
-      "live": "Bieżąca cena",
-      "liveMin": "Bieżąca cena, {{n}} min temu",
-      "liveH": "Bieżąca cena, {{n}} godz. temu",
-      "liveD": "Bieżąca cena, {{n}} dni temu"
+      "reference": "Cena z listy"
     },
     "edit": {
       "einsatzLoading": "Wczytywanie akcji …",
@@ -11245,7 +11232,6 @@
       "loading": "Wczytywanie zleceń …",
       "loadError": "Nie udało się wczytać zleceń załogi."
     },
-    "refNote": "Lista z {{date}}:",
     "shortfall": {
       "title": "Gdy sprzedaż nie pokrywa kosztów",
       "reimburse": "Zwrot proporcjonalny, bez udziału w zysku",

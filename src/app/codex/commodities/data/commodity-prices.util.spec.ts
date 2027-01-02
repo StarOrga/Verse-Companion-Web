@@ -1,4 +1,4 @@
-import { FRESH_MS, TerminalPrice, ageLabel, bestOffers, isFresh, pricesAtTerminal, sortRows, systemsOf, terminalRoute } from './commodity-prices.util';
+import { FRESH_MS, TerminalPrice, bestOffers, isFresh, pricesAtTerminal, sortRows, systemsOf, terminalRoute } from './commodity-prices.util';
 
 const NOW = Date.parse('2026-12-01T12:00:00.000Z');
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
@@ -20,6 +20,12 @@ const PRICES: TerminalPrice[] = [
 ];
 
 describe('commodity-prices.util', () => {
+  it('freshness follows the clock; an undated price is never fresh', () => {
+    expect(isFresh(ago(FRESH_MS - 1), NOW)).toBe(true);
+    expect(isFresh(ago(FRESH_MS + 1), NOW)).toBe(false);
+    expect(isFresh(null, NOW)).toBe(false);
+  });
+
   it('names the cheapest buy and the best sell per commodity, each with its terminal and date', () => {
     const rows = bestOffers(PRICES, { now: NOW });
     const gold = rows.find((r) => r.commodityId === 1)!;
@@ -45,15 +51,6 @@ describe('commodity-prices.util', () => {
     expect(rows[0].sell?.terminalId).toBe(2);
   });
 
-  it('freshness and age labels follow the clock; an undated price is never fresh', () => {
-    expect(isFresh(ago(FRESH_MS - 1), NOW)).toBe(true);
-    expect(isFresh(ago(FRESH_MS + 1), NOW)).toBe(false);
-    expect(isFresh(null, NOW)).toBe(false);
-    expect(ageLabel(ago(5 * 60_000), NOW)).toEqual({ key: 'codex.commodities.age.min', params: { n: 5 } });
-    expect(ageLabel(ago(5 * H), NOW)).toEqual({ key: 'codex.commodities.age.h', params: { n: 5 } });
-    expect(ageLabel(ago(72 * H), NOW)).toEqual({ key: 'codex.commodities.age.d', params: { n: 3 } });
-    expect(ageLabel(null, NOW).key).toBe('codex.commodities.age.unknown');
-  });
 
   it('sorts by name, buy, sell and age; rows without the value sort last in both directions', () => {
     const rows = bestOffers(PRICES, { now: NOW });

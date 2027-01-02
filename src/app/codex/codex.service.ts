@@ -650,6 +650,8 @@ export class CodexService {
    * and the patch switch both need the real one).
    */
   readonly liveBuild = signal<CodexBuild | null>(null);
+  /** When this browser last asked which build is the current one (ISO): the age of everything read from the game files. */
+  readonly buildCheckedAt = signal<string | null>(null);
   readonly buildLoading = signal(false);
   /** i18n key of the last failed build lookup (error flag only; never raw text). */
   readonly buildError = signal<string | null>(null);
@@ -783,6 +785,7 @@ export class CodexService {
       .eq('is_current', true)
       .maybeSingle();
     if (error) throw error;
+    this.buildCheckedAt.set(new Date().toISOString());
     return data ? mapBuild(data) : null;
   }
 

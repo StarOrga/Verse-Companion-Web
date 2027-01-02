@@ -7,7 +7,7 @@ import { BetaService } from '../../core/beta.service';
 import { toErrorKey } from '../../core/describe-error';
 import { MaterialPrice, WorkOrderPricesService } from '../../hq/mining/data/work-order-prices.service';
 import { REFINERIES, bestRefineryFor, materialById, salePriceId } from '../../hq/mining/data/work-order-reference';
-import { MiningNumberPipe, MiningRefNoteComponent, priceSource } from '../../hq/mining/mining.ui';
+import { MiningNumberPipe, MiningPriceAgeComponent, MiningRefNoteComponent } from '../../hq/mining/mining.ui';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { CODEX_ROOT_CRUMB, NavOriginService, PageCrumb, originCrumb, withoutRepeats } from '../../shared/page-header/nav-origin.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
@@ -35,7 +35,7 @@ type BpState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'sc-codex-material',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, MiningNumberPipe, MiningRefNoteComponent, ScActionDirective, PageHeaderComponent, ScSkeletonComponent],
+  imports: [RouterLink, TranslatePipe, MiningNumberPipe, MiningPriceAgeComponent, MiningRefNoteComponent, ScActionDirective, PageHeaderComponent, ScSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let m = material();
@@ -57,7 +57,6 @@ type BpState = 'loading' | 'ready' | 'error';
         <section class="sc-card sec" aria-labelledby="mat-value" data-block="value">
           <h2 id="mat-value" class="sec-h">{{ 'codex.materials.valueTitle' | translate }}</h2>
           @let p = price()!;
-          @let ps = sourceOf(p);
           <p class="big" data-out="value">{{ p.price | mpNum }} <small>aUEC / {{ 'mining.unit.scu' | translate }}</small></p>
           <p class="line" data-out="meaning">
             @switch (meaning()) {
@@ -66,9 +65,9 @@ type BpState = 'loading' | 'ready' | 'error';
               @case ('product') { {{ 'codex.materials.meaningProduct' | translate: { product: productName() } }} }
             }
           </p>
-          <p class="src" [class.ref]="p.source === 'reference'" data-out="price-source">
-            {{ ps.key | translate: ps.params }}@if (p.source === 'reference' && m.priceMidpoint) { · {{ 'mining.ref.midpoint' | translate }} }
-          </p>
+          <div class="src" data-out="price-source">
+            <sc-mining-price-age [price]="p" />@if (p.source === 'reference' && m.priceMidpoint) { {{ 'mining.ref.midpoint' | translate }} }
+          </div>
           @if (p.source === 'live' && p.terminal) {
             @if (shell() && p.terminalId != null) {
               <!-- Beta shell only (r11-oq-material-links): the best sell place links to that terminal's shop page. -->
@@ -161,7 +160,6 @@ type BpState = 'loading' | 'ready' | 'error';
     .s-title { color: var(--sc-fg-0); font-weight: 600; }
     .src { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     /* ds-ok: the list's fallback price carries the same dashed "from the list" underline as on the refinery reference. */
-    .src.ref { text-decoration: underline dashed var(--sc-border); text-underline-offset: 3px; }
     .hint { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); max-width: var(--sc-measure); }
     .muted { color: var(--sc-fg-2); }
     .up { color: var(--sc-success); font-weight: 600; }
@@ -249,11 +247,6 @@ export class MaterialPageComponent {
     }
   }
 
-  protected sourceOf(p: MaterialPrice) {
-    // While the live prices load, a list price says so instead of reading as the final source (as on the reference).
-    if (p.source === 'reference' && this.prices.state() === 'loading') return { key: 'mining.price.loading', params: {} };
-    return priceSource(p);
-  }
   protected bonus(v: number): string {
     return bonusLabel(v);
   }

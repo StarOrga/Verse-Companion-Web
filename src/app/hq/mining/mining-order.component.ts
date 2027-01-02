@@ -12,14 +12,14 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { HqEinsatzService } from '../data/hq-einsatz.service';
 import { codexRefinery, hqEinsatzHref, hqMining, hqMiningEdit } from '../hq-routes';
 import { formatDuration, lineRefines, lineValue, nextStatus, payoutTable, refineRemainingMs, refinedScu, statusFlow } from './data/work-order-payout';
-import { WorkOrderPricesService } from './data/work-order-prices.service';
+import { MaterialPrice, WorkOrderPricesService } from './data/work-order-prices.service';
 import { materialById, methodById, refineryById, salePriceId, unitOf, usesRefinery } from './data/work-order-reference';
 import { SharedWorkOrder, WorkOrder, WorkOrderLine, WorkOrderStatus } from './data/work-order.types';
 import { SharedWorkOrdersService } from './data/shared-work-orders.service';
 import { WorkOrdersService } from './data/work-orders.service';
 import { MINING_HQ_CRUMB, MINING_LIST_CRUMB, MINING_PLAN_CRUMB } from './mining-orders.component';
 import { MiningPayoutTableComponent } from './mining-payout-table.component';
-import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningKindIconComponent, MiningNumberPipe, MiningRefNoteComponent, MiningStatusComponent, PriceLabel, priceLabel, wireMiningPage } from './mining.ui';
+import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningKindIconComponent, MiningNumberPipe, MiningPriceAgeComponent, MiningRefNoteComponent, MiningStatusComponent, priceKind, wireMiningPage } from './mining.ui';
 
 /** What the haul, refinery and status blocks need: the owner's order and a shared one both have it. */
 type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'methodId' | 'refineStartedAt' | 'refineMinutes'>;
@@ -37,7 +37,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
   standalone: true,
   imports: [
     NgTemplateOutlet, RouterLink, TranslatePipe, ScDatePipe, ScActionDirective, PageHeaderComponent, ScTooltipDirective,
-    MiningPayoutTableComponent, MiningKindIconComponent, MiningNumberPipe, MiningStatusComponent, MiningRefNoteComponent,
+    MiningPayoutTableComponent, MiningKindIconComponent, MiningNumberPipe, MiningStatusComponent, MiningPriceAgeComponent, MiningRefNoteComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -259,8 +259,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
                   @if (refines(o)) { <td class="num" [attr.data-passes]="refinesLine(o, l) ? null : ''">{{ refinedOf(o, l) | mpNum: (refinesLine(o, l) ? 0 : 2) }} {{ 'mining.unit.scu' | translate }}</td> }
                   <td class="num">
                     {{ valueOf(o, l) | mpNum }}
-                    @let src = sourceOf(l);
-                    <span class="src" [class.live]="src.kind === 'live'" [attr.data-price]="src.kind">{{ src.key | translate: src.params }}</span>
+                    <sc-mining-price-age class="src" [price]="priceOf(l)" />
                   </td>
                 </tr>
               }
@@ -315,7 +314,6 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
     tbody th { color: var(--sc-fg-0); font-weight: 600; }
     td { color: var(--sc-fg-1); }
     .num { text-align: right; }
-    td .src { display: block; white-space: normal; }
     /* A long material name ("Construction Material Rubble") wraps, so the value column stays in view. */
     .haul tbody th { white-space: normal; }
     .exp { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -412,8 +410,8 @@ export class MiningOrderComponent {
     const m = id ? o.crew.find((x) => x.id === id) : undefined;
     return m && !m.isOwner ? m.name : null;
   }
-  protected sourceOf(l: WorkOrderLine): PriceLabel { return priceLabel(this.prices, salePriceId(l.materialId)); }
-  protected usesListPrice(o: HaulShape) { return o.lines.some((l) => this.sourceOf(l).kind === 'reference'); }
+  protected priceOf(l: WorkOrderLine): MaterialPrice { return this.prices.priceOf(salePriceId(l.materialId)); }
+  protected usesListPrice(o: HaulShape) { return o.lines.some((l) => priceKind(this.priceOf(l), this.prices.state()) === 'reference'); }
   /** Members who still get money: only a positive payout waits to be paid out. */
   protected openPayouts(o: WorkOrder) { return this.openRows(o).filter((p) => p.total > 0).length; }
   /** Members who still pay in (negative payout under the shortfall rule `split`). */

@@ -2126,8 +2126,6 @@
         "title": "未找到条目",
         "body": "此条目不在当前版本中，可能已被重命名或移除。"
       },
-      "whereToBuyStale": "超过 30 天，价格可能已过时",
-      "whereToBuyAgeHint": "UEX 上的最后更新时间",
       "buySources": {
         "title": "其他获取途径",
         "rsi": "RSI Pledge 商店",
@@ -2141,7 +2139,6 @@
         "guideAccept": "在 Wikelo Emporium 接受合约“{{contract}}”。",
         "guideNeeds": "收集并上交以下 {{count}} 项：",
         "guideDeliver": "只有接受合约的玩家能获得奖励“{{reward}}”。",
-        "guideSource": "截至补丁 {{version}}。Wikelo 会随补丁更改合约，请在游戏内核对。",
         "sourceLink": "来源：Star Citizen Wiki"
       },
       "chipSize": "尺寸 S{{size}}",
@@ -3488,12 +3485,6 @@
       "count": "{{n}} 种商品",
       "noBuy": "无处可买",
       "noSell": "无处可卖",
-      "age": {
-        "min": "{{n}} 分钟前",
-        "h": "{{n}} 小时前",
-        "d": "{{n}} 天前",
-        "unknown": "无日期"
-      },
       "loading": "正在读取价格 …",
       "loadingN": "正在读取价格 … {{done}} / {{of}} 种商品",
       "error": "无法读取价格。",
@@ -10984,11 +10975,7 @@
     },
     "price": {
       "loading": "正在加载实时价格 …",
-      "reference": "列表价格",
-      "live": "实时价格",
-      "liveMin": "实时价格，{{n}} 分钟前",
-      "liveH": "实时价格，{{n}} 小时前",
-      "liveD": "实时价格，{{n}} 天前"
+      "reference": "列表价格"
     },
     "edit": {
       "einsatzLoading": "正在加载任务 …",
@@ -11245,7 +11232,6 @@
       "loading": "正在加载订单 …",
       "loadError": "无法加载船员工单。"
     },
-    "refNote": "{{date}} 的列表：",
     "shortfall": {
       "title": "当销售额不足以支付费用时",
       "reimburse": "按比例报销，无利润分成",

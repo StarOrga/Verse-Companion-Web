@@ -2126,8 +2126,6 @@
         "title": "Entrada não encontrada",
         "body": "Esta entrada não está na build atual. Ela pode ter sido renomeada ou removida."
       },
-      "whereToBuyStale": "Com mais de 30 dias - o preço pode estar desatualizado",
-      "whereToBuyAgeHint": "Última atualização na UEX",
       "buySources": {
         "title": "Outras fontes",
         "rsi": "Loja de pledge da RSI",
@@ -2141,7 +2139,6 @@
         "guideAccept": "Aceite o contrato “{{contract}}” no Wikelo Emporium.",
         "guideNeeds": "Junte e entregue estes {{count}} itens:",
         "guideDeliver": "Só o jogador que aceitou o contrato recebe a recompensa “{{reward}}”.",
-        "guideSource": "Referente ao patch {{version}}. Wikelo muda os contratos com os patches, confira no jogo.",
         "sourceLink": "Fonte: Star Citizen Wiki"
       },
       "chipSize": "Tamanho S{{size}}",
@@ -3488,12 +3485,6 @@
       "count": "{{n}} mercadorias",
       "noBuy": "Não há onde comprar",
       "noSell": "Não há onde vender",
-      "age": {
-        "min": "há {{n}} min",
-        "h": "há {{n}} h",
-        "d": "há {{n}} dias",
-        "unknown": "sem data"
-      },
       "loading": "Lendo preços …",
       "loadingN": "Lendo preços … {{done}} de {{of}} mercadorias",
       "error": "Não foi possível ler os preços.",
@@ -10984,11 +10975,7 @@
     },
     "price": {
       "loading": "Carregando preço ao vivo …",
-      "reference": "Preço da lista",
-      "live": "Preço ao vivo",
-      "liveMin": "Preço ao vivo, há {{n}} min",
-      "liveH": "Preço ao vivo, há {{n}} h",
-      "liveD": "Preço ao vivo, há {{n}} dias"
+      "reference": "Preço da lista"
     },
     "edit": {
       "einsatzLoading": "Carregando missões …",
@@ -11245,7 +11232,6 @@
       "loading": "Carregando ordens …",
       "loadError": "Não foi possível carregar as ordens de tripulação."
     },
-    "refNote": "Lista de {{date}}:",
     "shortfall": {
       "title": "Quando a venda não cobre os custos",
       "reimburse": "Reembolsar proporcionalmente, sem parte do lucro",

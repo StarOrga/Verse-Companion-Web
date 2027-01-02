@@ -26,12 +26,20 @@ export interface ShopOffer {
   readonly sell: number | null;
   /** When UEX last saw this price change (ISO), null when the report carries no date. */
   readonly updatedAt: string | null;
+  /** The patch the report names; absent = it names none. */
+  readonly gameVersion?: string;
 }
 
 type Raw = Record<string, unknown>;
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
 const price = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
+
+/** The patch a UEX report names, as a spreadable field. */
+export function reportedVersion(r: Raw): { gameVersion?: string } {
+  const v = str(r['game_version']);
+  return v ? { gameVersion: v } : {};
+}
 
 /** A UEX unix date (seconds) as ISO, null when absent or not positive. */
 export function epochToIso(v: unknown): string | null {
@@ -60,7 +68,7 @@ export function toItemOffer(r: Raw | null | undefined): ShopOffer | null {
   const buy = price(r['price_buy']);
   const sell = price(r['price_sell']);
   if (buy === null && sell === null) return null;
-  return { kind: 'item', id: r['id_item'], name: str(r['item_name']) ?? '', buy, sell, updatedAt: epochToIso(r['date_modified']) };
+  return { kind: 'item', id: r['id_item'], name: str(r['item_name']) ?? '', buy, sell, updatedAt: epochToIso(r['date_modified']), ...reportedVersion(r) };
 }
 
 /** One row of UEX `vehicles_purchases_prices` as a ship offer (names from the UEX ship list); null without a price. */
@@ -69,7 +77,7 @@ export function toVehicleOffer(r: Raw | null | undefined, names: ReadonlyMap<num
   const buy = price(r['price_buy']);
   if (buy === null) return null;
   const name = names.get(r['id_vehicle']) ?? '';
-  return { kind: 'vehicle', id: r['id_vehicle'], name, buy, sell: null, updatedAt: epochToIso(r['date_modified']) };
+  return { kind: 'vehicle', id: r['id_vehicle'], name, buy, sell: null, updatedAt: epochToIso(r['date_modified']), ...reportedVersion(r) };
 }
 
 /** Offers sorted by name; one entry per item (the newest report wins when UEX lists an item twice). */

@@ -65,17 +65,6 @@ export function isFresh(updatedAt: string | null, now: number = Date.now()): boo
   return ms !== null && ms <= FRESH_MS;
 }
 
-/** The age of a price as an i18n key and its params: minutes, hours, days, or "no date". */
-export function ageLabel(updatedAt: string | null, now: number = Date.now()): { key: string; params: Record<string, number> } {
-  const ms = priceAgeMs(updatedAt, now);
-  if (ms === null) return { key: 'codex.commodities.age.unknown', params: {} };
-  const min = Math.round(ms / 60_000);
-  if (min < 60) return { key: 'codex.commodities.age.min', params: { n: min } };
-  const h = Math.round(min / 60);
-  if (h < 48) return { key: 'codex.commodities.age.h', params: { n: h } };
-  return { key: 'codex.commodities.age.d', params: { n: Math.round(h / 24) } };
-}
-
 /** The star systems the prices name, sorted; prices without a system add none. */
 export function systemsOf(prices: readonly TerminalPrice[]): string[] {
   return [...new Set(prices.map((p) => p.system).filter((s): s is string => !!s))].sort((a, b) => a.localeCompare(b));

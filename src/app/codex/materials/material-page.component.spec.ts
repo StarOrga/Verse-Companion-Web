@@ -12,6 +12,7 @@ import { LoadState } from '../../hq/mining/data/work-order.types';
 import { MaterialBlueprintsService } from './material-blueprints.service';
 import { BLUEPRINTS_SHOWN, MaterialPageComponent } from './material-page.component';
 import { MaterialBlueprint } from './material-page.util';
+import { providePatchDates } from '../../testing/patch-dates';
 
 function fakePrices(state: LoadState, live: Record<string, Partial<MaterialPrice>> = {}) {
   const loads: boolean[] = [];
@@ -46,6 +47,7 @@ async function mount(materialId: string, p = fakePrices('ready')): Promise<Compo
   TestBed.configureTestingModule({
     imports: [MaterialPageComponent],
     providers: [
+      providePatchDates(),
       provideRouter([{ path: '**', children: [] }]),
       provideLocationMocks(),
       provideTranslateService({ fallbackLang: 'de' }),
@@ -83,7 +85,7 @@ describe('Codex > material page (r9-d-mining)', () => {
     expect(el(fx).querySelectorAll('h1').length).toBe(1);
     expect(q(fx, '[data-out="value"]')?.textContent?.replace(/\D/g, '')).toBe('30000');
     expect(q(fx, '[data-out="meaning"]')?.textContent).toContain(de.codex.materials.meaningRefined);
-    expect(q(fx, '[data-out="price-source"]')?.textContent).toContain('Live-Preis');
+    expect(q(fx, '[data-out="price-source"]')?.textContent).toContain('UEX');
     expect(q(fx, '[data-out="terminal"]')?.textContent).toContain('Area18 TDD');
     const best = bestRefineryFor('gold')!;
     expect(q(fx, '[data-out="best"]')?.textContent).toContain(best.refinery.name);
@@ -137,7 +139,7 @@ describe('Codex > material page (r9-d-mining)', () => {
     const fx = await mount('gold', fakePrices('error'));
     const block = q(fx, '[data-block="value"]')!;
     expect(block.querySelector('[data-state="price-error"]')).not.toBeNull();
-    expect(block.querySelector('[data-out="price-source"]')?.classList.contains('ref')).toBe(true);
+    expect(block.querySelector('[data-price]')?.getAttribute('data-price')).toBe('reference');
     (block.querySelector('[data-action="retry-prices"]') as HTMLElement).click();
     expect(prices.loads).toContain(true);
   });

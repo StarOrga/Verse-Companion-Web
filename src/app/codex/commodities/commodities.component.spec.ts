@@ -10,6 +10,7 @@ import { useViewport } from '../../testing/viewport';
 import { CommoditiesComponent } from './commodities.component';
 import { CommodityPricesService, CommodityPricesState, PriceCoverage } from './data/commodity-prices.service';
 import { TerminalPrice } from './data/commodity-prices.util';
+import { providePatchDates } from '../../testing/patch-dates';
 
 const H = 3_600_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -46,6 +47,7 @@ async function mount(s = fake('ready'), url = '/codex/commodities'): Promise<Com
   TestBed.configureTestingModule({
     imports: [CommoditiesComponent],
     providers: [
+      providePatchDates(),
       provideRouter([{ path: '**', children: [] }]),
       provideLocationMocks(),
       provideTranslateService({ fallbackLang: 'de' }),
@@ -99,7 +101,7 @@ describe('CommoditiesComponent (/codex/commodities)', () => {
     expect(buy.textContent).toContain('80');
     expect(buy.textContent).toContain('Ruin Station');
     expect(buy.textContent).toContain('Pyro');
-    expect(buy.querySelector('[data-out="age"]')!.classList.contains('stale')).toBe(true);
+    expect(buy.querySelector('[data-out="age"] [data-word]')).not.toBeNull();
     expect(buy.querySelector('sc-commodity-terminal [data-terminal="2"]')).not.toBeNull();
     // Every place the table names is a real anchor to its shop page (r9-d-shops, C-06).
     const shop = buy.querySelector<HTMLAnchorElement>('sc-commodity-terminal a[data-terminal="2"]')!;

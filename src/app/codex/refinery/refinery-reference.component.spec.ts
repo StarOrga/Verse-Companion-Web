@@ -10,6 +10,7 @@ import { LoadState } from '../../hq/mining/data/work-order.types';
 import { SEARCH_PLACES } from '../../shell/fusion-bar/search-context';
 import { useViewport } from '../../testing/viewport';
 import { RefineryReferenceComponent } from './refinery-reference.component';
+import { providePatchDates } from '../../testing/patch-dates';
 
 function fakePrices(state: LoadState, live: Record<string, Partial<MaterialPrice>> = {}) {
   const loads: boolean[] = [];
@@ -33,6 +34,7 @@ async function mount(p = fakePrices('ready')): Promise<ComponentFixture<Refinery
   TestBed.configureTestingModule({
     imports: [RefineryReferenceComponent],
     providers: [
+      providePatchDates(),
       provideRouter([{ path: '**', children: [] }]),
       provideLocationMocks(),
       provideTranslateService({ fallbackLang: 'de' }),
@@ -108,7 +110,7 @@ describe('Codex > Raffinerie & Material', () => {
   it('marks a fallback price as from the list', async () => {
     const fx = await mount();
     const src = el(fx).querySelector('[data-out="price-source"]')!;
-    expect(src.classList).toContain('ref');
+    expect(src.querySelector('[data-price="reference"] [data-part="version"]')?.textContent).toBe('Spiel 4.10');
     expect(src.textContent).toContain('Preis aus der Liste');
   });
 

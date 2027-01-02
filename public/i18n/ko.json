@@ -2126,8 +2126,6 @@
         "title": "항목을 찾을 수 없음",
         "body": "이 항목은 현재 빌드에 없어요. 이름이 바뀌었거나 삭제되었을 수 있어요."
       },
-      "whereToBuyStale": "30일이 넘은 가격이라 지금과 다를 수 있어요",
-      "whereToBuyAgeHint": "UEX에서 마지막 업데이트",
       "buySources": {
         "title": "다른 입수처",
         "rsi": "RSI 플레지 스토어",
@@ -2141,7 +2139,6 @@
         "guideAccept": "Wikelo Emporium에서 “{{contract}}” 계약을 수락하세요.",
         "guideNeeds": "다음 {{count}}개 항목을 모아 납품하세요:",
         "guideDeliver": "계약을 수락한 플레이어만 “{{reward}}” 보상을 받아요.",
-        "guideSource": "패치 {{version}} 기준이에요. Wikelo의 계약은 패치마다 바뀌니 게임에서 다시 확인하세요.",
         "sourceLink": "출처: Star Citizen Wiki"
       },
       "chipSize": "크기 S{{size}}",
@@ -3488,12 +3485,6 @@
       "count": "상품 {{n}}개",
       "noBuy": "구매할 곳 없음",
       "noSell": "판매할 곳 없음",
-      "age": {
-        "min": "{{n}}분 전",
-        "h": "{{n}}시간 전",
-        "d": "{{n}}일 전",
-        "unknown": "날짜 없음"
-      },
       "loading": "가격을 읽는 중 …",
       "loadingN": "가격을 읽는 중 … {{of}}개 중 {{done}}개",
       "error": "가격을 읽을 수 없습니다.",
@@ -10984,11 +10975,7 @@
     },
     "price": {
       "loading": "실시간 가격 불러오는 중 …",
-      "reference": "목록 가격",
-      "live": "실시간 가격",
-      "liveMin": "실시간 가격, {{n}}분 전",
-      "liveH": "실시간 가격, {{n}}시간 전",
-      "liveD": "실시간 가격, {{n}}일 전"
+      "reference": "목록 가격"
     },
     "edit": {
       "einsatzLoading": "출동 불러오는 중 …",
@@ -11245,7 +11232,6 @@
       "loading": "주문 불러오는 중 …",
       "loadError": "크루 주문을 불러오지 못했어요."
     },
-    "refNote": "{{date}} 목록:",
     "shortfall": {
       "title": "판매액이 비용에 못 미칠 때",
       "reimburse": "비율대로 정산, 이익 배분 없음",

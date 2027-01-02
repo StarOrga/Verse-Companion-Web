@@ -2126,8 +2126,6 @@
         "title": "Entrée introuvable",
         "body": "Cette entrée n'est pas dans le build actuel. Elle a peut-être été renommée ou supprimée."
       },
-      "whereToBuyStale": "Plus de 30 jours : le prix est peut-être périmé",
-      "whereToBuyAgeHint": "Dernière mise à jour chez UEX",
       "buySources": {
         "title": "Autres sources",
         "rsi": "Boutique de pledges RSI",
@@ -2141,7 +2139,6 @@
         "guideAccept": "Accepte le contrat « {{contract}} » au Wikelo Emporium.",
         "guideNeeds": "Rassemble et remets ces {{count}} entrées :",
         "guideDeliver": "Seul le joueur qui a accepté le contrat reçoit la récompense « {{reward}} ».",
-        "guideSource": "À jour du patch {{version}}. Wikelo modifie ses contrats avec les patchs, vérifie en jeu.",
         "sourceLink": "Source : Star Citizen Wiki"
       },
       "chipSize": "Taille S{{size}}",
@@ -3488,12 +3485,6 @@
       "count": "{{n}} marchandises",
       "noBuy": "Nulle part à l’achat",
       "noSell": "Nulle part à la vente",
-      "age": {
-        "min": "il y a {{n}} min",
-        "h": "il y a {{n}} h",
-        "d": "il y a {{n}} jours",
-        "unknown": "sans date"
-      },
       "loading": "Lecture des prix …",
       "loadingN": "Lecture des prix … {{done}} sur {{of}} marchandises",
       "error": "Les prix n’ont pas pu être lus.",
@@ -10984,11 +10975,7 @@
     },
     "price": {
       "loading": "Chargement du prix en direct …",
-      "reference": "Prix de la liste",
-      "live": "Prix en direct",
-      "liveMin": "Prix en direct, il y a {{n}} min",
-      "liveH": "Prix en direct, il y a {{n}} h",
-      "liveD": "Prix en direct, il y a {{n}} jours"
+      "reference": "Prix de la liste"
     },
     "edit": {
       "einsatzLoading": "Chargement des missions …",
@@ -11245,7 +11232,6 @@
       "loading": "Chargement des ordres …",
       "loadError": "Impossible de charger les ordres d'équipage."
     },
-    "refNote": "Liste du {{date}} :",
     "shortfall": {
       "title": "Quand la vente ne couvre pas les coûts",
       "reimburse": "Rembourser au prorata, sans part de bénéfice",

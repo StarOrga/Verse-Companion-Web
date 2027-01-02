@@ -2126,8 +2126,6 @@
         "title": "Kayıt bulunamadı",
         "body": "Bu kayıt mevcut sürümde yok. Yeniden adlandırılmış veya kaldırılmış olabilir."
       },
-      "whereToBuyStale": "30 günden eski: fiyat güncel olmayabilir",
-      "whereToBuyAgeHint": "UEX'te son güncelleme",
       "buySources": {
         "title": "Diğer kaynaklar",
         "rsi": "RSI pledge mağazası",
@@ -2141,7 +2139,6 @@
         "guideAccept": "Wikelo Emporium'da “{{contract}}” sözleşmesini kabul et.",
         "guideNeeds": "Şu {{count}} kalemi topla ve teslim et:",
         "guideDeliver": "“{{reward}}” ödülünü yalnızca sözleşmeyi kabul eden oyuncu alır.",
-        "guideSource": "{{version}} yaması itibarıyla. Wikelo sözleşmelerini yamalarla değiştirir, oyunda tekrar kontrol et.",
         "sourceLink": "Kaynak: Star Citizen Wiki"
       },
       "chipSize": "Boyut S{{size}}",
@@ -3488,12 +3485,6 @@
       "count": "{{n}} emtia",
       "noBuy": "Hiçbir yerde satılmıyor",
       "noSell": "Hiçbir yerde alınmıyor",
-      "age": {
-        "min": "{{n}} dk önce",
-        "h": "{{n}} sa önce",
-        "d": "{{n}} gün önce",
-        "unknown": "tarih yok"
-      },
       "loading": "Fiyatlar okunuyor …",
       "loadingN": "Fiyatlar okunuyor … {{done}} / {{of}} emtia",
       "error": "Fiyatlar okunamadı.",
@@ -10984,11 +10975,7 @@
     },
     "price": {
       "loading": "Canlı fiyat yükleniyor …",
-      "reference": "Listedeki fiyat",
-      "live": "Canlı fiyat",
-      "liveMin": "Canlı fiyat, {{n}} dk önce",
-      "liveH": "Canlı fiyat, {{n}} sa önce",
-      "liveD": "Canlı fiyat, {{n}} gün önce"
+      "reference": "Listedeki fiyat"
     },
     "edit": {
       "einsatzLoading": "Görevler yükleniyor …",
@@ -11245,7 +11232,6 @@
       "loading": "Siparişler yükleniyor …",
       "loadError": "Mürettebat siparişleri yüklenemedi."
     },
-    "refNote": "{{date}} tarihli liste:",
     "shortfall": {
       "title": "Satış giderleri karşılamadığında",
       "reimburse": "Orantılı geri öde, kâr payı yok",

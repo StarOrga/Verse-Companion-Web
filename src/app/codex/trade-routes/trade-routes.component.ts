@@ -443,7 +443,7 @@ export class TradeRoutesComponent {
   /** The cargo view of the picked ship's page; null without a ship, or when the build places none of its grids. */
   protected readonly cargoLink = computed(() => {
     const ship = this.ship();
-    return ship && this.fit()?.hasGrids ? { path: ['/codex/ships', ship], query: { view: 'holo', p: 'cargo', cargo: 'route' } } : null;
+    return ship && this.fit()?.hasGrids ? { path: ['/codex/ship', ship], query: { view: 'holo', cargo: 'route' } } : null;
   });
   protected readonly startOptions = computed<ScSelectOption[]>(() => {
     const list = startPlaces(this.prices.prices()).map((p) => ({ value: `${p.system}|${p.name}`, labelKey: '', label: `${p.name} · ${p.system}` }));

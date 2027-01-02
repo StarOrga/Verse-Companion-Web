@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoleService } from '../../auth/role.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import type { SpecSection } from '../codex-format';
 
 /** Where a catalog record was extracted from (payload.source). */
@@ -24,7 +25,7 @@ export interface SpecProvenance {
 @Component({
   selector: 'sc-codex-spec-sheet',
   standalone: true,
-  imports: [TranslatePipe, ScTooltipDirective],
+  imports: [TranslatePipe, DataAgeComponent, ScTooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sc-card block raw-block">
@@ -40,6 +41,7 @@ export interface SpecProvenance {
             {{ (showRaw() ? 'codex.detail.hideRaw' : 'codex.detail.showRaw') | translate }}<span class="sc-sr-only"> ({{ 'nav.adminOnly' | translate }})</span>
           </button>
         }
+        @if (provenance(); as p) { <sc-data-age class="stand" [version]="p.patch" [at]="checkedAt()" source="scc-web" explain /> }
       </div>
       @if (showSpec()) {
         <div class="spec">
@@ -98,6 +100,8 @@ export class CodexSpecSheetComponent {
   readonly showRaw = input(false);
   readonly rawJson = input('');
   readonly provenance = input<SpecProvenance | null>(null);
+  /** When this browser last checked that the build is still the current one (ISO). */
+  readonly checkedAt = input<string | null>(null);
 
   readonly toggleSpec = output<void>();
   readonly toggleRaw = output<void>();

@@ -11,6 +11,7 @@ import { TerminalPrice } from '../commodities/data/commodity-prices.util';
 import { ShopCatalogService } from './data/shop-catalog.service';
 import { ShopOffer, ShopTerminal } from './data/shop.util';
 import { ShopComponent } from './shop.component';
+import { providePatchDates } from '../../testing/patch-dates';
 
 const H = 3_600_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -33,6 +34,8 @@ function fakePrices(state: CommodityPricesState, prices: TerminalPrice[] = PRICE
     state: signal(state),
     error: signal<string | null>(state === 'error' ? 'errors.generic' : null),
     prices: signal<readonly TerminalPrice[]>(state === 'ready' ? prices : []),
+    allPrices: signal<readonly TerminalPrice[]>(state === 'ready' ? prices : []),
+    terminals: signal<ReadonlyMap<number, { id: number; available: boolean }>>(new Map()),
     coverage: signal('full'),
     fetchedAt: signal<string | null>(null),
     progress: signal<{ done: number; of: number } | null>(null),
@@ -64,6 +67,7 @@ async function mount(ps = fakePrices('ready'), cat = fakeCatalog(), id = '7'): P
   TestBed.configureTestingModule({
     imports: [ShopComponent],
     providers: [
+      providePatchDates(),
       provideRouter([{ path: '**', children: [] }]),
       provideLocationMocks(),
       provideTranslateService({ fallbackLang: 'de' }),
@@ -116,9 +120,18 @@ describe('ShopComponent (/codex/shops/:terminalId)', () => {
     const link = gold.querySelector<HTMLAnchorElement>('a[data-out="commodity-link"]')!;
     expect(link.tagName).toBe('A');
     expect(link.getAttribute('href')).toBe('/codex/commodities?q=Gold');
-    expect(gold.querySelector('[data-out="age"]')?.textContent?.trim()).toBe(de.codex.commodities.age.h.replace('{{n}}', '1'));
-    expect(rows[0].querySelector('[data-out="age"]')!.classList.contains('stale')).toBe(true);
-    expect(gold.querySelector('[data-out="age"]')!.classList.contains('stale')).toBe(false);
+    expect(gold.querySelector('[data-out="age"] [data-part="age"]')?.textContent?.trim()).toBe('vor 1 Std.');
+    expect(rows[0].querySelector('[data-out="age"] [data-word="old"]')).not.toBeNull();
+    expect(gold.querySelector('[data-out="age"] [data-word]')).toBeNull();
+  });
+
+  it('says that a patch removed the terminal, and still shows its last prices', async () => {
+    const gone = fakePrices('ready');
+    gone.prices.set([]);
+    gone.terminals.set(new Map([[7, { id: 7, available: false }]]));
+    const fx = await mount(gone);
+    expect(el(fx).querySelector('[data-state="gone"]')?.textContent).toBe(de.codex.shops.gone);
+    expect(el(fx).querySelectorAll('[data-out="commodities"] tbody tr').length).toBe(2);
   });
 
   it('shows stock only where UEX reports it, never a zero or a placeholder', async () => {

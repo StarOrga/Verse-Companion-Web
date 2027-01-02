@@ -7,6 +7,7 @@ import { AssetPackageViewerComponent } from '../asset-package/asset-package-view
 import { FallbackImageComponent } from '../fallback-image.component';
 import { CodexCategoryIconComponent } from '../codex-category-icon.component';
 import { ClassChipComponent } from '../../shared/class-chip/class-chip.component';
+import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { CodexVariantPickerComponent } from './codex-variant-picker.component';
 import { AddToSetComponent } from '../set/add-to-set.component';
@@ -29,7 +30,7 @@ let classicSeq = 0;
  */
 export type CodexClassicCtx = Pick<
   CodexDetailComponent,
-  'detail' | 'kind' | 'isMissile' | 'heroArt' | 'heroSub' | 'heroAttachType' | 'displayName' | 'manufacturerName' | 'missileKeywords' | 'skinOptions' | 'skinPickerOptions' | 'currentLivery' | 'editionOptions' | 'editionPickerOptions' | 'currentEdition' | 'facts' | 'isPinned' | 'shareFab' | 'linkCopied' | 'fpsSetPiece' | 'itemPackage' | 'prefersReducedMotion' | 'missileRecord' | 'missileRank' | 'missileCohortLoading' | 'missileRankGapKey' | 'missileRankScope' | 'missileStats' | 'missileCombatMissing' | 'description' | 'buyLoading' | 'buyError' | 'buyOptions' | 'buyAge' | 'damage' | 'componentStatGroups' | 'weaponParamGroups' | 'armorStatGroups' | 'hardpointGroups' | 'hasLoadoutSection' | 'hardpointFrame' | 'hardpointMarkers' | 'activePorts' | 'locatablePorts' | 'expandedPort' | 'compatByPort' | 'recipeView' | 'usedInBlueprints' | 'specSections' | 'showSpec' | 'showRaw' | 'rawJson' | 'provenance' | 'missileRankScopes' | 'missileRankCopy' | 'missileScopeChoice' | 'togglePin' | 'copyShareLink' | 'fmt' | 'damagePct' | 'showStatGroupHeaders' | 'humanizeName' | 'fmtCraft' | 'togglePort' | 'setActivePorts' | 'toggleSpec' | 'toggleRaw'
+  'detail' | 'kind' | 'isMissile' | 'heroArt' | 'heroSub' | 'heroAttachType' | 'displayName' | 'manufacturerName' | 'missileKeywords' | 'skinOptions' | 'skinPickerOptions' | 'currentLivery' | 'editionOptions' | 'editionPickerOptions' | 'currentEdition' | 'facts' | 'isPinned' | 'shareFab' | 'linkCopied' | 'fpsSetPiece' | 'itemPackage' | 'prefersReducedMotion' | 'missileRecord' | 'missileRank' | 'missileCohortLoading' | 'missileRankGapKey' | 'missileRankScope' | 'missileStats' | 'missileCombatMissing' | 'description' | 'buyLoading' | 'buyError' | 'buyOptions' | 'damage' | 'componentStatGroups' | 'weaponParamGroups' | 'armorStatGroups' | 'hardpointGroups' | 'hasLoadoutSection' | 'hardpointFrame' | 'hardpointMarkers' | 'activePorts' | 'locatablePorts' | 'expandedPort' | 'compatByPort' | 'recipeView' | 'usedInBlueprints' | 'specSections' | 'showSpec' | 'showRaw' | 'rawJson' | 'provenance' | 'buildCheckedAt' | 'missileRankScopes' | 'missileRankCopy' | 'missileScopeChoice' | 'togglePin' | 'copyShareLink' | 'fmt' | 'damagePct' | 'showStatGroupHeaders' | 'humanizeName' | 'fmtCraft' | 'togglePort' | 'setActivePorts' | 'toggleSpec' | 'toggleRaw'
 >;
 
 /**
@@ -44,7 +45,7 @@ export type CodexClassicCtx = Pick<
 @Component({
   selector: 'sc-codex-detail-classic',
   standalone: true,
-  imports: [DeferErrorComponent, TranslatePipe, RouterLink, CompareIconComponent, AssetPackageViewerComponent, FallbackImageComponent, CodexCategoryIconComponent, ClassChipComponent, ScTooltipDirective, CodexVariantPickerComponent, AddToSetComponent, CodexRankCardComponent, FeedbackSpotDirective, CodexPortListComponent, CodexRecipeCardComponent, CodexSpecSheetComponent, NgTemplateOutlet],
+  imports: [DataAgeComponent, DeferErrorComponent, TranslatePipe, RouterLink, CompareIconComponent, AssetPackageViewerComponent, FallbackImageComponent, CodexCategoryIconComponent, ClassChipComponent, ScTooltipDirective, CodexVariantPickerComponent, AddToSetComponent, CodexRankCardComponent, FeedbackSpotDirective, CodexPortListComponent, CodexRecipeCardComponent, CodexSpecSheetComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
 <div class="m-top" [class.missile-mode]="c.isMissile()" [scFeedbackSpot]="'feedbackSpot.headline'">
@@ -295,6 +296,7 @@ export type CodexClassicCtx = Pick<
       [showRaw]="c.showRaw()"
       [rawJson]="c.rawJson()"
       [provenance]="c.provenance()"
+      [checkedAt]="c.buildCheckedAt()"
       (toggleSpec)="c.toggleSpec()"
       (toggleRaw)="c.toggleRaw()" />
       <ng-template #whereToBuy>
@@ -318,11 +320,9 @@ export type CodexClassicCtx = Pick<
                 </thead>
                 <tbody>
                   @for (opt of c.buyOptions(); track opt.terminal + opt.price) {
-                    <tr [class.buy-stale]="shell() && c.buyAge(opt)?.stale">
+                    <tr>
                       <td class="buy-price">{{ c.fmt(opt.price) }} aUEC
-                        @if (shell() && c.buyAge(opt); as age) {
-                          <small class="buy-age" [scTooltip]="(age.stale ? 'codex.detail.whereToBuyStale' : 'codex.detail.whereToBuyAgeHint') | translate">{{ age.text }}</small>
-                        }
+                        <sc-data-age class="buy-age" [version]="opt.gameVersion" [at]="opt.updatedAt" source="uex" />
                       </td>
                       <td>@if (shell() ? shopRoute(opt) : null; as to) { <a class="buy-shop" [routerLink]="to" data-out="shop-link">{{ opt.terminal }}</a> } @else { {{ opt.terminal }} }</td>
                       <td class="muted">{{ opt.location }}</td>
@@ -424,9 +424,7 @@ export type CodexClassicCtx = Pick<
 .buy-shop:hover { text-decoration: underline; }
 .buy-table td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 60%, transparent); }
 .buy-price { color: var(--sc-accent); font-family: var(--sc-font-display); white-space: nowrap; }
-/* Price age (beta shell only; the frozen classic look stays as it was): a quiet line under the price, dimmed once stale. */
-.buy-age { display: block; font-family: var(--sc-font-body, inherit); font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-.buy-stale td { opacity: 0.6; }
+.buy-age { display: block; font-family: var(--sc-font-body, inherit); }
 .buy-attribution { margin: 10px 0 0; font-style: italic; }
 .dmg-list { display: flex; flex-direction: column; gap: 8px; }
 .dmg { display: grid; grid-template-columns: 96px 1fr 64px; align-items: center; gap: 10px; }

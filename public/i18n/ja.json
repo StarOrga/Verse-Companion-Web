@@ -2126,8 +2126,6 @@
         "title": "エントリが見つかりません",
         "body": "このエントリは現在のビルドに存在しません。名前が変更されたか、削除された可能性があります。"
       },
-      "whereToBuyStale": "30日以上前の価格です。古くなっている可能性があります",
-      "whereToBuyAgeHint": "UEXでの最終更新",
       "buySources": {
         "title": "その他の入手先",
         "rsi": "RSIプレッジストア",
@@ -2141,7 +2139,6 @@
         "guideAccept": "Wikelo Emporiumで契約「{{contract}}」を受けます。",
         "guideNeeds": "次の{{count}}件を集めて納品します：",
         "guideDeliver": "報酬「{{reward}}」を受け取れるのは、契約を受けたプレイヤーだけです。",
-        "guideSource": "パッチ{{version}}時点の情報です。Wikeloの契約はパッチで変わるため、ゲーム内で確認してください。",
         "sourceLink": "出典：Star Citizen Wiki"
       },
       "chipSize": "サイズ S{{size}}",
@@ -3488,12 +3485,6 @@
       "count": "{{n}} 件の商品",
       "noBuy": "購入できる場所なし",
       "noSell": "売却できる場所なし",
-      "age": {
-        "min": "{{n}} 分前",
-        "h": "{{n}} 時間前",
-        "d": "{{n}} 日前",
-        "unknown": "日付なし"
-      },
       "loading": "価格を読み込み中 …",
       "loadingN": "価格を読み込み中 … {{of}} 件中 {{done}} 件",
       "error": "価格を読み込めませんでした。",
@@ -10984,11 +10975,7 @@
     },
     "price": {
       "loading": "ライブ価格を読み込み中 …",
-      "reference": "一覧の価格",
-      "live": "ライブ価格",
-      "liveMin": "ライブ価格、{{n}}分前",
-      "liveH": "ライブ価格、{{n}}時間前",
-      "liveD": "ライブ価格、{{n}}日前"
+      "reference": "一覧の価格"
     },
     "edit": {
       "einsatzLoading": "出動を読み込み中 …",
@@ -11245,7 +11232,6 @@
       "loading": "オーダーを読み込み中…",
       "loadError": "クルーオーダーを読み込めませんでした。"
     },
-    "refNote": "{{date}}の一覧：",
     "shortfall": {
       "title": "売却額が費用に満たない場合",
       "reimburse": "按分して払い戻し、利益の分配なし",

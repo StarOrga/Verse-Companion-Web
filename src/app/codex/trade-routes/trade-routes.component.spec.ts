@@ -12,10 +12,10 @@ import { CommodityPricesService } from '../commodities/data/commodity-prices.ser
 import { TerminalPrice } from '../commodities/data/commodity-prices.util';
 import { readOrbitMap, readTerminals } from '../commodities/data/terminal-places';
 import { CargoLoadService } from '../cargo/cargo-load.service';
-import { PatchTimelineService } from '../../shared/data-age/patch-timeline.service';
 import { TradeRoutesComponent } from './trade-routes.component';
 import { CargoShip, ShipFit, TradeShipService } from './trade-ship.service';
 import { QuantumDrive } from './travel.util';
+import { providePatchDates } from '../../testing/patch-dates';
 
 const H = 3_600_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -67,6 +67,7 @@ async function mount(o: Opts = {}): Promise<ComponentFixture<TradeRoutesComponen
   TestBed.configureTestingModule({
     imports: [TradeRoutesComponent],
     providers: [
+      providePatchDates(),
       provideRouter([{ path: '**', children: [] }]),
       provideLocationMocks(),
       provideTranslateService({ fallbackLang: 'de' }),
@@ -78,7 +79,6 @@ async function mount(o: Opts = {}): Promise<ComponentFixture<TradeRoutesComponen
         provide: TradeShipService,
         useValue: { cargoShips: () => Promise.resolve(o.fleet ?? []), drives: () => Promise.resolve([DRIVE]), fit: () => Promise.resolve(o.fit ?? null) },
       },
-      { provide: PatchTimelineService, useValue: { timeline: signal(null), live: signal('5.0'), ensureLoaded: () => undefined } },
       { provide: AnalyticsService, useValue: { track: () => undefined, flags: signal({}) } },
     ],
   });
@@ -184,7 +184,7 @@ describe('TradeRoutesComponent (/codex/trade-routes)', () => {
       expect(TestBed.inject(CargoLoadService).loads()).toEqual([
         { id: '1:1:2', commodity: 'Gold', scu: 40, sizes: [8, 16], from: 'TDD Area 18', to: 'L19 · Lorville' },
       ]);
-      expect(el(fx).querySelector('[data-link="cargo"]')!.getAttribute('href')).toBe('/codex/ships/DRAK_Cutlass?view=holo&p=cargo&cargo=route');
+      expect(el(fx).querySelector('[data-link="cargo"]')!.getAttribute('href')).toBe('/codex/ship/DRAK_Cutlass?view=holo&cargo=route');
       button().click();
       fx.detectChanges();
       expect(el(fx).querySelector('[data-block="taken"]')).toBeNull();
