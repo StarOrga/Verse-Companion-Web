@@ -106,6 +106,9 @@ export async function presignPut(cfg: R2Config, key: string, bytes?: number): Pr
 export interface R2Object {
   key: string;
   size: number;
+  /** MD5 of the bytes (hex) for everything written in one PUT. */
+  etag?: string;
+  modified?: string;
 }
 
 /** Pulls <Key>/<Size> pairs out of a ListObjectsV2 XML page. */
@@ -117,7 +120,9 @@ export function parseListPage(xml: string): {
   for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
     const key = /<Key>([\s\S]*?)<\/Key>/.exec(m[1])?.[1];
     const size = Number(/<Size>(\d+)<\/Size>/.exec(m[1])?.[1] ?? '0');
-    if (key) objects.push({ key: decodeXml(key), size });
+    const etag = /<ETag>(?:&quot;|")?([0-9a-f]{32})(?:&quot;|")?<\/ETag>/.exec(m[1])?.[1];
+    const modified = /<LastModified>([^<]+)<\/LastModified>/.exec(m[1])?.[1];
+    if (key) objects.push({ key: decodeXml(key), size, ...(etag ? { etag } : {}), ...(modified ? { modified } : {}) });
   }
   const truncated = /<IsTruncated>true<\/IsTruncated>/.test(xml);
   const next = /<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/.exec(xml)?.[1];
@@ -189,9 +194,10 @@ export async function sizesOf(cfg: R2Config, keys: string[]): Promise<Map<string
 }
 
 /**
- * Sizes at commit, when the uploader says its PUTs are through. The books do not know a new object yet. Its size is
- * asked with one HEAD; once today's share for that is used up, the size that was signed counts (`expected`, the
- * bucket took no other), and the daily listing removes an entry whose object never came.
+ * Sizes at commit, when the uploader says its PUTs are through. The books do not know a new object yet. The bucket
+ * is asked with one HEAD. Where the size is known (`expected`), only as long as HEADS_KEPT calls of today's share are
+ * left for those that have none; after that the signed size counts (the bucket takes no other length), and the daily
+ * listing finds an object that never came.
  */
 export async function settledSizes(cfg: R2Config, wanted: { key: string; expected: number | null }[]): Promise<Map<string, number>> {
   const known = await sizesOf(cfg, wanted.map((w) => w.key));
@@ -201,8 +207,9 @@ export async function settledSizes(cfg: R2Config, wanted: { key: string; expecte
   const queue = wanted.filter((w) => !known.has(w.key));
   await Promise.all(Array.from({ length: Math.min(8, queue.length) }, async () => {
     for (let w = queue.shift(); w !== undefined; w = queue.shift()) {
-      const size = await headSize(cfg, book, w.key).catch((e) => {
-        if (e instanceof StorageShareError && w!.expected !== null) return w!.expected;
+      const { key, expected } = w;
+      const size = await headSize(cfg, book, key, expected === null ? 0 : HEADS_KEPT).catch((e) => {
+        if (expected !== null && e instanceof StorageShareError) return expected;
         throw e;
       });
       if (size !== null) fresh.set(w.key, size);
@@ -212,8 +219,10 @@ export async function settledSizes(cfg: R2Config, wanted: { key: string; expecte
   return new Map([...known, ...fresh]);
 }
 
-async function headSize(cfg: R2Config, book: StorageBook, key: string): Promise<number | null> {
-  await book.spend('b');
+const HEADS_KEPT = 200;
+
+async function headSize(cfg: R2Config, book: StorageBook, key: string, leave: number): Promise<number | null> {
+  await book.spend('b', 1, leave);
   const res = await cfg.client.fetch(objectUrl(cfg, key), { method: 'HEAD', signal: AbortSignal.timeout(R2_FETCH_TIMEOUT_MS) });
   await res.body?.cancel();
   if (res.status === 404) return null;
@@ -241,14 +250,34 @@ export async function getObject(cfg: R2Config, key: string, maxBytes: number): P
  * Direct PUT with the function's own key — for objects the function builds
  * itself (ingest-catalog's localization shards), not for uploader bytes.
  */
-export async function putObject(cfg: R2Config, key: string, body: string, contentType: string): Promise<void> {
-  const res = await cfg.client.fetch(objectUrl(cfg, key), {
-    method: 'PUT',
-    body,
-    headers: { 'content-type': contentType },
-    signal: AbortSignal.timeout(R2_FETCH_TIMEOUT_MS * 3),
-  });
-  if (!res.ok) throw new Error(`R2 put ${key} failed: HTTP ${res.status}`);
+export async function putObject(cfg: R2Config, key: string, body: string | Uint8Array<ArrayBuffer>, contentType: string): Promise<void> {
+  // The B2 client repeats little because reads are counted; a write is free and may carry the id of a paid batch.
+  const tries = cfg.book ? 5 : 1;
+  for (let attempt = 1; ; attempt++) {
+    let problem: string;
+    try {
+      const res = await cfg.client.fetch(objectUrl(cfg, key), {
+        method: 'PUT',
+        body,
+        headers: { 'content-type': contentType },
+        signal: AbortSignal.timeout(R2_FETCH_TIMEOUT_MS * 3),
+      });
+      await res.body?.cancel();
+      if (res.ok) return;
+      problem = `HTTP ${res.status}`;
+      if (res.status < 500 && res.status !== 429) attempt = tries;
+    } catch (e) {
+      problem = (e as Error).name === 'TimeoutError' ? 'timeout' : (e as Error).message;
+    }
+    if (attempt >= tries) throw new Error(`R2 put ${key} failed: ${problem}`);
+    await new Promise((r) => setTimeout(r, 300 * 2 ** attempt));
+  }
+}
+
+/** Writes an object under `ship-skins/` whose bytes came with the request, and books it. */
+export async function putBooked(cfg: R2Config, key: string, bytes: Uint8Array<ArrayBuffer>, contentType: string): Promise<void> {
+  await putObject(cfg, key, bytes, contentType);
+  await inBook(cfg, key)?.record(new Map([[key, bytes.byteLength]]));
 }
 
 export async function deleteObject(cfg: R2Config, key: string): Promise<void> {

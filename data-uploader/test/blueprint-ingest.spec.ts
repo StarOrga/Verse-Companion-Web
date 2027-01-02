@@ -80,6 +80,8 @@ describe('blueprint upload', () => {
       ship_id: 'SHIP_A',
       full_sha256: sha(FILES.full),
       icon_sha256: sha(FILES.icon),
+      full_svg: FILES.full,
+      icon_svg: FILES.icon,
     });
     expect(await readFile(join(dir, 'blueprint', 'full.svg'), 'utf-8')).toBe(FILES.full);
     expect((await readFile(join(dir, BLUEPRINT_MARKER), 'utf-8')).trim()).toBe(`${sha(FILES.full)} ${sha(FILES.icon)}`);

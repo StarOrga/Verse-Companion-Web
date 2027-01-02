@@ -250,7 +250,7 @@ Per entity: skip when `.package-uploaded` holds the manifest sha, or when the
 server says `unchanged` (the `asset_packages` row already names it); otherwise
 `package_sign` (<= 200 objects, hex sha256 + exact bytes, per-kind size limits)
 -> `exists` objects are not PUT, the rest go with 4 parallel PUTs and 3 retries
-(500 ms, 1 s, 2 s) -> `package_commit`, which re-reads the manifest, checks its
+(500 ms, 1 s, 2 s) -> `package_commit` with the manifest's text (an older uploader sends none, then it is re-read), which checks its
 hash, derives every column from it and verifies each object it names is stored
 at the declared size (409 `package_object_missing` / `_size_mismatch` /
 `manifest_*`). `known` shares stored shas across entities of one run. Needs

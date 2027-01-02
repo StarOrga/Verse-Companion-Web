@@ -17,6 +17,11 @@ npm run functions:deploy
 
 ## Running a tick by hand
 
+**With Backblaze B2 as storage** (all `B2_*` secrets set) the edge function answers a tick with `moved: 'worker'` and
+the same slices run in `.github/workflows/translate-worker.yml` at minute 7 and 37 (start it by hand with
+`gh workflow run translate-worker.yml`): `.claude/deep-knowledge/storage.md` § Backblaze B2. The rest of this section
+describes the tick with R2.
+
 pg_cron calls `op: "tick"` every 10 minutes with the anon key; `ingest-catalog` also fires one
 after enqueuing jobs. Manually (service role, or an admin JWT):
 

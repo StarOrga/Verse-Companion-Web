@@ -75,6 +75,7 @@ supabase/.env
 **/.claude/*.log
 **/.claude/token-config.json
 **/.claude/concept-active.json
+**/.claude/concept-active.*.json
 **/.claude/concept-waker-*.json
 **/.claude/concept-resume-offer.json
 **/.claude/concepts/
@@ -109,6 +110,7 @@ supabase/.env
 **/.claude/run-contract.prev.json
 **/.claude/run-contract.pending
 **/.claude/run-task.md
+**/.claude/ship-setup-offer.json
 **/.claude/knowledge-anchor.json
 **/.claude/knowledge-anchor.json.*
 **/.claude/merge-queue.json

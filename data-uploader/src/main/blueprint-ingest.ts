@@ -207,6 +207,8 @@ export async function uploadBlueprint(
       ship_id: shipId,
       full_sha256: meta.fullSha256,
       icon_sha256: meta.iconSha256,
+      full_svg: full.toString('utf-8'),
+      icon_svg: icon.toString('utf-8'),
     });
     if (!committed.ok) {
       deps.onLog(`${shipId}: blueprint commit refused — ${committed.error}`, 'error');

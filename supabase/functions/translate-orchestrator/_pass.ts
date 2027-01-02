@@ -12,7 +12,7 @@
 import { MAX_DEAD_ATTEMPTS, runVerdict, WORKER_LIMIT_KEY } from './_attempts.ts';
 import { sweepPrefix } from './_io.ts';
 import type { Deps } from './_job.ts';
-import { TranslateError } from './_errors.ts';
+import { isPause, TranslateError } from './_errors.ts';
 
 export type PassKind = 'learn' | 'seed' | 'overlay';
 
@@ -152,6 +152,7 @@ export async function advancePass(deps: Deps, pass: Pass, steps: Record<PassKind
   } catch (e) {
     const fresh = (await passes.get(pass.id)) ?? stamped;
     if (fresh.status !== 'open') return out(fresh, true);
+    if (isPause(e)) return out((await passes.cas(fresh, { run_at: null })) ?? fresh, false);
     const key = e instanceof TranslateError ? e.key : null;
     const attempts = fresh.attempts + 1;
     const error = key ?? String((e as Error)?.message ?? e).slice(0, 300);

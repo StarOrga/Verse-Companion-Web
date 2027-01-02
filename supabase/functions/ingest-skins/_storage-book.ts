@@ -6,14 +6,20 @@
 
 export type CallKind = 'b' | 'c';
 /** Who asks. Every purpose has a share of its own: an upload cannot use up what a reader needs. */
-export type Purpose = 'uploads' | 'publish' | 'reads' | 'check';
+export type Purpose = 'uploads' | 'publish' | 'reads' | 'check' | 'translate' | 'translate-mb';
 
-/** Calls per UTC day. Sum: 1 000 of 2 500 class B, 1 100 of 2 500 class C. */
+/**
+ * Calls per UTC day. Sum: 1 450 of 2 500 class B, 1 300 of 2 500 class C; the website's busiest days need ~300 with a
+ * shared cache (2026-12-23: 2 035 reads of 155 files). `translate-mb` counts megabytes, not calls: 1 GB of download a day
+ * is the third limit, and the translator's packs are the only large thing a function reads.
+ */
 export const DAILY_SHARE: Record<Purpose, Record<CallKind, number>> = {
-  uploads: { b: 500, c: 200 },
-  publish: { b: 350, c: 600 },
+  uploads: { b: 400, c: 200 },
+  publish: { b: 200, c: 600 },
   reads: { b: 150, c: 100 },
-  check: { b: 0, c: 200 },
+  check: { b: 0, c: 100 },
+  translate: { b: 700, c: 300 },
+  'translate-mb': { b: 400, c: 0 },
 };
 
 /** Today's share is used up. Transient by nature: the same call works again after 00:00 UTC. */
@@ -25,8 +31,8 @@ export class StorageShareError extends Error {
 }
 
 export interface StorageBook {
-  /** Books `n` calls or throws StorageShareError. */
-  spend(kind: CallKind, n?: number): Promise<void>;
+  /** Books `n` calls or throws StorageShareError. `leave` = calls of the share this one must not touch. */
+  spend(kind: CallKind, n?: number, leave?: number): Promise<void>;
   sizes(keys: string[]): Promise<Map<string, number>>;
   under(prefix: string): Promise<Map<string, number>>;
   record(objects: Map<string, number>): Promise<void>;
@@ -52,8 +58,8 @@ export function storageBook(url: string, serviceKey: string, who: Purpose, fetch
   };
   const toMap = (v: unknown) => new Map(Object.entries((v ?? {}) as Record<string, number>).map(([k, n]) => [k, Number(n)]));
   return {
-    async spend(kind, n = 1) {
-      const ok = await call('rpc/storage_spend', { p_who: who, p_kind: kind, p_n: n, p_limit: DAILY_SHARE[who][kind] });
+    async spend(kind, n = 1, leave = 0) {
+      const ok = await call('rpc/storage_spend', { p_who: who, p_kind: kind, p_n: n, p_limit: DAILY_SHARE[who][kind] - leave });
       if (ok !== true) throw new StorageShareError(who, kind);
     },
     sizes: async (keys) => (keys.length ? toMap(await call('rpc/storage_sizes', { p_keys: keys })) : new Map()),

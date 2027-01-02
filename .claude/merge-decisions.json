@@ -3571,6 +3571,18 @@
           "1153619b7ecb"
         ]
       }
+    ],
+    "storage.md›B2 section›translator and way back (decided)": [
+      {
+        "ship": "claude/project-thread-xyzkvf",
+        "by": "Jerry",
+        "value": "updated text of the same author, the translator now fits (decided)",
+        "decided": true,
+        "at": "2027-01-02T10:09:03.547Z",
+        "hunks": [
+          "fc4d936ee7cd"
+        ]
+      }
     ]
   }
 }

@@ -8,3 +8,6 @@ export class TranslateError extends Error {
     this.key = key;
   }
 }
+
+/** The day's share of bucket reads is used up (_storage-book.ts): work goes on tomorrow, nothing failed. */
+export const isPause = (e: unknown): boolean => (e as { name?: unknown } | null)?.name === 'StorageShareError';
