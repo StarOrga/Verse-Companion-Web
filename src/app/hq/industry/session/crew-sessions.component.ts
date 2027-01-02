@@ -82,6 +82,7 @@ import { CREW_SESSION_NAME_MAX, CrewSessionKind, formatCrewCode, readCrewCode } 
     </div>
   `,
   styles: [MINING_HOST_STYLES, MINING_SECTION_STYLES, INDUSTRY_STYLES, `
+    sc-page-header { display: block; margin-bottom: 24px; }
     .code { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; text-transform: uppercase; }
   `],
 })

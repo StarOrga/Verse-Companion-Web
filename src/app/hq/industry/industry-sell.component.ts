@@ -127,7 +127,9 @@ export class IndustrySellComponent {
   }
   protected whereOf(b: Buyer): string {
     const { place, terminal, system } = b.price;
-    return [place && place !== terminal ? `${terminal} (${place})` : terminal, system].filter(Boolean).join(', ');
+    // "TDD Area 18" names its place already, and "ARC-L1" is only the short form of "ARC-L1 Wide Forest Station".
+    const name = !place || terminal.includes(place) ? terminal : place.includes(terminal) ? place : `${terminal} (${place})`;
+    return [name, system].filter(Boolean).join(', ');
   }
   protected shop(b: Buyer): string[] {
     return terminalRoute(b.price.terminalId);

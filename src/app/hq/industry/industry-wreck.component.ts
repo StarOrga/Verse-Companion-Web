@@ -128,9 +128,10 @@ export class IndustryWreckComponent {
   protected readonly wreck = computed(() => this.gearSvc.gear()?.wrecks.find((w) => w.className === this.notes().wreck) ?? null);
   protected readonly salvager = computed(() => this.gearSvc.gear()?.salvagers.find((s) => s.className === this.notes().salvager) ?? null);
   protected readonly verdict = computed(() => canFracture(this.wreck()?.radiusM ?? null, this.salvager()?.maxRadiusM ?? null));
-  /** Own ships first, then who can, then the largest limit. */
+  /** Own ships first, then who can, then the largest limit. A paint or reward variant with the same limit is the same answer. */
   protected readonly salvagers = computed(() =>
     (this.gearSvc.gear()?.salvagers ?? [])
+      .filter((s, _, all) => this.owned().has(s.className) || s.className === this.notes().salvager || !all.some((o) => o.maxRadiusM === s.maxRadiusM && s.name.startsWith(`${o.name} `)))
       .map((s) => ({ ...s, owned: this.owned().has(s.className), verdict: canFracture(this.wreck()?.radiusM ?? null, s.maxRadiusM) }))
       .sort((a, b) => Number(b.owned) - Number(a.owned) || (a.verdict ? RANK[a.verdict] : 3) - (b.verdict ? RANK[b.verdict] : 3) || b.maxRadiusM - a.maxRadiusM || a.name.localeCompare(b.name)),
   );

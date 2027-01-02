@@ -22,7 +22,8 @@ import { CrewSessionService } from './session/crew-session.service';
 @Component({
   selector: 'sc-industry-refinery',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ScDatePipe, IndustryFrameComponent, MiningNumberPipe, ScActionDirective],
+  imports: [RouterLink, TranslatePipe, ScDatePipe, IndustryFrameComponent, ScActionDirective],
+  providers: [MiningNumberPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-industry-frame [activity]="activity()" step="refinery">
@@ -87,6 +88,7 @@ export class IndustryRefineryComponent {
   private readonly shared = inject(SharedWorkOrdersService);
   private readonly sessions = inject(CrewSessionService);
   private readonly clock = inject(MinuteClockService);
+  private readonly fmt = inject(MiningNumberPipe);
   readonly for = input<string | undefined>();
 
   protected readonly activity = computed(() => activityOf(this.for()));
@@ -115,7 +117,7 @@ export class IndustryRefineryComponent {
     return methodById(id)?.name ?? null;
   }
   protected haul(r: BoardRow): string {
-    return r.lines.map((l) => `${l.qty} ${materialById(l.materialId)?.name ?? l.materialId}`).join(', ');
+    return r.lines.map((l) => `${this.fmt.transform(l.qty, 2)} SCU ${materialById(l.materialId)?.name ?? l.materialId}`).join(', ');
   }
   protected left(ms: number): { h: number; m: number } {
     return formatDuration(ms);

@@ -49,6 +49,7 @@ const stepLink = (activity: IndustryActivity, step: IndustryStep) => ({
     <ng-content />
   `,
   styles: [MINING_HOST_STYLES, `
+    sc-page-header { display: block; margin-bottom: 16px; }
     .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
   `],
 })
@@ -90,6 +91,9 @@ export const INDUSTRY_STYLES = `
   .fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; min-width: 0; }
   .field { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex: 1 1 180px; }
   .field.narrow { min-width: 120px; flex: 0 1 160px; }
+  /* Inputs as tall and round as the selects beside them; a button in the row sits on their middle. */
+  .field .sc-input { min-height: 48px; border-radius: 8px; }
+  .fields > .sc-action { margin-bottom: 6px; }
   .f-label { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .line { margin: 0; color: var(--sc-fg-1); }

@@ -38,6 +38,7 @@ const TYPES: readonly EntryType[] = ['rock', 'job', 'wreck'];
   selector: 'sc-crew-session',
   standalone: true,
   imports: [RouterLink, TranslatePipe, ScDatePipe, MiningNumberPipe, PageHeaderComponent, ScActionDirective, ScSelectComponent, ScSegmentedComponent],
+  providers: [MiningNumberPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (state(); as st) {
@@ -166,6 +167,7 @@ const TYPES: readonly EntryType[] = ['rock', 'job', 'wreck'];
     }
   `,
   styles: [MINING_HOST_STYLES, MINING_SECTION_STYLES, INDUSTRY_STYLES, `
+    sc-page-header { display: block; margin-bottom: 24px; }
     /* ds-new: join code - two groups of four large characters, read out loud from across a room; StarUI has no code display. */
     .code { margin: 0; font-family: var(--sc-font-display); font-size: 2rem; letter-spacing: 0.08em; color: var(--sc-accent); font-variant-numeric: tabular-nums; }
     .role { min-width: 160px; font-weight: 400; }
@@ -184,6 +186,7 @@ export class CrewSessionComponent {
   private readonly confirm = inject(ScConfirmService);
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslateService);
+  private readonly fmt = inject(MiningNumberPipe);
   /** What was typed on "Check a rock" is offered as the start of a marked rock. */
   private readonly typedRock = inject(IndustryNotesService).notes();
 
@@ -312,17 +315,17 @@ export class CrewSessionComponent {
     if (e.type === 'rock') {
       const ore = e.data.materialId ? (materialById(e.data.materialId)?.name ?? e.data.materialId) : null;
       if (ore) return (e.data.rocks && e.data.rocks > 1 ? `${e.data.rocks} × ` : '') + ore;
-      return e.data.signal !== null ? this.i18n.instant('industry.session.signalOf', { n: e.data.signal }) : e.data.note || '–';
+      return e.data.signal !== null ? this.i18n.instant('industry.session.signalOf', { n: this.fmt.transform(e.data.signal) }) : e.data.note || '–';
     }
-    if (e.type === 'job') return e.data.lines.map((l) => `${l.scu} SCU ${materialById(l.materialId)?.name ?? l.materialId}`).join(', ') || refineryById(e.data.refineryId)?.name || '–';
+    if (e.type === 'job') return e.data.lines.map((l) => `${this.fmt.transform(l.scu, 2)} SCU ${materialById(l.materialId)?.name ?? l.materialId}`).join(', ') || refineryById(e.data.refineryId)?.name || '–';
     return e.data.label || e.data.shipClass || '–';
   }
   protected detail(e: CrewSessionEntry): string {
-    const t = (key: string, n: number | null): string => (n === null ? '' : this.i18n.instant(`industry.session.${key}`, { n }));
+    const t = (key: string, n: number | null): string => (n === null ? '' : this.i18n.instant(`industry.session.${key}`, { n: this.fmt.transform(n, 1) }));
     const parts =
       e.type === 'rock' ? [e.data.materialId ? t('signalOf', e.data.signal) : '', t('massOf', e.data.mass), t('resistanceOf', e.data.resistance), e.data.materialId || e.data.signal !== null ? e.data.note : '']
       : e.type === 'job' ? [e.data.lines.length ? refineryById(e.data.refineryId)?.name : '', methodById(e.data.methodId)?.name]
-      : [e.data.rmcScu !== null ? `${e.data.rmcScu} SCU RMC` : '', e.data.cmScu !== null ? `${e.data.cmScu} SCU CM` : ''];
+      : [e.data.rmcScu !== null ? `${this.fmt.transform(e.data.rmcScu, 2)} SCU RMC` : '', e.data.cmScu !== null ? `${this.fmt.transform(e.data.cmScu, 2)} SCU CM` : ''];
     return parts.filter(Boolean).join(' · ');
   }
   protected timer(e: CrewSessionEntry): { key: string; params?: { h: number; m: number } } | null {

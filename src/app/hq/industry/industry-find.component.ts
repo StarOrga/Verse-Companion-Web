@@ -89,7 +89,7 @@ const FIRST = 6;
                   }
                 </ol>
                 @if (ranked().length > shown().length) {
-                  <button type="button" scAction tier="secondary" (click)="all.set(true)" data-action="more">{{ 'industry.find.more' | translate: { n: ranked().length - shown().length } }}</button>
+                  <div class="acts"><button type="button" scAction tier="secondary" (click)="all.set(true)" data-action="more">{{ 'industry.find.more' | translate: { n: ranked().length - shown().length } }}</button></div>
                 }
               } @else {
                 <p class="hint" data-state="empty">{{ (notes().minQuality || notes().system ? 'industry.find.noneFiltered' : 'industry.find.none') | translate }}</p>

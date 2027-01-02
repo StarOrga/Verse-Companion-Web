@@ -11722,27 +11722,27 @@
       },
       "rock": {
         "label": "Stein prüfen",
-        "sub": "Was meldet der Scanner, und bekommt dein Laser den Stein auf?"
+        "sub": "Welches Erz ist das, und bekommst du es auf?"
       },
       "worth": {
         "label": "Lohnt es sich?",
-        "sub": "Was deine Ladung nach der Raffinerie bringt, und was du davon selbst brauchst."
+        "sub": "Was deine Ladung nach der Raffinerie bringt"
       },
       "refinery": {
         "label": "Raffinerie",
-        "sub": "Was wo liegt und wann es fertig ist."
+        "sub": "Was wo liegt und wann es fertig ist"
       },
       "sell": {
         "label": "Verkaufen",
-        "sub": "Wer am meisten zahlt, und wer auf deinem Weg liegt."
+        "sub": "Wer am meisten zahlt, und wer am Weg liegt"
       },
       "wreck": {
         "label": "Wrack",
-        "sub": "Welches Schiff es zerlegt, was ungefähr herauskommt und in welcher Reihenfolge."
+        "sub": "Welches Schiff es zerlegt und was es bringt"
       },
       "runs": {
         "label": "Fahrtenbuch",
-        "sub": "Deine Bergungsfahrten: Ertrag je Stunde und je Wracktyp."
+        "sub": "Dein Ertrag je Stunde und je Wracktyp"
       }
     },
     "group": {
@@ -12025,7 +12025,7 @@
     },
     "session": {
       "title": "Gemeinsame Sitzung",
-      "subtitle": "Ein Abend mit der Crew: Steine, Raffinerie-Aufträge und Wracks auf einer Seite, für alle mit dem Code.",
+      "subtitle": "Ein Abend mit der Crew auf einer Seite",
       "openSub": "Läuft. Alles hier sehen alle Mitglieder.",
       "closedSub": "Beendet. Lesen geht noch 30 Tage.",
       "join": {

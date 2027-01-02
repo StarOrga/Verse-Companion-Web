@@ -88,8 +88,7 @@ const TOP_REFINERIES = 3;
                     @if (r.crafting !== null) { · {{ 'industry.worth.crafting.' + (r.crafting > 0 ? 'better' : r.crafting < 0 ? 'worse' : 'same') | translate }} }
                   </p>
                   @if (best(r.productId); as b) {
-                    <p class="full small">{{ 'industry.worth.bestBuyer' | translate: { where: whereOf(b), price: (b.pays | mpNum) } }} <sc-data-age [at]="b.price.updatedAt" source="uex" />
-                      <a class="lnk" [routerLink]="sellLink" (click)="sellOf(r.productId, r.scu)">{{ 'industry.worth.toSell' | translate }} ›</a></p>
+                    <p class="full small">{{ 'industry.worth.bestBuyer' | translate: { where: whereOf(b), price: (b.pays | mpNum) } }} · <sc-data-age [at]="b.price.updatedAt" source="uex" /> · <a class="lnk" [routerLink]="sellLink" (click)="sellOf(r.productId, r.scu)">{{ 'industry.worth.toSell' | translate }} ›</a></p>
                   }
                 </li>
               }

@@ -109,7 +109,7 @@ export class MiningStatusComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   // ds-new: dated-source note — a quiet dashed-left line that marks numbers from a maintained list; StarUI has no
   // "provisional data" marker yet.
-  template: `<p class="note" [class.unverified]="info().trust === 'unverified'">@if (info().stand; as s) {<sc-data-age [version]="s.patch" [at]="info().asOf" [source]="s.source" explain /> }{{ info().sourceKey | translate }}</p>`,
+  template: `<p class="note" [class.unverified]="info().trust === 'unverified'">@if (info().stand; as s) {<sc-data-age [version]="s.patch" [at]="info().asOf" [source]="s.source" explain />&ngsp;}{{ info().sourceKey | translate }}</p>`,
   styles: [`
     :host { display: block; }
     .note { margin: 0; padding-left: 8px; border-left: 2px dashed var(--sc-border); color: var(--sc-fg-2);

@@ -11722,27 +11722,27 @@
       },
       "rock": {
         "label": "Check a rock",
-        "sub": "What is the scanner telling you, and can your laser break the rock?"
+        "sub": "Which ore is it, and can you break it?"
       },
       "worth": {
         "label": "Is it worth it?",
-        "sub": "What your haul brings after refining, and what you need of it yourself."
+        "sub": "What your haul brings after refining"
       },
       "refinery": {
         "label": "Refinery",
-        "sub": "What is where, and when it is ready."
+        "sub": "What is where, and when it is ready"
       },
       "sell": {
         "label": "Sell",
-        "sub": "Who pays most, and who is on your way."
+        "sub": "Who pays most, and who is on your way"
       },
       "wreck": {
         "label": "Wreck",
-        "sub": "Which ship takes it apart, roughly what comes out, and in which order."
+        "sub": "Which ship takes it apart, and what it yields"
       },
       "runs": {
         "label": "Run log",
-        "sub": "Your salvage runs: yield per hour and per wreck type."
+        "sub": "Your yield per hour and per wreck type"
       }
     },
     "group": {
@@ -12025,7 +12025,7 @@
     },
     "session": {
       "title": "Shared session",
-      "subtitle": "An evening with your crew: rocks, refinery jobs and wrecks on one page, for everyone with the code.",
+      "subtitle": "An evening with your crew on one page",
       "openSub": "Running. Every member sees everything here.",
       "closedSub": "Closed. It can still be read for 30 days.",
       "join": {
