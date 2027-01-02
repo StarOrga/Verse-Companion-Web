@@ -1,7 +1,8 @@
 // posthog-signal - turns PostHog findings into admin-board items (H1/H3/H5/H6, E1/E4 server part).
 //
 //   POST (header x-signal-secret = POSTHOG_SIGNAL_SECRET)       webhook: PostHog error-tracking alert (issue created / reopened)
-//   POST {"mode":"trends"}  pg_cron daily 06:30 UTC             HogQL: LCP p75 vs 7-day mean (+25 %), login funnel (-10 pt), new error groups
+//   POST {"mode":"trends"}  pg_cron daily 06:30 UTC             HogQL: LCP p75 vs 7-day mean (+25 %), login funnel (-10 pt), new error groups,
+//                                                               repeated write refusals of the R2 cost guard (_refusals.ts)
 //   POST {"mode":"quota"}   pg_cron every 6 h                   PostHog billing API: >= 80 % / forecast > 100 % → one item per product and
 //                                                               period; forecast >= 95 % → feature flag telemetry-saver on (off again later)
 //
@@ -25,6 +26,7 @@ import {
   saverTarget, utcDay, type QuotaProduct,
 } from '../_shared/posthog-guard.ts';
 import { failedCompletely } from '../_shared/job-result.ts';
+import { REFUSAL_QUERY, refusalFinding } from './_refusals.ts';
 import { parseSignal } from './_webhook.ts';
 
 const FN = 'posthog-signal';
@@ -104,7 +106,13 @@ async function trends(db: Db): Promise<Response> {
   }
   out.newErrors = errs == null ? 'unreachable' : reported;
   out.fixedErrors = suppressed;
-  if (failedCompletely([lcp, fun, errs].map((r) => (r == null ? 'failed' : 'ok')))) return json({ ok: false, error: 'posthog_unreachable', ...out }, 502);
+
+  const refusals = await hogql(REFUSAL_QUERY, 'guard-storage-refusals');
+  const refused = refusals ? refusalFinding(refusals, await link('/activity/explore')) : null;
+  out.storageRefusals = refusals == null ? 'unreachable' : refused ? 'signal' : 'ok';
+  if (refused) await fileFinding(db, { origin: 'posthog', ...refused });
+
+  if (failedCompletely([lcp, fun, errs, refusals].map((r) => (r == null ? 'failed' : 'ok')))) return json({ ok: false, error: 'posthog_unreachable', ...out }, 502);
   return json({ ok: true, ...out });
 }
 
