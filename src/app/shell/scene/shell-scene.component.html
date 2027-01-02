@@ -15,10 +15,10 @@
       <!-- The chunk did not load (#367): the CSS planet stays, exactly as without WebGL. -->
       <sc-defer-error quiet source="shell.scene" (failed)="onPlanet('failed'); warming.set(false)" />
     }
-    <!-- Easter egg: New Year's fireworks over the planet, behind everything else (fireworks/). Loaded only on the two days it runs. -->
-    @if (newYear()) {
+    <!-- Easter egg: a holiday's show over the planet, behind everything else (fireworks/). Loaded only on the days one runs. -->
+    @if (holiday(); as day) {
       @defer (when cam.planetState() !== 'pending') {
-        <sc-scene-fireworks [anchor]="planetEl" [playing]="fireworksPlay()" />
+        <sc-scene-fireworks [holiday]="day" [anchor]="planetEl" [playing]="fireworksPlay()" />
       } @error {
         <!-- An extra: without its chunk the sky simply stays quiet. -->
         <sc-defer-error quiet source="shell.scene.fireworks" />

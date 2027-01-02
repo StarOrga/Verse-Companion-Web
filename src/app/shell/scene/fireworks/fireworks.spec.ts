@@ -5,7 +5,7 @@ import { KIND, Particle, ShellPlan, ShellType, writeShell, writeTwinkle } from '
 import { ACTS, Act } from './firework-acts';
 import { FIREWORK_STORAGE_KEY, FireworkDeskService } from './firework-desk.service';
 import { COST, FireworkShow, ShowView } from './firework-show';
-import { isNewYearShow, isNewYearsDay } from './new-year';
+import { isNewYearsDay } from './holidays';
 import { FLOATS, ParticleRing } from './particle-ring';
 
 const TYPES: readonly ShellType[] = ['peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crossette', 'crackle'];
@@ -22,27 +22,11 @@ const write = (p: ShellPlan): { parts: Particle[]; fuse: number } => {
 const DESKTOP: ShowView = { cx: 955, cy: 684 + 1528, r: 1528, w: 1910, h: 1080 };
 
 describe('New Year\'s fireworks', () => {
-  it('runs through the whole of 31 December and 1 January, and on no other day', () => {
-    expect(isNewYearShow(new Date(2026, 11, 30, 23, 59))).toBe(false);
-    expect(isNewYearShow(new Date(2026, 11, 31, 0, 0))).toBe(true);
-    expect(isNewYearShow(new Date(2026, 11, 31, 12, 0))).toBe(true);
-    expect(isNewYearShow(new Date(2027, 0, 1, 23, 59))).toBe(true);
-    expect(isNewYearShow(new Date(2027, 0, 2, 0, 0))).toBe(false);
-  });
-
   it('knows 1 January from its first to its last minute', () => {
     expect(isNewYearsDay(new Date(2026, 11, 31, 23, 59, 59))).toBe(false);
     expect(isNewYearsDay(new Date(2027, 0, 1, 0, 0, 0))).toBe(true);
     expect(isNewYearsDay(new Date(2027, 0, 1, 23, 59, 59))).toBe(true);
     expect(isNewYearsDay(new Date(2027, 0, 2, 0, 0, 0))).toBe(false);
-  });
-
-  it('comes back every year', () => {
-    for (let year = 2026; year < 2046; year++) {
-      expect(isNewYearShow(new Date(year, 11, 31, 20, 0))).toBe(true);
-      expect(isNewYearShow(new Date(year + 1, 0, 1, 20, 0))).toBe(true);
-      expect(isNewYearShow(new Date(year, 6, 1, 20, 0))).toBe(false);
-    }
   });
 
   it('brings a rocket to rest exactly at its height', () => {
@@ -385,32 +369,55 @@ describe('New Year\'s fireworks', () => {
 
     it('stores the amount, and reads what was stored before there was one', () => {
       const first = TestBed.inject(FireworkDeskService);
+      first.begin('newYear', true);
       expect(first.amount()).toBe(1);
       first.setAmount(9);
       expect(first.amount()).toBe(5);
       first.setAmount(0);
       TestBed.resetTestingModule();
-      expect(TestBed.inject(FireworkDeskService).amount()).toBe(0);
+      const next = TestBed.inject(FireworkDeskService);
+      next.begin('newYear', true);
+      expect(next.amount()).toBe(0);
       const { amount: _, ...old } = JSON.parse(localStorage.getItem(FIREWORK_STORAGE_KEY)!);
       localStorage.setItem(FIREWORK_STORAGE_KEY, JSON.stringify({ ...old, tempo: 0.5 }));
       TestBed.resetTestingModule();
       const again = TestBed.inject(FireworkDeskService);
+      again.begin('newYear', true);
       expect(again.amount()).toBe(1);
       expect(again.tempo()).toBe(0.5);
     });
 
     it('remembers its settings for this New Year\'s only', () => {
       const first = TestBed.inject(FireworkDeskService);
+      first.begin('newYear', true);
       first.toggle('giant');
       first.setTempo(0.3);
       TestBed.resetTestingModule();
       const again = TestBed.inject(FireworkDeskService);
+      again.begin('newYear', true);
       expect(again.on().giant).toBe(false);
       expect(again.tempo()).toBeCloseTo(0.3);
       const saved = JSON.parse(localStorage.getItem(FIREWORK_STORAGE_KEY)!);
       localStorage.setItem(FIREWORK_STORAGE_KEY, JSON.stringify({ ...saved, season: saved.season - 1 }));
       TestBed.resetTestingModule();
-      expect(TestBed.inject(FireworkDeskService).on().giant).toBe(true);
+      const later = TestBed.inject(FireworkDeskService);
+      later.begin('newYear', true);
+      expect(later.on().giant).toBe(true);
+    });
+
+    it('starts every other holiday in full, and leaves no trace of a preview', () => {
+      const desk = TestBed.inject(FireworkDeskService);
+      desk.begin('newYear', true);
+      desk.toggle('hq');
+      const stored = localStorage.getItem(FIREWORK_STORAGE_KEY);
+      desk.begin('christmas', false);
+      expect(desk.on().hq).toBe(true);
+      desk.toggle('giant');
+      desk.setTempo(0.5);
+      expect(localStorage.getItem(FIREWORK_STORAGE_KEY)).toBe(stored);
+      desk.begin('newYear', true);
+      expect(desk.on().hq).toBe(false);
+      expect(desk.tempo()).toBe(1);
     });
   });
 });

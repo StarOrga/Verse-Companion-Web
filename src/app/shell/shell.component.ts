@@ -543,7 +543,7 @@ import { avatarUrlOf } from './avatar-url';
     <sc-view-toggle-fab />
     <!-- Phone / compact: β, the view switch and the page's actions fold into one Tools dial (the FABs above are hidden there). -->
     <sc-fab-dial [area]="betaArea()" />
-    <!-- New Year's: launch the hub's fireworks by hand (scene/fireworks). -->
+    <!-- On a holiday: launch the hub's show by hand (scene/fireworks). -->
     @defer (when fireworkDesk.live()) { <sc-firework-desk /> } @error { <sc-defer-error quiet source="shell.fireworkDesk" /> }
 
     <sc-feedback-fab />

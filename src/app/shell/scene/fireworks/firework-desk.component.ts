@@ -13,11 +13,11 @@ import { FireworkViewService } from './firework-view.service';
 const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M18.4 5.6l-2.9 2.9M8.5 15.5l-2.9 2.9';
 
 /**
- * The firework desk: a quiet button at the bottom of the hub on New Year's. It opens a small panel
- * to send up towns, rockets, the HQ salute and giants by hand, as often as one likes, to switch
- * each of them off, to choose how much goes up by itself, and to slow time down. It stays open
- * beside the show until it is closed. Its last button hides the page around the show
- * (firework-view.service). Where the Tools dial is drawn (phone, tablet) the button is
+ * The holiday desk: a quiet button at the bottom of the hub while a holiday's show runs. It opens a
+ * small panel to send up its four acts (on New Year's towns, rockets, the HQ salute and giants) by
+ * hand, as often as one likes, to switch each of them off, to choose how much goes up by itself, and
+ * to slow time down. It stays open beside the show until it is closed. Its last button hides the page
+ * around the show (firework-view.service). Where the Tools dial is drawn (phone, tablet) the button is
  * one of its entries instead.
  */
 @Component({
@@ -27,10 +27,10 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (desk.live()) {
-      <aside class="wrap" [class.idle]="view.idle() && !open()" [attr.aria-label]="'fireworks.title' | translate">
+      <aside class="wrap" [class.idle]="view.idle() && !open()" [attr.aria-label]="key('title') | translate">
         @if (!inDial() || view.on()) {
           <button #fab type="button" class="fab" aria-haspopup="dialog" [attr.aria-expanded]="open()"
-                  [attr.aria-label]="'fireworks.open' | translate" [scTooltip]="'fireworks.open' | translate" scTooltipTier="label"
+                  [attr.aria-label]="key('open') | translate" [scTooltip]="key('open') | translate" scTooltipTier="label"
                   (click)="toggle()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon" /></svg>
           </button>
@@ -38,14 +38,14 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
         @if (open()) {
           <div class="panel">
             <sc-popup kind="panel" size="menu" [float]="true" [backClose]="false" initialFocus="container"
-                      [title]="'fireworks.title' | translate" (closed)="close()">
+                      [title]="key('title') | translate" (closed)="close()">
               <div class="body">
                 <p class="auto" aria-hidden="true">{{ 'fireworks.auto' | translate }}</p>
                 @for (act of acts; track act) {
                   <div class="act">
-                    <button scAction type="button" class="go" (click)="desk.launch(act)">{{ 'fireworks.launch.' + act | translate }}</button>
+                    <button scAction type="button" class="go" (click)="desk.launch(act)">{{ key('launch.' + act) | translate }}</button>
                     <button type="button" role="switch" class="sw" [attr.aria-checked]="desk.on()[act]"
-                            [attr.aria-label]="'fireworks.autoAria.' + act | translate" (click)="desk.toggle(act)">
+                            [attr.aria-label]="'fireworks.autoAria' | translate: { name: key('name.' + act) | translate }" (click)="desk.toggle(act)">
                       <span class="track" aria-hidden="true"><span class="knob"></span></span>
                     </button>
                   </div>
@@ -62,7 +62,7 @@ const ICON = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M1
                          [attr.aria-valuetext]="percent()" (input)="desk.setTempo(+$any($event.target).value)" />
                   <span class="value">{{ percent() }}</span>
                 </label>
-                <button scAction type="button" class="only" (click)="toggleView()">{{ (view.on() ? 'fireworks.all' : 'fireworks.only') | translate }}</button>
+                <button scAction type="button" class="only" (click)="toggleView()">{{ (view.on() ? 'fireworks.all' : desk.holiday() === 'newYear' ? 'fireworks.only' : 'fireworks.onlyShow') | translate }}</button>
               </div>
             </sc-popup>
           </div>
@@ -138,13 +138,19 @@ export class FireworkDeskComponent {
   constructor() {
     effect((onCleanup) => {
       if (!this.desk.live() || !this.inDial()) return;
-      untracked(() => onCleanup(this.corner.register('fireworks', { icon: ICON, labelKey: 'fireworks.open', run: () => this.toggle(), order: 40 })));
+      const open = this.key('open');
+      untracked(() => onCleanup(this.corner.register('fireworks', { icon: ICON, labelKey: open, run: () => this.toggle(), order: 40 })));
     });
+  }
+
+  /** The holiday's own words. */
+  protected key(name: string): string {
+    return `fireworks.${this.desk.holiday()}.${name}`;
   }
 
   protected toggle(): void {
     this.open.update((o) => !o);
-    if (this.open()) this.analytics.track('app:fireworks_desk_open');
+    if (this.open()) this.analytics.track('app:fireworks_desk_open', { holiday: this.desk.holiday() });
   }
 
   protected close(): void {

@@ -7,7 +7,9 @@ import { ACTS } from './firework-acts';
 import { FireworkDeskService } from './firework-desk.service';
 import { FireworkRenderer } from './firework-gl';
 import { FireworkShow, ShowView } from './firework-show';
-import { isNewYearsDay } from './new-year';
+import { HolidayPreviewService } from './holiday-preview.service';
+import { HolidayId, isNewYearsDay } from './holidays';
+import { showOf } from './holidays/show-of';
 
 /**
  * Particles in the air (desktop / phone): room for the show as it runs by itself, how many are still
@@ -34,18 +36,20 @@ const REST_READ_MS = 250;
  */
 const SLOW_FRAME_MS = 40;
 const SLOW_FRAMES = 45;
+const LIGHTER = 0.45;
 /** Slower than this on average and the reader's further launches wait until the sky clears: it may stutter, never freeze. */
 const STRAINED_MS = 140;
 /** Scrolled one stage down, the reader is in the columns: the show dims to this and sends up nothing large. */
 const READING_GAIN = 0.35;
 
 /**
- * New Year's in the Verse (easter egg): fireworks all over the hub's big planet, from towns
- * popping on the far side of the world to giants that climb as high as the sun. It draws in its
+ * The holidays in the Verse (easter egg): on New Year's fireworks all over the hub's big planet, from
+ * towns popping on the far side of the world to giants that climb as high as the sun; on the other
+ * holidays (holidays.ts) a show of their own made of the same sparks. It draws in its
  * own layer between the planet and the world's set pieces, so the outpost, the door planets and
  * every word of the page stand in front of it.
  *
- * The parent mounts it only in the show's window (new-year.ts) and never under reduced motion.
+ * The parent mounts it only on a holiday (holidays.ts) and never under reduced motion.
  * While the background may not run (AmbientMotionService), off the hub or before the planet stands, nothing is drawn.
  */
 @Component({
@@ -63,12 +67,15 @@ const READING_GAIN = 0.35;
 export class SceneFireworksComponent {
   /** The world's planet: the show stands on it and rides every camera move with it. */
   readonly anchor = input.required<HTMLElement>();
+  /** Whose show it is. It may change while the page is open: what is in the air burns out, the next show takes over. */
+  readonly holiday = input.required<HolidayId>();
   /** The hub is on stage and its planet stands. */
   readonly playing = input(false);
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly motion = inject(AmbientMotionService);
   private readonly desk = inject(FireworkDeskService);
+  private readonly preview = inject(HolidayPreviewService);
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private readonly opera = inject(OPERA_MODE);
@@ -82,6 +89,7 @@ export class SceneFireworksComponent {
   private readAt = 0;
   private followUntil = 0;
   private scroll = 0;
+  private detach: (() => void) | null = null;
   private slowFrames = 0;
   private pace = 16;
   /** A phone's stage when the show began. */
@@ -102,7 +110,12 @@ export class SceneFireworksComponent {
         this.wake();
       });
     });
+    effect(() => {
+      const holiday = this.holiday();
+      untracked(() => this.stage(holiday));
+    });
     this.destroyRef.onDestroy(() => {
+      this.detach?.();
       this.halt();
       this.renderer?.dispose();
       this.renderer = null;
@@ -111,17 +124,13 @@ export class SceneFireworksComponent {
 
   private start(): void {
     this.small = innerWidth <= SMALL_PX;
-    const air = this.small || this.opera ? AIR_SMALL : AIR;
     try {
-      this.renderer = new FireworkRenderer(this.canvas().nativeElement, air.base, air.max);
+      this.renderer = new FireworkRenderer(this.canvas().nativeElement, this.air().base, this.air().max);
     } catch (err) {
       logWarn('shell.scene', 'no WebGL for the fireworks, the sky stays quiet', err);
       return;
     }
-    const show = (this.show = new FireworkShow(this.renderer.launch, Math.random, this.renderer.air));
-    show.density = this.density();
-    show.full = air.full;
-    const detach = this.zone.run(() => this.desk.attach((act) => show.press(act)));
+    this.zone.run(() => this.stage(this.holiday()));
     const resize = (): void => {
       this.fit();
       this.follow();
@@ -134,10 +143,21 @@ export class SceneFireworksComponent {
       removeEventListener('resize', resize);
       offScroll();
       offMotion();
-      detach();
     });
     this.tellDesk();
     this.wake();
+  }
+
+  /** Puts a holiday's show on the stage and hands its desk to the reader. */
+  private stage(holiday: HolidayId): void {
+    if (!this.renderer) return; // start() stages it
+    const show = showOf(holiday, this.renderer.launch, this.renderer.air);
+    show.density = this.density();
+    show.full = this.air().full;
+    this.show = show;
+    this.detach?.();
+    this.desk.begin(holiday, this.preview.holiday() === null);
+    this.detach = this.desk.attach((act) => show.press(act));
   }
 
   private fit(): void {
@@ -160,7 +180,7 @@ export class SceneFireworksComponent {
     this.scroll = scrollY / (innerHeight || 1);
     this.readAt = now;
     // Read again and again, so that midnight arrives on a page that is already open.
-    this.show!.newDay = isNewYearsDay(new Date());
+    this.show!.newDay = this.holiday() === 'newYear' && isNewYearsDay(new Date());
     this.tellDesk();
   }
 
@@ -221,8 +241,12 @@ export class SceneFireworksComponent {
     renderer.draw(dt, v, 1 - (1 - READING_GAIN) * reading, real);
   };
 
+  private air(): typeof AIR {
+    return this.small || this.opera ? AIR_SMALL : AIR;
+  }
+
   private density(): number {
-    return (this.small ? 0.5 : 1) * (this.light ? 0.45 : 1);
+    return (this.small ? 0.5 : 1) * (this.light ? LIGHTER : 1);
   }
 
   /**
