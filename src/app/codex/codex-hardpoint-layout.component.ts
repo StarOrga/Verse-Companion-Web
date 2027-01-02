@@ -45,6 +45,7 @@ import {
   shipModuleGroupLabelKey,
   shipModuleGroupOf,
 } from './ship-module-sections';
+import type { RemoteTurretRole } from './remote-turrets';
 import { trackingSignalOf } from './codex-missile';
 import { overallQuality } from './codex-crafting';
 import { craftKey } from './detail/codex-craft-quality.store';
@@ -207,6 +208,8 @@ export interface LayoutSlot {
   deltaPct?: number | null;
   /** The stock occupant of a `'changed'` row: prices the figure of the section's preview (DPS, jump range). */
   stockItem?: Pick<SummaryOccupant, 'kind' | 'payload' | 'ammoPayload'> | null;
+  /** Only in the remote turret block: gun turret, point defence or camera (#541). */
+  turretRole?: RemoteTurretRole;
 }
 
 /**

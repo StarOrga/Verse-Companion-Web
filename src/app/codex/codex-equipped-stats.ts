@@ -917,9 +917,10 @@ export function weaponStatsUnavailable(item: EquippedItem): boolean {
 
 // A gun/turret MOUNT — something a pilot bolts a weapon onto.
 const WEAPON_MOUNT_PORT = /weapon|turret|gimbal/i;
-// …excluding the fire-group controller module and the interior rack that stores
-// the crew's personal FPS weapons. Both merely have "weapon" in the name.
-const NOT_A_MOUNT_PORT = /controller|weapon_?rack/i;
+// …excluding the fire-group controller module, the interior rack that stores the
+// crew's personal FPS weapons, and the relay and capacitor pool that feed a mount
+// (#541). They merely have "weapon" or "turret" in the name.
+const NOT_A_MOUNT_PORT = /controller|weapon_?rack|(^|_)relay(_|$)|regen_?pool/i;
 
 /**
  * Whether a port name denotes an actual ship-weapon mount. Used to tell
