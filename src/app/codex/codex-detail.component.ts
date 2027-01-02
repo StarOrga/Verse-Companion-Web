@@ -320,6 +320,7 @@ import { DataAgeComponent } from '../shared/data-age/data-age.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NeuroFieldDirective } from '../core/neuro-field.directive';
 import { HoloSilhouette } from './holo-silhouette';
+import { CARGO_MODES } from './holo/codex-holo-cargo.component';
 import { CodexHoloStageComponent, HoloSharedBanner } from './holo/codex-holo-stage.component';
 import { AssetPackageViewerComponent } from './asset-package/asset-package-viewer.component';
 import { AssetPackageService } from './asset-package/asset-package.service';
@@ -1032,7 +1033,7 @@ let shipHardpointsSeq = 0;
             (locatable)="glbLocatablePorts.set($event)"
             (sheetChange)="powerSheet.set($event)"
             (arrivedShip)="onHoloArrived($event)"
-            [openDetails]="sourceLinkRequested()">
+            [openDetails]="sourceLinkRequested()" [startCargo]="startCargo">
             <!-- Concept holotisch-feinschliff r4 d1: the models under the name (C3), the one hangar
                  button (C5/C22), the Akte over the table (C20/C21). Ownership lives only in the button. -->
             @if (modelOptions().length > 1) {
@@ -2000,6 +2001,8 @@ export class CodexDetailComponent implements OnInit {
   private readonly svc = inject(CodexService);
   private readonly route = inject(ActivatedRoute);
   readonly shipSourceFragment = SHIP_SOURCE_FRAGMENT;
+  /** `?cargo=room|pack|route` opens the cargo view of the Holotable (the trade routes link there). */
+  protected readonly startCargo = CARGO_MODES.find((m) => m === this.route.snapshot?.queryParamMap?.get('cargo')) ?? null;
   /** The search CTA "Bezugsquelle" led here: the Holotable keeps that section in its drawer. */
   sourceLinkRequested(): boolean {
     return this.route.snapshot.fragment === SHIP_SOURCE_FRAGMENT;

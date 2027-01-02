@@ -1770,6 +1770,47 @@
           "decoys": "Täuschkörper, um dich zu überstrahlen: IR {{ir}}, EM {{em}}, Querschnitt {{cs}}",
           "decoysNone": "Keine Angabe zu Täuschkörpern."
         }
+      },
+      "cargo": {
+        "view": "Fracht",
+        "modesAria": "Unteransicht der Fracht",
+        "mode": {
+          "room": "Raum",
+          "pack": "Packen",
+          "route": "Route"
+        },
+        "level": "Ebene",
+        "levelTip": "Zeigt die Kisten bis zu dieser Höhe. Eine Ebene ist so hoch wie eine Kiste mit 1 SCU.",
+        "gap": "{{located}} von {{total}} SCU verortet",
+        "hold": "Frachtraum {{n}}",
+        "used": "{{used}} von {{total}} SCU",
+        "noGrids": "Die Spieldaten nennen für dieses Schiff keine Lage der Frachträume.",
+        "roomLead": "So viele Kisten einer Größe passen in alle Frachträume. Wähle eine Größe, der Plan zeigt sie.",
+        "sizesAria": "Kistengröße",
+        "fitsNot": "passt nicht",
+        "upright": "Gerechnet mit aufrecht stehenden Kisten, auf dem Boden gedreht oder nicht.",
+        "ownScu": "Menge in SCU (teilt sich selbst in Kisten auf)",
+        "ownBoxes": "Kisten je Größe (SCU)",
+        "countAria": "Zahl der Kisten mit {{size}} SCU",
+        "routeLead": "Zuerst entladen steht oben und liegt am nächsten am Ausgang.",
+        "routeEmpty": "Noch keine Ladung mitgenommen. In den Handelsrouten legt „Mitnehmen“ eine Ladung hierher.",
+        "toRoutes": "Zu den Handelsrouten",
+        "noStop": "Ohne Ziel",
+        "removeLoad": "{{name}} entfernen",
+        "earlier": "{{name}} früher entladen",
+        "later": "{{name}} später entladen",
+        "sum": "{{boxes}} Kisten, {{scu}} SCU. Frei: {{free}} SCU.",
+        "left": "Ohne Platz: {{boxes}} SCU",
+        "rest": "{{scu}} SCU füllen keine ganze Kiste der erlaubten Größen.",
+        "moveHint": "Kiste ziehen, um sie zu verschieben. Mit der Tastatur: Pfeile verschieben, R dreht, N und B wechseln die Kiste.",
+        "picked": "Gewählt: {{size}} SCU {{name}}, Ebene {{level}}",
+        "covered": "Auf dieser Kiste steht eine andere. Nimm zuerst die obere weg.",
+        "noRoom": "Dort ist kein Platz.",
+        "turn": "Drehen",
+        "repack": "Neu packen",
+        "exit": "Ausgang des Frachtraums",
+        "exitGuess": "Ausgang, gestrichelt: angenommen am Heck, die Spieldaten nennen keine Rampe.",
+        "gridAria": "Frachtraum {{n}} von oben, Bug links: {{boxes}} Kisten, {{used}} von {{total}} SCU"
       }
     },
     "empty": {

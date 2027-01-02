@@ -1770,6 +1770,47 @@
           "decoys": "Decoys to outshine you: IR {{ir}}, EM {{em}}, cross section {{cs}}",
           "decoysNone": "No decoy figures available."
         }
+      },
+      "cargo": {
+        "view": "Cargo",
+        "modesAria": "Cargo sub-view",
+        "mode": {
+          "room": "Space",
+          "pack": "Pack",
+          "route": "Route"
+        },
+        "level": "Level",
+        "levelTip": "Shows the boxes up to this height. One level is as high as a box of 1 SCU.",
+        "gap": "{{located}} of {{total}} SCU located",
+        "hold": "Hold {{n}}",
+        "used": "{{used}} of {{total}} SCU",
+        "noGrids": "The game data does not place the cargo holds of this ship.",
+        "roomLead": "This many boxes of one size fit into all holds. Pick a size and the plan shows it.",
+        "sizesAria": "Box size",
+        "fitsNot": "does not fit",
+        "upright": "Counted with boxes standing upright, turned on the floor or not.",
+        "ownScu": "Amount in SCU (splits into boxes by itself)",
+        "ownBoxes": "Boxes per size (SCU)",
+        "countAria": "Number of boxes with {{size}} SCU",
+        "routeLead": "Unloaded first is on top and lies nearest to the way out.",
+        "routeEmpty": "No load taken along yet. In the trade routes, \"Take along\" puts a load here.",
+        "toRoutes": "To the trade routes",
+        "noStop": "No destination",
+        "removeLoad": "Remove {{name}}",
+        "earlier": "Unload {{name}} earlier",
+        "later": "Unload {{name}} later",
+        "sum": "{{boxes}} boxes, {{scu}} SCU. Free: {{free}} SCU.",
+        "left": "No place for: {{boxes}} SCU",
+        "rest": "{{scu}} SCU do not fill a whole box of the allowed sizes.",
+        "moveHint": "Drag a box to move it. With the keyboard: arrows move, R turns, N and B change the box.",
+        "picked": "Picked: {{size}} SCU {{name}}, level {{level}}",
+        "covered": "Another box stands on this one. Take the upper one away first.",
+        "noRoom": "There is no room.",
+        "turn": "Turn",
+        "repack": "Pack again",
+        "exit": "Way out of the hold",
+        "exitGuess": "Way out, dashed: assumed at the stern, the game data names no ramp.",
+        "gridAria": "Hold {{n}} from above, bow to the left: {{boxes}} boxes, {{used}} of {{total}} SCU"
       }
     },
     "empty": {

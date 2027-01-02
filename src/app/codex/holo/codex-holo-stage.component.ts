@@ -130,6 +130,10 @@ import { ShipBlueprintService } from '../ship-blueprint/ship-blueprint.service';
 import { type BlueprintViewName, blueprintView } from '../ship-blueprint/ship-blueprint.model';
 import { AssetPackageService } from '../asset-package/asset-package.service';
 import { FeedbackSpotDirective } from '../../feedback/feedback-spot.directive';
+import { packGrids } from '../cargo/cargo-pack';
+import { CargoMode, CodexHoloCargoComponent } from './codex-holo-cargo.component';
+import { ALL_DECKS, ALL_PART_FILTERS, DeckFilterChip, HoloPartFilter, HoloView, PART_FILTER_CHIPS, PART_FILTER_OF, VIEW_ICONS, ViewThumb } from './holo-views';
+export { ALL_DECKS, type DeckFilterChip, type HoloPartFilter, type HoloView } from './holo-views';
 
 /** One perspective tile (concept round 10 "Weg B": four tiles). */
 interface PerspectiveTile {
@@ -156,68 +160,6 @@ interface MissionSegment {
 /** The panel's three tabs (concept glas3). */
 export type { HoloPanelTab } from '../detail/codex-detail-profile';
 
-/** What the bottom row shows (concept holotisch-feinschliff C6): the Akte, or one of the table's surfaces. */
-export type HoloView = 'akte' | HoloSurface;
-/** The parts filters of the bottom row (multi-select; "Alle Teile" is the hotspot scope on top). */
-export type HoloPartFilter = 'weapons' | 'missiles' | 'components' | 'other';
-
-const PART_FILTER_OF: Readonly<Record<ShipModuleSection, HoloPartFilter>> = {
-  weapons: 'weapons',
-  remoteTurrets: 'weapons',
-  mannedTurrets: 'weapons',
-  pod: 'weapons',
-  missiles: 'missiles',
-  shields: 'components',
-  powerPlants: 'components',
-  quantum: 'components',
-  radar: 'components',
-  coolers: 'components',
-  lifeSupport: 'components',
-  countermeasures: 'other',
-  structure: 'other',
-};
-const ALL_PART_FILTERS: readonly HoloPartFilter[] = ['weapons', 'missiles', 'components', 'other'];
-const PART_FILTER_CHIPS: readonly { id: HoloPartFilter; labelKey: string }[] = [
-  { id: 'weapons', labelKey: 'codex.holo.stage.filterWeapons' },
-  { id: 'missiles', labelKey: 'codex.holo.stage.filterMissiles' },
-  { id: 'components', labelKey: 'codex.holo.stage.filterComponents' },
-  { id: 'other', labelKey: 'codex.holo.stage.filterOther' },
-];
-
-/** One thumbnail of the bottom row's „Ansicht“ group. */
-interface ViewThumb {
-  id: string;
-  labelKey: string | null;
-  label: string;
-  disabledKey: string | null;
-  icon: { box: string; paths: readonly string[] };
-  view: HoloView;
-}
-
-/** The deck filter's value for "every deck equal" (3D only); null = the hull. */
-export const ALL_DECKS = '*';
-
-/** One chip of the „Deck · Filter“ row (concept 20261117-1810 B1). */
-export interface DeckFilterChip {
-  /** null = Alle (the hull), `ALL_DECKS` = every deck in 3D, else the deck's key. */
-  key: string | null;
-  id: string;
-  labelKey: string | null;
-  label: string;
-  /** SCU located on the deck (> 0 shows on the chip). */
-  scu: number;
-  sub: string;
-  disabledKey: string | null;
-}
-const HULL_TOP = 'M400 26 L432 130 L560 250 L560 292 L448 262 L438 340 L470 372 L470 390 L400 376 L330 390 L330 372 L362 340 L352 262 L240 292 L240 250 L368 130 Z';
-const VIEW_ICONS: Readonly<Record<HoloView, { box: string; paths: readonly string[] }>> = {
-  akte: { box: '0 0 60 36', paths: ['M26 9 L46 20 L42 25 L28 21 L16 25 L14 20 Z'] },
-  '3d': { box: '0 0 60 36', paths: ['M30 5 L47 21 L43 27 L30 22 L17 27 L13 21 Z', 'M30 9 L33 20 L27 20 Z'] },
-  simple: { box: '0 0 800 420', paths: [HULL_TOP, 'M400 102 a18 18 0 1 0 0.1 0 Z', 'M300 222 a18 18 0 1 0 0.1 0 Z', 'M500 222 a18 18 0 1 0 0.1 0 Z'] },
-  top: { box: '0 0 800 420', paths: [HULL_TOP] },
-  side: { box: '0 0 60 36', paths: ['M6 20 L22 15 L44 14 L54 19 L44 23 L12 23 Z'] },
-  front: { box: '0 0 60 36', paths: ['M30 11 L40 17 L53 19 L40 22 L30 26 L20 22 L7 19 L20 17 Z'] },
-};
 /** Which column of "Bauteile im Detail" a section stands in: the strip area it moves. */
 const PART_AREAS: readonly { id: Perspective; sections: readonly ShipModuleSection[] }[] = [
   { id: 'offensive', sections: ['weapons', 'remoteTurrets', 'mannedTurrets', 'missiles', 'pod'] },
@@ -375,6 +317,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
     CodexHoloSharedBannerComponent,
     CodexHoloRankStateComponent,
     CodexHoloTableComponent,
+    CodexHoloCargoComponent,
     CodexHoloInspectorComponent,
     CodexHoloInteriorComponent,
     CodexHoloInteriorChipsComponent,
@@ -478,9 +421,14 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
           <div class="holo-akte" [class.on]="activeView() === 'akte'" [attr.aria-hidden]="activeView() !== 'akte'" [attr.inert]="activeView() !== 'akte' ? '' : null">
             <ng-content select="[holoAkte]" />
           </div>
+          <!-- The cargo view lies over the table like the Akte; built on its first visit, then kept with what was packed. -->
+          @if (cargoSeen()) {
+            <sc-codex-holo-cargo class="holo-cargo" [class.on]="activeView() === 'cargo'" [attr.inert]="activeView() !== 'cargo' ? '' : null"
+              [interior]="interior()" [shipScu]="shipCargoScu()" [shipClassName]="detail().classNameSlug" [gap]="cargoGap()" [start]="startCargo()" />
+          }
           <sc-codex-holo-table
-            [class.under-akte]="activeView() === 'akte'"
-            [attr.inert]="activeView() === 'akte' ? '' : null"
+            [class.under-akte]="overTable()"
+            [attr.inert]="overTable() ? '' : null"
             [pins]="tablePins()"
             [labelPins]="labelPins()"
             [partFilter]="partFilter()"
@@ -721,7 +669,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
                 @for (c of deckFilterChips(); track c.id) {
                   <button type="button" class="vf-chip vd-chip" [attr.data-deck]="c.id"
                           [class.on]="c.key === deckFilter()" [attr.aria-pressed]="c.key === deckFilter()"
-                          [attr.aria-disabled]="c.disabledKey || activeView() === 'akte' ? true : null"
+                          [attr.aria-disabled]="c.disabledKey || overTable() ? true : null"
                           [scTooltip]="c.disabledKey || filterReason() ? (filterReason() ?? c.disabledKey ?? '' | translate) : null" scTooltipTier="label"
                           (click)="pickDeckChip(c)">
                     {{ c.labelKey ? (c.labelKey | translate) : c.label }}
@@ -742,13 +690,13 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
             <div class="vf-row">
               @for (f of partFilterChips; track f.id) {
                 <button type="button" class="vf-chip" [class.on]="partFilter().has(f.id)" [attr.aria-pressed]="partFilter().has(f.id)"
-                        [attr.aria-disabled]="activeView() === 'akte' ? true : null"
+                        [attr.aria-disabled]="overTable() ? true : null"
                         [scTooltip]="filterReason() ? (filterReason()! | translate) : null" scTooltipTier="label" (click)="togglePartFilter(f.id)">
                   <span class="ck" aria-hidden="true"></span>{{ f.labelKey | translate }}
                 </button>
               }
               <button type="button" class="vf-chip all" [class.on]="hotspotScope() === 'all'" [attr.aria-pressed]="hotspotScope() === 'all'"
-                      [attr.aria-disabled]="activeView() === 'akte' ? true : null"
+                      [attr.aria-disabled]="overTable() ? true : null"
                       [scTooltip]="filterReason() ? (filterReason()! | translate) : null" scTooltipTier="label" (click)="toggleAllParts()">
                 <span class="ck" aria-hidden="true"></span>{{ 'codex.holo.stage.filterAll' | translate }}
               </button>
@@ -1037,6 +985,8 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   /* The source jump (#bezugsquelle) targets the projected Akte: it lands clear of the top bar (the classic shell sets no scroll padding) with room for that head row. */
   .holo-akte ::ng-deep [holoAkte] { scroll-margin-top: 96px; }
   .under-akte { visibility: hidden; }
+  .holo-cargo { position: absolute; inset: 0; z-index: 4; display: none; }
+  .holo-cargo.on { display: flex; }
 
   /* ── The bottom row (r4 d1, C6): views = one choice as thumbnails, filters = multi-select chips ── */
   .holo-views { grid-column: 1 / -1; grid-row: 2; position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 12px; min-width: 0;
@@ -1346,6 +1296,8 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** Open the details drawer on arrival: a link leads to something inside it. */
   readonly openDetails = input(false);
+  /** The sub-view of the cargo view a link asks for (`?cargo=route`); null = the table opens as usual. */
+  readonly startCargo = input<CargoMode | null>(null);
 
   // ── Silhouette / 3D / schema (in-place, user decision 2) ──────────
   readonly silhouette = input<HoloSilhouette | null>(null);
@@ -1610,7 +1562,14 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   protected readonly filterReason = computed(() => (this.onlyAkte() ? 'codex.holo.stage.viewNeedsModel' : null));
   protected readonly noRooms: readonly InteriorRoomRef[] = [];
   /** The view the row has on: the Akte or the table's surface. */
-  readonly activeView = computed<HoloView>(() => (this.akteOpen() || this.onlyAkte() ? 'akte' : this.surface()));
+  readonly activeView = computed<HoloView>(() => (this.cargoOpen() && this.hasCargoGrids() ? 'cargo' : this.akteOpen() || this.onlyAkte() ? 'akte' : this.surface()));
+  /** A view lies over the table: its filters rest. */
+  protected readonly overTable = computed(() => this.activeView() === 'akte' || this.activeView() === 'cargo');
+  /** The cargo view is up; it draws its own boxes, so it works without a 3D model too. */
+  readonly cargoOpen = linkedSignal(() => this.startCargo() !== null);
+  protected readonly cargoSeen = linkedSignal<boolean, boolean>({ source: () => this.activeView() === 'cargo', computation: (on, prev) => on || !!prev?.value });
+  protected readonly shipCargoScu = computed(() => this.shipPayload()?.cargoScu ?? null);
+  private readonly hasCargoGrids = computed(() => packGrids(this.interior()).length > 0);
   /** The checked thumbnail: the view itself — the deck is a filter beside it, not a view (B1). */
   readonly activeViewId = computed<string>(() => this.activeView());
   /** Every view change, for the page (the Akte surface, the share link). */
@@ -1629,7 +1588,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   readonly viewGroups = computed<readonly { id: string; labelKey: string | null; items: readonly ViewThumb[] }[]>(() => {
     const needsModel = this.filterReason();
     const thumb = (view: HoloView, labelKey: string, disabledKey: string | null): ViewThumb => ({
-      id: view, labelKey, label: '', disabledKey: view === 'akte' ? null : (needsModel ?? disabledKey), icon: VIEW_ICONS[view], view,
+      id: view, labelKey, label: '', disabledKey: view === 'akte' || view === 'cargo' ? disabledKey : (needsModel ?? disabledKey), icon: VIEW_ICONS[view], view,
     });
     const schema = new Map(this.schemaOptions().map((o) => [o.id, o.disabledKey]));
     return [{
@@ -1642,17 +1601,21 @@ export class CodexHoloStageComponent implements DetailSlotSource {
         thumb('top', 'codex.holo.stage.surfaceTop', schema.get('top') ?? null),
         thumb('side', 'codex.holo.stage.surfaceSide', schema.get('side') ?? null),
         thumb('front', 'codex.holo.stage.surfaceFront', schema.get('front') ?? null),
+        ...(this.shipCargoScu() ? [thumb('cargo', 'codex.holo.cargo.view', this.hasCargoGrids() ? null : 'codex.holo.cargo.noGrids')] : []),
       ],
     }];
   });
 
   /** A thumbnail: the Akte or a surface. A disabled one only shows its reason. */
   pickView(v: ViewThumb): void {
-    // The only view is no choice: it must not stay open on the next hull.
-    if (v.disabledKey || this.onlyAkte()) return;
+    if (v.disabledKey) return;
     const before = this.activeViewId();
-    if (v.view === 'akte') {
-      if (!this.akteOpen() && this.soundOn()) this.tone('switch');
+    if (v.view !== before && (v.view === 'cargo' || before === 'cargo') && this.soundOn()) this.tone('switch');
+    this.cargoOpen.set(v.view === 'cargo');
+    if (v.view === 'cargo' || this.onlyAkte()) {
+      // Without a model the Akte is no choice: it must not stay open on the next hull.
+    } else if (v.view === 'akte') {
+      if (!this.akteOpen() && before !== 'cargo' && this.soundOn()) this.tone('switch');
       this.akteOpen.set(true);
     } else {
       this.akteOpen.set(false);
@@ -1686,7 +1649,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** A parts chip on/off; the last one on stays on (an empty table helps no one). */
   togglePartFilter(id: HoloPartFilter): void {
-    if (this.activeView() === 'akte') return;
+    if (this.overTable()) return;
     const next = new Set(this.partFilter());
     if (next.has(id)) {
       if (next.size === 1) return;
@@ -1699,7 +1662,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** "Alle Teile": every raw port on the model and every row in the panel. */
   toggleAllParts(): void {
-    if (this.activeView() === 'akte') return;
+    if (this.overTable()) return;
     this.hotspotScope.set(this.hotspotScope() === 'all' ? 'swappable' : 'all');
   }
 
@@ -1808,7 +1771,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** A deck filter chip; on Oben/Seite/Front or the Akte it brings Einfach back, where a deck shows. */
   pickDeckChip(c: DeckFilterChip): void {
-    if (c.disabledKey || this.activeView() === 'akte') return;
+    if (c.disabledKey || this.overTable()) return;
     if (c.key !== null && this.surface() !== '3d' && this.surface() !== 'simple') this.pickSurface('simple');
     this.pickDeck(c.key);
   }
@@ -1850,7 +1813,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     return { decks, interior: this.interior(), focus, focusLabel: focus ? this.deckLabels().get(focus) ?? focus : '', groups: this.interiorGroups(), pick: this.interiorPick() };
   });
   /** The interior is on the table (a deck in Einfach, or the interior in 3D). */
-  readonly interiorOnTable = computed(() => this.activeView() !== 'akte' && (!!this.tableDeck() || !!this.interior3d()));
+  readonly interiorOnTable = computed(() => !this.overTable() && (!!this.tableDeck() || !!this.interior3d()));
   /** The deck the Bauteile overview counts for; null = the whole ship. */
   readonly interiorDeckKey = computed(() => this.tableDeck()?.key ?? this.interior3d()?.focus ?? null);
 
@@ -2256,6 +2219,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
         untracked(() => {
           // The sources live in the Akte: the jump has to bring that view up, or it scrolls to a hidden target.
           if (this.activeView() !== 'akte') {
+            this.cargoOpen.set(false);
             this.akteOpen.set(true);
             this.viewChange.emit('akte');
           }
@@ -2504,6 +2468,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
       case 'view': {
         if (this.onlyAkte()) break;
         const before = this.activeViewId();
+        this.cargoOpen.set(false);
         this.akteOpen.set(false);
         this.pickSurface(nextHoloSurface(this.surface(), {
           has3d: this.can3d(),

@@ -82,6 +82,7 @@ async function setup(inputs: Partial<{
   allKpiCells: KpiStripCell[];
   hardpointFrame: HardpointFrame | null;
   previewSilhouette: string | null;
+  startCargo: 'room' | 'pack' | 'route' | null;
 }> = {}): Promise<ComponentFixture<CodexHoloStageComponent>> {
   // No compileComponents(): the components are AOT-compiled, and its native
   // promise would escape fakeAsync (Angular code runs untransformed under Vitest).
@@ -418,6 +419,43 @@ describe('CodexHoloStageComponent — wave 5 fixes', () => {
     expect(c.activeView()).toBe('simple');
     expect(el.querySelector('.holo-akte.on')).toBeNull();
     expect(seen).toEqual(['akte', 'simple']);
+  });
+
+  describe('the cargo view', () => {
+    const cargoDetail = (grids: unknown[]) => {
+      const d = detailWithPorts(['hardpoint_gun_left']);
+      return { ...d, payload: { ...(d.payload as object), cargoScu: 64, interior: { cargoGrids: grids, pois: [], lifts: [], cargoScuLocated: 64, cargoGaps: [] } } } as unknown as typeof d;
+    };
+    const GRID = { port: 'a', cls: 'a', pos: [0, 0, 0], dims: [5, 10, 2.5], scu: 64, deck: 'unassigned' };
+    const thumb = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.vw-thumb[data-view="cargo"]');
+
+    it('is one more view of a ship that carries cargo and lies over the table like the Akte', async () => {
+      const fixture = await setup({ detail: cargoDetail([GRID]) });
+      const c = fixture.componentInstance;
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('sc-codex-holo-cargo'), 'built on its first visit').toBeNull();
+      thumb(el)!.click();
+      fixture.detectChanges();
+      expect(c.activeView()).toBe('cargo');
+      expect(el.querySelector('sc-codex-holo-cargo.on svg[data-grid="0"]')).toBeTruthy();
+      expect(el.querySelector('sc-codex-holo-table')!.getAttribute('inert')).toBe('');
+      el.querySelector<HTMLButtonElement>('.vw-thumb[data-view="akte"]')!.click();
+      fixture.detectChanges();
+      expect(c.activeView()).toBe('akte');
+      expect(el.querySelector('sc-codex-holo-cargo:not(.on)'), 'kept with what was packed').toBeTruthy();
+    });
+
+    it('opens from a link, also on a hull without a 3D model', async () => {
+      const fixture = await setup({ detail: cargoDetail([GRID]), startCargo: 'route' });
+      expect(fixture.componentInstance.activeView()).toBe('cargo');
+      expect(fixture.nativeElement.querySelector('sc-codex-holo-cargo [data-state="no-loads"]')).toBeTruthy();
+    });
+
+    it('says why it is off where the build places no hold', async () => {
+      const fixture = await setup({ detail: cargoDetail([]), startCargo: 'room' });
+      expect(thumb(fixture.nativeElement)!.getAttribute('aria-disabled')).toBe('true');
+      expect(fixture.componentInstance.activeView()).not.toBe('cargo');
+    });
   });
 
   it('the empty table head never covers the Akte: its minimise control can be clicked again (#386)', async () => {
