@@ -1984,7 +1984,7 @@ describe('CodexDetailComponent — every baseline is the same calculation', () =
         [2, 'codex.detail.stageCameraTurret'],
       ]);
       expect(rows()[0].slot.children!.map((c) => [c.className, c.count * rows()[0].count])).toEqual([['GIMBAL', 8]]);
-      const guns = cmp.occupantsBySection().get('remoteTurrets')!.filter((o) => (o.payload as { className?: string } | null)?.className === 'GUN');
+      const guns = cmp.factorySummaryOccupants().filter((o) => (o.payload as { className?: string } | null)?.className === 'GUN');
       expect(guns.reduce((n, o) => n + (o.count || 1), 0), 'one gun per mount, one per point-defence turret').toBe(11);
       expect(cmp.stageCounts().map((c) => [c.count, c.labelKey])).toEqual([
         [4, 'codex.moduleSection.remoteTurrets'],
