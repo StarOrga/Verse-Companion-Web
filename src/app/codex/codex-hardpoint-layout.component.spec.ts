@@ -1298,6 +1298,36 @@ describe('CodexHardpointLayoutComponent', () => {
     expect(emitted).toEqual([['Hardpoint Weapon Wing Left.Hardpoint Class 3'], ['Hardpoint Weapon Top Left']]);
   });
 
+  // #541: a row stands for every turret in it, and each names its gun seat its own way.
+  it('swaps and resets the sub-slot of a grouped row on every hardpoint, by its own port names', () => {
+    const turret = (side: string, seat: string, swapped: boolean): LayoutSlot => ({
+      ...VARIPUCK, rawPort: `hardpoint_turret_${side}`, groupKey: 'turret',
+      ...(swapped ? { draftState: 'changed' as const, draftPaths: [`hardpoint_turret_${side}`] } : {}),
+      children: [
+        child({
+          port: 'Seat', rawPorts: [seat], rawTypes: ['WeaponGun'], className: 'KLWE_LaserRepeater_S3', kind: 'weapon', name: 'Panther', size: 3,
+          ...(swapped ? { draftState: 'changed' as const, draftPaths: [`hardpoint_turret_${side}.${seat}`] } : {}),
+        }),
+      ],
+    });
+    const row = (swapped: boolean) =>
+      render([{ section: 'remoteTurrets', slots: [turret('left', 'weapon_a', swapped), turret('right', 'weapon_b', swapped)] }]);
+    const swaps: LayoutTarget[] = [];
+    const reverts: string[][] = [];
+    fixture.componentInstance.swapRequested.subscribe((v) => swaps.push(v));
+    fixture.componentInstance.reverted.subscribe((p) => reverts.push(p));
+
+    const seats = ['hardpoint_turret_left.weapon_a', 'hardpoint_turret_right.weapon_b'];
+    row(false).querySelector<HTMLButtonElement>('.kid .kid-swap-action')!.click();
+    expect(swaps[0].count).toBe(2);
+    expect(swaps[0].rawPorts).toEqual(seats);
+
+    const el = row(true);
+    el.querySelector<HTMLButtonElement>('.kid button.kid-revert')!.click();
+    el.querySelector<HTMLButtonElement>('button.slot-revert:not(.kid-revert)')!.click();
+    expect(reverts).toEqual([seats, ['hardpoint_turret_left', 'hardpoint_turret_right']]);
+  });
+
   it('shows no reset icon on a slot that still carries its stock item', () => {
     const el = render([{ section: 'weapons', slots: [PANTHER, VARIPUCK] }]);
     expect(el.querySelector('button.slot-revert')).toBeNull();

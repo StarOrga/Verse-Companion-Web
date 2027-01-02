@@ -28,6 +28,23 @@ describe('classifyShipModule', () => {
     expect(classifyShipModule('hardpoint_turret_top')).toBe('remoteTurrets');
   });
 
+  it('files what only feeds a block under the airframe, not as one more turret, gun or pod (#541)', () => {
+    for (const port of [
+      'hardpoint_relay_turrets',
+      'hardpoint_relay_rear_turret_left',
+      'hardpoint_relay_escapepod_left',
+      'hardpoint_weapon_regen_pool',
+      'hardpoint_weapon_regen_pool_turrets',
+    ]) {
+      expect(classifyShipModule(port), port).toBe('structure');
+    }
+  });
+
+  it("files a ship's radar on a turret port under radar (#541)", () => {
+    expect(classifyShipModule('hardpoint_radar_turret_bottom', { attachType: 'Radar' })).toBe('radar');
+    expect(classifyShipModule('hardpoint_radar_turret_bottom', { attachType: 'Turret', subType: 'GunTurret' })).toBe('remoteTurrets');
+  });
+
   it('gives manned turrets their own block (#330)', () => {
     expect(classifyShipModule('hardpoint_turret', { subType: 'MannedTurret' })).toBe('mannedTurrets');
     expect(classifyShipModule('hardpoint_turret_bottom', { subType: 'BallTurret' })).toBe('mannedTurrets');

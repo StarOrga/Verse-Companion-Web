@@ -876,6 +876,11 @@ describe('codex-equipped-stats', () => {
       expect(isWeaponMountPort('hardpoint_controller_weapon')).toBe(false);
       expect(isWeaponMountPort('hardpoint_weapon_rack_01')).toBe(false);
     });
+    it('rejects the relay and the capacitor pool that feed a mount (#541)', () => {
+      expect(isWeaponMountPort('hardpoint_relay_turrets')).toBe(false);
+      expect(isWeaponMountPort('hardpoint_weapon_regen_pool')).toBe(false);
+      expect(isWeaponMountPort('hardpoint_weapon_regen_pool_turrets')).toBe(false);
+    });
     it('rejects non-weapon ports and blanks', () => {
       expect(isWeaponMountPort('hardpoint_shield_generator_02')).toBe(false);
       expect(isWeaponMountPort(null)).toBe(false);

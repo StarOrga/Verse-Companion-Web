@@ -157,6 +157,7 @@ import {
   separateMixedDrafts,
   weaponStatsUnavailable,
 } from './codex-equipped-stats';
+import { remoteTurretGroupKey, remoteTurretNameKey, remoteTurretRole, sortRemoteTurrets } from './remote-turrets';
 import {
   ShipModuleSection,
   TAIL_SHIP_SECTIONS,
@@ -5713,7 +5714,25 @@ export class CodexDetailComponent implements OnInit {
         statsFingerprint(l.className ? equippedStats(item) : []),
         ...stockKids.map((c) => statsFingerprint(c.stats)),
       ].join('/');
-      const groupKey = `${classNamePositionFamily(l.className) || ' '}|${l.size ?? ''}|${l.grade ?? ''}|${variantKey}|${stockRole}|${stockStats}`;
+      // Remote turrets: one row per thing a reader can tell apart, not per class
+      // name, and a name that is true for the whole row (#541).
+      const turretRole =
+        r.section === 'remoteTurrets'
+          ? remoteTurretRole({ className: l.className, subType: r.occupant.subType, slots: stockKids.length })
+          : undefined;
+      const turretNameKey = turretRole ? remoteTurretNameKey(turretRole, l.className, l.name) : null;
+      const turretName = turretNameKey ? (this.t.instant(turretNameKey) as string) : l.name;
+      const groupKey = turretRole && l.className
+        ? remoteTurretGroupKey({
+            role: turretRole,
+            name: turretName,
+            size: l.size,
+            grade: l.grade,
+            load: variantKey,
+            subPorts: stockKids.flatMap((c) => c.rawPorts),
+            stats: stockStats,
+          })
+        : `${classNamePositionFamily(l.className) || ' '}|${l.size ?? ''}|${l.grade ?? ''}|${variantKey}|${stockRole}|${stockStats}`;
 
       const draftEntry = configurable ? this.draft().get(l.port) : undefined;
       const overlay = this.draftOverlayFor(l.port, draftEntry, item);
@@ -5724,10 +5743,11 @@ export class CodexDetailComponent implements OnInit {
         rawPort: l.port,
         className: overlay.className,
         kind: overlay.kind,
-        name: overlay.name,
+        name: overlay.state === null ? turretName : overlay.name,
         size: overlay.size,
         grade: overlay.grade,
         manufacturerCode: overlay.manufacturerCode,
+        turretRole,
         statChip: qdChip && l.className === tech!.quantumDriveClassName ? qdChip : null,
         typeLabel: equippedTypeLabel(overlay.item),
         damageChannels: damageChannelsOf(overlay.item.payload, overlay.item.ammoPayload),
@@ -5783,7 +5803,7 @@ export class CodexDetailComponent implements OnInit {
     // which is information; an EMPTY block would just be noise.
     return [...buckets.entries()].map(([section, slots]) => ({
       section,
-      slots: separateMixedDrafts(slots),
+      slots: separateMixedDrafts(section === 'remoteTurrets' ? sortRemoteTurrets(slots) : slots),
       notes: this.sectionNotes(section, slots),
     }));
   });
