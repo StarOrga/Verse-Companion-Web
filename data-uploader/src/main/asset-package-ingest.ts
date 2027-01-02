@@ -6,6 +6,8 @@
  * package_commit) so the web only fetches and displays.
  *
  * Cost shape (docs/asset-package.md "Upload"):
+ *  - the commit carries the manifest's text, so the server need not read it back
+ *    (Backblaze allows it 400 reads a day, a full export has 7 000 packages);
  *  - an entity whose manifest sha is already committed costs one tiny call, or
  *    none at all when its local `.package-uploaded` marker names that sha;
  *  - the server answers `exists` per object, so a part shared by 30 ships is
@@ -212,14 +214,18 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
     if (!unchanged) {
       const committed = await withRetry(
         async () => {
-          const r = await deps.call({ action: 'package_commit', ...base, ...(entity.shipId ? { ship_id: entity.shipId } : {}) });
+          const r = await deps.call({ action: 'package_commit', ...base, manifest: manifestBytes.toString('utf-8'), ...(entity.shipId ? { ship_id: entity.shipId } : {}) });
           // 409s name a real defect (missing object, size) — retrying cannot fix them.
-          if (!r.ok && /^(package_|manifest_|unsafe_id|uploader_outdated)/.test(r.error ?? '')) return r;
+          if (!r.ok && (isSkinGateCode(r.error) || /^(package_|manifest_|unsafe_id|uploader_outdated)/.test(r.error ?? ''))) return r;
           if (!r.ok) throw new HttpError(r.error ?? 'commit failed', r.status);
           return r;
         },
         { retryable: (e) => !isInterrupt(e) },
       );
+      if (!committed.ok && isSkinGateCode(committed.error)) {
+        deps.onLog(`${label}: R2 cost gate closed (${committed.error}) — package upload stopped`, 'error');
+        return { ok: false, entity: label, uploaded, error: committed.error, gate: committed.error };
+      }
       if (!committed.ok) {
         deps.onLog(`${label}: package commit failed — ${committed.error}`, 'warn');
         return { ok: false, entity: label, uploaded, error: committed.error, ...refusalOf(committed) };

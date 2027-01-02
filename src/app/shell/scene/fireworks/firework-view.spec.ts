@@ -27,6 +27,7 @@ describe('only the fireworks (#576)', () => {
   let fixture: ComponentFixture<FireworkDeskComponent>;
   const q = <T extends HTMLElement>(s: string): T | null => root.querySelector<T>(s);
   const seen = (s: string): string => getComputedStyle(q(s)!).visibility;
+  const settleTransitions = (): void => document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish());
   const press = (key: string): void => {
     (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     fixture.detectChanges();
@@ -75,7 +76,11 @@ describe('only the fireworks (#576)', () => {
     click('.fab');
     click('.only');
     expect(document.documentElement.getAttribute(FIREWORK_VIEW_ATTR)).toBe('on');
-    await expect.poll(() => seen('.page'), { timeout: 3000 }).toBe('hidden');
+    // The fade runs on the document's timeline, which stands still while the browser draws no frames (a loaded
+    // CI machine): start it, then end it here instead of waiting for frames.
+    expect(seen('.page')).toBe('visible');
+    settleTransitions();
+    expect(seen('.page')).toBe('hidden');
     page.focus();
     expect(document.activeElement).not.toBe(page);
     for (const kept of ['sc-shell-scene i', '.fab', '.only']) expect(seen(kept), kept).toBe('visible');

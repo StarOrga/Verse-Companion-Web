@@ -194,7 +194,14 @@ async function createBatch(
       resubmits: again ? (job.stats?.resubmits ?? 0) + 1 : job.stats?.resubmits,
     }),
   }));
-  const reqs = await requests();
+  let reqs: Awaited<ReturnType<typeof requests>>;
+  try {
+    reqs = await requests();
+  } catch (e) {
+    // Nothing was sent yet, so the intent goes back: the next try is no possible second batch.
+    await deps.db.cas(cur, { stats: addStats(cur, { submit: job.stats?.submit, resubmits: job.stats?.resubmits }) });
+    throw e;
+  }
   let id: string;
   try {
     ({ id } = await llm.createBatch(reqs));

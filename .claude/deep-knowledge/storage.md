@@ -540,7 +540,10 @@ browser pays the requests once per package.
 
 Ordered 2026-12-29: R2 has no hard cap, B2 without a payment method is capped at $0. Built in steps; what a function
 talks to is decided by its secrets alone (`ingest-skins/_r2.ts` `r2FromEnv`): all four `B2_*` set = B2, otherwise R2.
-Taking them away again is the way back while the R2 bucket exists. The names keep "R2" until R2 is gone.
+Taking them away again is the way back while the R2 bucket exists. Never
+while a translation job runs: job rows are shared, its files are not. The worker asks the edge function for its bucket
+(`checkHost`) and ends when it is another one. Order for a switch either way: no open job (`awaiting_approval` is fine,
+copy its files), copy what changed, then all secrets (Supabase and GitHub) in one go. The names keep "R2" until R2 is gone.
 
 - **Limits per day** (reset 00:00 UTC, both buckets together): 2 500 Class B (GET, HEAD), 2 500 Class C (list), 1 GB
   download; 10 GB storage. PUT and DELETE are Class A, free. Tight are B and C, not storage (2.2 GB, 28 644 objects).
@@ -548,13 +551,24 @@ Taking them away again is the way back while the R2 bucket exists. The names kee
 - **Edge functions** book every GET, HEAD and list first (`storage_spend`, shares in `_storage-book.ts` `DAILY_SHARE`).
   A used-up share is a 503 `transient`, the same call works after 00:00 UTC. Look: `select * from storage_days`.
 - **No list call per object any more**: `storage_objects` holds what lies under `ship-skins/`. Sign and prune read it;
-  a commit asks the bucket once per new object (HEAD) and writes it down. Uploads are signed for their exact length.
+  a commit asks the bucket once per new object (HEAD, as long as 200 calls of the share are left) and writes it down.
+  An object the daily listing misses becomes a card on the feedback board; the next upload of its ship sends it again. Uploads are signed for their exact length.
 - **Once a day** `service-health` lists the bucket (about 30 calls), makes the books equal to it, stores the bucket's size
   for the quota gate (`storage_state`, older than 7 days = nothing may be written) and drops diagnostic logs past 30 days.
 - **Lifecycle "keep only the last version"** on both buckets. The B2 default keeps every version: a deleted file would
   go on counting, and an expired backup would stay readable.
-- **Translator**: does not fit (about 45 000 reads on 2026-12-29: work files and translation memory, read again in every
-  slice). It must move off per-file reads before the switch.
+- **Translator**: read one by one its files would need ~31 000 reads on a day like 2026-12-29. With B2 the slices run in
+  `translate-orchestrator/worker.ts` (`.github/workflows/translate-worker.yml`, twice an hour): `_pack_store.ts` keeps the
+  files of a language, a job or a table in one pack each (`translation-pack/`), the single files stay the truth. Replayed
+  with the size of production: 2 700 to 4 200 reads per language become ~180, and an idle run costs 1 read and one listing.
+  A new game build needs ~160 reads for the English table plus ~125 per language; past 700 a day the jobs wait for the
+  next day, without an error. Caps, approvals, locks and job rows are the edge function's own; the provider's key stays in
+  Supabase (`_llm_proxy.ts`), and the log of the public workflow holds ids and phases only (`publicLine`).
+- **Why GitHub Actions is allowed here**: the terms ask for work on "the production, testing, deployment, or publication
+  of the software project" and name a serverless backend as a misuse. The worker builds the project's own language files
+  per game build and serves no request. Keep it that way: no job per visitor, no polling loop that sits and waits.
+- **Uploads**: a commit carries the manifest and the drawings as text (uploader 0.93+), so nothing is read back. An older
+  uploader still works, but at most 400 changed packages a day.
 - **Backup**: `verse-companion-backup`, a key of its own ([backup.md](../../docs/backup.md)).
 
 ## R2 cost guard (R2 has no hard spending cap)

@@ -175,7 +175,13 @@ async function checkBucket(db: Db, now: Date): Promise<string> {
       return data as { gone: number; added_or_fixed: number };
     }, now);
     // `gone` = a row whose object never arrived or was lost: worth a line, the model it belongs to is broken.
-    if (done.gone) console.warn(`[${FN}] storage books: ${done.gone} entries without an object removed`);
+    if (done.gone) {
+      const line = `${done.gone} Dateien von 3D-Modellen fehlen im Speicher`;
+      await fileFinding(db, {
+        origin: 'service', ref: 'storage:gone', line,
+        body: `${line}. Die tägliche Bestandsaufnahme hat sie nicht gefunden, die Modelle dazu laden womöglich nicht. Abhilfe: die Schiffe mit dem Data Uploader noch einmal hochladen, ohne seinen Zwischenspeicher.`,
+      }, now);
+    }
     return `ok ${done.objects} objects`;
   } catch (e) {
     await db.from('guard_runs').delete().eq('mode', 'storage-check');
