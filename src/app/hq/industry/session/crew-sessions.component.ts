@@ -88,12 +88,12 @@ import { CREW_SESSION_NAME_MAX, CrewSessionKind, formatCrewCode, readCrewCode } 
 })
 export class CrewSessionsComponent {
   protected readonly svc = inject(CrewSessionService);
-  private readonly einsatz = inject(HqEinsatzService);
+  private readonly planned = inject(HqEinsatzService);
   private readonly router = inject(Router);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
   /** `?einsatz=<id>`: start the session for this operation (the operation page links here). */
-  readonly for = input<string | undefined>(undefined, { alias: 'einsatz' });
+  readonly einsatz = input<string | undefined>();
 
   protected readonly crumbs = [MINING_HQ_CRUMB, MINING_PLAN_CRUMB, MINING_LIST_CRUMB];
   protected readonly base = hqSession;
@@ -108,10 +108,10 @@ export class CrewSessionsComponent {
   protected readonly pickedEinsatz = signal<string | null | undefined>(undefined);
   protected readonly busy = signal<'join' | 'create' | null>(null);
   protected readonly parsed = computed(() => readCrewCode(this.code()));
-  protected readonly einsaetze = computed<readonly ScSelectOption[]>(() => this.einsatz.upcoming().map((e) => ({ value: e.id, labelKey: '', label: e.title || '—' })));
+  protected readonly einsaetze = computed<readonly ScSelectOption[]>(() => this.planned.upcoming().map((e) => ({ value: e.id, labelKey: '', label: e.title || '—' })));
   protected readonly einsatzId = computed(() => {
     const picked = this.pickedEinsatz();
-    return picked === undefined ? (this.einsaetze().find((e) => e.value === this.for())?.value ?? null) : picked;
+    return picked === undefined ? (this.einsaetze().find((e) => e.value === this.einsatz())?.value ?? null) : picked;
   });
 
   constructor() {
@@ -127,7 +127,7 @@ export class CrewSessionsComponent {
     });
     // A session started from an operation carries its name, until the reader types one.
     effect(() => {
-      const e = this.einsatz.upcoming().find((x) => x.id === this.for());
+      const e = this.planned.upcoming().find((x) => x.id === this.einsatz());
       if (e?.title) this.name.update((n) => n || e.title.slice(0, CREW_SESSION_NAME_MAX));
     });
   }

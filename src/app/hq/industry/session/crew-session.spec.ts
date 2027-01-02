@@ -101,7 +101,7 @@ describe('CrewSessionService and SalvageRunsService', () => {
     expect(crewErrorKey('something new')).toBe('errors.generic');
     answers['crew_session_put'] = () => ({ data: { ok: true } });
     await svc.put('s1', { type: 'rock', data: { signal: 7170, mass: null, resistance: null, instability: null, materialId: 'gold', rocks: 2, note: 'secret' } }, 'id1');
-    expect(events).toEqual([['hq:crew_session_entry', { type: 'rock' }]]);
+    expect(events).toEqual([['hq:crew_session_update', { type: 'rock' }]]);
   });
 
   it('forgets everything with the account', async () => {

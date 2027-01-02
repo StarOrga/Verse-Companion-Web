@@ -94,11 +94,12 @@ export class SalvageRunsService {
     if (!same()) return false;
     if (error) {
       logWarn('hq', 'salvage run could not be saved', error);
-      this.saveError.set(/row limit reached/.test(error.message) ? RUN_LIMIT_KEY : toErrorKey('hq', 'saveSalvageRun', error));
+      const full = /row limit reached/.test(error.message);
+      this.saveError.set(full ? RUN_LIMIT_KEY : toErrorKey('hq', 'saveSalvageRun', error));
       return false;
     }
     this.runs.update((rs) => [...rs.filter((r) => r.id !== run.id), run].sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
-    this.analytics.track('hq:salvage_run_save', { new: isNew, ended: run.endedAt !== null, wrecks: run.wrecks.length, sold: run.auec !== null });
+    this.analytics.track('hq:salvage_run_update', { new: isNew, ended: run.endedAt !== null, wrecks: run.wrecks.length, sold: run.auec !== null });
     return true;
   }
 

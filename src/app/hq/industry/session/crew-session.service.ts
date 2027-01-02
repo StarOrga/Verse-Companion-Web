@@ -110,7 +110,7 @@ export class CrewSessionService {
   async join(code: string, role: CrewRole | null = null): Promise<CrewSession | null> {
     const s = (await this.change('crew_session_join', { p_code: code, p_role: role }))?.['session'] as CrewSession | undefined;
     if (!s) return null;
-    this.analytics.track('hq:crew_session_join', { kind: s.kind, linked: s.einsatzId !== null });
+    this.analytics.track('hq:crew_session_accept', { kind: s.kind, linked: s.einsatzId !== null });
     await this.loadMine();
     return s;
   }
@@ -118,7 +118,7 @@ export class CrewSessionService {
   /** Adds an entry, or changes the one with this id. */
   async put(id: string, content: EntryContent, entryId: string = newClientId()): Promise<boolean> {
     const ok = await this.changeIn(id, 'crew_session_put', { p_entry: { id: entryId, type: content.type, data: content.data } });
-    if (ok) this.analytics.track('hq:crew_session_entry', { type: content.type });
+    if (ok) this.analytics.track('hq:crew_session_update', { type: content.type });
     return ok;
   }
   removeEntry(id: string, entryId: string, type: EntryContent['type']): Promise<boolean> {

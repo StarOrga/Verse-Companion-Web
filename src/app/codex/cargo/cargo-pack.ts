@@ -88,8 +88,9 @@ export function turnedGrids(grids: readonly ShipCargoGrid[]): boolean[] {
     if (seen.has(s)) continue;
     const group = [s];
     seen.add(s);
-    for (let k = 0; k < group.length; k++) {
-      for (let j = 0; j < grids.length; j++) if (!seen.has(j) && near(group[k], j)) (seen.add(j), group.push(j));
+    // The group grows while it is walked: what touches a new member belongs to it too.
+    for (const k of group) {
+      for (let j = 0; j < grids.length; j++) if (!seen.has(j) && near(k, j)) (seen.add(j), group.push(j));
     }
     const free = group.filter((i) => !square[i]);
     if (!free.length || group.length < 2) continue;
