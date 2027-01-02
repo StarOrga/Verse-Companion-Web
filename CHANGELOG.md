@@ -4,6 +4,12 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.332.16] - 2027-01-02
+
+### Changed
+- Files: translations and 3D uploads need far fewer reads from the file storage, in preparation for the move to Backblaze. Nothing switches yet.
+- Data Uploader 0.93.0: sends model lists and ship drawings together with the confirmation, so the server need not read them back.
+
 ## [0.332.15] - 2027-01-02
 
 ### Added
