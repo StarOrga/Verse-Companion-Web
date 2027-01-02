@@ -287,18 +287,16 @@ export function resetBucketBytesCache(): void {
  */
 let lastReading: UsageReading | null = null;
 
-/**
- * This month's account-wide R2 usage from the GraphQL Analytics API (see
- * _r2-usage.ts). Never throws: returns the reading to decide on (a fresh one,
- * or the last good one when the read failed) plus the read error, if any.
- * usageGate() in _r2-usage.ts turns that into sign / 507 / 503.
- */
-export async function readUsage(
+/** Pause before the second try, and that try's deadline: short, the caller of the function is waiting. */
+const USAGE_RETRY_PAUSE_MS = 500;
+const USAGE_RETRY_TIMEOUT_MS = 5_000;
+
+/** One call to the Analytics API. `transient` = worth asking again: timeout, network error, 429, 5xx. */
+async function askUsage(
   cfg: R2Config,
-  now = new Date(),
-): Promise<{ reading: UsageReading | null; error: string | null }> {
-  if (isFresh(lastReading, now.getTime())) return { reading: lastReading, error: null };
-  if (!cfg.analyticsToken) return { reading: lastReading, error: 'CF_ANALYTICS_TOKEN is not set' };
+  now: Date,
+  timeoutMs: number,
+): Promise<{ body: unknown } | { error: string; transient: boolean }> {
   try {
     const res = await fetch('https://api.cloudflare.com/client/v4/graphql', {
       method: 'POST',
@@ -307,10 +305,41 @@ export async function readUsage(
         query: USAGE_QUERY,
         variables: { accountTag: cfg.accountId, start: monthStart(now), end: now.toISOString() },
       }),
-      signal: AbortSignal.timeout(R2_FETCH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) throw new Error(`analytics HTTP ${res.status}`);
-    lastReading = { at: now.getTime(), usage: parseUsage(await res.json()) };
+    if (res.ok) return { body: await res.json() };
+    await res.body?.cancel();
+    return { error: `analytics HTTP ${res.status}`, transient: res.status === 429 || res.status >= 500 };
+  } catch (e) {
+    const err = e as Error;
+    if (err.name === 'TimeoutError') return { error: 'analytics timeout', transient: true };
+    // A SyntaxError is an answer that is not JSON; everything else here is the network.
+    return { error: `analytics: ${err.message}`, transient: err.name !== 'SyntaxError' };
+  }
+}
+
+/**
+ * This month's account-wide R2 usage from the GraphQL Analytics API (see
+ * _r2-usage.ts). A transient failure is asked once more. Never throws: returns
+ * the reading to decide on (a fresh one, or the last good one when the read
+ * failed) plus the read error, if any.
+ * usageGate() in _r2-usage.ts turns that into sign / 507 / 503.
+ */
+export async function readUsage(
+  cfg: R2Config,
+  now = new Date(),
+): Promise<{ reading: UsageReading | null; error: string | null }> {
+  if (isFresh(lastReading, now.getTime())) return { reading: lastReading, error: null };
+  if (!cfg.analyticsToken) return { reading: lastReading, error: 'CF_ANALYTICS_TOKEN is not set' };
+  let answer = await askUsage(cfg, now, R2_FETCH_TIMEOUT_MS);
+  if ('error' in answer && answer.transient) {
+    console.warn(`storage: usage not read (${answer.error}), asking once more`);
+    await new Promise((r) => setTimeout(r, USAGE_RETRY_PAUSE_MS));
+    answer = await askUsage(cfg, now, USAGE_RETRY_TIMEOUT_MS);
+  }
+  if ('error' in answer) return { reading: lastReading, error: answer.error };
+  try {
+    lastReading = { at: now.getTime(), usage: parseUsage(answer.body) };
     return { reading: lastReading, error: null };
   } catch (e) {
     return { reading: lastReading, error: (e as Error).message };
