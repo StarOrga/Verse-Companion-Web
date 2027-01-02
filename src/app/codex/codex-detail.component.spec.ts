@@ -45,6 +45,7 @@ import { LOCAL_DRAFT_STORAGE_KEY } from './codex-loadout-draft';
 import type { SwapPick, SwapTarget } from './codex-swap-picker.component';
 import { fakeSupabase } from '../testing/fake-supabase';
 import { useBeta } from '../testing/use-beta';
+import { providePatchDates } from '../testing/patch-dates';
 
 // Port names driving `classifyShipModule`'s pattern rules (ship-module-sections.ts).
 const PORT_BY_SECTION: Record<string, string> = {
@@ -125,6 +126,7 @@ function makeCodexServiceStub(payload: ShipPayload = NOMAD_PAYLOAD): Partial<Cod
       schemaVersion: 3,
       isCurrent: true,
     }) as never,
+    buildCheckedAt: signal<string | null>(null) as never,
     compareKeys: signal<string[]>([]) as never,
     getDetail: async (kind) =>
       kind === 'ship'
@@ -209,6 +211,7 @@ function configureSetup(
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },
       { provide: NachschubService, useValue: { active: () => [], linesOf: () => [], ensureLoaded: async () => undefined } },
       provideTranslateService({}),
+      providePatchDates(),
       { provide: CodexService, useValue: { ...makeCodexServiceStub(payload), ...svc } },
       {
         provide: ActivatedRoute,
@@ -1033,6 +1036,7 @@ function configureCharacterisation(opts: CharacterisationOpts): void {
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },
       { provide: NachschubService, useValue: { active: () => [], linesOf: () => [], ensureLoaded: async () => undefined } },
       provideTranslateService({}),
+      providePatchDates(),
       { provide: CodexService, useValue: { ...makeCodexServiceStub(NOMAD_PAYLOAD), ...opts.svc } },
       {
         provide: ActivatedRoute,

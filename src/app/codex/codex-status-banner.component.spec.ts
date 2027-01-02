@@ -7,6 +7,7 @@ import { LocaleService } from '../core/locale/locale.service';
 import { CodexBuild } from './codex.types';
 import { CodexService } from './codex.service';
 import { CodexStatusBannerComponent } from './codex-status-banner.component';
+import { providePatchDates } from '../testing/patch-dates';
 
 const BUILD: CodexBuild = {
   id: 'b1',
@@ -34,9 +35,10 @@ describe('CodexStatusBannerComponent', () => {
       providers: [
         provideRouter([]),
         provideTranslateService({}),
-        { provide: CodexService, useValue: { build, stale } },
+        { provide: CodexService, useValue: { build, stale, buildCheckedAt: signal<string | null>(null) } },
+        providePatchDates(),
         { provide: RoleService, useValue: { isCollaborator: collaborator } },
-        { provide: LocaleService, useValue: { language: signal('en'), region: signal('DE') } },
+        { provide: LocaleService, useValue: { language: signal('en'), region: signal('DE'), intlLocale: signal('en-DE') } },
       ],
     });
     const fixture = TestBed.createComponent(CodexStatusBannerComponent);

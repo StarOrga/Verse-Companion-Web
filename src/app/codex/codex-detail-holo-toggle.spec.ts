@@ -30,6 +30,7 @@ import { NOMAD_POWER_FIXTURE, fixtureOccupant, type OccupantFixture } from './te
 import type { ShipPayload, LoadoutEntry } from './codex.types';
 import type { CodexKind } from './codex.service';
 import { fakeSupabase } from '../testing/fake-supabase';
+import { providePatchDates } from '../testing/patch-dates';
 
 const PORT_BY_SECTION: Record<string, string> = {
   powerPlants: 'hardpoint_powerplant_01',
@@ -109,6 +110,7 @@ function makeCodexServiceStub(): Partial<CodexService> {
       schemaVersion: 3,
       isCurrent: true,
     }) as never,
+    buildCheckedAt: signal<string | null>(null) as never,
     compareKeys: signal<string[]>([]) as never,
     getDetail: async () => ({
       classNameSlug: 'cnou_nomad',
@@ -149,6 +151,7 @@ async function setup(
       provideRouter([]),
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },
       provideTranslateService({}),
+      providePatchDates(),
       { provide: CodexService, useValue: makeCodexServiceStub() },
       {
         provide: ActivatedRoute,
@@ -339,7 +342,8 @@ describe('CodexDetailComponent — Holotable / classic view toggle', () => {
       expect(stageOf(fixture).activeView()).toBe('akte');
       const el: HTMLElement = fixture.nativeElement;
       const dis = Array.from(el.querySelectorAll('.vw-thumb')).map((b) => b.getAttribute('aria-disabled'));
-      expect(dis).toEqual([null, 'true', 'true', 'true', 'true', 'true']);
+      // the last one is the cargo view: this fixture has a cargo figure but no measured grids
+      expect(dis).toEqual([null, 'true', 'true', 'true', 'true', 'true', 'true']);
       expect(localStorage.getItem(SURFACE_KEY), 'the stored view stays').toBe('top');
     });
 

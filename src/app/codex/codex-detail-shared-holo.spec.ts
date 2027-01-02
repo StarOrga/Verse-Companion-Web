@@ -30,6 +30,7 @@ import { RankShipInput } from './codex-rank';
 import { NOMAD_POWER_FIXTURE, fixtureOccupant, type OccupantFixture } from './testing/nomad-power.fixture';
 import type { ShipPayload, LoadoutEntry } from './codex.types';
 import type { CodexKind } from './codex.service';
+import { providePatchDates } from '../testing/patch-dates';
 
 const PORT_BY_SECTION: Record<string, string> = {
   powerPlants: 'hardpoint_powerplant_01',
@@ -109,6 +110,7 @@ function makeCodexServiceStub(): Partial<CodexService> {
       schemaVersion: 3,
       isCurrent: true,
     }) as never,
+    buildCheckedAt: signal<string | null>(null) as never,
     compareKeys: signal<string[]>([]) as never,
     getDetail: async () => ({
       classNameSlug: 'cnou_nomad',
@@ -186,6 +188,7 @@ function setup(
       provideRouter([]),
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },
       provideTranslateService({}),
+      providePatchDates(),
       { provide: CodexService, useValue: makeCodexServiceStub() },
       {
         provide: ActivatedRoute,

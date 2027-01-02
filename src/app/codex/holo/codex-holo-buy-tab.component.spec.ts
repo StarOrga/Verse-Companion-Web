@@ -9,6 +9,7 @@ import { ItemPathService, PLACE_WITH_ME } from '../../hq/data/item-path.service'
 import { WishlistStore } from '../../hq/data/wishlist.store';
 import type { BuyOption } from '../uex-shop.service';
 import { CodexHoloBuyTabComponent } from './codex-holo-buy-tab.component';
+import { providePatchDates } from '../../testing/patch-dates';
 
 const opt = (terminal: string, place: string, planet: string, system: string, price: number): BuyOption => ({
   price, priceAvg: null, terminal, location: `${place}, ${planet}, ${system}`, system, planet, place,
@@ -43,6 +44,7 @@ describe('CodexHoloBuyTabComponent', () => {
       imports: [CodexHoloBuyTabComponent],
       providers: [
         provideTranslateService({}),
+        providePatchDates(),
         provideRouter([]),
         { provide: WishlistStore, useValue: wishlist },
         { provide: ItemPathService, useValue: { currentPlaceDefault: () => place } },

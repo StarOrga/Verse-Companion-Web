@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CodexDetailClassicComponent, type CodexClassicCtx } from './codex-detail-classic.component';
 import { CodexPortListComponent } from './codex-port-list.component';
+import { providePatchDates } from '../../testing/patch-dates';
 
 /** Stands in for the port list: the fold is the classic view's, not the list's. */
 @Component({ selector: 'sc-codex-port-list', standalone: true, template: '<div class="stub-ports"></div>' })
@@ -62,6 +63,7 @@ function weaponCtx(over: Record<string, unknown> = {}): CodexClassicCtx {
     showRaw: sig(false),
     rawJson: sig(''),
     provenance: sig(null),
+    buildCheckedAt: sig(null),
     fmt: (n: number) => String(n),
     showStatGroupHeaders: () => false,
     togglePin: () => undefined,
@@ -85,7 +87,7 @@ describe('CodexDetailClassicComponent (frozen Klassisch, non-ship)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [CodexDetailClassicComponent],
-      providers: [provideRouter([]), provideTranslateService()],
+      providers: [provideRouter([]), provideTranslateService(), providePatchDates()],
     });
   });
 
@@ -132,7 +134,7 @@ describe('CodexDetailClassicComponent (frozen Klassisch, ship hardpoints fold)',
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [CodexDetailClassicComponent],
-      providers: [provideRouter([]), provideTranslateService()],
+      providers: [provideRouter([]), provideTranslateService(), providePatchDates()],
     });
     TestBed.overrideComponent(CodexDetailClassicComponent, {
       remove: { imports: [CodexPortListComponent] },

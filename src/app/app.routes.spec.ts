@@ -185,7 +185,7 @@ describe('HQ routes', () => {
     expect(hq?.loadComponent).toBeDefined();
     const paths = (hq?.children ?? []).map((c) => c.path);
     // spots: beta redirects into Lager's place selection (canMatch), else the classic page; then the German legacy slugs (redirects) and the routed HQ pages (beta only)
-    expect(paths).toEqual(['', 'hangar', 'hangar/import', 'hangar/:id', 'locker', 'locker/:id', 'ops', 'spots', 'mining', 'mining/new', 'mining/:id/edit', 'mining/:id', 'lager', 'planen', 'jetzt', 'statistik', 'storage', 'plan', 'now', 'stats']);
+    expect(paths).toEqual(['', 'hangar', 'hangar/import', 'hangar/:id', 'locker', 'locker/:id', 'ops', 'spots', 'mining', 'mining/new', 'mining/find', 'mining/rock', 'mining/worth', 'mining/refinery', 'mining/sell', 'mining/wreck', 'mining/runs', 'session', 'session/:id', 'mining/:id/edit', 'mining/:id', 'lager', 'planen', 'jetzt', 'statistik', 'storage', 'plan', 'now', 'stats']);
     // the crew work order pages (Crew-Auftraege, concept round 7): 'new' and ':id/edit' before ':id'
     // ops: with the shell beta on its canMatch redirects to /hq/plan, else today's page
     // import before :id, so "import" is never read as a ship id
