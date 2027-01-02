@@ -110,7 +110,6 @@
     "previewLocked": {
       "body": "Entrar não vai funcionar aqui — a prévia sobrescreve o que o app mostra, mesmo após um login bem-sucedido. Saia da prévia primeiro pelo banner no topo."
     },
-    "tagline": "Seu terminal para o verse",
     "email": "E-mail",
     "password": "Senha",
     "signIn": "Entrar",
@@ -144,9 +143,8 @@
     "or": "ou",
     "continueGoogle": "Continuar com Google",
     "continueDiscord": "Continuar com Discord",
-    "inviteOnly": "O acesso é somente por convite. Peça a um admin para convidar você.",
-    "deniedInvite": "Esta conta ainda não foi convidada. O site é somente por convite — peça a um admin para enviar um convite.",
-    "deniedSignup": "Esta conta ainda não foi liberada. O acesso é somente por convite — solicite acesso primeiro e depois entre de novo.",
+    "deniedInvite": "Esta conta ainda não está no clube. Candidate-se com este e-mail e vamos dar uma olhada.",
+    "deniedSignup": "Esta conta ainda não está no clube. Candidate-se primeiro e entre de novo depois do convite.",
     "unavailable": {
       "title": "Não foi possível verificar seu acesso",
       "body": "Não foi possível carregar seu perfil agora — geralmente uma falha breve logo após o login. Você continua conectado.",
@@ -157,32 +155,106 @@
     "landing": {
       "appName": "Verse Companion",
       "join": "Entre para o clube.",
-      "pitch": "O Companion é um círculo privado — o acesso é somente por convite. Já voa no verse e quer entrar? Candidate-se e um admin vai dar uma olhada.",
-      "perks": {
-        "hangar": "Seu hangar com loadouts e funções em um só lugar",
-        "codex": "Codex: naves, componentes e valores reais do jogo",
-        "verse": "Notícias, wallpapers Starscape e ferramentas para o verse"
-      },
-      "applyCta": "Candidatar-se ao acesso",
-      "applyInline": "Candidatar-se agora",
+      "pitch": "O Companion é um clube privado para quem vive no verse. Qualquer pessoa pode se candidatar, e não demora mais que um salto quântico.",
+      "inside": "Isto espera por você lá dentro:",
+      "applyCta": "Candidatar-se",
+      "notMember": "Ainda não está no clube?",
+      "alreadyMember": "Já está no clube?",
       "backToSignIn": "Voltar ao login",
       "headerNav": "Navegação do site",
-      "consoleAria": "Console de login",
+      "consoleAria": "Login e candidatura",
+      "closeConsole": "Fechar o console",
       "scene": {
         "approach": "Aproximação",
         "target": "microTech · Stanton"
+      },
+      "windows": {
+        "aria": "Três visões reais do app",
+        "holo": {
+          "label": "Mesa holográfica: sua nave em 3D",
+          "alt": "A mesa holográfica do codex: uma Drake Corsair como holograma 3D brilhante, com as armas destacadas."
+        },
+        "chart": {
+          "label": "Mapa do HQ: onde estão suas coisas",
+          "alt": "O mapa estelar do HQ: o sistema Stanton com Hurston, Crusader, ArcCorp e microTech. Uma etiqueta marca um item guardado em New Babbage."
+        },
+        "order": {
+          "label": "Ordem de tripulação: divisão justa",
+          "alt": "Uma ordem de tripulação de exemplo: 4.135.900 aUEC de lucro divididos entre quatro pessoas. Dois pagamentos ainda estão em aberto."
+        }
+      },
+      "steps": {
+        "title": "Como você entra",
+        "apply": {
+          "title": "Candidate-se",
+          "text": "Basta um e-mail. Seu handle e uma boa frase não fazem mal."
+        },
+        "review": {
+          "title": "A ponte delibera",
+          "text": "Um ser humano de verdade lê sua transmissão. Nada de bot, nada de Vanduul."
+        },
+        "board": {
+          "title": "Escotilha aberta",
+          "text": "Se combinar, o convite chega por e-mail. Crie uma senha, embarque, aperte o cinto."
+        }
+      },
+      "for": {
+        "tester": "Para quem testa patches",
+        "newshound": "Para curiosos",
+        "nerd": "Para quem ama números",
+        "shipLover": "Para apaixonados por naves",
+        "tinkerer": "Para quem gosta de mexer",
+        "fighter": "Para dedos no gatilho",
+        "trader": "Para comerciantes",
+        "miner": "Para mineradores",
+        "crew": "Para tripulações",
+        "aesthete": "Para estetas",
+        "planner": "Para quem planeja"
+      },
+      "perks": {
+        "stability": "O patch novo está bambo? O barômetro avisa antes de a sua nave atravessar o chão.",
+        "patchDelta": "Nerf na surdina? Colocamos o valor antigo ao lado do novo. Pegos no flagra.",
+        "nextPatch": "Quando sai o próximo patch? A gente também chuta, só que com estatística.",
+        "devTalk": "Comm-Links, vídeos e o que os devs deixam escapar no Spectrum: um feed em vez de doze abas.",
+        "events": "Eventos com contagem regressiva. Esteja na plataforma no primeiro dia, não no último.",
+        "upcoming": "Suspire por naves que ainda não estão em nenhum patch. Sua carteira foi avisada.",
+        "gameFiles": "Valores direto dos arquivos do jogo. Não do cara no balcão do bar.",
+        "shops": "Quem vende essa peça, e por quanto? Confira antes de atravessar o sistema inteiro.",
+        "keybinds": "Qual era mesmo a tecla do assento ejetor? Consultar é mais saudável do que testar.",
+        "languages": "Fala 15 idiomas. Só o vanduul ainda não entendemos.",
+        "holo3d": "A nave dos seus sonhos em holograma: gire, aproxime, desmonte. Sem acionar o seguro.",
+        "decks": "Ande pelos conveses antes de comprar. Para se perder, você ainda tem o jogo.",
+        "hangarImport": "Sua frota da RSI está no hangar em poucos cliques. Copiar lista à mão é coisa de estagiário.",
+        "loadout": "Modifique sua nave e veja na hora o que você ganha. Não custa um único aUEC.",
+        "energy": "Escudos, armas, motores: distribua a energia com calma, e não debaixo de tiro.",
+        "crafting": "Blueprints com lista de materiais. Você sabe do que precisa antes de encher a mochila de sucata.",
+        "shareLoadout": "Terminou de mexer? Mande um link e sua turma adota a configuração.",
+        "rank": "Sua nave é boa ou só cara? A comparação com a classe dela não tem dó.",
+        "compare": "Duas naves, uma briga no Discord? Coloque lado a lado e encerre o assunto.",
+        "fpsSet": "Capacete, armadura, arma: monte seu set antes que o bunker mostre o que falta.",
+        "tradeRoutes": "Qual carga compensa a partir daqui? Rotas com tempo de viagem e lucro por hora, não no chute.",
+        "cargo": "Tetris de caixas na mesa holográfica: veja se a carga cabe antes de levantar qualquer caixa.",
+        "crack": "Você quebra a rocha ou ela quebra você? Fazer a conta antes poupa uma nave.",
+        "refinery": "Qual refinaria, qual método, quanto sobra? Está lá antes de você entrar na fila.",
+        "payout": "Minerado, vendido, dividido de forma justa. Sobre a música a bordo vocês podem continuar brigando.",
+        "session": "Um código no chat e a tripulação inteira está na mesma sessão.",
+        "duel": "Quem perde mais naves, você ou seu melhor amigo? O duelo sabe. Infelizmente.",
+        "wallpapers": "As imagens mais bonitas do verse para a sua área de trabalho. Trabalhar fica para amanhã.",
+        "stock": "Onde foi parar aquele capacete bom? O mapa do HQ mostra onde suas coisas esperam.",
+        "wishes": "Diga o que falta e o HQ diz onde buscar. Chega de voar às cegas."
       }
     },
     "apply": {
       "title": "Candidatar-se ao acesso",
-      "hint": "Diga brevemente quem você é — seu pedido vai direto para os admins. Sem conta, sem senha.",
+      "hint": "Diga rapidinho quem você é. Sem conta, sem senha, só uma transmissão para a ponte.",
       "handle": "Handle RSI (opcional)",
       "handlePlaceholder": "ex.: CitizenKane",
       "message": "Mensagem (opcional)",
       "messagePlaceholder": "Como você nos conhece, o que você pilota?",
       "send": "Enviar candidatura",
       "sending": "Enviando…",
-      "sent": "Obrigado! Seu pedido chegou. Se um admin aceitar, você receberá um e-mail de convite neste endereço.",
+      "sent": "Transmissão enviada! Se a ponte disser sim, o convite chega neste e-mail. Confira também a caixa de spam.",
+      "emailMissing": "Sem um e-mail, o convite não encontra você.",
       "rateLimited": "Estão chegando muitos pedidos agora. Tente de novo em uma hora."
     },
     "suspended": {
@@ -5821,7 +5893,7 @@
       "what": {
         "title": "O que é isto?",
         "p1": "O Verse Companion é um app complementar gratuito e sem fins lucrativos para o simulador espacial Star Citizen: notícias do Verse, um codex de naves e equipamentos e ferramentas pessoais de hangar e loadout.",
-        "p2": "Notícias, codex e notas de versão podem ser acessados sem conta. Uma conta só é necessária para recursos pessoais, como o seu hangar, e o cadastro atualmente é só por convite."
+        "p2": "Sem conta, você pode ver esta página com as últimas melhorias, a política de privacidade, o aviso legal e tudo o que alguém compartilhar com você por link, por exemplo um loadout. Notícias, codex, hangar e as notas de versão completas exigem uma conta. Ela vem por convite, e qualquer pessoa pode se candidatar na página inicial."
       },
       "openSource": {
         "title": "Código aberto",
@@ -5867,7 +5939,7 @@
       },
       "account": {
         "title": "Dados da conta e do aplicativo",
-        "p1": "Você só precisa de uma conta para os recursos pessoais (hangar, loadouts, configurações, feedback). Notícias, codex e notas de versão funcionam sem ela. Há exatamente três formas de entrar: e-mail mais senha, o botão \"Continuar com o Google\" ou o botão \"Continuar com Discord\". O app não usa nenhum outro método — sem magic links, sem códigos por SMS, sem outros logins sociais — e não há formulário de cadastro: as contas são criadas por um convite que um administrador envia ao seu e-mail.",
+        "p1": "Você precisa de uma conta para quase tudo aqui, inclusive notícias, codex e notas de versão. Sem conta, só funcionam a página \"Sobre\", a política de privacidade, o aviso legal e o que alguém compartilhar com você por link. Há exatamente três formas de entrar: e-mail mais senha, o botão \"Continuar com o Google\" ou o botão \"Continuar com Discord\". O app não usa nenhum outro método — sem magic links, sem códigos por SMS, sem outros logins sociais — e não há formulário de cadastro: as contas são criadas por um convite que um administrador envia ao seu e-mail.",
         "p2": "Para o login, nosso provedor de backend Supabase mantém um registro de autenticação seu na região da UE eu-central-1 (Frankfurt): seu e-mail, um hash de senha com salt ao usar login com senha (nunca a senha em texto puro), os métodos de login vinculados e carimbos de data/hora como convite, criação e último login.",
         "p3": "Além disso há um registro de perfil com o que o app precisa de você: um nome de exibição (inicialmente a parte do e-mail antes do @), o nome de usuário que você escolhe, sua preferência de idioma e de canal do jogo, opcionalmente seu handle RSI e sua nave-capitânia, além do seu papel (visualizador, colaborador, admin) e se a sua conta está aprovada. Papel e aprovação definem o que você pode ver e fazer.",
         "p4": "Os dados de recursos que você cria (naves do hangar, loadouts, links de naves, rascunhos salvos, configurações) ficam armazenados na sua conta e só você pode lê-los — garantido por row-level security no banco de dados. Exceções: o feedback que você envia fica visível para os mantenedores, com a sua conta como remetente para que possam responder; e o que você mostra a amigos (veja \"Amigos e visibilidade\").",

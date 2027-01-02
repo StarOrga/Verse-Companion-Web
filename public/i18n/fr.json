@@ -110,7 +110,6 @@
     "previewLocked": {
       "body": "La connexion ne fonctionnera pas ici — l'aperçu remplace ce que l'app t'affiche, même après une connexion réussie. Quitte d'abord l'aperçu via la bannière en haut."
     },
-    "tagline": "Ton terminal vers le verse",
     "email": "E-mail",
     "password": "Mot de passe",
     "signIn": "Se connecter",
@@ -144,9 +143,8 @@
     "or": "ou",
     "continueGoogle": "Continuer avec Google",
     "continueDiscord": "Continuer avec Discord",
-    "inviteOnly": "L'accès se fait uniquement sur invitation. Demande à un admin de t'inviter.",
-    "deniedInvite": "Ce compte n'a pas encore été invité. Le site est accessible uniquement sur invitation — demande à un admin de t'envoyer une invitation.",
-    "deniedSignup": "Ce compte n'est pas encore approuvé. L'accès se fait uniquement sur invitation — demande d'abord l'accès, puis reconnecte-toi.",
+    "deniedInvite": "Ce compte n'est pas encore dans le club. Postule avec cette adresse e-mail et on y jettera un œil.",
+    "deniedSignup": "Ce compte n'est pas encore dans le club. Postule d'abord, puis reconnecte-toi une fois l'invitation reçue.",
     "unavailable": {
       "title": "Impossible de vérifier ton accès",
       "body": "Ton profil n'a pas pu être chargé à l'instant — en général un bref raté juste après la connexion. Tu es toujours connecté.",
@@ -157,32 +155,106 @@
     "landing": {
       "appName": "Verse Companion",
       "join": "Rejoins le club.",
-      "pitch": "Le Companion est un cercle privé — l'accès se fait uniquement sur invitation. Tu voles déjà dans le verse et tu veux en être ? Postule, un admin y jettera un œil.",
-      "perks": {
-        "hangar": "Ton hangar avec loadouts et rôles au même endroit",
-        "codex": "Codex : vaisseaux, composants et valeurs issues du jeu",
-        "verse": "Actus, fonds d'écran Starscape et outils pour le verse"
-      },
-      "applyCta": "Demander l'accès",
-      "applyInline": "Candidater maintenant",
+      "pitch": "Le Companion est un club privé pour celles et ceux qui vivent dans le verse. Tout le monde peut postuler, et ça ne prend pas plus de temps qu'un saut quantique.",
+      "inside": "Voici ce qui t'attend à l'intérieur :",
+      "applyCta": "Postuler",
+      "notMember": "Pas encore dans le club ?",
+      "alreadyMember": "Déjà dans le club ?",
       "backToSignIn": "Retour à la connexion",
       "headerNav": "Navigation du site",
-      "consoleAria": "Console de connexion",
+      "consoleAria": "Connexion et candidature",
+      "closeConsole": "Fermer la console",
       "scene": {
         "approach": "Approche",
         "target": "microTech · Stanton"
+      },
+      "windows": {
+        "aria": "Trois vues réelles de l'appli",
+        "holo": {
+          "label": "Holotable : ton vaisseau en 3D",
+          "alt": "L'Holotable du codex : un Drake Corsair en hologramme 3D lumineux, ses armes mises en évidence."
+        },
+        "chart": {
+          "label": "Carte du HQ : où sont tes affaires",
+          "alt": "La carte stellaire du HQ : le système Stanton avec Hurston, Crusader, ArcCorp et microTech. Une étiquette signale un objet stocké à New Babbage."
+        },
+        "order": {
+          "label": "Ordre d'équipage : partage équitable",
+          "alt": "Un ordre d'équipage en exemple : 4 135 900 aUEC de bénéfice, partagés entre quatre personnes. Deux paiements sont encore en attente."
+        }
+      },
+      "steps": {
+        "title": "Comment entrer",
+        "apply": {
+          "title": "Postule",
+          "text": "Une adresse e-mail suffit. Ton handle et une bonne formule ne gâchent rien."
+        },
+        "review": {
+          "title": "La passerelle délibère",
+          "text": "Un véritable humain lit ta transmission. Ni bot, ni Vanduul."
+        },
+        "board": {
+          "title": "Sas ouvert",
+          "text": "Si ça colle, l'invitation arrive par e-mail. Choisis un mot de passe, monte à bord, attache ta ceinture."
+        }
+      },
+      "for": {
+        "tester": "Pour les testeurs de patchs",
+        "newshound": "Pour les curieux",
+        "nerd": "Pour les amateurs de chiffres",
+        "shipLover": "Pour les amoureux des vaisseaux",
+        "tinkerer": "Pour les bricoleurs",
+        "fighter": "Pour les gâchettes faciles",
+        "trader": "Pour les marchands",
+        "miner": "Pour les mineurs",
+        "crew": "Pour les équipages",
+        "aesthete": "Pour les esthètes",
+        "planner": "Pour les stratèges"
+      },
+      "perks": {
+        "stability": "Le nouveau patch est bancal ? Le baromètre te le dit avant que ton vaisseau passe à travers le sol.",
+        "patchDelta": "Un nerf en douce ? On met l'ancienne valeur à côté de la nouvelle. Pris la main dans le sac.",
+        "nextPatch": "C'est pour quand, le prochain patch ? On devine aussi, mais avec des statistiques.",
+        "devTalk": "Comm-Links, vidéos et confidences des devs sur Spectrum : un seul fil au lieu de douze onglets.",
+        "events": "Des événements avec compte à rebours. Sois sur le pad le premier jour, pas le dernier.",
+        "upcoming": "Craque pour des vaisseaux qui ne sont encore dans aucun patch. Ton portefeuille est prévenu.",
+        "gameFiles": "Des valeurs tirées des fichiers du jeu. Pas du type accoudé au bar.",
+        "shops": "Qui vend cette pièce, et à quel prix ? Regarde avant de traverser tout le système.",
+        "keybinds": "C'était quelle touche, le siège éjectable ? Vérifier est plus sain qu'essayer.",
+        "languages": "Parle 15 langues. Il n'y a que le vanduul qui nous résiste.",
+        "holo3d": "Le vaisseau de tes rêves en hologramme : tourne-le, zoome, démonte-le. Sans déclaration de sinistre.",
+        "decks": "Visite les ponts avant d'acheter. Tu pourras toujours te perdre en jeu.",
+        "hangarImport": "Ta flotte RSI est dans le hangar en quelques clics. Recopier des listes, c'est pour les stagiaires.",
+        "loadout": "Modifie ton vaisseau et vois tout de suite ce que tu y gagnes. Sans dépenser un seul aUEC.",
+        "energy": "Boucliers, armes, moteurs : répartis l'énergie au calme plutôt que sous le feu.",
+        "crafting": "Des plans avec la liste des matériaux. Tu sais ce qu'il te faut avant d'avoir le sac plein de ferraille.",
+        "shareLoadout": "Fini de bricoler ? Envoie un lien et tes potes reprennent ta configuration.",
+        "rank": "Ton vaisseau est bon, ou juste cher ? La comparaison avec sa classe est sans pitié.",
+        "compare": "Deux vaisseaux, une dispute sur Discord ? Mets-les côte à côte et l'affaire est réglée.",
+        "fpsSet": "Casque, armure, arme : compose ton équipement avant que le bunker te montre ce qui manque.",
+        "tradeRoutes": "Quelle cargaison rapporte d'ici ? Des routes avec temps de trajet et bénéfice par heure, pas au pif.",
+        "cargo": "Tetris de caisses sur l'Holotable : tu vois si le chargement rentre avant de soulever quoi que ce soit.",
+        "crack": "C'est toi qui casses le rocher, ou lui qui te casse ? Calculer avant économise un vaisseau.",
+        "refinery": "Quelle raffinerie, quelle méthode, combien il en reste ? Tu le sais avant de faire la queue.",
+        "payout": "Miné, vendu, partagé équitablement. Vous pouvez continuer à vous disputer pour la musique à bord.",
+        "session": "Un code dans le chat, et tout l'équipage est dans la même session.",
+        "duel": "Qui perd le plus de vaisseaux, toi ou ton meilleur pote ? Le duel le sait. Hélas.",
+        "wallpapers": "Les plus belles images du verse pour ton bureau. Le travail attendra demain.",
+        "stock": "Il est passé où, ce bon casque ? La carte du HQ montre où tes affaires t'attendent.",
+        "wishes": "Dis ce qu'il te manque et le HQ te dit où le trouver. Fini de voler à l'aveugle."
       }
     },
     "apply": {
       "title": "Demander l'accès",
-      "hint": "Dis-nous brièvement qui tu es — ta demande arrive directement aux admins. Sans compte, sans mot de passe.",
+      "hint": "Dis-nous brièvement qui tu es. Pas de compte, pas de mot de passe, juste une transmission à la passerelle.",
       "handle": "Handle RSI (facultatif)",
       "handlePlaceholder": "p. ex. CitizenKane",
       "message": "Message (facultatif)",
       "messagePlaceholder": "Comment nous connais-tu, que pilotes-tu ?",
       "send": "Envoyer la candidature",
       "sending": "Envoi…",
-      "sent": "Merci ! Ta demande est bien arrivée. Si un admin l'accepte, tu recevras un e-mail d'invitation à cette adresse.",
+      "sent": "Transmission envoyée ! Si la passerelle dit oui, l'invitation arrive à cette adresse e-mail. Pense à regarder dans les spams.",
+      "emailMissing": "Sans adresse e-mail, l'invitation ne te trouvera pas.",
       "rateLimited": "De nombreuses demandes arrivent en ce moment. Réessaie dans une heure."
     },
     "suspended": {
@@ -5821,7 +5893,7 @@
       "what": {
         "title": "De quoi s'agit-il ?",
         "p1": "Verse Companion est une application compagnon gratuite et non commerciale pour le jeu spatial Star Citizen : actualités du Verse, codex des vaisseaux et équipements, et outils personnels de hangar et de loadouts.",
-        "p2": "Les actualités, le codex et les notes de version sont consultables sans compte. Un compte n'est nécessaire que pour les fonctions personnelles comme ton hangar, et l'inscription se fait actuellement sur invitation uniquement."
+        "p2": "Sans compte, tu as accès à cette page avec les dernières améliorations, à la politique de confidentialité, aux mentions légales et à tout ce que quelqu'un partage avec toi par lien, par exemple un loadout. Les actualités, le codex, le hangar et les notes de version complètes demandent un compte. Il s'obtient sur invitation, et tout le monde peut postuler sur la page d'accueil."
       },
       "openSource": {
         "title": "Open source",
@@ -5867,7 +5939,7 @@
       },
       "account": {
         "title": "Données de compte et d'application",
-        "p1": "Tu n'as besoin d'un compte que pour les fonctions personnelles (hangar, loadouts, paramètres, retours). Les actualités, le codex et les notes de version fonctionnent sans. Il y a exactement trois façons de te connecter : adresse e-mail plus mot de passe, le bouton « Continuer avec Google » ou le bouton « Continuer avec Discord ». L'application n'utilise aucune autre méthode — ni liens magiques, ni codes SMS, ni autres connexions sociales — et il n'y a pas de formulaire d'inscription : les comptes sont créés par une invitation qu'un administrateur envoie à ton adresse e-mail.",
+        "p1": "Il te faut un compte pour presque tout ici, y compris les actualités, le codex et les notes de version. Sans compte, seuls fonctionnent la page « À propos », la politique de confidentialité, les mentions légales et ce que quelqu'un partage avec toi par lien. Il y a exactement trois façons de te connecter : adresse e-mail plus mot de passe, le bouton « Continuer avec Google » ou le bouton « Continuer avec Discord ». L'application n'utilise aucune autre méthode — ni liens magiques, ni codes SMS, ni autres connexions sociales — et il n'y a pas de formulaire d'inscription : les comptes sont créés par une invitation qu'un administrateur envoie à ton adresse e-mail.",
         "p2": "Pour la connexion, notre prestataire backend Supabase conserve à ton sujet un enregistrement d'authentification dans la région UE eu-central-1 (Francfort) : ton adresse e-mail, un hash de mot de passe salé si tu utilises la connexion par mot de passe (jamais le mot de passe en clair), les méthodes de connexion associées et des horodatages tels que l'invitation, la création et la dernière connexion.",
         "p3": "S'y ajoute un enregistrement de profil avec ce dont l'application a besoin pour toi : un nom d'affichage (au départ la partie de ton adresse e-mail avant le @), le nom d'utilisateur que tu choisis toi-même, ta langue et ta préférence de canal de jeu, éventuellement ton pseudo RSI et ton vaisseau amiral, ainsi que ton rôle (viewer, collaborator, admin) et si ton compte est validé. Le rôle et la validation déterminent ce que tu peux voir et faire.",
         "p4": "Les données de fonctions que tu crées (vaisseaux du hangar, loadouts, liens de vaisseaux, brouillons enregistrés, paramètres) sont stockées sous ton compte et lisibles par toi — garanti par la sécurité au niveau des lignes dans la base de données. Exceptions : les retours que tu envoies sont visibles par les mainteneurs, avec ton compte comme expéditeur pour qu'ils puissent répondre ; et ce que tu montres à tes amis (voir « Amis et visibilité »).",

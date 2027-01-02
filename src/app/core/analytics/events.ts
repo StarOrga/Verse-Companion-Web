@@ -65,7 +65,7 @@ export const EVENTS = {
   // --- auth --------------------------------------------------------------
   'auth:user_sign_in': ev<{ provider: 'email' | 'google' | 'discord' }>('auth', 'Anmeldung erfolgreich (Anbieter).'),
   'auth:user_sign_out': ev('auth', 'Abmeldung durchgeführt.'),
-  'auth:access_request': ev<{ duplicate: boolean }>('auth', 'Zugang angefragt (duplicate = Adresse war schon bekannt).'),
+  'auth:access_request': ev<{ duplicate: boolean; perk_pulse: string; perk_ships: string; perk_life: string }>('auth', 'Zugang angefragt (duplicate = Adresse war schon bekannt; perk_* = Kennung des Vorteils, den die Startseite je Reihe zeigte).'),
 
   'auth:login_view': ev('auth', 'Die Anmeldeseite wurde angezeigt (Einstieg des Login-Trichters).'),
   'auth:provider_select': ev<{ provider: 'email' | 'google' | 'discord' }>('auth', 'Ein Anmeldeweg wurde gewählt (Anbieter), noch vor dem Ergebnis.'),

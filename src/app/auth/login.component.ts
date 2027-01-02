@@ -1,6 +1,6 @@
 import { toErrorKey } from '../core/describe-error';
 import { authErrorKey, resetErrorKey } from './auth-error-key';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -15,28 +15,38 @@ import { safeRedirectTarget } from '../core/safe-redirect.util';
 import { AccountStatusService } from '../social/account-status.service';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { BrandLogoComponent, BrandNameComponent } from '../shell/brand/brand.component';
+import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { LoginSceneComponent } from './login-scene.component';
+import { LandingBenefitsComponent } from './landing/landing-benefits.component';
+import { LandingStepsComponent } from './landing/landing-steps.component';
+import { LandingVisitService } from './landing/landing-visit.service';
+import { LandingWindowsComponent } from './landing/landing-windows.component';
+import type { BenefitLane } from './landing/landing-benefits';
 
-/** Which panel the landing card currently shows. */
+/** Which panel the console currently shows. */
 type Panel = 'signIn' | 'apply' | 'reset';
+
+/** An app that wants to be connected sends its reader here: somebody with an account. */
+const APP_CONNECT = /^\/(desktop|apps)\//;
 
 @Component({
   selector: 'sc-login',
   standalone: true,
-  imports: [ReactiveFormsModule, TranslatePipe, RouterLink, ScDatePipe, ScActionDirective, LoginSceneComponent, BrandLogoComponent, BrandNameComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, RouterLink, ScDatePipe, ScActionDirective, ScTooltipDirective, LoginSceneComponent, LandingWindowsComponent, LandingBenefitsComponent, LandingStepsComponent, BrandLogoComponent, BrandNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.switched]': 'switched()' },
+  host: { '[class.switched]': 'switched()', '[class.docked]': 'docked()', '(keydown.escape)': 'undock()' },
   template: `
     <!--
-      The signed-out landing page, direction "Bruecke" (concept 20261115-2122, screen d3-zwei):
-      the visitor arrives on a ship's bridge above microTech (<sc-login-scene>, the full-bleed
-      canopy), the sign-in console is docked on the right over the full height. Header and footer
-      follow the signed-in shell (brand plate top left, badge + legal links at the bottom). The
-      arrival is staged in CSS (motion spec: the concept's parity.md, "B3.2 motion spec"); the
-      resting styles are the final frame, so reduced motion shows it at once.
+      The signed-out start page, direction "Bruecke" (concept 20261115-2122) with the windows into
+      the club (2027-01-02): the visitor arrives on a ship's bridge above microTech
+      (<sc-login-scene>, the full-bleed canopy) and sees three real views of the app float over the
+      planet. One message: apply. The sign-in console docks on the right when it is asked for, or at
+      once for whoever has an account (startsDocked). The arrival is staged in CSS (motion spec: the
+      concept's parity.md, "B3.2 motion spec"); the resting styles are the final frame, so reduced
+      motion shows it at once.
     -->
     <div class="lg">
-      <sc-login-scene class="lg-scene" />
+      <sc-login-scene class="lg-scene" [docked]="docked()" />
 
       <header class="lg-head">
         <span class="lg-brand">
@@ -45,42 +55,53 @@ type Panel = 'signIn' | 'apply' | 'reset';
         </span>
         <nav class="lg-nav" [attr.aria-label]="'auth.landing.headerNav' | translate">
           <a routerLink="/about">{{ 'footer.links.about' | translate }}</a>
-          <a routerLink="/login" aria-current="page">{{ 'auth.signIn' | translate }}</a>
         </nav>
       </header>
 
       <main class="lg-main">
-        <section class="lg-hero">
-          <div class="brand st" style="--i: 0">
-            <img src="icons/brand/vc-mark.svg" alt="" width="64" height="64" class="brand-logo" />
-            <h1>{{ 'auth.landing.appName' | translate }}</h1>
-          </div>
-          <p class="tag st" style="--i: 1">{{ 'auth.tagline' | translate }}</p>
+        <div class="lg-canopy">
+          <section class="lg-hero">
+            <div class="brand st" style="--i: 0">
+              <img src="icons/brand/vc-mark.svg" alt="" width="40" height="40" class="brand-logo" />
+              <h1>{{ 'auth.landing.appName' | translate }}</h1>
+            </div>
 
-          <p class="join st" style="--i: 2">{{ 'auth.landing.join' | translate }}</p>
-          <p class="pitch st" style="--i: 3">{{ 'auth.landing.pitch' | translate }}</p>
+            <p class="join st" style="--i: 1">{{ 'auth.landing.join' | translate }}</p>
+            <p class="pitch st" style="--i: 2">{{ 'auth.landing.pitch' | translate }}</p>
 
-          <ul class="perks st" style="--i: 4">
-            <li>{{ 'auth.landing.perks.hangar' | translate }}</li>
-            <li>{{ 'auth.landing.perks.codex' | translate }}</li>
-            <li>{{ 'auth.landing.perks.verse' | translate }}</li>
-          </ul>
-
-          <div class="hero-cta-slot st" style="--i: 5">
-            @if (panel() === 'signIn') {
-              <button type="button" scAction tier="secondary" class="hero-cta" (click)="showApply()">
-                {{ 'auth.landing.applyCta' | translate }}
-              </button>
-            } @else {
-              <button type="button" scAction tier="secondary" class="hero-cta" (click)="showSignIn()">
-                {{ 'auth.landing.backToSignIn' | translate }}
-              </button>
+            <!-- One message, one main step. With the console open its own button is the main one. -->
+            @if (!docked()) {
+              <div class="cta st" style="--i: 3">
+                <button type="button" scAction tier="primary" class="hero-cta" (click)="showApply()">
+                  {{ 'auth.landing.applyCta' | translate }}
+                </button>
+                <button type="button" scAction tier="secondary" class="hero-sign-in" (click)="showSignIn()">
+                  {{ 'auth.signIn' | translate }}
+                </button>
+              </div>
             }
-          </div>
-        </section>
 
-        <section class="lg-panel login-card" [attr.aria-label]="'auth.landing.consoleAria' | translate">
+            <sc-landing-benefits class="st" style="--i: 4" [benefits]="benefits" />
+          </section>
+
+          @if (canopySeen()) {
+            <sc-landing-windows class="lg-windows" [attr.aria-label]="'auth.landing.windows.aria' | translate" />
+          }
+
+          @if (!docked()) {
+            <sc-landing-steps class="lg-steps" />
+          }
+        </div>
+
+        <!-- Closed, the console stays in the page (hidden): the sign-in form is there for a password
+             manager and for the signed-in mobile gate, which both look for it on /login. -->
+        <section class="lg-panel login-card" [hidden]="!docked()" [attr.aria-label]="'auth.landing.consoleAria' | translate">
           <div class="lg-panel-body">
+            <button type="button" scAction tier="tertiary" class="lg-close" (click)="undock()"
+                    [scTooltip]="'auth.landing.closeConsole' | translate" scTooltipTier="label"
+                    [attr.aria-label]="'auth.landing.closeConsole' | translate">
+              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
             @if (panel() === 'signIn') {
               <h2 class="st" style="--i: 0" tabindex="-1">{{ 'auth.signIn' | translate }}</h2>
 
@@ -89,7 +110,12 @@ type Panel = 'signIn' | 'apply' | 'reset';
               }
 
               @if (denied()) {
-                <div class="notice denied" role="alert">{{ 'auth.deniedInvite' | translate }}</div>
+                <div class="notice denied" role="alert">
+                  <p>{{ 'auth.deniedInvite' | translate }}</p>
+                  <button type="button" scAction tier="secondary" (click)="showApply()">
+                    {{ 'auth.landing.applyCta' | translate }}
+                  </button>
+                </div>
               }
 
               @if (returnError() === 'signup_not_allowed') {
@@ -177,10 +203,10 @@ type Panel = 'signIn' | 'apply' | 'reset';
                 </button>
               </div>
 
-              <p class="invite-only st" style="--i: 6">
-                {{ 'auth.inviteOnly' | translate }}
+              <p class="not-member st" style="--i: 6">
+                {{ 'auth.landing.notMember' | translate }}
                 <button type="button" class="linkish" (click)="showApply()">
-                  {{ 'auth.landing.applyInline' | translate }}
+                  {{ 'auth.landing.applyCta' | translate }}
                 </button>
               </p>
             } @else if (panel() === 'reset') {
@@ -250,12 +276,19 @@ type Panel = 'signIn' | 'apply' | 'reset';
 
                   <div class="actions">
                     <button type="submit" scAction tier="primary"
-                            [disabled]="applyBusy() || applyForm.invalid">
+                            [disabled]="applyBusy()">
                       {{ applyBusy() ? ('auth.apply.sending' | translate) : ('auth.apply.send' | translate) }}
                     </button>
                   </div>
                 </form>
+
+                <p class="not-member">
+                  {{ 'auth.landing.alreadyMember' | translate }}
+                  <button type="button" class="linkish" (click)="showSignIn()">{{ 'auth.signIn' | translate }}</button>
+                </p>
               }
+
+              <sc-landing-steps class="console-steps" [sent]="applyDone()" />
             }
           </div>
         </section>
@@ -290,9 +323,9 @@ type Panel = 'signIn' | 'apply' | 'reset';
       --lg-console: clamp(380px, 34vw, 520px);
       --lg-expo: cubic-bezier(0.16, 1, 0.3, 1);
     }
-    /* One screen by design: the canopy (scene) is full-bleed behind everything, the
-       console docks right between header and footer. min-height (not height), so short
-       viewports scroll instead of clipping the form. */
+    /* One screen by design: the canopy (scene) is full-bleed behind everything, the console
+       docks right between header and footer when it is open. min-height (not height), so short
+       viewports scroll instead of clipping the content. */
     .lg {
       position: relative;
       isolation: isolate;
@@ -312,15 +345,16 @@ type Panel = 'signIn' | 'apply' | 'reset';
       grid-row: 1;
       grid-column: 1;
       position: relative;
-      z-index: 1;
+      z-index: 2;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: var(--sc-space-4, 16px);
       padding: var(--sc-space-4, 16px) var(--sc-page-gutter, 24px);
       background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 60%, transparent), transparent) no-repeat;
-      background-size: calc(100% - var(--ls-console)) 100%;
+      background-size: 100% 100%;
     }
+    :host(.docked) .lg-head { background-size: calc(100% - var(--ls-console)) 100%; }
     .lg-brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
     .lg-nav { display: flex; gap: var(--sc-space-1, 4px); }
     .lg-nav a {
@@ -333,79 +367,76 @@ type Panel = 'signIn' | 'apply' | 'reset';
       font: 500 max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor)) / 1 var(--sc-font-display);
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--sc-fg-2);
+      color: var(--sc-fg-1);
       text-decoration: none;
+      text-shadow: 0 0 8px var(--sc-bg-0), 0 0 2px var(--sc-bg-0);
       transition: color 0.16s ease;
     }
-    .lg-nav a:hover, .lg-nav a[aria-current='page'] { color: var(--sc-fg-0); }
-    /* The current page: a 2px accent bar under the word only (the padding stays outside it). */
-    .lg-nav a[aria-current='page']::after {
-      content: '';
-      position: absolute;
-      inset: auto 12px 8px;
-      height: 2px;
-      border-radius: 2px;
-      background: var(--sc-accent);
-    }
+    .lg-nav a:hover { color: var(--sc-fg-0); }
     .lg-nav a:focus-visible, .lg-foot a:focus-visible {
       outline: 1px solid transparent;
       box-shadow: var(--sc-focus-ring);
       border-radius: 3px;
     }
 
-    /* ---- Main: hero on the canopy (left), console docked right ---- */
+    /* ---- Main: the canopy's content, the console docked right above it ---- */
     .lg-main {
       grid-row: 1 / 3;
       grid-column: 1;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) var(--lg-console);
+      grid-template-columns: minmax(0, 1fr);
       min-height: 0;
     }
+    .lg-canopy {
+      grid-area: 1 / 1;
+      display: grid;
+      grid-template: minmax(0, 1fr) auto / minmax(0, 5fr) minmax(0, 6fr);
+      gap: clamp(16px, 3vh, 32px) clamp(24px, 4vw, 64px);
+      box-sizing: border-box;
+      width: min(100%, 1600px); /* overlay-size: exception — the page's content width at its widest (--sc-page-max), not an overlay */
+      margin-inline: auto;
+      padding: 88px clamp(24px, 5vw, 72px) clamp(16px, 3vh, 32px);
+    }
     .lg-hero {
-      align-self: end;
+      align-self: center;
       min-width: 0;
-      max-width: 540px; /* overlay-size: exception — the landing hero copy, not an overlay */
-      padding: 0 var(--sc-page-gutter, 24px) clamp(28px, 7vh, 72px) clamp(24px, 6vw, 96px);
       text-shadow: 0 1px 12px rgba(2, 8, 14, 0.8);
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .brand-logo { flex: none; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--sc-accent) 55%, transparent)); }
-    h1 {
-      margin: 0;
-      font-family: var(--sc-font-display);
-      font-size: clamp(1.6rem, 2.7vw, 2.5rem);
-      white-space: nowrap;
-      line-height: 1.1;
-      /* Brand art, not a state: the hot accent in the hero gradient is deliberate (audit D10). */
-      background: linear-gradient(90deg, var(--sc-accent), var(--sc-accent-hot));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      text-shadow: none;
+    .lg-windows {
+      align-self: center;
+      justify-self: center;
+      width: clamp(min(100%, 420px), (100vh - 372px) * 1.14, 100%); /* overlay-size: exception — the stage of the three views, not an overlay */
+      width: clamp(min(100%, 420px), (100dvh - 372px) * 1.14, 100%); /* overlay-size: exception — the stage of the three views, not an overlay */
     }
-    .tag { margin: 10px 0 0; color: var(--sc-fg-1); font-size: 0.95rem; }
+    .lg-steps {
+      grid-column: 1 / -1;
+      padding-top: clamp(12px, 2vh, 20px);
+      border-top: 1px solid color-mix(in srgb, var(--sc-accent) 18%, transparent);
+      text-shadow: 0 1px 12px rgba(2, 8, 14, 0.8);
+    }
+    /* The console covers the windows: they step back, the text keeps its column. */
+    :host(.docked) .lg-windows { visibility: hidden; opacity: 0; }
+
+    /* The header carries the brand plate; the word mark stays the page heading for assistive tech. */
+    .brand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    h1 { margin: 0; font-size: 1rem; }
     .join {
-      margin: clamp(14px, 3vh, 26px) 0 0;
-      font-size: clamp(1.1rem, 2vw, 1.45rem);
-      font-weight: 600;
+      margin: 0;
+      font: 600 clamp(2rem, 3.6vw, 3.5rem) / 1.08 var(--sc-font-display);
       color: var(--sc-fg-0);
-      letter-spacing: 0.01em;
+      text-wrap: balance;
     }
-    .pitch { margin: 8px 0 0; color: var(--sc-fg-1); font-size: 0.92rem; line-height: 1.55; max-width: 46ch; }
-    .perks {
-      margin: 16px 0 0;
-      padding: 0;
-      list-style: none;
-      display: grid;
-      gap: 6px;
-      color: var(--sc-fg-1);
-      font-size: 0.88rem;
-    }
-    .perks li { display: flex; gap: 8px; align-items: baseline; }
-    .perks li::before { content: '▸'; color: var(--sc-accent); flex: none; }
-    .hero-cta-slot { margin-top: clamp(16px, 3vh, 26px); }
+    .pitch { margin: 12px 0 0; color: var(--sc-fg-1); font-size: 1rem; line-height: 1.5; max-width: 46ch; text-wrap: pretty; }
+    .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: clamp(16px, 2.6vh, 24px); }
+    .hero-cta { min-width: 168px; justify-content: center; }
+    sc-landing-benefits { margin-top: clamp(20px, 3.4vh, 32px); max-width: 56ch; }
 
     .lg-panel {
+      grid-area: 1 / 1;
+      justify-self: end;
+      box-sizing: border-box;
+      width: var(--lg-console);
+      z-index: 1;
       position: relative;
       display: flex;
       flex-direction: column;
@@ -418,6 +449,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
       backdrop-filter: blur(10px);
       box-shadow: -24px 0 60px rgba(0, 0, 0, 0.35);
     }
+    .lg-panel[hidden] { display: none; }
     /* The console's left edge: a hairline of accent light (its scan runs once in the intro). */
     .lg-panel::before {
       content: '';
@@ -429,9 +461,11 @@ type Panel = 'signIn' | 'apply' | 'reset';
       background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--sc-accent) 70%, transparent) 50%, transparent);
       opacity: 0.55;
     }
-    .lg-panel-body { width: 100%; max-width: var(--sc-ov-s); margin-inline: auto; }
+    .lg-panel-body { position: relative; width: 100%; max-width: var(--sc-ov-s); margin-inline: auto; }
+    .lg-close { position: absolute; right: 0; top: -8px; }
+    .console-steps { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--sc-border); }
     .lg-panel h2 {
-      margin: 0 0 18px;
+      margin: 0 48px 20px 0;
       font: 600 1.05rem / 1.2 var(--sc-font-display);
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -445,6 +479,8 @@ type Panel = 'signIn' | 'apply' | 'reset';
       line-height: 1.45;
     }
     .notice { margin-bottom: 18px; padding: 10px 14px; border-radius: 4px; font-size: 0.85rem; line-height: 1.45; }
+    .notice p { margin: 0; }
+    .notice p + .sc-action { margin-top: 12px; }
     .notice.denied { background: rgba(251, 191, 36, 0.1); border: 1px solid var(--sc-warning); color: var(--sc-warning); }
     /* --sc-danger, not --sc-accent-hot: this is an error state shown to the
        affected user, not an elevated-access surface. */
@@ -455,8 +491,8 @@ type Panel = 'signIn' | 'apply' | 'reset';
     .suspended__body { margin: 0; color: var(--sc-fg-2); }
     .notice.sent { background: rgba(74, 222, 128, 0.1); border: 1px solid var(--sc-success); color: var(--sc-success); }
     .back-btn { width: 100%; justify-content: center; }
-    .invite-only {
-      margin: 18px 0 0;
+    .not-member {
+      margin: 20px 0 0;
       text-align: center;
       color: var(--sc-fg-2);
       font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor));
@@ -558,10 +594,17 @@ type Panel = 'signIn' | 'apply' | 'reset';
       .lg-panel { animation: lg-dock 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both; }
       .lg-panel::before { animation: lg-scan 0.7s ease-out 1.1s both; }
       .lg-hero .st { animation: lg-rise 0.52s var(--lg-expo) calc(1150ms + var(--i, 0) * 80ms) both; }
+      .lg-steps { animation: lg-rise 0.52s var(--lg-expo) 1.65s both; }
+      .lg-windows { transition: opacity 0.35s ease-out, visibility 0s; }
+      :host(.docked) .lg-windows { transition: opacity 0.25s ease-out, visibility 0s 0.25s; }
       :host(:not(.switched)) .lg-panel .st { animation: lg-up 0.38s ease-out calc(1100ms + var(--i, 0) * 55ms) both; }
       :host(:not(.switched)) .lg-submit { animation: lg-settle 0.6s ease-out 1.75s; }
-      /* A later panel switch (apply / reset / back) is a quick crossfade, never the intro again. */
+      /* Later changes are quick: a panel switch crossfades, the console and the canopy's texts come without the intro's delays. */
       :host(.switched) .lg-panel-body > * { animation: lg-up 0.22s ease-out both; }
+      :host(.switched) .lg-panel { animation: lg-dock 0.4s var(--lg-expo) both; }
+      :host(.switched) .lg-panel::before { animation: none; }
+      :host(.switched) .lg-hero .st { animation: lg-rise 0.3s var(--lg-expo) both; }
+      :host(.switched) .lg-steps { animation: lg-rise 0.3s var(--lg-expo) both; }
     }
     @keyframes lg-drop { from { opacity: 0; transform: translateY(-8px); } }
     @keyframes lg-lift { from { opacity: 0; transform: translateY(8px); } }
@@ -579,32 +622,40 @@ type Panel = 'signIn' | 'apply' | 'reset';
       100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sc-accent) 0%, transparent); }
     }
 
-    /* Short desktop viewports: the perks give way first. */
-    @media (max-height: 700px) { .perks { display: none; } }
-
-    /* Stacked (tablet portrait, phones): the canopy becomes a band on top with the word
-       mark; the console follows full width, then the footer. The prose gives way so the
-       sign-in form still lands above the fold. */
+    /* Stacked (tablet portrait, phones): the canopy is a band on top with the ship in front of the
+       planet. Below it the invitation with its button, the benefits, the steps and the two other
+       views. An open console takes the place of all that. */
     @media (max-width: 860px) {
-      .lg { --ls-console: 0px; grid-template-rows: auto auto minmax(0, 1fr) auto; }
-      .lg-scene { bottom: auto; height: calc(clamp(170px, 30dvh, 260px) + 72px); }
-      .lg-main { grid-row: 2 / 4; grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(98px, calc(30dvh - 72px), 188px) auto; }
-      .lg-hero { align-self: end; max-width: none; padding: 0 var(--sc-page-gutter, 16px) 14px; }
-      .join { margin: 0; font-size: clamp(1.25rem, 5.6vw, 1.6rem); }
-      .tag { margin-top: 4px; font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor)); }
-      .lg-hero { display: flex; flex-direction: column-reverse; }
-      .pitch, .perks, .hero-cta-slot { display: none; }
+      .lg { --ls-console: 0px; grid-template-rows: auto auto minmax(0, 1fr) auto; --lg-side: var(--sc-page-gutter, 16px); 
+        background: linear-gradient(180deg, #02060a 480px, var(--sc-bg-0) 1800px); /* color-literal-ok: the scene's own black, so the band runs on without an edge */ }
+      .lg-scene { bottom: auto; height: calc(clamp(150px, 27dvh, 280px) + 96px); }
+      .lg-main { grid-row: 2 / 4; display: flex; flex-direction: column; }
+      .lg-canopy { display: contents; }
+      .lg-windows { --lw-ship-order: 0; --lw-view-order: 4; }
+      .lg-hero { order: 1; align-self: stretch; padding: 0 var(--lg-side) 24px; }
+      .lg-panel { order: 2; justify-self: stretch; width: auto; }
+      .lg-steps { order: 3; margin: 0 var(--lg-side); padding: 24px 0 32px; }
+      .join { font-size: clamp(1.9rem, 9vw, 2.6rem); }
+      .pitch { max-width: none; }
+      .cta .sc-action { flex: 1 1 140px; justify-content: center; }
       .lg-panel { padding-top: clamp(20px, 4vh, 40px); border-left: 0; border-top: 1px solid var(--sc-border); box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.35); justify-content: flex-start; }
       .lg-panel::before { display: none; }
+      :host(.docked) .lg-scene { height: calc(clamp(96px, 20dvh, 180px) + 72px); }
+      :host(.docked) .lg-windows, :host(.docked) .pitch, :host(.docked) sc-landing-benefits { display: none; }
+      :host(.docked) .lg-hero { display: grid; align-content: end; justify-items: start; min-height: clamp(80px, 16dvh, 140px); padding-bottom: 16px; }
+      .lg-close { right: -12px; top: -16px; }
       .lg-foot { flex-direction: column; align-items: stretch; }
-      .lg-foot-links { justify-content: center; }
-      /* The header keeps the shell's brand plate; the band carries the invitation, the
-         word mark stays the page heading for assistive tech only (no second brand plate). */
-      .lg-nav a:first-child { display: none; }
-      .brand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .lg-foot-links { justify-content: center; align-items: center; }
+      .lg-nav a { color: var(--sc-fg-0); }
+    }
+    /* Tablets: the two other views side by side. */
+    @media (min-width: 620px) and (max-width: 860px) {
+      .lg-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+      .lg-hero, .lg-steps, .lg-panel { grid-area: auto / 1 / auto / -1; }
+      .cta .sc-action { flex: 0 1 200px; }
     }
     @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
-      .lg-panel { animation-name: lg-panel-up; }
+      .lg-panel, :host(.switched) .lg-panel { animation-name: lg-panel-up; }
     }
     @keyframes lg-panel-up { from { opacity: 0; transform: translateY(24px); filter: blur(6px); } }
   `],
@@ -618,8 +669,12 @@ export class LoginComponent {
   private readonly accessRequests = inject(AccessRequestService);
   private readonly imp = inject(ImpersonationService);
   private readonly account = inject(AccountStatusService);
+  private readonly visit = inject(LandingVisitService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+
+  /** The three benefits of this visit (landing/landing-benefits.ts). */
+  protected readonly benefits = this.visit.next();
 
   /**
    * True while previewing as the signed-out visitor (defect B). Only `'anon'`
@@ -672,14 +727,15 @@ export class LoginComponent {
   readonly suspensionReason = computed(() => this.account.suspensionNotice()?.reason ?? null);
   readonly suspendedUntil = computed(() => this.account.suspensionNotice()?.until ?? null);
 
-  /**
-   * Which half of the card is showing. A bounced-back visitor (`?denied=invite`)
-   * has just been told the site is invite-only — but the sign-in panel still
-   * leads, so they can retry with the right account before applying.
-   */
+  /** What the console shows. Somebody bounced back (`?denied=…`) retries with the right account first. */
   readonly panel = signal<Panel>('signIn');
   /** The reader switched the panel once: from then on a switch is a quick crossfade, never the intro stagger again. */
   readonly switched = signal(false);
+
+  /** The console is open. Closed, the page is the canopy with its windows. */
+  readonly docked = signal(this.startsDocked());
+  /** The windows are built with the first look at the canopy, so a plain sign-in never loads their pictures. */
+  protected readonly canopySeen = signal(!this.docked());
 
   readonly applyBusy = signal(false);
   readonly applyDone = signal(false);
@@ -712,6 +768,25 @@ export class LoginComponent {
 
   constructor() {
     if (this.returnError() !== null) this.stripErrorParams();
+    // A suspension can also arrive while the page is already open (AccountNoticeComponent).
+    effect(() => {
+      if (this.suspended()) untracked(() => this.docked.set(true));
+    });
+  }
+
+  /**
+   * Who already has an account gets the console at once: bounced, suspended, signed out by the server,
+   * back from a provider, sent by an app or by the set-password page (`?panel=signin`), or signed in on
+   * this browser before. A `redirect` alone says nothing, every guarded address carries one. The
+   * signed-out preview shows what a newcomer sees.
+   */
+  private startsDocked(): boolean {
+    const query = this.route.snapshot.queryParamMap;
+    return (
+      query.has('denied') || this.sessionEnded || this.suspended() || this.returnError() !== null ||
+      query.get('panel') === 'signin' || APP_CONNECT.test(query.get('redirect') ?? '') ||
+      (this.visit.isMember() && !this.previewLocked())
+    );
   }
 
   /** Drop `error*` params from query and hash, keep the rest of the URL. */
@@ -739,10 +814,24 @@ export class LoginComponent {
     }, { injector: this.injector });
   }
 
-  showApply(): void {
+  private open(panel: Panel): void {
     this.switched.set(true);
-    this.panel.set('apply');
+    this.panel.set(panel);
+    this.docked.set(true);
     this.focusHeading();
+  }
+
+  /** Back to the canopy. The focus goes to the button that leads on from there. */
+  undock(): void {
+    if (!this.docked()) return;
+    this.switched.set(true);
+    this.canopySeen.set(true);
+    this.docked.set(false);
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.hero-cta')?.focus(), { injector: this.injector });
+  }
+
+  showApply(): void {
+    this.open('apply');
     this.applyError.set(null);
     // Carry over whatever they already typed in the sign-in form.
     const typed = this.form.getRawValue().email;
@@ -752,15 +841,11 @@ export class LoginComponent {
   }
 
   showSignIn(): void {
-    this.switched.set(true);
-    this.panel.set('signIn');
-    this.focusHeading();
+    this.open('signIn');
   }
 
   showReset(): void {
-    this.switched.set(true);
-    this.panel.set('reset');
-    this.focusHeading();
+    this.open('reset');
     this.resetError.set(null);
     const typed = this.form.getRawValue().email;
     if (typed && !this.resetForm.getRawValue().email) {
@@ -831,6 +916,7 @@ export class LoginComponent {
         this.errorMsg.set(authErrorKey(error, 'sign-in'));
       } else {
         this.analytics.track('auth:user_sign_in', { provider: 'email' });
+        this.visit.rememberMember();
         // navigateByUrl handles path + query string in one call
         // (router.navigate(['/path?q=1']) treats the whole thing as a single segment).
         await this.router.navigateByUrl(this.safeRedirectTarget());
@@ -848,7 +934,12 @@ export class LoginComponent {
    * a given address already exists would make the form an oracle.
    */
   async onApply() {
-    if (this.applyForm.invalid) return;
+    // Like the sign-in button: never greyed out without a word, the click says what is missing.
+    if (this.applyForm.invalid) {
+      this.applyError.set(this.applyForm.controls.email.value.trim() ? 'auth.errors.emailInvalid' : 'auth.apply.emailMissing');
+      this.host.nativeElement.querySelector<HTMLInputElement>('.lg-panel input[type="email"]')?.focus();
+      return;
+    }
     this.applyBusy.set(true);
     this.applyError.set(null);
     const { email, handle, message } = this.applyForm.getRawValue();
@@ -858,7 +949,11 @@ export class LoginComponent {
     if (result.kind === 'ok' || result.kind === 'duplicate') {
       this.applyDone.set(true);
       this.focusHeading();
-      this.analytics.track('auth:access_request', { duplicate: result.kind === 'duplicate' });
+      const perk = (lane: BenefitLane): string => this.benefits.find((b) => b.lane === lane)?.id ?? '';
+      this.analytics.track('auth:access_request', {
+        duplicate: result.kind === 'duplicate',
+        perk_pulse: perk('pulse'), perk_ships: perk('ships'), perk_life: perk('life'),
+      });
       return;
     }
     this.applyError.set(
@@ -894,6 +989,7 @@ export class LoginComponent {
       this.busy.set(false);
     } else {
       this.analytics.track('auth:user_sign_in', { provider });
+      this.visit.rememberMember();
     }
   }
 }

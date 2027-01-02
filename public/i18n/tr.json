@@ -110,7 +110,6 @@
     "previewLocked": {
       "body": "Burada giriş yapmak işe yaramaz — önizleme, başarılı girişten sonra bile uygulamanın sana gösterdiklerini geçersiz kılar. Önce üstteki banner'dan önizlemeden çık."
     },
-    "tagline": "Verse'e giden terminalin",
     "email": "E-posta",
     "password": "Parola",
     "signIn": "Giriş yap",
@@ -144,9 +143,8 @@
     "or": "veya",
     "continueGoogle": "Google ile devam et",
     "continueDiscord": "Discord ile devam et",
-    "inviteOnly": "Erişim yalnızca davetle. Bir admin'den seni davet etmesini iste.",
-    "deniedInvite": "Bu hesap henüz davet edilmedi. Site yalnızca davetle erişilebilir — bir admin'den sana davet göndermesini iste.",
-    "deniedSignup": "Bu hesap henüz onaylanmadı. Erişim yalnızca davetle — önce erişim talep et, sonra tekrar giriş yap.",
+    "deniedInvite": "Bu hesap henüz kulüpte değil. Bu e-posta adresiyle başvur, biz de bir bakalım.",
+    "deniedSignup": "Bu hesap henüz kulüpte değil. Önce başvur, davet gelince tekrar giriş yap.",
     "unavailable": {
       "title": "Erişimin doğrulanamadı",
       "body": "Profilin şu anda yüklenemedi — genellikle girişten hemen sonra yaşanan kısa bir aksaklık. Oturumun hâlâ açık.",
@@ -157,32 +155,106 @@
     "landing": {
       "appName": "Verse Companion",
       "join": "Kulübe katıl.",
-      "pitch": "Companion özel bir çevre — erişim yalnızca davetle. Zaten Verse'te uçuyor ve katılmak mı istiyorsun? Başvur, bir admin göz atacak.",
-      "perks": {
-        "hangar": "Loadout'lar ve rollerle hangarın tek bir yerde",
-        "codex": "Codex: gemiler, bileşenler ve oyundan gerçek değerler",
-        "verse": "Verse için haberler, Starscape duvar kâğıtları ve araçlar"
-      },
-      "applyCta": "Erişim için başvur",
-      "applyInline": "Hemen başvur",
+      "pitch": "Companion, Verse'te yaşayanlar için özel bir kulüp. Herkes başvurabilir ve bir kuantum sıçramasından uzun sürmez.",
+      "inside": "İçeride seni bunlar bekliyor:",
+      "applyCta": "Başvur",
+      "notMember": "Henüz kulüpte değil misin?",
+      "alreadyMember": "Zaten kulüpte misin?",
       "backToSignIn": "Girişe dön",
       "headerNav": "Site gezinmesi",
-      "consoleAria": "Giriş konsolu",
+      "consoleAria": "Giriş ve başvuru",
+      "closeConsole": "Konsolu kapat",
       "scene": {
         "approach": "Yaklaşma",
         "target": "microTech · Stanton"
+      },
+      "windows": {
+        "aria": "Uygulamadan üç gerçek görünüm",
+        "holo": {
+          "label": "Holo masa: gemin 3D olarak",
+          "alt": "Codex'teki Holo masa: silahları vurgulanmış, parlayan bir 3D hologram olarak Drake Corsair."
+        },
+        "chart": {
+          "label": "HQ haritası: eşyaların nerede",
+          "alt": "HQ'daki yıldız haritası: Hurston, Crusader, ArcCorp ve microTech ile Stanton sistemi. Bir etiket New Babbage'da duran bir eşyayı gösteriyor."
+        },
+        "order": {
+          "label": "Mürettebat siparişi: adil paylaşım",
+          "alt": "Örnek bir mürettebat siparişi: dört kişiye bölünen 4.135.900 aUEC kâr. İki ödeme hâlâ açık."
+        }
+      },
+      "steps": {
+        "title": "İçeri nasıl girersin",
+        "apply": {
+          "title": "Başvur",
+          "text": "Bir e-posta adresi yeter. Handle'ın ve iyi bir cümle de fena olmaz."
+        },
+        "review": {
+          "title": "Köprü görüşüyor",
+          "text": "Mesajını gerçek bir insan okur. Bot değil, Vanduul hiç değil."
+        },
+        "board": {
+          "title": "Kapak açık",
+          "text": "Uyarsa davet e-postayla gelir. Parolanı belirle, gemiye bin, kemerini bağla."
+        }
+      },
+      "for": {
+        "tester": "Yama deneyenler için",
+        "newshound": "Meraklılar için",
+        "nerd": "Rakam sevenler için",
+        "shipLover": "Gemi âşıkları için",
+        "tinkerer": "Kurcalamayı sevenler için",
+        "fighter": "Tetiği hafif olanlar için",
+        "trader": "Tüccarlar için",
+        "miner": "Madenciler için",
+        "crew": "Mürettebatlar için",
+        "aesthete": "Güzellik düşkünleri için",
+        "planner": "Plancılar için"
+      },
+      "perks": {
+        "stability": "Yeni yama sallanıyor mu? Barometre, gemin zeminden aşağı düşmeden önce söyler.",
+        "patchDelta": "Gizli nerf mi? Eski değeri yenisinin yanına koyuyoruz. Yakalandılar.",
+        "nextPatch": "Sonraki yama ne zaman? Biz de tahmin ediyoruz ama istatistikle.",
+        "devTalk": "Comm-Link'ler, videolar ve geliştiricilerin Spectrum'da ağzından kaçırdıkları: on iki sekme yerine tek akış.",
+        "events": "Geri sayımlı etkinlikler. Pistte ilk gün ol, son gün değil.",
+        "upcoming": "Henüz hiçbir yamada olmayan gemilere iç geçir. Cüzdanın uyarıldı.",
+        "gameFiles": "Değerler doğrudan oyun dosyalarından. Bardaki adamdan değil.",
+        "shops": "O parçayı kim, kaça satıyor? Bütün sistemi geçmeden önce bak.",
+        "keybinds": "Fırlatma koltuğu hangi tuştu? Bakmak, denemekten daha sağlıklı.",
+        "languages": "15 dil konuşuyor. Bir tek Vanduulca'yı hâlâ anlamıyoruz.",
+        "holo3d": "Hayalindeki gemi hologram olarak: çevir, yakınlaştır, parçalarına ayır. Sigortaya gerek yok.",
+        "decks": "Satın almadan önce güverteleri gez. Kaybolmak için oyun zaten var.",
+        "hangarImport": "RSI filon birkaç tıkla hangarda. Liste yazmak stajyerlerin işi.",
+        "loadout": "Gemini değiştir, ne kazandırdığını hemen gör. Tek bir aUEC bile tutmaz.",
+        "energy": "Kalkan, silah, motor: gücü ateş altında değil, sakin kafayla dağıt.",
+        "crafting": "Malzeme listeli şemalar. Çantan hurdayla dolmadan neye ihtiyacın olduğunu bilirsin.",
+        "shareLoadout": "Kurcalama bitti mi? Bağlantıyı gönder, arkadaşların kurulumu devralsın.",
+        "rank": "Gemin iyi mi, yoksa sadece pahalı mı? Sınıfıyla karşılaştırması acımasızca dürüst.",
+        "compare": "İki gemi, Discord'da bir tartışma mı? Yan yana koy ve konuyu kapat.",
+        "fpsSet": "Kask, zırh, silah: sığınak sana neyin eksik olduğunu göstermeden setini kur.",
+        "tradeRoutes": "Buradan hangi yük kazandırır? Önsezi yerine yolculuk süresi ve saatlik kârla rotalar.",
+        "cargo": "Holo masada kasa Tetris'i: yük sığıyor mu, kaldırmadan önce gör.",
+        "crack": "Sen mi kayayı kırarsın, o mu seni? Önceden hesaplamak bir gemi kurtarır.",
+        "refinery": "Hangi rafineri, hangi yöntem, geriye ne kalıyor? Sıraya girmeden önce hepsi orada.",
+        "payout": "Kazıldı, satıldı, adilce paylaşıldı. Gemideki müzik için tartışmaya devam edebilirsiniz.",
+        "session": "Sohbete tek bir kod at, bütün mürettebat aynı oturumda olsun.",
+        "duel": "Kim daha çok gemi kaybediyor, sen mi en iyi arkadaşın mı? Düello biliyor. Maalesef.",
+        "wallpapers": "Masaüstün için Verse'ün en güzel görüntüleri. İş yarına kalsın.",
+        "stock": "O güzel kask neredeydi? HQ haritası eşyalarının nerede beklediğini gösterir.",
+        "wishes": "Neyin eksik olduğunu söyle, HQ nereden alacağını söylesin. Kör uçuş bitti."
       }
     },
     "apply": {
       "title": "Erişim için başvur",
-      "hint": "Kısaca kim olduğunu söyle — talebin doğrudan adminlere ulaşır. Hesap yok, parola yok.",
+      "hint": "Kısaca kim olduğunu söyle. Hesap yok, parola yok, sadece köprüye bir mesaj.",
       "handle": "RSI handle (isteğe bağlı)",
       "handlePlaceholder": "örn. CitizenKane",
       "message": "Mesaj (isteğe bağlı)",
       "messagePlaceholder": "Bizi nereden biliyorsun, neyle uçuyorsun?",
       "send": "Başvuruyu gönder",
       "sending": "Gönderiliyor…",
-      "sent": "Teşekkürler! Talebin ulaştı. Bir admin kabul ederse bu adrese davet e-postası alırsın.",
+      "sent": "Mesaj gönderildi! Köprü evet derse davet bu e-posta adresine gelir. Spam klasörüne de bak.",
+      "emailMissing": "E-posta adresi olmadan davet seni bulamaz.",
       "rateLimited": "Şu anda çok fazla talep geliyor. Lütfen bir saat sonra tekrar dene."
     },
     "suspended": {
@@ -5821,7 +5893,7 @@
       "what": {
         "title": "Bu nedir?",
         "p1": "Verse Companion, Star Citizen uzay simülasyonu için ücretsiz, ticari olmayan bir yardımcı uygulamadır: Verse haberleri, gemi ve ekipman Codex'i ile kişisel hangar ve loadout araçları.",
-        "p2": "Haberler, codex ve sürüm notları hesap olmadan görüntülenebilir. Hesap yalnızca hangar gibi kişisel özellikler için gerekir ve kayıt şu anda yalnızca davetle yapılabiliyor."
+        "p2": "Hesap olmadan en yeni iyileştirmeleri gösteren bu sayfa, gizlilik sayfası, künye ve birinin seninle bağlantıyla paylaştığı her şey, örneğin bir loadout, açıktır. Haberler, codex, hangar ve sürüm notlarının tamamı için hesap gerekir. Hesap davetle verilir ve herkes başlangıç sayfasından başvurabilir."
       },
       "openSource": {
         "title": "Açık kaynak",
@@ -5867,7 +5939,7 @@
       },
       "account": {
         "title": "Hesap ve uygulama verileri",
-        "p1": "Hesaba yalnızca kişisel özellikler (hangar, loadout'lar, ayarlar, geri bildirim) için ihtiyacın var. Haberler, codex ve sürüm notları hesapsız çalışır. Giriş yapmanın tam olarak üç yolu var: e-posta adresi artı parola, \"Google ile devam et\" düğmesi ya da \"Discord ile devam et\" düğmesi. Uygulama başka yöntem kullanmaz — sihirli bağlantı, SMS kodu, başka sosyal girişler yok — ve kayıt formu da yok: hesaplar, bir yöneticinin e-posta adresine gönderdiği davetle oluşur.",
+        "p1": "Haberler, codex ve sürüm notları dahil neredeyse her şey için bir hesaba ihtiyacın var. Hesapsız yalnızca \"Hakkında\" sayfası, gizlilik sayfası, künye ve birinin seninle bağlantıyla paylaştıkları çalışır. Giriş yapmanın tam olarak üç yolu var: e-posta adresi artı parola, \"Google ile devam et\" düğmesi ya da \"Discord ile devam et\" düğmesi. Uygulama başka yöntem kullanmaz — sihirli bağlantı, SMS kodu, başka sosyal girişler yok — ve kayıt formu da yok: hesaplar, bir yöneticinin e-posta adresine gönderdiği davetle oluşur.",
         "p2": "Giriş için arka uç sağlayıcımız Supabase, AB bölgesi eu-central-1'de (Frankfurt) hakkında bir auth kaydı tutar: e-posta adresin, parola girişi kullanıyorsan tuzlanmış bir parola karması (asla düz metin parola değil), bağlı giriş yöntemleri ve davet, oluşturma ve son giriş gibi zaman damgaları.",
         "p3": "Buna ek olarak, uygulamanın senin için ihtiyaç duyduğu bilgileri içeren bir profil kaydı vardır: bir görünen ad (başlangıçta e-posta adresinin @ öncesi kısmı), kendi seçtiğin kullanıcı adı, dil ve oyun kanalı tercihin, isteğe bağlı olarak RSI handle'ın ve amiral geminin, ayrıca rolün (viewer, collaborator, admin) ve hesabının onaylı olup olmadığı. Rol ve onay, neyi görüp yapabileceğini belirler.",
         "p4": "Oluşturduğun özellik verileri (hangar gemileri, loadout'lar, gemi bağlantıları, kayıtlı taslaklar, ayarlar) hesabın altında saklanır ve senin tarafından okunabilir — veritabanında row-level security ile sağlanır. İstisnalar: gönderdiğin geri bildirimi bakımcılar görür, yanıt verebilsinler diye gönderen olarak hesabınla; ve arkadaşlarına gösterdiklerin (bkz. \"Arkadaşlar ve görünürlük\").",
