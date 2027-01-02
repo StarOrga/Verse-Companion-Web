@@ -248,6 +248,8 @@ export interface SharedEinsatz {
   shared_at: string;
   steps: SharedEinsatzStep[];
   crew: EinsatzCrew;
+  /** The reader's groups it reaches him through; empty or missing = shared with him as a friend. */
+  group_names?: string[];
 }
 
 /** One row of `list_ship_configs_shared_with_me()`. */

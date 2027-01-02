@@ -3,10 +3,13 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { ScSelectOption } from '../../shared/sc-select.component';
 import { ScSegmentOption, ScSegmentedComponent } from '../../shared/segmented-control.component';
 import { hqIndustry, hqMining, hqSession } from '../hq-routes';
+import { MATERIALS } from '../mining/data/work-order-reference';
 import { MINING_HQ_CRUMB, MINING_LIST_CRUMB, MINING_PLAN_CRUMB } from '../mining/mining-orders.component';
 import { MINING_HOST_STYLES, wireMiningPage } from '../mining/mining.ui';
+import { oreFacts } from './data/industry-tables';
 
 /** The steps of an evening, in the order of the work. Two of them belong to both activities. */
 export type IndustryActivity = 'mining' | 'salvage';
@@ -67,6 +70,11 @@ export class IndustryFrameComponent {
     wireMiningPage();
   }
 }
+
+/** The ores and gems that can be mined, as select entries under their kind. */
+export const ORE_OPTIONS: readonly ScSelectOption[] = (['ship', 'roc', 'fps'] as const).flatMap((kind) =>
+  MATERIALS.filter((m) => oreFacts(m.id)?.kind === kind).map((m) => ({ value: m.id, labelKey: '', label: m.name, groupKey: `mining.kind.${kind}` })),
+);
 
 /** A typed number of a form field: null for an empty or unusable one, and never outside the bounds. */
 export function typed(raw: string, min: number, max: number): number | null {

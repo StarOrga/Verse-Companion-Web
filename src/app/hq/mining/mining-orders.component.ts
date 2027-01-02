@@ -6,7 +6,7 @@ import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { NavOriginService, PageCrumb, originCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScSegmentOption, ScSegmentedComponent } from '../../shared/segmented-control.component';
-import { HQ_ROOT, codexRefinery, hqMining, hqMiningNew, hqPageHref } from '../hq-routes';
+import { HQ_ROOT, codexRefinery, hqIndustry, hqMining, hqMiningNew, hqPageHref, hqSession } from '../hq-routes';
 import { formatDuration, payoutTable, refineRemainingMs } from './data/work-order-payout';
 import { SharedWorkOrder, WorkOrder } from './data/work-order.types';
 import { SharedWorkOrdersService } from './data/shared-work-orders.service';
@@ -43,6 +43,10 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
       <a phActions scAction tier="secondary" [routerLink]="refineryLink">{{ 'mining.list.reference' | translate }}</a>
       <a phActions scAction tier="primary" [routerLink]="newLink">{{ 'mining.list.new' | translate }}</a>
     </sc-page-header>
+
+    <nav class="tools" [attr.aria-label]="'mining.list.tools' | translate">
+      @for (t of tools; track t.key) { <a scAction tier="secondary" [routerLink]="t.link">{{ t.key | translate }}</a> }
+    </nav>
 
     @if (orders.saveError() === goneKey) {
       <p class="err gone" role="alert" data-notice="gone">{{ goneKey | translate }}</p>
@@ -172,6 +176,7 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
     MINING_SECTION_STYLES,
     `
     .gone { margin-bottom: 16px; }
+    .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     sc-page-header { display: block; margin-bottom: var(--sc-space-5, 24px); }
     .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .kpi { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; }
@@ -215,6 +220,12 @@ export class MiningOrdersComponent {
   protected readonly base = hqMining;
   protected readonly newLink = hqMiningNew;
   protected readonly refineryLink = codexRefinery;
+  /** What helps before and after an order: the steps of mining and salvage, and a session with the crew. */
+  protected readonly tools = [
+    { key: 'industry.title.mining', link: hqIndustry('find') },
+    { key: 'industry.title.salvage', link: hqIndustry('wreck') },
+    { key: 'industry.session.title', link: hqSession },
+  ];
   protected readonly crumbs: readonly PageCrumb[] = [MINING_HQ_CRUMB, originCrumb(inject(NavOriginService), MINING_PLAN_CRUMB) ?? MINING_PLAN_CRUMB];
   protected readonly filters: readonly ScSegmentOption[] = [
     { value: 'open', labelKey: 'mining.list.filter.open' },

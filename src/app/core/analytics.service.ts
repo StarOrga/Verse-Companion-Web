@@ -343,6 +343,7 @@ export class AnalyticsService {
         capture_dead_clicks: true,
         capture_performance: { web_vitals: true },
         person_profiles: 'identified_only',
+        before_send: (event) => scrubPageUrls(event),
       });
       this.client = posthog;
       // An opt-out of an earlier visit is stored by the library; the consent given since then outranks it.
@@ -434,6 +435,28 @@ export function maskBearerSegments(path: string): string {
     }
   }
   return path;
+}
+
+/**
+ * `before_send`: every address of this site in an event is cut like the one of a pageview. The library puts
+ * `location.href` on each event by itself, so a click on a page opened with a token, a search term or the join code
+ * of a shared session (`/hq/session#ABCD2345`) would otherwise carry it.
+ */
+export function scrubPageUrls<T extends { properties?: object; $set?: object; $set_once?: object } | null>(event: T, origin: string = location.origin): T {
+  const clean = (url: string): string => (url.startsWith(`${origin}/`) ? pageviewUrl(url.slice(origin.length), origin) : url);
+  for (const bag of [event?.properties, event?.$set, event?.$set_once] as (Record<string, unknown> | undefined)[]) {
+    if (!bag) continue;
+    for (const [key, value] of Object.entries(bag)) {
+      if (typeof value === 'string') bag[key] = clean(value);
+      else if (key === '$heatmap_data' && value && typeof value === 'object') {
+        // Clicks by page address; two addresses of one page become one list.
+        const pages: Record<string, unknown[]> = {};
+        for (const [url, points] of Object.entries(value)) (pages[clean(url)] ??= []).push(...(Array.isArray(points) ? points : []));
+        bag[key] = pages;
+      }
+    }
+  }
+  return event;
 }
 
 /**

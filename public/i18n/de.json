@@ -7482,6 +7482,19 @@
       "notAFriend": "Teilen geht nur mit Freunden, die ein Konto haben.",
       "notInCrew": "Teilen geht nur mit Freunden, die in der Crew dieses Auftrags stehen.",
       "notSold": "Die Auszahlung lässt sich bestätigen, sobald der Auftrag verkauft ist."
+    },
+    "salvageRun": {
+      "limit": "Dein Fahrtenbuch ist voll (300 Fahrten). Lösch eine alte Fahrt."
+    },
+    "crewSession": {
+      "login-required": "Melde dich an, um eine Sitzung zu nutzen.",
+      "not-found": "Diese Sitzung gibt es nicht. Prüf den Code.",
+      "closed": "Diese Sitzung ist beendet.",
+      "not-a-member": "Du bist nicht mehr in dieser Sitzung.",
+      "not-allowed": "Das darf nur die Leitung der Sitzung oder wer es eingetragen hat.",
+      "full": "Die Grenze ist erreicht: zu viele Mitglieder, Einträge oder offene Sitzungen.",
+      "too-many-tries": "Zu viele falsche Codes. Versuch es in einer Stunde wieder.",
+      "invalid": "Da fehlt etwas oder ein Wert passt nicht."
     }
   },
   "mining": {
@@ -7595,7 +7608,8 @@
       "netEstimate": "Gewinn (geschätzt)",
       "emptyDone": "Noch nichts ausgezahlt",
       "loading": "Aufträge werden geladen …",
-      "loadError": "Die Crew-Aufträge konnten nicht geladen werden."
+      "loadError": "Die Crew-Aufträge konnten nicht geladen werden.",
+      "tools": "Werkzeuge"
     },
     "edit": {
       "title": "Neuer Crew-Auftrag",
@@ -7659,7 +7673,9 @@
           "off": "Ohne Raffinerie: gesammelt, verkauft, ausgezahlt. Schalte um, wenn Rohmaterial aus der Strukturbergung erst verarbeitet wird.",
           "on": "Rohmaterial aus der Strukturbergung geht in die Raffinerie: Station, Methode, Gebühr und Laufzeit wie beim Bergbau. RMC und Construction Materials werden weiter direkt verkauft."
         }
-      }
+      },
+      "startedAt": "Abgegeben: {{at}}. Die Laufzeit zählt ab da.",
+      "startNow": "Ab jetzt zählen"
     },
     "payout": {
       "gross": "Verkaufserlös",
@@ -10946,7 +10962,8 @@
       "release": "Platz freigeben",
       "answer": "Deine Antwort",
       "from": "von",
-      "steps": "Schritte"
+      "steps": "Schritte",
+      "viaGroups": "über {{names}}"
     },
     "rsvp": {
       "yes": "Zusage",
@@ -11680,6 +11697,415 @@
       "sc-wiki": "Aus den Spieldaten des Star Citizen Wiki. Zuletzt geprüft: {{date}}.",
       "community": "Von Spielern gemessen und gesammelt. Zuletzt gegen die Quelle geprüft: {{date}}.",
       "unverified": "Ungeprüft: Inzwischen ist Spiel {{v}} live, der Wert stammt aus einem älteren Patch."
+    }
+  },
+  "industry": {
+    "title": {
+      "mining": "Bergbau",
+      "salvage": "Bergung"
+    },
+    "activityAria": "Bergbau oder Bergung",
+    "stepsAria": "Schritte des Abends",
+    "activity": {
+      "mining": "Bergbau",
+      "salvage": "Bergung"
+    },
+    "toSession": "Gemeinsame Sitzung",
+    "toOrders": "Crew-Aufträge",
+    "material": "Material",
+    "wikiCredit": "Fundorte und Erzwerte: Star Citizen Wiki,",
+    "oldestPrice": "Ältester verwendeter Preis:",
+    "step": {
+      "find": {
+        "label": "Finden",
+        "sub": "Wo liegt das Erz, das du suchst?"
+      },
+      "rock": {
+        "label": "Stein prüfen",
+        "sub": "Was meldet der Scanner, und bekommt dein Laser den Stein auf?"
+      },
+      "worth": {
+        "label": "Lohnt es sich?",
+        "sub": "Was deine Ladung nach der Raffinerie bringt, und was du davon selbst brauchst."
+      },
+      "refinery": {
+        "label": "Raffinerie",
+        "sub": "Was wo liegt und wann es fertig ist."
+      },
+      "sell": {
+        "label": "Verkaufen",
+        "sub": "Wer am meisten zahlt, und wer auf deinem Weg liegt."
+      },
+      "wreck": {
+        "label": "Wrack",
+        "sub": "Welches Schiff es zerlegt, was ungefähr herauskommt und in welcher Reihenfolge."
+      },
+      "runs": {
+        "label": "Fahrtenbuch",
+        "sub": "Deine Bergungsfahrten: Ertrag je Stunde und je Wracktyp."
+      }
+    },
+    "group": {
+      "ore": "Erze",
+      "gem": "Edelsteine",
+      "salvage": "Bergung"
+    },
+    "ships": {
+      "own": "Deine Schiffe",
+      "all": "Alle Schiffe",
+      "owned": "Deins"
+    },
+    "setting": {
+      "asteroids": "Asteroiden",
+      "cluster": "Asteroidenhaufen",
+      "surface": "Oberfläche",
+      "cave": "Höhle"
+    },
+    "here": {
+      "title": "Was gibt es hier?",
+      "place": "Ort",
+      "any": "Kein Ort gewählt",
+      "none": "Für diesen Ort sind keine Vorkommen bekannt.",
+      "hint": "Wähl einen Ort, dann siehst du, was dort vorkommt und wie oft."
+    },
+    "find": {
+      "title": "Was suchst du?",
+      "quality": "Mindestqualität",
+      "qualityTip": "Qualität von 1 bis 1000. Orte, an denen das Erz diese Qualität nie erreicht, fallen weg.",
+      "qualityAny": "egal",
+      "system": "System",
+      "systemAny": "Alle Systeme",
+      "signal": "Signal {{n}} je Stein",
+      "cluster": "{{min}} bis {{max}} Steine zusammen",
+      "resistance": "Widerstand {{n}} %",
+      "toCodex": "Im Codex ansehen",
+      "where": "Hier gibt es {{name}}",
+      "error": "Die Fundorte konnten nicht geladen werden.",
+      "rule": "Sortiert nach der Chance, dort einen Stein mit diesem Material zu treffen.",
+      "share": "{{n}} % der Steine",
+      "content": "{{min}} bis {{max}} % Anteil im Stein",
+      "best": "Qualität bis {{n}}",
+      "inside": "steckt dort in {{name}}",
+      "areas": "Bereiche: {{names}}",
+      "more": "{{n}} weitere Orte zeigen",
+      "noneFiltered": "Mit diesem Filter gibt es keinen Ort. Senk die Mindestqualität oder wähl alle Systeme.",
+      "none": "Für dieses Material ist kein Fundort bekannt.",
+      "loading": "Fundorte werden geladen …",
+      "toRock": "Stein vor dir? Prüfen"
+    },
+    "scan": {
+      "title": "Was ist das für ein Signal?",
+      "signal": "Scan-Signal",
+      "placeTip": "Mit dem Ort stehen die Materialien oben, die dort wirklich vorkommen.",
+      "count": {
+        "rock": "{{n}} Steine",
+        "rockOne": "1 Stein",
+        "panel": "{{n}} Hüllenteile",
+        "panelOne": "1 Hüllenteil",
+        "wreck": "{{n}} Wracks dieser Größe",
+        "wreckOne": "Ein Wrack dieser Größe"
+      },
+      "unusual": "Ungewöhnlich viele: Das Spiel setzt sonst höchstens {{n}} zusammen.",
+      "notHere": "An deinem Ort kommt das laut Spieldaten nicht vor.",
+      "take": "Mit {{name}} weiterrechnen",
+      "near": "Kein genauer Treffer. Am nächsten liegen:",
+      "none": "Zu diesem Signal passt nichts Bekanntes.",
+      "also": "Passt auch:",
+      "would": "wäre {{n}}",
+      "hint": "Tipp die Zahl ab, die der Scanner am Stein zeigt.",
+      "toWorth": "Weiter zu „Lohnt es sich?“"
+    },
+    "crack": {
+      "title": "Bekommst du ihn auf?",
+      "mass": "Masse (kg)",
+      "resistance": "Widerstand (%)",
+      "instability": "Instabilität",
+      "gearError": "Schiffe und Ausrüstung konnten nicht geladen werden.",
+      "ship": "Schiff {{n}}",
+      "shipNone": "Schiff wählen",
+      "removeShip": "Schiff entfernen",
+      "laser": "Laser {{n}}",
+      "empty": "leer",
+      "module": "Modul {{n}}",
+      "modules": {
+        "active": "Aktive Module",
+        "passive": "Passive Module"
+      },
+      "gadget": "Gadget am Stein",
+      "gadgetTip": "Ein Gadget wird von Hand am Stein befestigt und verändert dessen Werte für alle Laser.",
+      "gadgetNone": "Kein Gadget",
+      "addShip": "Weiteres Schiff",
+      "verdict": {
+        "yes": "Ja, das reicht",
+        "tight": "Knapp",
+        "no": "Nein, zu schwach"
+      },
+      "power": "{{have}} Laserleistung, gebraucht werden etwa {{need}}.",
+      "nothingThrough": "Der Widerstand lässt von dieser Ausrüstung nichts durch.",
+      "maxMass": "Bei diesem Widerstand schaffst du Steine bis etwa {{n}} kg.",
+      "withoutActive": "Ohne die aktiven Module: {{verdict}}.",
+      "helps": {
+        "yes": "Mit {{name}} geht es.",
+        "tight": "Mit {{name}} wird es knapp."
+      },
+      "together": "Mit {{n}} solchen Schiffen zusammen geht es.",
+      "instabilityNow": "Instabilität mit dieser Ausrüstung: {{n}}.",
+      "hint": "Trag Masse und Widerstand vom Scanner ein und wähl dein Schiff.",
+      "unofficial": "Die Formel stammt aus Messungen von Spielern, nicht vom Hersteller. Ausrüstungswerte:",
+      "loading": "Schiffe und Ausrüstung werden geladen …"
+    },
+    "worth": {
+      "haul": "Deine Ladung",
+      "raw": "Menge roh (SCU)",
+      "quality": "Qualität",
+      "qualityTip": "Von 1 bis 1000, steht am Stein und im Frachtraum. Sie zählt beim Bauen, nicht beim Verkauf.",
+      "remove": "Zeile entfernen",
+      "add": "Weiteres Material",
+      "noRefinery": "Keine Station gewählt",
+      "fee": "Gebühr (aUEC)",
+      "feeTip": "Die Gebühr steht am Raffinerie-Terminal, bevor du bestätigst.",
+      "result": "Das kommt heraus",
+      "sum": "{{scu}} SCU fertig · Verkauf {{gross}} aUEC · Gebühr {{fee}} aUEC",
+      "feeMissing": "Die Gebühr der Raffinerie fehlt noch und ist nicht abgezogen.",
+      "unpriced": "Ohne bekannten Preis und nicht mitgezählt: {{n}}",
+      "refined": "aus {{raw}} SCU roh",
+      "needsUnknown": "Dein Lager ist noch nicht geladen",
+      "needs": "Du brauchst {{wanted}} SCU, {{stored}} liegen im Lager, es fehlen {{missing}}",
+      "noNeed": "Steht nicht auf deiner Nachschubliste",
+      "blueprints": "Blaupausen damit: {{n}}",
+      "blueprintsMine": "Blaupausen damit: {{n}}, davon deine: {{mine}}",
+      "tooLow": "(Qualität zu niedrig für {{n}})",
+      "crafting": {
+        "better": "macht Gebautes besser als normal",
+        "worse": "macht Gebautes schlechter als normal",
+        "same": "macht Gebautes normal gut"
+      },
+      "advice": {
+        "keep": "Behalten",
+        "split": "Teil behalten, Rest verkaufen",
+        "sell": "Verkaufen",
+        "unknown": "Kein Preis bekannt"
+      },
+      "bestBuyer": "Bester Käufer: {{where}}, {{price}} aUEC/SCU",
+      "toSell": "Alle Käufer",
+      "toOrder": "Als Crew-Auftrag anlegen",
+      "stations": "Wo raffinieren?",
+      "chosen": "Gewählt",
+      "choose": "Wählen",
+      "hint": "Trag ein, was im Frachtraum liegt, dann rechnet die Seite den Erlös aus."
+    },
+    "sell": {
+      "scu": "Menge (SCU)",
+      "start": "Du bist bei",
+      "startNone": "Kein Ort gewählt",
+      "target": "Du willst nach",
+      "targetTip": "Käufer, die kaum Umweg kosten, stehen dann als „auf dem Weg“ vorn.",
+      "targetNone": "Kein Ziel",
+      "result": "Käufer für {{name}}",
+      "pays": "{{price}} aUEC je SCU",
+      "total": "{{n}} aUEC für {{scu}} SCU",
+      "onWay": "Der beste Käufer auf deinem Weg.",
+      "noJump": "Der beste Käufer ohne Sprung in ein anderes System.",
+      "noneOnWay": "Auf deinem Weg kauft das niemand. Das ist der beste Käufer überhaupt.",
+      "noStart": "Der beste Preis überhaupt. Sag, wo du bist, dann zählt auch der Weg.",
+      "better": "Mehr zahlt {{where}}: {{price}} aUEC je SCU.",
+      "cost": "Der kurze Weg kostet dich {{n}} aUEC.",
+      "nearby": "Entfernung unbekannt",
+      "here": "hier",
+      "demand": "Nachfrage {{n}} SCU",
+      "shownOf": "{{shown}} von {{n}} Käufern",
+      "none": "Für dieses Material ist kein Käufer bekannt.",
+      "qualityNote": "Der Verkaufspreis hängt nicht von der Qualität ab. Gute Qualität lohnt sich beim Bauen.",
+      "tag": {
+        "onWay": "Auf dem Weg"
+      }
+    },
+    "board": {
+      "noStation": "Ohne Station",
+      "state": {
+        "open": "Ohne Laufzeit",
+        "running": "Läuft",
+        "ready": "Abholbereit",
+        "collected": "Abgeholt"
+      },
+      "origin": {
+        "own": "Dein Auftrag",
+        "shared": "Mit dir geteilt",
+        "session": "Aus der Sitzung"
+      },
+      "collect": "Abgeholt",
+      "readyAt": "fertig {{at}}",
+      "wasReadyAt": "fertig seit {{at}}",
+      "noTime": "ohne Laufzeit eingetragen",
+      "empty": "Gerade liegt nichts in der Raffinerie.",
+      "emptyBody": "Hier stehen die Raffinerie-Aufträge aus deinen Crew-Aufträgen, aus geteilten Aufträgen und aus deinen Sitzungen.",
+      "showPast": "{{n}} abgeholte zeigen",
+      "clockNote": "Die Zeiten beruhen auf der Laufzeit, die du vom Terminal abgetragen hast. Ob ein Auftrag wirklich fertig ist, sagt nur das Spiel."
+    },
+    "wreck": {
+      "title": "Dein Wrack",
+      "wreck": "Wrack",
+      "none": "Schiff wählen",
+      "salvager": "Dein Bergungsschiff",
+      "salvagerAny": "Noch offen",
+      "verdict": {
+        "yes": "Ja, das Schiff zerlegt es",
+        "tight": "Grenzfall, im Spiel prüfen",
+        "no": "Nein, das Wrack ist zu groß",
+        "unknown": "Größe unbekannt"
+      },
+      "short": {
+        "yes": "Schafft es",
+        "tight": "Grenzfall",
+        "no": "Zu groß"
+      },
+      "radius": "Radius des Wracks etwa {{wreck}} m, das Schiff schafft bis {{limit}} m.",
+      "limit": "bis {{n}} m Radius",
+      "who": "Wer es zerlegen kann",
+      "yield": "Was ungefähr herauskommt",
+      "ownRuns": "Dein Schnitt je Wrack (bisher {{n}})",
+      "basis": {
+        "measured": "Von Spielern an genau diesem Rumpf gemessen, ganz abgeschabt.",
+        "between": "Geschätzt aus der Masse, zwischen zwei gemessenen Rümpfen.",
+        "none": "Für diese Größe hat niemand gemessen."
+      },
+      "cmRaw": "Entsteht beim Zerlegen des Rahmens mit deinem Schiff und muss in die Raffinerie. Eine belegte Menge gibt es nicht.",
+      "cmAny": "Kommt aus dem Rahmen. Wähl dein Bergungsschiff, dann steht hier das Rohmaterial.",
+      "hint": "Wähl das Wrack vor dir, dann siehst du, welches Schiff es zerlegt.",
+      "radiusNote": "Der Radius ist aus den Maßen des Schiffs gerechnet, das Spiel zeigt ihn nicht. Schiffswerte:",
+      "loading": "Schiffe werden geladen …",
+      "order": "Reihenfolge am Wrack",
+      "step": {
+        "secure": {
+          "label": "Sichern",
+          "body": "Umgebung scannen, Fracht und lose Kisten zuerst herausholen."
+        },
+        "parts": {
+          "label": "Bauteile ausbauen",
+          "body": "Waffen und Komponenten mit dem Traktorstrahl lösen, solange der Rumpf steht."
+        },
+        "hull": {
+          "label": "Hülle abschaben",
+          "body": "Bringt RMC und geht nur, solange noch Hülle da ist."
+        },
+        "frame": {
+          "label": "Rahmen zerlegen",
+          "body": "Erst zum Schluss: Was noch im Wrack steckt, ist danach weg."
+        }
+      },
+      "partsLost": "Der Rahmen ist zerlegt, die Bauteile waren nicht abgehakt. Was noch drin war, ist verloren.",
+      "reset": "Haken zurücksetzen",
+      "toRuns": "Ins Fahrtenbuch",
+      "orderNote": "Reihenfolge nach dem Star Citizen Wiki (CC BY-SA 4.0)."
+    },
+    "runs": {
+      "now": "Diese Fahrt",
+      "since": "seit {{at}}",
+      "time": "{{h}} h {{m}} min",
+      "wrecks": "Wracks: {{n}}",
+      "cm": "Strukturmaterial (SCU)",
+      "parts": "Bauteile (aUEC)",
+      "add": "Wrack eintragen",
+      "stop": "Fahrt beenden",
+      "hint": "Starte eine Fahrt und trag jedes Wrack ein. Daraus entsteht dein Ertrag je Stunde und je Wracktyp.",
+      "start": "Fahrt starten",
+      "stats": "Dein Schnitt je Wracktyp",
+      "times": "{{n}}-mal",
+      "partsValue": "Bauteile {{n}} aUEC",
+      "list": "Bisherige Fahrten",
+      "perHour": "{{n}} {{unit}}/h",
+      "sold": "Verkauft für (aUEC)",
+      "remove": "Löschen",
+      "removeTitle": "Fahrt löschen?",
+      "removeBody": "Die Fahrt und ihre Wracks verschwinden auch aus deinem Schnitt.",
+      "empty": "Noch keine beendete Fahrt.",
+      "more": "{{n}} weitere zeigen",
+      "loading": "Fahrten werden geladen …",
+      "loadError": "Deine Fahrten konnten nicht geladen werden."
+    },
+    "session": {
+      "title": "Gemeinsame Sitzung",
+      "subtitle": "Ein Abend mit der Crew: Steine, Raffinerie-Aufträge und Wracks auf einer Seite, für alle mit dem Code.",
+      "openSub": "Läuft. Alles hier sehen alle Mitglieder.",
+      "closedSub": "Beendet. Lesen geht noch 30 Tage.",
+      "join": {
+        "title": "Beitreten",
+        "code": "Code",
+        "role": "Deine Rolle",
+        "roleAny": "Später wählen",
+        "go": "Beitreten",
+        "hint": "Den Code gibt dir, wer schon in der Sitzung ist. Die anderen sehen deinen Anzeigenamen."
+      },
+      "create": {
+        "title": "Neue Sitzung",
+        "name": "Name",
+        "einsatz": "Einsatz",
+        "noEinsatz": "Ohne Einsatz",
+        "kind": "Art der Sitzung",
+        "go": "Sitzung starten",
+        "hint": "Mit einem Einsatz finden alle, mit denen du ihn teilst, die Sitzung auch ohne Code."
+      },
+      "mine": "Deine offenen Sitzungen",
+      "changed": "zuletzt {{at}}",
+      "none": "Du bist gerade in keiner Sitzung.",
+      "loading": "Sitzung wird geladen …",
+      "toList": "Alle Sitzungen",
+      "toBoard": "Zur Raffinerie-Übersicht",
+      "toEinsatz": "Zum Einsatz",
+      "invite": "Einladen",
+      "inviteHint": "Code ansagen oder Link schicken. Eine Sitzung endet von selbst, wenn 24 Stunden nichts passiert.",
+      "copy": "Link kopieren",
+      "copied": "Kopiert",
+      "renew": "Neuer Code",
+      "closed": "Sitzung beendet",
+      "closedBody": "Aus jedem Raffinerie-Auftrag kann ein Crew-Auftrag werden. Dort wird verkauft und ausgezahlt.",
+      "close": "Sitzung beenden",
+      "closeTitle": "Sitzung beenden?",
+      "closeBody": "Danach kann niemand mehr etwas eintragen oder beitreten. Das lässt sich nicht zurücknehmen.",
+      "leave": "Verlassen",
+      "leaveTitle": "Sitzung verlassen?",
+      "leaveBody": "Deine Einträge bleiben stehen. Mit dem Code kommst du wieder hinein.",
+      "members": "Crew ({{n}})",
+      "shareMode": "Aufteilung",
+      "shareHint": "Die Prozente sind die Abmachung für später, kein Geldbetrag.",
+      "owner": "Leitung",
+      "left": "nicht mehr dabei",
+      "units": "Anteile von {{name}}",
+      "removeMember": "Entfernen",
+      "removeMemberTitle": "{{name}} entfernen?",
+      "removeMemberBody": "{{name}} sieht die Sitzung dann nicht mehr und kann auch mit dem Code nicht zurück.",
+      "add": "Eintragen",
+      "form": {
+        "rock": "Stein",
+        "job": "Raffinerie-Auftrag",
+        "wreck": "Wrack"
+      },
+      "unknownOre": "Noch unbekannt",
+      "rocks": "Anzahl",
+      "note": "Notiz",
+      "minutes": "Laufzeit (Min.)",
+      "fromOrder": "Eigenen Auftrag teilen",
+      "fromOrderNone": "Auftrag wählen",
+      "addGo": "Für alle eintragen",
+      "addHint": "Ein Raffinerie-Auftrag zählt ab dem Eintragen.",
+      "entries": {
+        "rock": "Steine",
+        "job": "Raffinerie",
+        "wreck": "Wracks"
+      },
+      "noEntries": "Noch nichts eingetragen.",
+      "done": "{{name}} erledigt",
+      "removeEntry": "Löschen",
+      "removeEntryTitle": "„{{name}}“ löschen?",
+      "makeOrder": "Crew-Auftrag anlegen",
+      "orderMade": "Zum Crew-Auftrag",
+      "signalOf": "Signal {{n}}",
+      "massOf": "{{n}} kg",
+      "resistanceOf": "Widerstand {{n}} %",
+      "open": "Offene Sitzungen",
+      "openOne": "Zur Sitzung",
+      "people": "dabei: {{n}}",
+      "startFor": "Sitzung starten"
     }
   }
 }

@@ -7482,6 +7482,19 @@
       "notAFriend": "You can only share with friends who have an account.",
       "notInCrew": "You can only share with friends who are in the crew of this order.",
       "notSold": "You can confirm the payout once the order is sold."
+    },
+    "salvageRun": {
+      "limit": "Your run log is full (300 runs). Delete an old run."
+    },
+    "crewSession": {
+      "login-required": "Sign in to use a session.",
+      "not-found": "This session does not exist. Check the code.",
+      "closed": "This session is closed.",
+      "not-a-member": "You are no longer in this session.",
+      "not-allowed": "Only the session’s host or whoever added it may do that.",
+      "full": "The limit is reached: too many members, entries or open sessions.",
+      "too-many-tries": "Too many wrong codes. Try again in an hour.",
+      "invalid": "Something is missing or a value does not fit."
     }
   },
   "mining": {
@@ -7595,7 +7608,8 @@
       "netEstimate": "Profit (estimate)",
       "emptyDone": "Nothing paid out yet",
       "loading": "Loading orders …",
-      "loadError": "The crew orders could not be loaded."
+      "loadError": "The crew orders could not be loaded.",
+      "tools": "Tools"
     },
     "edit": {
       "title": "New crew order",
@@ -7659,7 +7673,9 @@
           "off": "Without a refinery: collected, sold, paid out. Switch over when raw structural salvage is processed first.",
           "on": "Raw structural salvage goes to the refinery: station, method, fee and run time as in mining. RMC and Construction Materials still sell directly."
         }
-      }
+      },
+      "startedAt": "Handed in: {{at}}. The run time counts from then.",
+      "startNow": "Count from now"
     },
     "payout": {
       "gross": "Sale",
@@ -10946,7 +10962,8 @@
       "release": "Give up slot",
       "answer": "Your answer",
       "from": "from",
-      "steps": "Steps"
+      "steps": "Steps",
+      "viaGroups": "via {{names}}"
     },
     "rsvp": {
       "yes": "Yes",
@@ -11680,6 +11697,415 @@
       "sc-wiki": "From the game data of the Star Citizen Wiki. Last checked: {{date}}.",
       "community": "Measured and collected by players. Last checked against its source: {{date}}.",
       "unverified": "Unverified: game {{v}} is live by now, the value comes from an older patch."
+    }
+  },
+  "industry": {
+    "title": {
+      "mining": "Mining",
+      "salvage": "Salvage"
+    },
+    "activityAria": "Mining or salvage",
+    "stepsAria": "Steps of the evening",
+    "activity": {
+      "mining": "Mining",
+      "salvage": "Salvage"
+    },
+    "toSession": "Shared session",
+    "toOrders": "Crew work orders",
+    "material": "Material",
+    "wikiCredit": "Locations and ore values: Star Citizen Wiki,",
+    "oldestPrice": "Oldest price used:",
+    "step": {
+      "find": {
+        "label": "Find",
+        "sub": "Where is the ore you are looking for?"
+      },
+      "rock": {
+        "label": "Check a rock",
+        "sub": "What is the scanner telling you, and can your laser break the rock?"
+      },
+      "worth": {
+        "label": "Is it worth it?",
+        "sub": "What your haul brings after refining, and what you need of it yourself."
+      },
+      "refinery": {
+        "label": "Refinery",
+        "sub": "What is where, and when it is ready."
+      },
+      "sell": {
+        "label": "Sell",
+        "sub": "Who pays most, and who is on your way."
+      },
+      "wreck": {
+        "label": "Wreck",
+        "sub": "Which ship takes it apart, roughly what comes out, and in which order."
+      },
+      "runs": {
+        "label": "Run log",
+        "sub": "Your salvage runs: yield per hour and per wreck type."
+      }
+    },
+    "group": {
+      "ore": "Ores",
+      "gem": "Gems",
+      "salvage": "Salvage"
+    },
+    "ships": {
+      "own": "Your ships",
+      "all": "All ships",
+      "owned": "Yours"
+    },
+    "setting": {
+      "asteroids": "Asteroids",
+      "cluster": "Asteroid cluster",
+      "surface": "Surface",
+      "cave": "Cave"
+    },
+    "here": {
+      "title": "What is here?",
+      "place": "Place",
+      "any": "No place chosen",
+      "none": "No deposits are known for this place.",
+      "hint": "Choose a place to see what occurs there, and how often."
+    },
+    "find": {
+      "title": "What are you looking for?",
+      "quality": "Minimum quality",
+      "qualityTip": "Quality from 1 to 1000. Places where the ore never reaches it are left out.",
+      "qualityAny": "any",
+      "system": "System",
+      "systemAny": "All systems",
+      "signal": "Signal {{n}} per rock",
+      "cluster": "{{min}} to {{max}} rocks together",
+      "resistance": "Resistance {{n}} %",
+      "toCodex": "View in the Codex",
+      "where": "Where to find {{name}}",
+      "error": "The locations could not be loaded.",
+      "rule": "Sorted by the chance of meeting a rock with this material there.",
+      "share": "{{n}} % of the rocks",
+      "content": "{{min}} to {{max}} % of the rock",
+      "best": "quality up to {{n}}",
+      "inside": "sits inside {{name}} there",
+      "areas": "areas: {{names}}",
+      "more": "Show {{n}} more places",
+      "noneFiltered": "No place matches this filter. Lower the minimum quality or choose all systems.",
+      "none": "No location is known for this material.",
+      "loading": "Loading locations …",
+      "toRock": "Rock in front of you? Check it"
+    },
+    "scan": {
+      "title": "What is this signal?",
+      "signal": "Scan signal",
+      "placeTip": "With the place, the materials that really occur there come first.",
+      "count": {
+        "rock": "{{n}} rocks",
+        "rockOne": "1 rock",
+        "panel": "{{n}} hull panels",
+        "panelOne": "1 hull panel",
+        "wreck": "{{n}} wrecks of this size",
+        "wreckOne": "A wreck of this size"
+      },
+      "unusual": "Unusually many: the game normally puts at most {{n}} together.",
+      "notHere": "According to the game data this does not occur at your place.",
+      "take": "Continue with {{name}}",
+      "near": "No exact match. The closest are:",
+      "none": "Nothing known matches this signal.",
+      "also": "Also matches:",
+      "would": "would be {{n}}",
+      "hint": "Type the number the scanner shows at the rock.",
+      "toWorth": "On to “Is it worth it?”"
+    },
+    "crack": {
+      "title": "Can you break it?",
+      "mass": "Mass (kg)",
+      "resistance": "Resistance (%)",
+      "instability": "Instability",
+      "gearError": "Ships and gear could not be loaded.",
+      "ship": "Ship {{n}}",
+      "shipNone": "Choose a ship",
+      "removeShip": "Remove ship",
+      "laser": "Laser {{n}}",
+      "empty": "empty",
+      "module": "Module {{n}}",
+      "modules": {
+        "active": "Active modules",
+        "passive": "Passive modules"
+      },
+      "gadget": "Gadget on the rock",
+      "gadgetTip": "A gadget is attached to the rock by hand and changes its values for every laser.",
+      "gadgetNone": "No gadget",
+      "addShip": "Another ship",
+      "verdict": {
+        "yes": "Yes, that is enough",
+        "tight": "It will be close",
+        "no": "No, too weak"
+      },
+      "power": "{{have}} laser power, about {{need}} are needed.",
+      "nothingThrough": "The resistance lets nothing of this gear through.",
+      "maxMass": "At this resistance you can break rocks up to about {{n}} kg.",
+      "withoutActive": "Without the active modules: {{verdict}}.",
+      "helps": {
+        "yes": "With {{name}} it works.",
+        "tight": "With {{name}} it will be close."
+      },
+      "together": "{{n}} ships like this together can do it.",
+      "instabilityNow": "Instability with this gear: {{n}}.",
+      "hint": "Enter mass and resistance from the scanner and choose your ship.",
+      "unofficial": "The formula comes from players’ measurements, not from the developer. Gear values:",
+      "loading": "Loading ships and gear …"
+    },
+    "worth": {
+      "haul": "Your haul",
+      "raw": "Raw amount (SCU)",
+      "quality": "Quality",
+      "qualityTip": "From 1 to 1000, shown at the rock and in the cargo hold. It matters for crafting, not for selling.",
+      "remove": "Remove line",
+      "add": "Another material",
+      "noRefinery": "No station chosen",
+      "fee": "Fee (aUEC)",
+      "feeTip": "The refinery terminal shows the fee before you confirm.",
+      "result": "What comes out",
+      "sum": "{{scu}} SCU refined · sale {{gross}} aUEC · fee {{fee}} aUEC",
+      "feeMissing": "The refinery fee is still missing and has not been deducted.",
+      "unpriced": "Without a known price and not counted: {{n}}",
+      "refined": "from {{raw}} SCU raw",
+      "needsUnknown": "Your storage has not loaded yet",
+      "needs": "You need {{wanted}} SCU, {{stored}} are in storage, {{missing}} are missing",
+      "noNeed": "Not on your supply list",
+      "blueprints": "Blueprints using it: {{n}}",
+      "blueprintsMine": "Blueprints using it: {{n}}, of which yours: {{mine}}",
+      "tooLow": "(quality too low for {{n}})",
+      "crafting": {
+        "better": "makes what you build better than standard",
+        "worse": "makes what you build worse than standard",
+        "same": "makes what you build standard"
+      },
+      "advice": {
+        "keep": "Keep",
+        "split": "Keep some, sell the rest",
+        "sell": "Sell",
+        "unknown": "No price known"
+      },
+      "bestBuyer": "Best buyer: {{where}}, {{price}} aUEC/SCU",
+      "toSell": "All buyers",
+      "toOrder": "Create a crew work order",
+      "stations": "Where to refine?",
+      "chosen": "Chosen",
+      "choose": "Choose",
+      "hint": "Enter what is in your cargo hold and the page works out the proceeds."
+    },
+    "sell": {
+      "scu": "Amount (SCU)",
+      "start": "You are at",
+      "startNone": "No place chosen",
+      "target": "You are heading to",
+      "targetTip": "Buyers that cost hardly any detour are then marked as “on the way”.",
+      "targetNone": "No destination",
+      "result": "Buyers of {{name}}",
+      "pays": "{{price}} aUEC per SCU",
+      "total": "{{n}} aUEC for {{scu}} SCU",
+      "onWay": "The best buyer on your way.",
+      "noJump": "The best buyer without a jump to another system.",
+      "noneOnWay": "Nobody on your way buys this. This is the best buyer overall.",
+      "noStart": "The best price overall. Say where you are and the way counts too.",
+      "better": "{{where}} pays more: {{price}} aUEC per SCU.",
+      "cost": "The short way costs you {{n}} aUEC.",
+      "nearby": "distance unknown",
+      "here": "here",
+      "demand": "demand {{n}} SCU",
+      "shownOf": "{{shown}} of {{n}} buyers",
+      "none": "No buyer is known for this material.",
+      "qualityNote": "The sale price does not depend on quality. High quality pays off when crafting.",
+      "tag": {
+        "onWay": "On the way"
+      }
+    },
+    "board": {
+      "noStation": "No station",
+      "state": {
+        "open": "No run time",
+        "running": "Running",
+        "ready": "Ready to collect",
+        "collected": "Collected"
+      },
+      "origin": {
+        "own": "Your order",
+        "shared": "Shared with you",
+        "session": "From the session"
+      },
+      "collect": "Collected",
+      "readyAt": "ready {{at}}",
+      "wasReadyAt": "ready since {{at}}",
+      "noTime": "entered without a run time",
+      "empty": "Nothing is in a refinery right now.",
+      "emptyBody": "This lists the refinery jobs of your crew work orders, of shared orders and of your sessions.",
+      "showPast": "Show {{n}} collected",
+      "clockNote": "The times are based on the run time you copied from the terminal. Only the game says whether a job is really done."
+    },
+    "wreck": {
+      "title": "Your wreck",
+      "wreck": "Wreck",
+      "none": "Choose a ship",
+      "salvager": "Your salvage ship",
+      "salvagerAny": "Not decided",
+      "verdict": {
+        "yes": "Yes, this ship takes it apart",
+        "tight": "Borderline, check it in the game",
+        "no": "No, the wreck is too large",
+        "unknown": "Size unknown"
+      },
+      "short": {
+        "yes": "Can do it",
+        "tight": "Borderline",
+        "no": "Too large"
+      },
+      "radius": "The wreck’s radius is about {{wreck}} m, the ship handles up to {{limit}} m.",
+      "limit": "up to {{n}} m radius",
+      "who": "Who can take it apart",
+      "yield": "Roughly what comes out",
+      "ownRuns": "Your average per wreck ({{n}} so far)",
+      "basis": {
+        "measured": "Measured by players on this very hull, fully scraped.",
+        "between": "Estimated from the mass, between two measured hulls.",
+        "none": "Nobody has measured this size."
+      },
+      "cmRaw": "Comes from taking the frame apart with your ship and has to be refined. There is no documented amount.",
+      "cmAny": "Comes from the frame. Choose your salvage ship to see the raw material here.",
+      "hint": "Choose the wreck in front of you to see which ship takes it apart.",
+      "radiusNote": "The radius is calculated from the ship’s dimensions; the game does not show it. Ship values:",
+      "loading": "Loading ships …",
+      "order": "Order at the wreck",
+      "step": {
+        "secure": {
+          "label": "Secure",
+          "body": "Scan the surroundings, take out cargo and loose boxes first."
+        },
+        "parts": {
+          "label": "Take out the parts",
+          "body": "Remove weapons and components with the tractor beam while the hull still stands."
+        },
+        "hull": {
+          "label": "Scrape the hull",
+          "body": "Yields RMC, and only works while there is hull left."
+        },
+        "frame": {
+          "label": "Take the frame apart",
+          "body": "Last of all: whatever is still inside the wreck is gone afterwards."
+        }
+      },
+      "partsLost": "The frame is apart but the parts were not ticked off. Whatever was still inside is lost.",
+      "reset": "Reset the list",
+      "toRuns": "To the run log",
+      "orderNote": "Order according to the Star Citizen Wiki (CC BY-SA 4.0)."
+    },
+    "runs": {
+      "now": "This run",
+      "since": "since {{at}}",
+      "time": "{{h}} h {{m}} min",
+      "wrecks": "wrecks: {{n}}",
+      "cm": "Structural material (SCU)",
+      "parts": "Parts (aUEC)",
+      "add": "Add wreck",
+      "stop": "End run",
+      "hint": "Start a run and enter each wreck. That gives you your yield per hour and per wreck type.",
+      "start": "Start run",
+      "stats": "Your average per wreck type",
+      "times": "{{n}} times",
+      "partsValue": "parts {{n}} aUEC",
+      "list": "Past runs",
+      "perHour": "{{n}} {{unit}}/h",
+      "sold": "Sold for (aUEC)",
+      "remove": "Delete",
+      "removeTitle": "Delete run?",
+      "removeBody": "The run and its wrecks also disappear from your averages.",
+      "empty": "No finished run yet.",
+      "more": "Show {{n}} more",
+      "loading": "Loading runs …",
+      "loadError": "Your runs could not be loaded."
+    },
+    "session": {
+      "title": "Shared session",
+      "subtitle": "An evening with your crew: rocks, refinery jobs and wrecks on one page, for everyone with the code.",
+      "openSub": "Running. Every member sees everything here.",
+      "closedSub": "Closed. It can still be read for 30 days.",
+      "join": {
+        "title": "Join",
+        "code": "Code",
+        "role": "Your role",
+        "roleAny": "Choose later",
+        "go": "Join",
+        "hint": "Anyone already in the session can give you the code. The others see your display name."
+      },
+      "create": {
+        "title": "New session",
+        "name": "Name",
+        "einsatz": "Operation",
+        "noEinsatz": "No operation",
+        "kind": "Kind of session",
+        "go": "Start session",
+        "hint": "With an operation, everyone you share it with finds the session without a code."
+      },
+      "mine": "Your open sessions",
+      "changed": "last {{at}}",
+      "none": "You are not in a session right now.",
+      "loading": "Loading session …",
+      "toList": "All sessions",
+      "toBoard": "To the refinery board",
+      "toEinsatz": "To the operation",
+      "invite": "Invite",
+      "inviteHint": "Read out the code or send the link. A session ends by itself after 24 hours without a change.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "renew": "New code",
+      "closed": "Session closed",
+      "closedBody": "Every refinery job can become a crew work order. Selling and paying out happen there.",
+      "close": "Close session",
+      "closeTitle": "Close session?",
+      "closeBody": "After that nobody can add anything or join. This cannot be undone.",
+      "leave": "Leave",
+      "leaveTitle": "Leave session?",
+      "leaveBody": "Your entries stay. You can come back with the code.",
+      "members": "Crew ({{n}})",
+      "shareMode": "Split",
+      "shareHint": "The percentages are the agreement for later, not an amount of money.",
+      "owner": "Host",
+      "left": "no longer in it",
+      "units": "Shares of {{name}}",
+      "removeMember": "Remove",
+      "removeMemberTitle": "Remove {{name}}?",
+      "removeMemberBody": "{{name}} will no longer see the session and cannot come back, even with the code.",
+      "add": "Add",
+      "form": {
+        "rock": "Rock",
+        "job": "Refinery job",
+        "wreck": "Wreck"
+      },
+      "unknownOre": "Not known yet",
+      "rocks": "Count",
+      "note": "Note",
+      "minutes": "Run time (min)",
+      "fromOrder": "Share an order of yours",
+      "fromOrderNone": "Choose an order",
+      "addGo": "Add for everyone",
+      "addHint": "A refinery job counts from the moment you add it.",
+      "entries": {
+        "rock": "Rocks",
+        "job": "Refinery",
+        "wreck": "Wrecks"
+      },
+      "noEntries": "Nothing added yet.",
+      "done": "{{name}} done",
+      "removeEntry": "Delete",
+      "removeEntryTitle": "Delete “{{name}}”?",
+      "makeOrder": "Create work order",
+      "orderMade": "To the work order",
+      "signalOf": "Signal {{n}}",
+      "massOf": "{{n}} kg",
+      "resistanceOf": "resistance {{n}} %",
+      "open": "Open sessions",
+      "openOne": "To the session",
+      "people": "in it: {{n}}",
+      "startFor": "Start a session"
     }
   }
 }

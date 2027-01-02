@@ -7,20 +7,15 @@ import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.component';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { hqIndustry } from '../hq-routes';
-import { MATERIALS, materialById } from '../mining/data/work-order-reference';
+import { materialById } from '../mining/data/work-order-reference';
 import { MINING_SECTION_STYLES, MiningNumberPipe } from '../mining/mining.ui';
 import { RatedPlace, rankPlaces, sharesAt } from './data/find';
 import { IndustryNotesService } from './data/industry-notes.service';
 import { ORE_FACTS, oreFacts } from './data/industry-tables';
 import { MiningPlacesService } from './data/mining-places.service';
-import { INDUSTRY_STYLES, IndustryFrameComponent, typed } from './industry.ui';
+import { INDUSTRY_STYLES, IndustryFrameComponent, ORE_OPTIONS, typed } from './industry.ui';
 
 const FIRST = 6;
-
-/** The ores and gems that can be mined, as select entries under their kind. */
-export const ORE_OPTIONS: readonly ScSelectOption[] = (['ship', 'roc', 'fps'] as const).flatMap((kind) =>
-  MATERIALS.filter((m) => oreFacts(m.id)?.kind === kind).map((m) => ({ value: m.id, labelKey: '', label: m.name, groupKey: `mining.kind.${kind}` })),
-);
 
 /**
  * HQ > Mining > Find: where the wanted material stands, best chance first, and the question turned round: what stands

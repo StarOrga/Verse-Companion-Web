@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HqEinsatzService } from '../hq/data/hq-einsatz.service';
+import { HQ_EINSATZ_PARAM } from '../hq/hq-routes';
+import { EinsatzSessionsComponent } from '../hq/industry/session/einsatz-sessions.component';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
@@ -34,7 +37,7 @@ function pickedOf(options: readonly ScSelectOption[], picked: string | null): st
 @Component({
   selector: 'sc-social-einsatz',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, ScDatePipe, ScStepComponent, ScSelectComponent, ScActionDirective, SocialEinsatzSlotsComponent, SocialEinsatzAccessComponent],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, ScDatePipe, ScStepComponent, ScSelectComponent, ScActionDirective, SocialEinsatzSlotsComponent, SocialEinsatzAccessComponent, EinsatzSessionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sc-card section" id="social-einsatz">
@@ -140,12 +143,13 @@ function pickedOf(options: readonly ScSelectOption[], picked: string | null): st
       @if (social.sharedEinsaetze().length > 0) {
         <ul class="shared">
           @for (e of social.sharedEinsaetze(); track e.einsatz_id) {
-            <li class="shared-row">
+            <li class="shared-row" [class.asked]="e.einsatz_id === asked()" [attr.data-einsatz]="e.einsatz_id">
               <strong>{{ e.title }}</strong>
               <span class="by">
                 {{ 'social.einsatz.from' | translate }}
                 <a [routerLink]="ownerPath(e)">{{ e.owner_name || e.owner_handle || '—' }}</a>
               </span>
+              @if (e.group_names?.length) { <span class="by">{{ 'social.einsatz.viaGroups' | translate: { names: e.group_names!.join(', ') } }}</span> }
               @if (e.planned_at) { <span class="by when">{{ e.planned_at | scDate: 'datetime' }}</span> }
               @if (e.steps.length > 0) {
                 <div class="steps" role="list" [attr.aria-label]="'social.einsatz.steps' | translate">
@@ -179,6 +183,7 @@ function pickedOf(options: readonly ScSelectOption[], picked: string | null): st
                     </button>
                   }
                 </div>
+                <sc-einsatz-sessions [einsatzId]="e.einsatz_id" />
               }
             </li>
           }
@@ -206,6 +211,7 @@ function pickedOf(options: readonly ScSelectOption[], picked: string | null): st
     .ans-yes { color: var(--sc-success); }
     .ans-no { color: var(--sc-fg-2); }
     .shared-row { padding: 10px 0; border-bottom: 1px solid var(--sc-border); }
+    .shared-row.asked { border-left: 2px solid var(--sc-accent); padding-left: 12px; }
     .by { color: var(--sc-fg-2); margin-left: 8px; }
     .by a { color: var(--sc-accent); }
     .by a:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
@@ -220,6 +226,10 @@ export class SocialEinsatzComponent implements OnInit {
   private readonly teams = inject(TeamsService);
 
   readonly answers = RSVP_ANSWERS;
+
+  /** `/social?einsatz=<id>`: the one shared operation the reader came for (the desktop app links to it). */
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
+  protected readonly asked = computed(() => this.query()?.get(HQ_EINSATZ_PARAM) ?? null);
 
   readonly einsatz = signal<string | null>(null);
   readonly friend = signal<string | null>(null);
@@ -277,6 +287,15 @@ export class SocialEinsatzComponent implements OnInit {
     effect(() => {
       const id = this.audienceOptions().length > 0 ? this.einsatzId() : null;
       if (id) untracked(() => void this.loadOwnCrew());
+    });
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const injector = inject(Injector);
+    let shownFor: string | null = null;
+    effect(() => {
+      const id = this.asked();
+      if (!id || id === shownFor || !this.social.sharedEinsaetze().some((e) => e.einsatz_id === id)) return;
+      shownFor = id;
+      afterNextRender(() => host.querySelector('.shared-row.asked')?.scrollIntoView({ block: 'center' }), { injector });
     });
   }
 

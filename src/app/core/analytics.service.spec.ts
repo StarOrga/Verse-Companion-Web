@@ -1,7 +1,7 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../environments/environment';
-import { AnalyticsService, FLAGS_TIMEOUT_MS, pageviewUrl } from './analytics.service';
+import { AnalyticsService, FLAGS_TIMEOUT_MS, pageviewUrl, scrubPageUrls } from './analytics.service';
 import { ConsentService } from './consent.service';
 
 /**
@@ -130,5 +130,20 @@ describe('pageviewUrl', () => {
     expect(new URL(pageviewUrl('/verse/gallery', 'https://sc-companion.vercel.app')).host).toBe(
       'sc-companion.vercel.app',
     );
+  });
+});
+
+describe('scrubPageUrls', () => {
+  const O = 'https://sc-companion.vercel.app';
+  it('cuts the address the library adds to every event, also where it stores it as the first one', () => {
+    const e = scrubPageUrls({ properties: { $current_url: `${O}/hq/session#ABCD2345`, $referrer: 'https://example.org/?q=1', n: 1 }, $set_once: { $initial_current_url: `${O}/login?redirect=%2Fhq%2Fsession%23ABCD2345` } }, O);
+    expect(e).toEqual({ properties: { $current_url: `${O}/hq/session`, $referrer: 'https://example.org/?q=1', n: 1 }, $set_once: { $initial_current_url: `${O}/login` } });
+  });
+  it('joins the heatmap points of one page', () => {
+    const e = scrubPageUrls({ properties: { $heatmap_data: { [`${O}/a?x=1`]: [1], [`${O}/a#y`]: [2], [`${O}/b`]: [3] } } }, O);
+    expect(e.properties.$heatmap_data as unknown).toEqual({ [`${O}/a`]: [1, 2], [`${O}/b`]: [3] });
+  });
+  it('lets a dropped event stay dropped', () => {
+    expect(scrubPageUrls(null, O)).toBeNull();
   });
 });

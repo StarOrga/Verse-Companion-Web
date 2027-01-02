@@ -11,7 +11,7 @@
 -- behaves as before. Runs in begin ... rollback as the real roles.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(49);
 
 insert into auth.users (id, email, created_at)
 select ('00000000-0000-4000-a000-0000000d00' || lpad(to_hex(i), 2, '0'))::uuid,
@@ -108,6 +108,7 @@ select throws_ok($$ select public.set_group_member_role((select v::uuid from t_c
                     '00000000-0000-4000-a000-0000000d0002', 'owner') $$,
   'P0002', 'group_not_found', 'a member cannot promote themselves');
 select is((select count(*)::int from public.list_einsaetze_shared_with_me()), 1, 'u2 sees the group Einsatz');
+select is((select group_names from public.list_einsaetze_shared_with_me()), array['Test Crew'], 'and through which group');
 select is(
   (public.respond_einsatz('00000000-0000-4000-a000-0000000d1001', 'yes',
      ((public.get_einsatz_crew('00000000-0000-4000-a000-0000000d1001'))->'slots'->0->>'id')::uuid))->'counts'->>'yes',
