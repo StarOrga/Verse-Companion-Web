@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const WORKER = 'https://sc-assets.sc-assets-worker.workers.dev/codex-locale';
+const WORKER = 'https://verse-companion-assets.vercel.app/codex-locale';
 const SUPABASE = 'https://hcnqhvzlavdycidqyaai.supabase.co';
 const MENU_KEY = /^(pause|frontend|mainmenu)/i;
 

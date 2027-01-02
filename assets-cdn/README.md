@@ -1,10 +1,10 @@
 # assets-cdn: public read path for the Backblaze B2 bucket
 
-Not live yet. It replaces `cloudflare/assets-worker` when the files move from Cloudflare R2 to the private
-B2 bucket `verse-companion-assets` (EU Central). Until then the site keeps reading through the Worker.
+Live since 2027-01-02: the site reads the private B2 bucket `verse-companion-assets` (EU Central) through it.
+Before that it was `cloudflare/assets-worker` with Cloudflare R2, which stays as the way back until R2 is closed.
 
-Same paths, same content types and same CORS as the Worker, so the switch is one base URL
-(`assets.r2BaseUrl`) plus the CSP hosts in `vercel.json`. Both read paths take the public key shapes from
+Same paths, same content types and same CORS as the Worker, so a switch is one base URL
+(`assets.r2BaseUrl`); the CSP in `vercel.json` allows both hosts. Both read paths take the public key shapes from
 `lib/keys.js`. `diag/`, `translation-work/`, `translation-tm/` and `translation-overlay/` are never served.
 
 ## Why a Vercel project of its own
@@ -42,7 +42,7 @@ Free means only, from the outside in:
 What is left: many IPs at once, asking for names that do not exist, can still use up the day's reads. That costs nothing; files the CDN does not hold
 are then missing until 00:00 GMT. Signed short-lived links would not help, the site has to hand them to everybody.
 
-## Open before the switch
+## Measured
 
 - Measured 2026-12-31 with nine real files up to 8.7 MB (the largest the site loads): first read from B2, every
   further one from the CDN, bytes identical; `Range` and `If-None-Match` are answered by the CDN. Each deployment

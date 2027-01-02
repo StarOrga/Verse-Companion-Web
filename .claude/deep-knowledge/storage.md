@@ -545,6 +545,11 @@ while a translation job runs: job rows are shared, its files are not. The worker
 (`checkHost`) and ends when it is another one. Order for a switch either way: no open job (`awaiting_approval` is fine,
 copy its files), copy what changed, then all secrets (Supabase and GitHub) in one go. The names keep "R2" until R2 is gone.
 
+**Switched 2027-01-02.** The site reads `https://verse-companion-assets.vercel.app` (`assets.r2BaseUrl`); in Supabase the
+four `B2_*` secrets stand together with `ASSETS_PUBLIC_URL` and `ASSETS_BASE_URL` (same address: what the functions
+verify and hand out). Way back while R2 exists: copy what changed back, remove these six and the two GitHub `B2_*`
+secrets, set `r2BaseUrl` to the Worker again (its host is still in the CSP). The function defaults still name the Worker.
+
 - **Limits per day** (reset 00:00 UTC, both buckets together): 2 500 Class B (GET, HEAD), 2 500 Class C (list), 1 GB
   download; 10 GB storage. PUT and DELETE are Class A, free. Tight are B and C, not storage (2.2 GB, 28 644 objects).
 - **Site**: `assets-cdn/`, a Vercel function behind the CDN, a project of its own. It needs the larger half of B.
