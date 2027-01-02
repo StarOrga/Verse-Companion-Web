@@ -209,7 +209,7 @@ const STRUCTURAL_PORT =
 // Two more ports that only MENTION a block (feedback #541): the power relay that
 // feeds it (`hardpoint_relay_turrets`, `hardpoint_relay_escapepod_left`) and the
 // capacitor pool it draws from (`hardpoint_weapon_regen_pool_turrets`). Both read
-// as one more remote turret, gun or pod on 28 ships of LIVE 5.0.0.
+// as one more remote turret, gun, rack or pod on 32 ships of LIVE 5.0.0.
 const SUPPLY_PORT = /(^|_)relay(_|$)|regen_?pool/i;
 
 // Hull furniture identified by WHAT IS BOLTED IN, for ports whose NAME names a

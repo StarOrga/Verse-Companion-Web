@@ -15,6 +15,8 @@
 //   * GROUP: turrets a reader cannot tell apart (name, size, grade, load) are one
 //     row, whatever side or deck their class names spell.
 
+import { shipPortFamily } from './ship-module-sections';
+
 export type RemoteTurretRole = 'turret' | 'pointDefense' | 'camera';
 
 /** Reading order inside the block: what is crewed from a station first, the cameras last. */
@@ -49,8 +51,9 @@ export function remoteTurretNameKey(
 }
 
 /**
- * The stock identity of a turret row. The sub-port names are part of it: a swap on
- * a grouped row addresses the same sub-port on every turret it stands for.
+ * The stock identity of a turret row. The sub-port names are part of it,
+ * side-neutral like everything else: a swap on a grouped row addresses the same
+ * seat on every turret it stands for.
  */
 export function remoteTurretGroupKey(turret: {
   role: RemoteTurretRole;
@@ -69,7 +72,7 @@ export function remoteTurretGroupKey(turret: {
     turret.size ?? '',
     turret.grade ?? '',
     turret.load,
-    [...turret.subPorts].sort().join('+'),
+    turret.subPorts.map(shipPortFamily).sort().join('+'),
     turret.stats,
   ].join('|');
 }
