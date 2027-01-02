@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   OnDestroy,
@@ -595,6 +596,7 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
   readonly screenshots = inject(PageScreenshotService);
   private readonly ta = viewChild<ElementRef<HTMLTextAreaElement>>('ta');
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly seeds = inject(FeedbackComposerSeedService);
   /** Reference spots on the page (feedback #243) put their line into this box. */
   readonly spots = inject(FeedbackSpotService);
@@ -1240,7 +1242,9 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
    * in front of the text. `keepCaret`: the field already has focus — leave the caret alone.
    */
   private focusAtEnd(keepCaret = false): void {
-    if (keepCaret) return;
+    // Callers awaited an image, a capture or the draft store; on a box closed meanwhile
+    // afterNextRender throws NG0911 (#573).
+    if (keepCaret || this.destroyRef.destroyed) return;
     afterNextRender(() => this.caretToEnd(), { injector: this.injector });
   }
 

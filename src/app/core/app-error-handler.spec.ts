@@ -64,6 +64,50 @@ describe('AppErrorHandler', () => {
     expect(fakeClient.captureException).toHaveBeenCalledTimes(10);
   });
 
+  describe('the "ResizeObserver loop" browser notice (#563)', () => {
+    const completed = 'ResizeObserver loop completed with undelivered notifications.';
+    const limit = 'ResizeObserver loop limit exceeded';
+
+    it.each([
+      completed,
+      limit,
+      `Uncaught ${limit}`,
+      `Uncaught Error: ${completed}`,
+      `Error: ${completed}`,
+      `An ErrorEvent with no error occurred. See Error.cause for details: ${completed}`,
+    ])('logs but never sends: %s', (message) => {
+      consent.acceptAll();
+      const err = new Error(message);
+      handler.handleError(err);
+      handler.handleError(message);
+      expect(console.error).toHaveBeenCalledTimes(2);
+      const [label, ctx] = vi.mocked(console.error as Mock).mock.calls[0];
+      expect(label).toBe('[app] unhandled error');
+      expect((ctx as { error: unknown }).error).toBe(err);
+      expect(fakeClient.captureException).not.toHaveBeenCalled();
+    });
+
+    it('takes none of the 10 report slots', () => {
+      consent.acceptAll();
+      handler.handleError(new Error(completed));
+      handler.handleError(new Error(limit));
+      for (let i = 0; i < 10; i++) handler.handleError(new Error(`e${i}`));
+      expect(fakeClient.captureException).toHaveBeenCalledTimes(10);
+    });
+
+    it.each([
+      "Failed to construct 'ResizeObserver': parameter 1 is not of type 'Function'.",
+      'ResizeObserver is not defined',
+      `Chart failed after ${limit}`,
+      `${limit} while drawing the chart`,
+    ])('still sends a real error: %s', (message) => {
+      consent.acceptAll();
+      handler.handleError(new Error(message));
+      expect(fakeClient.captureException).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(fakeClient.captureException).mock.lastCall![0].message).toBe(message);
+    });
+  });
+
   it('never throws, even when the analytics service does', () => {
     consent.acceptAll();
     fakeClient.captureException.mockImplementation(() => {

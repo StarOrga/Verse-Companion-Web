@@ -4,11 +4,25 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.332.12] - 2027-01-01
+## [0.332.15] - 2027-01-02
 
-### Changed
-- Files: translations and 3D uploads need far fewer reads from the file storage, in preparation for the move to Backblaze. Nothing switches yet.
-- Data Uploader 0.93.0: sends model lists and ship drawings together with the confirmation, so the server need not read them back.
+### Added
+- Ship page: descriptions the game ships without your language now appear translated in the wording of the game texts, for signed-in users; German covers almost every ship. → /codex?kind=ship
+
+## [0.332.14] - 2027-01-02
+
+### Fixed
+- Ship package upload: a short outage of the storage usage check no longer stops the upload, it is asked a second time; repeated refusals are reported to the team.
+
+## [0.332.13] - 2027-01-02
+
+### Fixed
+- Feedback box: closing it while a picture, a page screenshot or a saved draft is still loading no longer causes an error. → /
+
+## [0.332.12] - 2027-01-02
+
+### Fixed
+- Error reports: the browser's harmless "ResizeObserver loop" notice is no longer sent as an app error.
 
 ## [0.332.11] - 2027-01-01
 

@@ -347,6 +347,27 @@ The website reads `translation-overlay/<lang>/rooms.json` (written with every `l
 `translation-overlay?lang=de&ns=rooms`. It appears with the first publish or seed import after the
 orchestrator deploy.
 
+## Ship descriptions (`descriptions.json`)
+
+Written with every `latest.json`, like `rooms.json` (ARCHITECTURE.md § Ship descriptions). A language whose
+`latest.json` is older than the deploy has no slice until its next publish or overlay pass. An overlay pass
+can be ordered by hand; it reads the published tables and the TM, calls no model and asks for no other pass,
+so it costs nothing:
+
+```sql
+with ins as (
+  insert into public.translation_passes (kind, lang, reason, token)
+  select 'overlay', l, 'backfill', 'descriptions:580' from unnest(array['de','it','ja','pt-BR','ru']) l
+  on conflict do nothing returning lang)
+update public.translation_passes p set again = true, next_state = '{}'::jsonb
+ where p.kind = 'overlay' and p.status = 'open' and p.source_id is null
+   and p.lang in ('de','it','ja','pt-BR','ru') and p.lang not in (select lang from ins);
+```
+
+Only for languages that have a published overlay: for another one it would publish the first. The fast lane
+picks the passes up within seconds (about 37 slices each). A pass or job that was between `join` and
+`assemble` at the deploy joins its parts again, because the old ones lack the slice.
+
 ## Community seed ops (concept 2026-11-08)
 
 All with an admin JWT or the service role (`sync_sources` also with the publishable key, for pg_cron):
@@ -403,7 +424,7 @@ walks are the two of "A job runs in slices": `rows` by key, then one hash digit 
 | Kind | Asked for by | Phases | Slices on a table of 150 shards |
 |---|---|---|---|
 | `seed` | `import_seed`, `sync_sources` | `start` · `fetch` (download; the text is stored in pieces of whole lines as it arrives) · `split` (one piece per slice: its lines by key group) · `scan` (8 shards: votes per English text, bucketed by first hash digit) · `apply` (one digit: decide - kept in `dec-<digit>` so a repeated slice decides nothing twice - and write its 16 TM shards) · `arbitrate` (one digit: its conflicts to the arbiter) · `finish` (coverage) · `follow` (asks for `overlay`, then `learn`, each with a token) · `cleanup` | about 53 |
-| `overlay` | a finished import | `start` · `rows` (8 shards) · `join` (one digit: the entries the TM can fill, as a piece of JSON text) · `assemble` (join the 16 pieces, write `<build>.json`, `latest.json`, `rooms.json`) · `cleanup` | about 37 |
+| `overlay` | a finished import | `start` · `rows` (8 shards) · `join` (one digit: the entries the TM can fill, as a piece of JSON text) · `assemble` (join the 16 pieces, write `<build>.json`, `latest.json`, `rooms.json`, `descriptions.json`) · `cleanup` | about 37 |
 | `learn` | a publish, a finished import, `op: learn` | `start` (answered cards, codex names) · `rows` (8 shards) · `mine` (one digit: term votes, style counts, name counts) · `plan` (style, promotions, contested terms) · `insert` (500 glossary rows) · `detect` (one digit, only when the plan asks: example lines, lines missing a CIG term) · `submit` (Haiku, align, then web research + arbiter) · `cleanup` | about 40 |
 
 - **Same result as one run.** Everything a slice computes merges: votes and counts add up, the smallest key

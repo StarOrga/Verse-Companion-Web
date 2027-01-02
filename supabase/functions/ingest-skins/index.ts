@@ -55,8 +55,8 @@
 //   426 uploader_outdated
 //   500 server_misconfigured | sign_failed | commit_failed | prune_failed
 //       (a database refusal, or Supabase Storage)
-//   503 r2_usage_unknown (R2 mode only: usage could not be read — fail closed;
-//       a reading up to 24 h old (same month) bridges an Analytics outage)
+//   503 r2_usage_unknown (R2 mode only: usage could not be read, asked twice — fail closed;
+//       reported as `server:storage_refusal`, not as an error; a reading up to 24 h old (same month) bridges an Analytics outage)
 //   503 sign_failed | commit_failed | prune_failed with `transient: true` +
 //       Retry-After (R2 mode only: R2 refused or timed out; retry the call)
 //   507 storage_quota_exceeded | r2_free_tier_guard (R2 mode only)
@@ -114,7 +114,7 @@ import {
   parseBlueprintObjects,
 } from './_blueprints.ts';
 import { withPosthog } from '../_shared/posthog.ts';
-import { DbError, r2Failure } from './_r2-failure.ts';
+import { DbError, gateRefusal, r2Failure } from './_r2-failure.ts';
 
 // No generated Database types here: an any-schema client keeps rows usable instead of `never`.
 // deno-lint-ignore no-explicit-any
@@ -179,7 +179,7 @@ type R2 = NonNullable<ReturnType<typeof r2FromEnv>>;
 async function r2Gate(r2: R2): Promise<Response | null> {
   try {
     const refusal = await writeRefusal(r2);
-    return refusal ? json({ error: refusal.code, message: refusal.message }, refusal.status) : null;
+    return refusal ? gateRefusal(refusal, CORS) : null;
   } catch (e) {
     return r2Failed('sign_failed', e);
   }

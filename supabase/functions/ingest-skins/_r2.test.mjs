@@ -11,7 +11,7 @@ register(
       return n(s, c);
     }`),
 );
-const { BUCKET_BYTES_TTL_MS, bucketBytes, listObjects, resetBucketBytesCache } = await import('./_r2.ts');
+const { BUCKET_BYTES_TTL_MS, bucketBytes, listObjects, readUsage, resetBucketBytesCache, writeRefusal } = await import('./_r2.ts');
 
 const xml = (size) =>
   `<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>a</Key><Size>${size}</Size></Contents></ListBucketResult>`;
@@ -72,5 +72,60 @@ describe('bucketBytes cache', () => {
     assert.equal(await bucketBytes(cfg, 1000, 7), 7);
     assert.equal(await bucketBytes(cfg, 1001, 7), 7);
     assert.equal(calls.n, 2);
+  });
+});
+
+// In this order: the isolate keeps its last good reading, so the refusals come before the first success.
+describe('usage reading', () => {
+  const cfg = { ...make([ok(0)]).cfg, analyticsToken: 't', quotaBytes: 1e9 };
+  const status = (s) => () => new Response('', { status: s });
+  const usage = () => Response.json({ data: { viewer: { accounts: [{ storage: [], ops: [] }] } } });
+  const timeout = () => { throw new DOMException('Signal timed out.', 'TimeoutError'); };
+  const reset = () => { throw new TypeError('connection reset'); };
+
+  /** Runs `fn` with these Analytics answers, one per call; `calls` counts them. */
+  async function withAnswers(answers, fn) {
+    const original = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => answers[calls++]();
+    try {
+      return { result: await fn(), calls };
+    } finally {
+      globalThis.fetch = original;
+    }
+  }
+
+  for (const [name, answers, reason] of [
+    ['5xx', [status(502), status(503)], 'analytics HTTP 503'],
+    ['429', [status(429), status(429)], 'analytics HTTP 429'],
+    ['timeout', [timeout, timeout], 'analytics timeout'],
+    ['network error', [reset, reset], 'analytics: connection reset'],
+  ]) {
+    it(`asks once more after a ${name}, then refuses with the reason`, async () => {
+      const { result, calls } = await withAnswers(answers, () => writeRefusal(cfg));
+      assert.equal(calls, 2);
+      assert.deepEqual(result, { status: 503, code: 'r2_usage_unknown', message: reason });
+    });
+  }
+
+  for (const [name, answer, reason] of [
+    ['403', status(403), /^analytics HTTP 403$/],
+    ['GraphQL error', () => Response.json({ errors: [{ message: 'no access' }] }), /no access/],
+    ['answer that is not JSON', () => new Response('<html>'), /^analytics: /],
+  ]) {
+    it(`does not ask again after a ${name}, and refuses`, async () => {
+      const { result, calls } = await withAnswers([answer], () => writeRefusal(cfg));
+      assert.equal(calls, 1);
+      assert.equal(result.code, 'r2_usage_unknown');
+      assert.match(result.message, reason);
+    });
+  }
+
+  it('goes on when the second try answers', async () => {
+    const { result, calls } = await withAnswers([timeout, usage], () => readUsage(cfg));
+    assert.equal(calls, 2);
+    assert.equal(result.error, null);
+    assert.deepEqual(result.reading.usage, { storageBytes: 0, classA: 0, classB: 0 });
+    assert.equal(await writeRefusal(cfg), null);
   });
 });

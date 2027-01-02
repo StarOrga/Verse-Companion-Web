@@ -14,6 +14,9 @@ import { noteOpenedPage } from '../shell/merkliste/merkliste-opened';
 import { CompareIconComponent } from './compare-icon.component';
 import { ingredientTokenOfCrate } from '../hq/stock/hq-stock-ref';
 import { logWarn } from '../core/log';
+import { normalizeLanguage } from '../core/locale/region.data';
+import type { AppLanguage } from '../core/locale/locale.types';
+import { DescriptionTranslations } from './description-translations';
 import { onRecentHistoryCleared } from '../core/recent-history.service';
 import { pushRecentShip } from './recent-ships';
 import { defaultMissionForClass } from './holo/codex-holo-columns';
@@ -3363,6 +3366,9 @@ export class CodexDetailComponent implements OnInit {
   // descriptions, manufacturer, role) in the app language with EN as the
   // guaranteed fallback, reacting to language switches. (UC-08)
   private readonly lang = signal<Lang>(toLang(this.t.getCurrentLang() || this.t.getFallbackLang()));
+  /** The app language itself: ship descriptions exist in more languages than the payload's de/en (#580). */
+  private readonly appLang = signal<AppLanguage>(normalizeLanguage(this.t.getCurrentLang()) ?? 'en');
+  private readonly descriptionTranslations = inject(DescriptionTranslations);
 
   constructor() {
     onRecentHistoryCleared(() => this.recentlyViewedShips.set([]));
@@ -3504,6 +3510,7 @@ export class CodexDetailComponent implements OnInit {
       .pipe(takeUntilDestroyed())
       .subscribe((e) => {
         this.lang.set(toLang(e.lang));
+        this.appLang.set(normalizeLanguage(e.lang) ?? 'en');
         this.missileLangTick.update((n) => n + 1);
       });
   }
@@ -4099,7 +4106,10 @@ export class CodexDetailComponent implements OnInit {
     const d = this.detail();
     if (!d) return '';
     const p = d.payload as { description?: { de: string; en: string; key: string } } | undefined;
-    return unescapeText(p?.description ? pickLocalized(p.description, this.lang()) : '');
+    const translated = d.kind === 'ship'
+      ? this.descriptionTranslations.text(this.appLang(), d.row['build_id'] as string | undefined, p?.description)
+      : null;
+    return unescapeText(translated ?? (p?.description ? pickLocalized(p.description, this.lang()) : ''));
   });
 
   readonly provenance = computed(() => {

@@ -1,9 +1,10 @@
 // Validates the query of translation-overlay and maps it to the R2 key
 // (translation-overlay/<lang>/<build_id|latest>.json), or null when it is malformed.
-// `ns=rooms` selects the room-label slice the orchestrator writes next to latest.json
-// (translation-overlay/<lang>/rooms.json, E14); it has no per-build variant.
+// `ns` selects a slice the orchestrator writes next to latest.json: `rooms` = room labels
+// (translation-overlay/<lang>/rooms.json, E14), `descriptions` = ship descriptions (#580).
+// A slice has no per-build variant.
 
-export const OVERLAY_NAMESPACES = ['rooms'] as const;
+export const OVERLAY_NAMESPACES = ['rooms', 'descriptions'] as const;
 
 export function overlayObjectKey(
   lang: string | null,

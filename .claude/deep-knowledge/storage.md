@@ -582,12 +582,15 @@ copy its files), copy what changed, then all secrets (Supabase and GitHub) in on
 - **Usage gate = the kill-switch** (`ingest-skins/_r2-usage.ts`, 0.100.0).
   Before signing, it reads this month's account-wide usage (storage, Class A,
   Class B) from the GraphQL Analytics API with `CF_ANALYTICS_TOKEN`, an
-  Account Analytics Read token. At 80 % of any allowance it returns 507
+  Account Analytics Read token; after a timeout, network error, 429 or 5xx it
+  asks once more (0.5 s pause, 5 s deadline). At 80 % of any allowance it returns 507
   `r2_free_tier_guard`. If usage cannot be read it returns 503
   `r2_usage_unknown`: it fails closed, and unknown is never zero. Exception
   (D13): a good reading of the same calendar month, at most 24 h old, still
   decides while Analytics is down (`usageGate`). That reading lives per warm
-  isolate only, so a cold start during an outage stays fail-closed. The
+  isolate only, so a cold start during an outage stays fail-closed. In
+  ingest-skins that refusal is the event `server:storage_refusal` with its
+  reason, not an error (posthog.md). The
   uploader stops the whole livery run at the first gate refusal.
   - Every other function that writes to R2 asks the same gate: ingest-catalog, the news pictures and the
     diagnostic logs of ingest-telemetry (`_shared/diag-log.ts`; refused = the event goes out without its log).
