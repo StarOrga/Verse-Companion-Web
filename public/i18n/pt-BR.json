@@ -3600,12 +3600,9 @@
     "tradeRoutes": {
       "eyebrow": "Codex · Ferramenta",
       "title": "Rotas comerciais",
-      "subtitle": "Que carga compensa para sua nave de onde você está? Os melhores pares de compra e venda, cada preço com sua idade.",
       "toTable": "Para os preços de mercadorias",
       "inputsAria": "Entradas",
-      "ship": "Nave do seu hangar",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "Nenhuma nave com porão no seu hangar: digite os SCU à mão.",
       "scu": "Porão (SCU)",
       "scuPlaceholder": "ex.: 96",
       "start": "Local de partida",
@@ -3637,9 +3634,6 @@
       },
       "investment": "Investimento {{n}}",
       "margin": "Margem {{n}} %",
-      "buyAge": "Preço de compra",
-      "sellAge": "Preço de venda",
-      "stale": "antigo",
       "check": "Conferir preço:",
       "near": {
         "here": "mesmo local",
@@ -3649,7 +3643,6 @@
         "unknown": "proximidade desconhecida"
       },
       "fromStart": "da partida: {{near}}",
-      "nearHint": "Proximidade aproximada pelo mapa de locais, sem tempo de voo.",
       "back": {
         "title": "Carga de volta",
         "none": "Nenhuma carga de volta lucrativa encontrada."

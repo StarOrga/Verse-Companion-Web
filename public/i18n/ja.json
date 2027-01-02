@@ -3600,12 +3600,9 @@
     "tradeRoutes": {
       "eyebrow": "コーデックス · ツール",
       "title": "交易ルート",
-      "subtitle": "今いる場所から、あなたの船に儲かる貨物は？ 最良の購入・売却ペアを、各価格の経過時間とともに。",
       "toTable": "商品価格へ",
       "inputsAria": "入力",
-      "ship": "ハンガーの船",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "ハンガーに貨物室のある船がありません。SCU を手入力してください。",
       "scu": "貨物容量 (SCU)",
       "scuPlaceholder": "例: 96",
       "start": "出発地",
@@ -3637,9 +3634,6 @@
       },
       "investment": "投資 {{n}}",
       "margin": "利益率 {{n}} %",
-      "buyAge": "購入価格",
-      "sellAge": "売却価格",
-      "stale": "古い",
       "check": "価格を確認:",
       "near": {
         "here": "同じ場所",
@@ -3649,7 +3643,6 @@
         "unknown": "距離不明"
       },
       "fromStart": "出発地から: {{near}}",
-      "nearHint": "距離は場所マップからの大まかな目安で、飛行時間はありません。",
       "back": {
         "title": "帰りの貨物",
         "none": "利益の出る帰りの貨物は見つかりません。"

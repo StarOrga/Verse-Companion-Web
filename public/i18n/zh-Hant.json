@@ -3600,12 +3600,9 @@
     "tradeRoutes": {
       "eyebrow": "法典 · 工具",
       "title": "貿易路線",
-      "subtitle": "從你所在的位置出發，哪種貨物對你的飛船最划算？最佳的買入-賣出組合，每個價格都附帶時效。",
       "toTable": "前往商品價格",
       "inputsAria": "輸入",
-      "ship": "你機庫中的飛船",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "機庫中沒有帶貨艙的飛船：請手動輸入 SCU。",
       "scu": "貨艙容量 (SCU)",
       "scuPlaceholder": "例如 96",
       "start": "出發地",
@@ -3637,9 +3634,6 @@
       },
       "investment": "投入 {{n}}",
       "margin": "利潤率 {{n}} %",
-      "buyAge": "買入價",
-      "sellAge": "賣出價",
-      "stale": "過時",
       "check": "核對價格：",
       "near": {
         "here": "同一地點",
@@ -3649,7 +3643,6 @@
         "unknown": "距離未知"
       },
       "fromStart": "距出發地：{{near}}",
-      "nearHint": "距離僅根據地點圖粗略估計，不含飛行時間。",
       "back": {
         "title": "回程貨物",
         "none": "未找到有利可圖的回程貨物。"

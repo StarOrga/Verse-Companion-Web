@@ -3666,12 +3666,11 @@
     "tradeRoutes": {
       "eyebrow": "Codex · Werkzeug",
       "title": "Handelsrouten",
-      "subtitle": "Welche Fracht lohnt sich für dein Schiff ab deinem Standort? Die besten Kauf- und Verkaufspaare, jeder Preis mit seinem Alter.",
+      "subtitle": "Welche Fracht lohnt sich für dein Schiff ab deinem Standort? Die besten Kauf- und Verkaufspaare mit Reisezeit, Gewinn pro Stunde und dem Stand jeder Angabe.",
       "toTable": "Zur Warenpreis-Tabelle",
       "inputsAria": "Eingaben",
-      "ship": "Schiff aus deinem Hangar",
+      "ship": "Schiff",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "Kein Schiff mit Frachtraum im Hangar oder auf der Wunschliste: trag die SCU von Hand ein.",
       "scu": "Frachtraum (SCU)",
       "scuPlaceholder": "z. B. 96",
       "start": "Startort",
@@ -3682,7 +3681,8 @@
       "sort": {
         "profit": "Gewinn je Flug",
         "margin": "Marge in %",
-        "perScu": "Gewinn je SCU"
+        "perScu": "Gewinn je SCU",
+        "perHour": "Gewinn pro Stunde"
       },
       "freshOnly": "Nur frische Preise (letzte {{h}} h)",
       "sameSystem": "Nur im selben System",
@@ -3699,13 +3699,11 @@
         "cargo": "Frachtraum",
         "budget": "Budget",
         "stock": "Bestand am Terminal",
-        "demand": "Nachfrage am Terminal"
+        "demand": "Nachfrage am Terminal",
+        "box": "ganze Kisten"
       },
       "investment": "Einsatz {{n}}",
       "margin": "Marge {{n}} %",
-      "buyAge": "Kaufpreis",
-      "sellAge": "Verkaufspreis",
-      "stale": "alt",
       "check": "Preis prüfen:",
       "near": {
         "here": "selber Ort",
@@ -3715,7 +3713,7 @@
         "unknown": "Nähe unbekannt"
       },
       "fromStart": "ab Startort: {{near}}",
-      "nearHint": "Nähe nur grob aus der Ortskarte, keine Flugzeit.",
+      "nearHint": "Nähe aus den Umlaufbahnen der beiden Terminals.",
       "back": {
         "title": "Rückfracht",
         "none": "Keine lohnende Rückfracht gefunden."
@@ -3727,7 +3725,8 @@
         "fresh": "Mit nur frischen Preisen bleibt kein Paar übrig.",
         "system": "Im selben System lohnt sich kein Paar.",
         "start": "Im Sternsystem des Startorts lohnt sich kein Einkauf.",
-        "none": "Die Preise ergeben gerade kein Paar mit Gewinn."
+        "none": "Die Preise ergeben gerade kein Paar mit Gewinn.",
+        "box": "Was Budget und Frachtraum hergeben, füllt bei keinem Paar eine ganze Kiste der gehandelten Größen."
       },
       "action": {
         "budget": "Budget ändern",
@@ -3739,7 +3738,37 @@
       "placeTip": "Startorte aus den Preisdaten, nach Sternsystem",
       "shipGroup": {
         "hangar": "Hangar",
-        "wish": "Wunschliste"
+        "wish": "Wunschliste",
+        "other": "Andere Schiffe"
+      },
+      "shipAny": "ohne Schiff",
+      "drive": "Quantenantrieb",
+      "driveAny": "Antrieb wählen",
+      "stop": "Minuten je Halt",
+      "driveTip": "Vorbelegt ist der Antrieb, mit dem das Schiff kommt. Aus seinen Spieldaten und der Entfernung entsteht die Reisezeit.",
+      "stopTip": "Landen, Laden und Starten an einem Terminal. Das misst keine Quelle, darum zählt deine eigene Zahl; 10 Minuten sind nur ein Anfangswert.",
+      "perHour": "aUEC pro Stunde",
+      "boxes": "Kisten:",
+      "boxesNone": "keine gemeinsame Kistengröße gemeldet, vor dem Kauf prüfen",
+      "way": "Reise:",
+      "jump": "{{n}} Sprung",
+      "jumps": "{{n}} Sprünge",
+      "refuel": "länger als eine Quantentankfüllung, unterwegs auftanken",
+      "prices": "Preise",
+      "distance": "Strecke",
+      "time": {
+        "min": "≈ {{min}} min",
+        "h": "≈ {{h}} h {{min}} min"
+      },
+      "travelNote": "Reisezeit: Quantenreise nach den Spieldaten des Antriebs, dazu deine Minuten an beiden Halten. Die Entfernungen haben Spieler gemessen (UEX). Ein Sprung durch einen Sprungpunkt zählt mit 2 Minuten (Star Citizen Wiki, gemessen in 4.0). Ohne Startort beginnt die Zeit am Kaufterminal.",
+      "taken": {
+        "title": "Mitgenommen: {{n}} Ladungen, {{scu}} SCU",
+        "add": "Mitnehmen",
+        "on": "Mitgenommen",
+        "view": "Im Frachtraum ansehen",
+        "clear": "Leeren",
+        "noShip": "Wähle oben ein Schiff, dann zeigt sein Frachtraum die Ladung.",
+        "noGrids": "Für dieses Schiff nennen die Spieldaten keine Lage der Frachtgitter."
       }
     }
   },

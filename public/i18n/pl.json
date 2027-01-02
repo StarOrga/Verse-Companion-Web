@@ -3600,12 +3600,9 @@
     "tradeRoutes": {
       "eyebrow": "Codex · Narzędzie",
       "title": "Szlaki handlowe",
-      "subtitle": "Jaki ładunek opłaca się dla twojego statku z miejsca, w którym jesteś? Najlepsze pary kupna i sprzedaży, każda cena z jej wiekiem.",
       "toTable": "Do cen towarów",
       "inputsAria": "Dane",
-      "ship": "Statek z twojego hangaru",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "Brak statku z ładownią w hangarze: wpisz SCU ręcznie.",
       "scu": "Ładownia (SCU)",
       "scuPlaceholder": "np. 96",
       "start": "Miejsce startu",
@@ -3637,9 +3634,6 @@
       },
       "investment": "Wkład {{n}}",
       "margin": "Marża {{n}} %",
-      "buyAge": "Cena kupna",
-      "sellAge": "Cena sprzedaży",
-      "stale": "stara",
       "check": "Sprawdź cenę:",
       "near": {
         "here": "to samo miejsce",
@@ -3649,7 +3643,6 @@
         "unknown": "odległość nieznana"
       },
       "fromStart": "od startu: {{near}}",
-      "nearHint": "Odległość tylko zgrubnie z mapy miejsc, bez czasu lotu.",
       "back": {
         "title": "Ładunek powrotny",
         "none": "Nie znaleziono opłacalnego ładunku powrotnego."

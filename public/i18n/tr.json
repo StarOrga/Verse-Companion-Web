@@ -3600,12 +3600,9 @@
     "tradeRoutes": {
       "eyebrow": "Codex · Araç",
       "title": "Ticaret rotaları",
-      "subtitle": "Bulunduğun yerden gemin için hangi kargo kârlı? En iyi alış-satış çiftleri, her fiyat yaşıyla birlikte.",
       "toTable": "Emtia fiyatlarına",
       "inputsAria": "Girdiler",
-      "ship": "Hangarındaki gemi",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "Hangarında kargo alanı olan gemi yok: SCU değerini elle gir.",
       "scu": "Kargo alanı (SCU)",
       "scuPlaceholder": "örn. 96",
       "start": "Başlangıç yeri",
@@ -3637,9 +3634,6 @@
       },
       "investment": "Yatırım {{n}}",
       "margin": "Marj %{{n}}",
-      "buyAge": "Alış fiyatı",
-      "sellAge": "Satış fiyatı",
-      "stale": "eski",
       "check": "Fiyatı kontrol et:",
       "near": {
         "here": "aynı yer",
@@ -3649,7 +3643,6 @@
         "unknown": "yakınlık bilinmiyor"
       },
       "fromStart": "başlangıçtan: {{near}}",
-      "nearHint": "Yakınlık yer haritasından kaba olarak; uçuş süresi yok.",
       "back": {
         "title": "Dönüş kargosu",
         "none": "Kârlı dönüş kargosu bulunamadı."

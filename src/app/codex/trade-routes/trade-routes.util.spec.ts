@@ -1,5 +1,7 @@
 import type { TerminalPrice } from '../commodities/data/commodity-prices.util';
+import { readOrbitMap, readTerminals } from '../commodities/data/terminal-places';
 import {
+  commonSizes,
   findRoutes,
   loadOf,
   nearness,
@@ -9,6 +11,7 @@ import {
   sortRoutes,
   startPlace,
   startPlaces,
+  startTerminal,
   terminalPlace,
   type TradeQuery,
 } from './trade-routes.util';
@@ -34,6 +37,83 @@ function tp(p: Partial<TerminalPrice> & { commodityId: number; terminalId: numbe
 const q = (over: Partial<TradeQuery> = {}): TradeQuery => ({ scu: 100, budget: 1_000_000, now: NOW, ...over });
 
 describe('trade-routes util', () => {
+  describe('boxes, places and travel', () => {
+    const terminals = readTerminals([
+      { id: 1, system: 'Stanton', place: 'Area 18', orbitId: 11 },
+      { id: 2, system: 'Stanton', place: 'Lorville', orbitId: 12 },
+      { id: 3, system: 'Stanton', place: 'Everus Harbor', orbitId: 12 },
+      { id: 4, system: 'Pyro', place: 'Ruin Station', orbitId: 21 },
+    ]);
+    const map = readOrbitMap({
+      versions: ['4.9'],
+      legs: [[11, 12, 40, 0, 0], [11, 19, 20, 0, 0], [12, 19, 30, 0, 0], [21, 29, 10, 0, 0]],
+      jumps: [{ from: 'Stanton', to: 'Pyro', exit: 19, entry: 29 }, { from: 'Pyro', to: 'Stanton', exit: 29, entry: 19 }],
+    });
+    const drive = { className: 'Q', name: 'Q', size: 1, speed: 1e9, spoolSec: 5, cooldownSec: 0, stageOneAccel: 1e9, stageTwoAccel: 1e9, engageSpeed: 1e9, fuelPerGm: null };
+    const prices = [
+      tp({ commodityId: 1, terminalId: 1, place: 'Area 18', buy: 100, boxes: [1, 2, 4, 8, 16] }),
+      tp({ commodityId: 1, terminalId: 2, place: 'Lorville', sell: 150, boxes: [8, 16, 24] }),
+      tp({ commodityId: 1, terminalId: 4, place: 'Ruin Station', system: 'Pyro', sell: 200, boxes: [24, 32] }),
+    ];
+    const base = q({ scu: 46, terminals, map, drive, stopMinutes: 5 });
+    const to = (id: number, over: Partial<TradeQuery> = {}) => findRoutes(prices, { ...base, ...over }).routes.find((r) => r.sell.terminalId === id)!;
+
+    it('keeps what every list that says something has in common', () => {
+      expect(commonSizes([1, 2, 8], null, [8, 2])).toEqual([2, 8]);
+      expect(commonSizes(null, [], undefined)).toBeNull();
+      expect(commonSizes([1], [32])).toEqual([]);
+    });
+    it('loads whole boxes and says so', () => {
+      expect(to(2)).toMatchObject({ load: 40, cap: 'box', sizes: [8, 16], profit: 2000 });
+      expect(to(2, { shipSizes: [1, 2, 4, 8] }).sizes).toEqual([8]);
+    });
+    it('a pair without a common box size stays, but behind every other one', () => {
+      const routes = findRoutes(prices, base).routes;
+      expect(routes.map((r) => [r.sell.terminalId, r.sizes])).toEqual([[2, [8, 16]], [4, []]]);
+      expect(routes[1].profit).toBeGreaterThan(routes[0].profit);
+    });
+    it('adds up quantum travel, jumps and the minutes at both stops', () => {
+      // Each leg: 5 s spool-up, 1 s up, 1 s down, the rest at 1 Gm/s. To Lorville: 40 Gm.
+      expect(to(2).travel).toMatchObject({ gm: 40, jumps: 0, refuel: false });
+      expect(to(2).travel!.seconds).toBeCloseTo(600 + 46, 0);
+      expect(to(2).perHour).toBeCloseTo((2000 * 3600) / to(2).travel!.seconds!, 5);
+      expect(to(4).travel).toMatchObject({ gm: 30, jumps: 1 });
+      expect(to(4).travel!.seconds).toBeCloseTo(600 + 26 + 120 + 16, 0);
+    });
+    it('the way from the start place counts, and an unknown one leaves the time open', () => {
+      const start = { system: 'Stanton', name: 'Everus Harbor' };
+      const from = { start: startPlace(start), startTerminal: startTerminal(start, terminals) };
+      expect(from.startTerminal?.id).toBe(3);
+      expect(to(2, from).travel).toMatchObject({ gm: 80 });
+      expect(to(2, { ...from, startTerminal: null }).travel).toMatchObject({ gm: 40, seconds: null });
+      expect(to(2, { ...from, startTerminal: null }).perHour).toBeNull();
+    });
+    it('flags a way longer than one tank, and has no time without a drive', () => {
+      expect(to(2, { rangeGm: 39 }).travel!.refuel).toBe(true);
+      expect(to(2, { rangeGm: 40 }).travel!.refuel).toBe(false);
+      expect(to(2, { drive: null })).toMatchObject({ perHour: null, travel: { seconds: null, gm: 40 } });
+      expect(to(2, { map: null }).travel).toBeNull();
+    });
+    it('sorts by profit per hour, pairs without a time last', () => {
+      const same = prices.map((p) => ({ ...p, boxes: null }));
+      const ids = (stopMinutes: number) => findRoutes(same, { ...base, stopMinutes, sort: 'perHour' }).routes.map((r) => r.sell.terminalId);
+      // 50 a SCU in 46 s beats 100 a SCU in 162 s; with long stops the larger profit wins.
+      expect(ids(0)).toEqual([2, 4]);
+      expect(ids(30)).toEqual([4, 2]);
+    });
+    it('nearness follows the orbits: a city and the station above it are one planet system', () => {
+      const near = findRoutes([...prices.slice(1), tp({ commodityId: 1, terminalId: 3, buy: 90 })], { ...base, shipSizes: null }).routes;
+      expect(near.map((r) => [r.sell.terminalId, r.near])).toEqual([[4, 'far'], [2, 'body']]);
+    });
+    it('names the boxes when what the budget buys does not fill one', () => {
+      expect(findRoutes(prices.slice(0, 2), { ...base, budget: 500 })).toEqual({ routes: [], empty: 'box' });
+    });
+    it('the return cargo starts at the same place under any of its terminals', () => {
+      const back = [...prices, tp({ commodityId: 2, terminalId: 2, buy: 10 }), tp({ commodityId: 2, terminalId: 1, sell: 30 })];
+      expect(returnCargo(back, to(2), base)).toMatchObject({ commodityId: 2, load: 46 });
+    });
+  });
+
   describe('loadOf', () => {
     it('is capped by the cargo space when everything else allows more', () => {
       expect(loadOf(100, 1_000_000, 10, null, null)).toEqual({ load: 100, cap: 'cargo' });

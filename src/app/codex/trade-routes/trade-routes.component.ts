@@ -1,23 +1,29 @@
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild, input } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { logWarn } from '../../core/log';
 import { HangarService } from '../../hangar/hangar.service';
 import { MiningNumberPipe } from '../../hq/mining/mining.ui';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { DataStand, oldestStand } from '../../shared/data-age/data-age';
+import { DataAgeComponent } from '../../shared/data-age/data-age.component';
 import { CODEX_ROOT_CRUMB } from '../../shared/page-header/nav-origin.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.component';
 import { ScSkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { boxPlan } from '../cargo/cargo-boxes';
+import { CargoLoadService } from '../cargo/cargo-load.service';
 import { CodexService } from '../codex.service';
 import { mirrorQueryParams } from '../codex-url-state';
 import { CommodityPricesService } from '../commodities/data/commodity-prices.service';
-import { FRESH_MS, ageLabel, terminalRoute } from '../commodities/data/commodity-prices.util';
+import { FRESH_MS, terminalRoute } from '../commodities/data/commodity-prices.util';
+import { CargoShip, ShipFit, TradeShipService } from './trade-ship.service';
 import {
+  STOP_MINUTES,
   TRADE_SORTS,
   TradeQuery,
   TradeRoute,
@@ -29,14 +35,16 @@ import {
   returnCargo,
   startPlace,
   startPlaces,
+  startTerminal,
 } from './trade-routes.util';
+import { QuantumDrive, minutesOf, rangeGm, wayStand } from './travel.util';
 
 interface ShipChoice {
   readonly classNameSlug: string;
   readonly name: string;
   readonly scu: number;
-  /** On the wish list, not owned. */
-  readonly wish: boolean;
+  /** In the hangar, on the wish list, or neither. */
+  readonly group: 'hangar' | 'wish' | 'other';
 }
 
 const PAGE = 12;
@@ -45,14 +53,15 @@ const TRACK_DEBOUNCE_MS = 1500;
 /**
  * Codex > Handelsrouten (`/codex/trade-routes`, concept round 10, design "Routenkarten"): the best buy → sell
  * pairs for a ship's cargo space, an optional start place and a budget. One card per pair, the top three large;
- * each names what capped its load, both price ages and a coarse nearness (no flight time: the app has none).
+ * each names what capped its load, the boxes it comes in, the way with its travel time, the profit per hour and the
+ * stand of its prices and distances. Landing and loading are the reader's own minutes: no source knows them.
  * Prices come from the same service and cache as the price table. Inputs live in the query string, so a shared
  * link lands on the same list; every change recalculates (no button).
  */
 @Component({
   selector: 'sc-trade-routes',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSelectComponent, ScSkeletonComponent, ScTooltipDirective],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, DataAgeComponent, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSelectComponent, ScSkeletonComponent, ScTooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
@@ -67,10 +76,10 @@ const TRACK_DEBOUNCE_MS = 1500;
 
     <section class="sc-card sec ask" role="group" [attr.aria-label]="'codex.tradeRoutes.inputsAria' | translate" data-block="inputs">
       <div class="fields">
-        @if (ships().length) {
+        @if (shipOptions().length) {
           <div class="field">
             <span class="f-label">{{ 'codex.tradeRoutes.ship' | translate }}</span>
-            <sc-select [options]="shipOptions()" [value]="ship()" placeholderKey="codex.tradeRoutes.scu"
+            <sc-select [options]="shipOptions()" [value]="ship()" placeholderKey="codex.tradeRoutes.shipAny" [filterable]="true"
                        [ariaLabel]="'codex.tradeRoutes.ship' | translate" (valueChange)="pickShip($event)" data-in="ship" />
           </div>
         }
@@ -90,15 +99,24 @@ const TRACK_DEBOUNCE_MS = 1500;
           <input #budgetIn class="sc-input" type="number" inputmode="numeric" min="1" step="1000" [value]="budget() ?? ''"
                  (input)="setBudget($any($event.target).value)" [attr.placeholder]="'codex.tradeRoutes.budgetPlaceholder' | translate" data-in="budget" />
         </label>
+        @if (driveOptions().length) {
+          <div class="field">
+            <span class="f-label" scTooltipTier="info" [scTooltip]="'codex.tradeRoutes.driveTip' | translate">{{ 'codex.tradeRoutes.drive' | translate }}</span>
+            <sc-select [options]="driveOptions()" [value]="drive()?.className ?? null" placeholderKey="codex.tradeRoutes.driveAny" [filterable]="true"
+                       [ariaLabel]="'codex.tradeRoutes.drive' | translate" (valueChange)="setDrive($event)" data-in="drive" />
+          </div>
+        }
+        <label class="field narrow">
+          <span class="f-label" scTooltipTier="info" [scTooltip]="'codex.tradeRoutes.stopTip' | translate">{{ 'codex.tradeRoutes.stop' | translate }}</span>
+          <input class="sc-input" type="number" inputmode="numeric" min="0" max="120" step="1" [value]="stop()"
+                 (input)="setStop($any($event.target).value)" data-in="stop" />
+        </label>
         <div class="field">
           <span class="f-label">{{ 'codex.tradeRoutes.sortBy' | translate }}</span>
           <sc-select [options]="sortOptions" [value]="sort()" [allowEmpty]="false"
                      [ariaLabel]="'codex.tradeRoutes.sortBy' | translate" (valueChange)="setSort($event)" data-in="sort" />
         </div>
       </div>
-      @if (signedIn() && hangarLoaded() && !ships().length) {
-        <p class="hint" data-state="no-ships">{{ 'codex.tradeRoutes.noShips' | translate }}</p>
-      }
       <div class="switches">
         <label class="check"><input type="checkbox" role="switch" [checked]="fresh()" (change)="setFresh($any($event.target).checked)" data-in="fresh" />
           <span>{{ 'codex.tradeRoutes.freshOnly' | translate: { h: freshHours } }}</span></label>
@@ -111,6 +129,25 @@ const TRACK_DEBOUNCE_MS = 1500;
         <p class="hint" data-state="partial">{{ 'codex.tradeRoutes.partial' | translate }}</p>
       }
     </section>
+
+    @if (cargo.loads().length) {
+      <section class="sc-card sec taken" aria-labelledby="tr-taken" data-block="taken">
+        <div class="t-head">
+          <h2 id="tr-taken" class="t-title">{{ 'codex.tradeRoutes.taken.title' | translate: { n: cargo.loads().length, scu: cargo.scu() } }}</h2>
+          @if (cargoLink(); as link) {
+            <a scAction tier="secondary" [routerLink]="link.path" [queryParams]="link.query" data-link="cargo">{{ 'codex.tradeRoutes.taken.view' | translate }}</a>
+          } @else {
+            <span class="hint" data-state="no-view">{{ (ship() ? 'codex.tradeRoutes.taken.noGrids' : 'codex.tradeRoutes.taken.noShip') | translate }}</span>
+          }
+          <button type="button" scAction tier="secondary" (click)="cargo.clear()" data-action="clear">{{ 'codex.tradeRoutes.taken.clear' | translate }}</button>
+        </div>
+        <ul class="t-list">
+          @for (l of cargo.loads(); track l.id) {
+            <li><b>{{ l.commodity }}</b> · {{ l.scu }} SCU @if (l.from) { · {{ l.from }} } @if (l.to) { → {{ l.to }} }</li>
+          }
+        </ul>
+      </section>
+    }
 
     <section class="sec res" aria-labelledby="tr-res" data-block="results">
       <h2 id="tr-res" class="sc-sr-only">{{ 'codex.tradeRoutes.title' | translate }}</h2>
@@ -169,6 +206,7 @@ const TRACK_DEBOUNCE_MS = 1500;
           </div>
         }
       }
+      @if (prices.distances()) { <p class="attr" data-out="travel-note">{{ 'codex.tradeRoutes.travelNote' | translate }}</p> }
       <p class="attr">{{ 'codex.commodities.source' | translate }} <a href="https://uexcorp.space" target="_blank" rel="noopener noreferrer">uexcorp.space</a></p>
     </section>
 
@@ -189,21 +227,38 @@ const TRACK_DEBOUNCE_MS = 1500;
           → {{ 'codex.tradeRoutes.sellAt' | translate }} <b>{{ where(r.sell) }}</b> {{ 'codex.tradeRoutes.for' | translate }} {{ r.sell.price | mpNum }}
           {{ 'codex.tradeRoutes.perScu' | translate }}
         </p>
-        <p class="figure"><span class="plus">+{{ r.profit | mpNum }}</span>&nbsp;<small>{{ 'codex.tradeRoutes.perRun' | translate }}</small></p>
+        <p class="figure">
+          <span class="f-part"><span class="plus">+{{ r.profit | mpNum }}</span>&nbsp;<small>{{ 'codex.tradeRoutes.perRun' | translate }}</small></span>
+          @if (r.perHour !== null) {
+            <span class="f-part" data-out="per-hour"><span class="hour">≈ {{ r.perHour | mpNum }}</span>&nbsp;<small>{{ 'codex.tradeRoutes.perHour' | translate }}</small></span>
+          }
+        </p>
         <p class="line">
           {{ 'codex.tradeRoutes.load' | translate: { n: r.load, cap: ('codex.tradeRoutes.cap.' + r.cap | translate) } }}
           · {{ 'codex.tradeRoutes.investment' | translate: { n: (r.investment | mpNum) } }}
           · {{ 'codex.tradeRoutes.margin' | translate: { n: (r.marginPct | mpNum) } }}
           @if (r.fromStart) { · {{ 'codex.tradeRoutes.fromStart' | translate: { near: ('codex.tradeRoutes.near.' + r.fromStart | translate) } }} }
         </p>
-        <p class="line">
-          {{ 'codex.tradeRoutes.buyAge' | translate }} <ng-container *ngTemplateOutlet="age; context: { $implicit: r.buy }" />
-          · {{ 'codex.tradeRoutes.sellAge' | translate }} <ng-container *ngTemplateOutlet="age; context: { $implicit: r.sell }" />
+        <p class="line" data-out="boxes">{{ 'codex.tradeRoutes.boxes' | translate }}
+          @if (r.sizes?.length === 0) { <span class="warn">{{ 'codex.tradeRoutes.boxesNone' | translate }}</span> } @else { {{ boxesOf(r) ?? '–' }} }
+        </p>
+        @if (r.travel; as way) {
+          <p class="line" data-out="way">{{ 'codex.tradeRoutes.way' | translate }}
+            @if (way.seconds !== null) { <b>{{ timeOf(way.seconds) }}</b> · }
+            {{ way.gm === null ? ('codex.tradeRoutes.near.' + r.near | translate) : way.gm + ' Gm' }}
+            @if (way.jumps) { · {{ (way.jumps === 1 ? 'codex.tradeRoutes.jump' : 'codex.tradeRoutes.jumps') | translate: { n: way.jumps } }} }
+            @if (way.refuel) { · <span class="warn">{{ 'codex.tradeRoutes.refuel' | translate }}</span> }
+          </p>
+        }
+        <p class="line ages">
+          <span>{{ 'codex.tradeRoutes.prices' | translate }}</span> <sc-data-age [at]="pricesAt(r)" source="uex" />
+          @if (wayStandOf(r); as st) { <span>{{ 'codex.tradeRoutes.distance' | translate }}</span> <sc-data-age [version]="st.gameVersion" [at]="st.at" source="uex" /> }
         </p>
         <p class="line check">{{ 'codex.tradeRoutes.check' | translate }}
           <a class="lnk" [routerLink]="shop(r.buy)" data-link="shop-buy">{{ r.buy.terminal }} ›</a>
           <a class="lnk" [routerLink]="shop(r.sell)" data-link="shop-sell">{{ r.sell.terminal }} ›</a>
         </p>
+        <div class="acts"><ng-container *ngTemplateOutlet="take; context: { $implicit: r }" /></div>
         @if (showBack()) {
           @let b = backOf(r);
           <div class="back" data-out="return">
@@ -215,9 +270,10 @@ const TRACK_DEBOUNCE_MS = 1500;
                 · {{ 'codex.tradeRoutes.load' | translate: { n: b.load, cap: ('codex.tradeRoutes.cap.' + b.cap | translate) } }}
               </p>
               <p class="line">
-                <ng-container *ngTemplateOutlet="age; context: { $implicit: b.buy }" /> · <ng-container *ngTemplateOutlet="age; context: { $implicit: b.sell }" />
+                <sc-data-age [at]="pricesAt(b)" source="uex" />
                 · <a class="lnk" [routerLink]="shop(b.buy)">{{ b.buy.terminal }} ›</a>&nbsp;<a class="lnk" [routerLink]="shop(b.sell)">{{ b.sell.terminal }} ›</a>
               </p>
+              <div class="acts"><ng-container *ngTemplateOutlet="take; context: { $implicit: b }" /></div>
             } @else {
               <p class="line">{{ 'codex.tradeRoutes.back.none' | translate }}</p>
             }
@@ -226,9 +282,11 @@ const TRACK_DEBOUNCE_MS = 1500;
       </article>
     </ng-template>
 
-    <ng-template #age let-s>
-      @let a = ageOf(s);
-      <span class="age" [class.stale]="!s.fresh" data-out="age">{{ a.key | translate: a.params }}@if (!s.fresh) { · {{ 'codex.tradeRoutes.stale' | translate }} }</span>
+    <ng-template #take let-r>
+      @let on = cargo.has(key(r));
+      <button type="button" scAction tier="secondary" [attr.aria-pressed]="on" [disabled]="!on && cargo.full()" (click)="takeAlong(r)" data-action="take">
+        {{ (on ? 'codex.tradeRoutes.taken.on' : 'codex.tradeRoutes.taken.add') | translate }}
+      </button>
     </ng-template>
   `,
   styles: [`
@@ -279,18 +337,27 @@ const TRACK_DEBOUNCE_MS = 1500;
     .outlier:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
     .sentence { color: var(--sc-fg-1); overflow-wrap: anywhere; }
     .sentence b { color: var(--sc-fg-0); }
-    .figure { font-variant-numeric: tabular-nums; }
+    .figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; font-variant-numeric: tabular-nums; }
+    .hour { color: var(--sc-fg-0); font-weight: 600; }
+    .line b { color: var(--sc-fg-0); }
+    .warn { color: var(--sc-warning); }
+    .ages { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+    .ages sc-data-age { margin-inline-end: 8px; }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .taken { padding: 12px 20px; gap: 8px; }
+    .t-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .t-title { margin: 0; flex: 1 1 auto; color: var(--sc-fg-0); font-size: 1rem; }
+    .t-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--sc-fg-1); overflow-wrap: anywhere; }
     .plus { color: var(--sc-success, var(--sc-accent)); font-weight: 600; }
     .card.big .figure .plus { font-size: 1.5rem; }
     .figure small { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .line { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); overflow-wrap: anywhere; }
     .check { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-    .age.stale { color: var(--sc-warning); }
     .back { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--sc-border); }
     .b-title { color: var(--sc-fg-1); font-weight: 600; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .more { align-self: flex-start; }
     @media (max-width: 720px) {
-      .ask, .state { padding: 12px; }
+      .ask, .state, .taken { padding: 12px; }
       .field, .field.narrow { min-width: 0; flex: 1 1 140px; }
       .card, .card.big { padding: 12px; }
       .count, .attr { padding-inline: 4px; }
@@ -309,7 +376,10 @@ export class TradeRoutesComponent {
   private readonly auth = inject(AuthService);
   private readonly hangar = inject(HangarService);
   private readonly codex = inject(CodexService);
+  private readonly fleet = inject(TradeShipService);
+  protected readonly cargo = inject(CargoLoadService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly t = inject(TranslateService);
   private readonly budgetIn = viewChild<ElementRef<HTMLInputElement>>('budgetIn');
 
   protected readonly crumbs = [CODEX_ROOT_CRUMB];
@@ -326,27 +396,54 @@ export class TradeRoutesComponent {
   protected readonly back = signal(false);
   protected readonly sort = signal<TradeSort>('profit');
   protected readonly limit = signal(PAGE);
-  protected readonly ships = signal<readonly ShipChoice[]>([]);
-  protected readonly hangarLoaded = signal(false);
-  protected readonly signedIn = computed(() => !!this.auth.user());
+  protected readonly stop = signal(STOP_MINUTES);
+  /** A drive the reader picked; null = the one the ship comes with. */
+  private readonly driveClass = signal<string | null>(null);
+  /** Hangar and wish list. */
+  private readonly own = signal<readonly ShipChoice[]>([]);
+  private readonly others = signal<readonly CargoShip[]>([]);
+  private readonly drives = signal<readonly QuantumDrive[]>([]);
+  private readonly fit = signal<ShipFit | null>(null);
+  /** The reader's ships first, then every other ship that carries cargo. */
+  private readonly ships = computed<readonly ShipChoice[]>(() => {
+    const own = this.own();
+    const known = new Set(own.map((s) => s.classNameSlug));
+    return [...own, ...this.others().filter((s) => !known.has(s.className)).map((s) => ({ classNameSlug: s.className, name: s.name, scu: s.scu, group: 'other' as const }))];
+  });
   /** Re-read once a minute so the ages and the fresh filter follow the clock. */
   private readonly now = signal(Date.now());
   /** True once the reader changed an input on this page (the analytics event is for changes, not for a link). */
   private changed = false;
 
   /**
-   * Hangar ships, then wish list ships (r11-oq-wish-ships) under their own heading. The hangar group carries a
-   * heading only when a wish list group follows; a list of owned ships alone needs none.
+   * Hangar ships, then wish list ships (r11-oq-wish-ships), then all others, each under its heading. A list of one
+   * group alone needs none.
    */
   protected readonly shipOptions = computed<ScSelectOption[]>(() => {
     const ships = this.ships();
-    const grouped = ships.some((s) => s.wish);
+    const grouped = new Set(ships.map((s) => s.group)).size > 1;
     return ships.map((s) => ({
       value: s.classNameSlug,
       labelKey: 'codex.tradeRoutes.shipOption',
       label: `${s.name} · ${s.scu} SCU`,
-      groupKey: s.wish ? 'codex.tradeRoutes.shipGroup.wish' : grouped ? 'codex.tradeRoutes.shipGroup.hangar' : undefined,
+      groupKey: grouped ? `codex.tradeRoutes.shipGroup.${s.group}` : undefined,
     }));
+  });
+  /** Drives of the picked ship's size, or all of them while its size is not known. */
+  protected readonly driveOptions = computed<ScSelectOption[]>(() => {
+    const size = this.drives().find((d) => d.className === this.fit()?.driveClass)?.size;
+    return this.drives()
+      .filter((d) => size === undefined || d.size === size)
+      .map((d) => ({ value: d.className, labelKey: '', label: `${d.name} · S${d.size}` }));
+  });
+  protected readonly drive = computed(() => {
+    const wanted = this.driveClass() ?? this.fit()?.driveClass;
+    return (wanted && this.drives().find((d) => d.className === wanted)) || null;
+  });
+  /** The cargo view of the picked ship's page; null without a ship, or when the build places none of its grids. */
+  protected readonly cargoLink = computed(() => {
+    const ship = this.ship();
+    return ship && this.fit()?.hasGrids ? { path: ['/codex/ships', ship], query: { view: 'holo', p: 'cargo', cargo: 'route' } } : null;
   });
   protected readonly startOptions = computed<ScSelectOption[]>(() => {
     const list = startPlaces(this.prices.prices()).map((p) => ({ value: `${p.system}|${p.name}`, labelKey: '', label: `${p.name} · ${p.system}` }));
@@ -364,10 +461,20 @@ export class TradeRoutesComponent {
     const budget = this.budget();
     if (!scu || !budget) return null;
     const partial = this.prices.coverage() === 'partial';
+    const start = partial ? null : parseStart(this.startKey());
+    const terminals = this.prices.terminals();
+    const fit = this.fit();
     return {
       scu,
       budget,
-      start: partial ? null : startPlace(parseStart(this.startKey())),
+      start: startPlace(start),
+      startTerminal: startTerminal(start, terminals),
+      terminals,
+      map: this.prices.distances(),
+      drive: this.drive(),
+      stopMinutes: this.stop(),
+      rangeGm: rangeGm(fit?.quantumFuel, this.drive()),
+      shipSizes: fit?.boxSizes,
       freshOnly: this.fresh(),
       sameSystem: partial ? false : this.same(),
       sort: this.sort(),
@@ -395,11 +502,24 @@ export class TradeRoutesComponent {
   constructor() {
     this.readUrl();
     void this.prices.load();
+    void this.prices.loadDistances();
+    void this.fleet.cargoShips().then((l) => {
+      this.others.set(l);
+      this.fillFromShip();
+    });
+    void this.fleet.drives().then((l) => this.drives.set(l));
     const destroy = inject(DestroyRef);
     const timer = setInterval(() => this.now.set(Date.now()), 60_000);
     destroy.onDestroy(() => clearInterval(timer));
 
-    // Ships from the reader's hangar with a known cargo space; signed out or none → typed SCU only.
+    // Drive, tank and cargo grids of the picked ship.
+    effect(() => {
+      const ship = this.ship();
+      this.fit.set(null);
+      if (ship) untracked(() => void this.fleet.fit(ship).then((f) => this.ship() === ship && this.fit.set(f)));
+    });
+
+    // Ships from the reader's hangar with a known cargo space.
     effect(() => {
       if (!this.auth.user()) return;
       untracked(() => void this.loadShips());
@@ -423,6 +543,7 @@ export class TradeRoutesComponent {
             return_cargo: this.back(),
             has_start: !!this.startKey(),
             has_ship: !!this.ship(),
+            has_drive: !!this.drive(),
             results: res.routes.length,
           });
         }, TRACK_DEBOUNCE_MS);
@@ -442,8 +563,29 @@ export class TradeRoutesComponent {
   protected shop(s: TradeStop): string[] {
     return terminalRoute(s.terminalId);
   }
-  protected ageOf(s: TradeStop) {
-    return ageLabel(s.updatedAt, this.now());
+  /** "2 × 32, 1 × 8 SCU"; null while nobody reported the box sizes. */
+  protected boxesOf(r: TradeRoute): string | null {
+    return r.sizes?.length ? `${boxPlan(r.load, r.sizes).boxes.map((b) => `${b.count} × ${b.size}`).join(', ')} SCU` : null;
+  }
+  /** "≈ 28 min" / "≈ 1 h 4 min". */
+  protected timeOf(seconds: number): string {
+    const t = minutesOf(seconds);
+    return this.t.instant(t.h ? 'codex.tradeRoutes.time.h' : 'codex.tradeRoutes.time.min', t) as string;
+  }
+  /** The pair is only as current as its older price; an undated price leaves it undated. */
+  protected pricesAt(r: TradeRoute): string | null {
+    const both = [r.buy, r.sell].map((s) => ({ at: s.updatedAt }));
+    return both.some((s) => !s.at) ? null : (oldestStand(both)?.at ?? null);
+  }
+  protected wayStandOf(r: TradeRoute): DataStand | null {
+    return r.travel && wayStand({ legs: [...(r.travel.approach?.legs ?? []), ...r.travel.way.legs], jumps: 0 });
+  }
+  protected takeAlong(r: TradeRoute): void {
+    const id = this.key(r);
+    const on = !this.cargo.has(id);
+    if (on) this.cargo.put({ id, commodity: r.commodity, scu: r.load, sizes: r.sizes?.length ? r.sizes : null, from: this.where(r.buy), to: this.where(r.sell) });
+    else this.cargo.remove(id);
+    this.analytics.track('codex:trade_load_toggle', { on, loads: this.cargo.loads().length });
   }
   protected min(a: number, b: number): number {
     return Math.min(a, b);
@@ -452,7 +594,17 @@ export class TradeRoutesComponent {
   protected pickShip(v: string | null): void {
     const hit = this.ships().find((s) => s.classNameSlug === v) ?? null;
     this.ship.set(hit?.classNameSlug ?? null);
+    this.driveClass.set(null);
     if (hit) this.scu.set(hit.scu);
+    this.touch();
+  }
+  protected setDrive(v: string | null): void {
+    this.driveClass.set(v);
+    this.touch();
+  }
+  protected setStop(raw: string): void {
+    const n = Number(raw);
+    this.stop.set(raw.trim() !== '' && Number.isFinite(n) && n >= 0 ? Math.min(120, Math.round(n)) : STOP_MINUTES);
     this.touch();
   }
   protected setScu(raw: string): void {
@@ -517,20 +669,21 @@ export class TradeRoutesComponent {
         const scu = typeof payload?.cargoScu === 'number' && payload.cargoScu > 0 ? Math.floor(payload.cargoScu) : null;
         if (!row || !scu || out.some((o) => o.classNameSlug === row.classNameSlug)) continue;
         const name = s.customName || row.nameLocalized || (typeof payload?.name === 'string' ? payload.name : row.classNameSlug);
-        out.push({ classNameSlug: row.classNameSlug, name, scu, wish: s.status === 'wishlist' });
+        out.push({ classNameSlug: row.classNameSlug, name, scu, group: s.status === 'wishlist' ? 'wish' : 'hangar' });
       }
-      out.sort((a, b) => Number(a.wish) - Number(b.wish) || b.scu - a.scu || a.name.localeCompare(b.name));
-      this.ships.set(out);
-      // A ship from a shared link without a typed SCU fills it in.
-      const picked = out.find((o) => o.classNameSlug === this.ship());
-      if (picked && this.scu() === null) this.scu.set(picked.scu);
-      if (this.ship() && !picked) this.ship.set(null);
+      out.sort((a, b) => a.group.localeCompare(b.group) || b.scu - a.scu || a.name.localeCompare(b.name));
+      this.own.set(out);
+      this.fillFromShip();
     } catch (err) {
       // The hangar is a convenience here: without it the typed SCU still works.
       logWarn('codex', 'trade routes: hangar ships could not be read', { err });
-    } finally {
-      this.hangarLoaded.set(true);
     }
+  }
+
+  /** A ship from a shared link without a typed SCU fills it in, once a list names it. */
+  private fillFromShip(): void {
+    const picked = this.ships().find((o) => o.classNameSlug === this.ship());
+    if (picked && this.scu() === null) this.scu.set(picked.scu);
   }
 
   private readUrl(): void {
@@ -543,6 +696,9 @@ export class TradeRoutesComponent {
     this.fresh.set(q.get('fresh') === '1');
     this.same.set(q.get('near') === '1');
     this.back.set(q.get('back') === '1');
+    this.driveClass.set(q.get('drive') || null);
+    const stop = q.get('stop');
+    if (stop !== null && /^\d{1,3}$/.test(stop)) this.stop.set(Math.min(120, Number(stop)));
     const s = q.get('sort');
     if (s && (TRADE_SORTS as readonly string[]).includes(s)) this.sort.set(s as TradeSort);
   }
@@ -557,6 +713,8 @@ export class TradeRoutesComponent {
       fresh: this.fresh() ? '1' : null,
       near: this.same() ? '1' : null,
       back: this.back() ? '1' : null,
+      drive: this.driveClass(),
+      stop: this.stop() === STOP_MINUTES ? null : String(this.stop()),
       sort: this.sort() === 'profit' ? null : this.sort(),
     });
   }

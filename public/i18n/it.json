@@ -3600,12 +3600,9 @@
     "tradeRoutes": {
       "eyebrow": "Codex · Strumento",
       "title": "Rotte commerciali",
-      "subtitle": "Quale carico conviene alla tua nave da dove ti trovi? Le migliori coppie acquisto-vendita, ogni prezzo con la sua età.",
       "toTable": "Ai prezzi delle merci",
       "inputsAria": "Dati",
-      "ship": "Nave dal tuo hangar",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "Nessuna nave con stiva nel tuo hangar: inserisci gli SCU a mano.",
       "scu": "Stiva (SCU)",
       "scuPlaceholder": "es. 96",
       "start": "Luogo di partenza",
@@ -3637,9 +3634,6 @@
       },
       "investment": "Investimento {{n}}",
       "margin": "Margine {{n}} %",
-      "buyAge": "Prezzo d'acquisto",
-      "sellAge": "Prezzo di vendita",
-      "stale": "vecchio",
       "check": "Verifica prezzo:",
       "near": {
         "here": "stesso luogo",
@@ -3649,7 +3643,6 @@
         "unknown": "vicinanza sconosciuta"
       },
       "fromStart": "dalla partenza: {{near}}",
-      "nearHint": "Vicinanza approssimativa dalla mappa dei luoghi, nessun tempo di volo.",
       "back": {
         "title": "Carico di ritorno",
         "none": "Nessun carico di ritorno conveniente trovato."

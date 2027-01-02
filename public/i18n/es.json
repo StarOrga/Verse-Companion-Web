@@ -3600,12 +3600,9 @@
     "tradeRoutes": {
       "eyebrow": "Codex · Herramienta",
       "title": "Rutas comerciales",
-      "subtitle": "¿Qué carga compensa para tu nave desde donde estás? Los mejores pares de compra y venta, cada precio con su antigüedad.",
       "toTable": "A los precios de mercancías",
       "inputsAria": "Entradas",
-      "ship": "Nave de tu hangar",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "Ninguna nave con bodega en tu hangar: escribe los SCU a mano.",
       "scu": "Bodega (SCU)",
       "scuPlaceholder": "p. ej. 96",
       "start": "Lugar de salida",
@@ -3637,9 +3634,6 @@
       },
       "investment": "Inversión {{n}}",
       "margin": "Margen {{n}} %",
-      "buyAge": "Precio de compra",
-      "sellAge": "Precio de venta",
-      "stale": "antiguo",
       "check": "Comprobar precio:",
       "near": {
         "here": "mismo lugar",
@@ -3649,7 +3643,6 @@
         "unknown": "cercanía desconocida"
       },
       "fromStart": "desde la salida: {{near}}",
-      "nearHint": "Cercanía aproximada según el mapa de lugares; sin tiempo de vuelo.",
       "back": {
         "title": "Carga de vuelta",
         "none": "No se encontró carga de vuelta rentable."

@@ -3600,12 +3600,9 @@
     "tradeRoutes": {
       "eyebrow": "Codex · Outil",
       "title": "Routes commerciales",
-      "subtitle": "Quelle cargaison rapporte pour ton vaisseau depuis ta position ? Les meilleures paires achat-vente, chaque prix avec son âge.",
       "toTable": "Vers les prix des marchandises",
       "inputsAria": "Saisies",
-      "ship": "Vaisseau de ton hangar",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "Aucun vaisseau avec soute dans ton hangar : saisis les SCU à la main.",
       "scu": "Soute (SCU)",
       "scuPlaceholder": "p. ex. 96",
       "start": "Lieu de départ",
@@ -3637,9 +3634,6 @@
       },
       "investment": "Mise {{n}}",
       "margin": "Marge {{n}} %",
-      "buyAge": "Prix d'achat",
-      "sellAge": "Prix de vente",
-      "stale": "ancien",
       "check": "Vérifier le prix :",
       "near": {
         "here": "même lieu",
@@ -3649,7 +3643,6 @@
         "unknown": "proximité inconnue"
       },
       "fromStart": "depuis le départ : {{near}}",
-      "nearHint": "Proximité approximative d'après la carte des lieux, sans temps de vol.",
       "back": {
         "title": "Fret retour",
         "none": "Aucun fret retour rentable trouvé."

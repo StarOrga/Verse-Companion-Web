@@ -3666,12 +3666,11 @@
     "tradeRoutes": {
       "eyebrow": "Codex · Tool",
       "title": "Trade routes",
-      "subtitle": "Which cargo pays for your ship from where you are? The best buy and sell pairs, every price with its age.",
+      "subtitle": "Which cargo pays for your ship from where you are? The best buy and sell pairs with travel time, profit per hour and the age of every figure.",
       "toTable": "To the commodity prices",
       "inputsAria": "Inputs",
-      "ship": "Ship from your hangar",
+      "ship": "Ship",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "No ship with cargo space in your hangar or on your wish list: type the SCU by hand.",
       "scu": "Cargo space (SCU)",
       "scuPlaceholder": "e.g. 96",
       "start": "Start place",
@@ -3682,7 +3681,8 @@
       "sort": {
         "profit": "Profit per run",
         "margin": "Margin in %",
-        "perScu": "Profit per SCU"
+        "perScu": "Profit per SCU",
+        "perHour": "Profit per hour"
       },
       "freshOnly": "Fresh prices only (last {{h}} h)",
       "sameSystem": "Same star system only",
@@ -3699,13 +3699,11 @@
         "cargo": "cargo space",
         "budget": "budget",
         "stock": "terminal stock",
-        "demand": "terminal demand"
+        "demand": "terminal demand",
+        "box": "whole boxes"
       },
       "investment": "Investment {{n}}",
       "margin": "Margin {{n}} %",
-      "buyAge": "Buy price",
-      "sellAge": "Sell price",
-      "stale": "old",
       "check": "Check price:",
       "near": {
         "here": "same place",
@@ -3715,7 +3713,7 @@
         "unknown": "nearness unknown"
       },
       "fromStart": "from start: {{near}}",
-      "nearHint": "Nearness is coarse, from the place map; no flight time.",
+      "nearHint": "Nearness from the orbits of the two terminals.",
       "back": {
         "title": "Return cargo",
         "none": "No paying return cargo found."
@@ -3727,7 +3725,8 @@
         "fresh": "With fresh prices only, no pair is left.",
         "system": "No pair pays within one star system.",
         "start": "Nothing in the start place's star system is worth buying.",
-        "none": "The prices give no pair with a profit right now."
+        "none": "The prices give no pair with a profit right now.",
+        "box": "What budget and cargo space allow does not fill one box of the traded sizes for any pair."
       },
       "action": {
         "budget": "Change budget",
@@ -3739,7 +3738,37 @@
       "placeTip": "Start places from the price data, by star system",
       "shipGroup": {
         "hangar": "Hangar",
-        "wish": "Wish list"
+        "wish": "Wish list",
+        "other": "Other ships"
+      },
+      "shipAny": "no ship",
+      "drive": "Quantum drive",
+      "driveAny": "Pick a drive",
+      "stop": "Minutes per stop",
+      "driveTip": "Set to the drive the ship comes with. Its game data and the distance give the travel time.",
+      "stopTip": "Landing, loading and taking off at one terminal. No source measures it, so your own figure counts; 10 minutes is only a starting value.",
+      "perHour": "aUEC per hour",
+      "boxes": "Boxes:",
+      "boxesNone": "no common box size reported, check before you buy",
+      "way": "Trip:",
+      "jump": "{{n}} jump",
+      "jumps": "{{n}} jumps",
+      "refuel": "longer than one quantum tank, refuel on the way",
+      "prices": "Prices",
+      "distance": "Distance",
+      "time": {
+        "min": "≈ {{min}} min",
+        "h": "≈ {{h}} h {{min}} min"
+      },
+      "travelNote": "Travel time: quantum travel from the game data of the drive, plus your minutes at both stops. The distances were measured by players (UEX). A jump through a jump point counts as 2 minutes (Star Citizen Wiki, measured in 4.0). Without a start place the time begins at the buy terminal.",
+      "taken": {
+        "title": "Taken along: {{n}} loads, {{scu}} SCU",
+        "add": "Take along",
+        "on": "Taken along",
+        "view": "View in the cargo hold",
+        "clear": "Clear",
+        "noShip": "Pick a ship above and its cargo hold shows the load.",
+        "noGrids": "The game data does not place the cargo grids of this ship."
       }
     }
   },
