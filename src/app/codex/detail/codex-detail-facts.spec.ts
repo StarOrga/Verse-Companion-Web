@@ -369,6 +369,21 @@ describe('codex-detail facts', () => {
       expect(isTractorBeamSlot(tractor)).toBe(true);
     });
 
+    it('counts point defence and cameras beside the remote turrets, not as such (#541)', () => {
+      const of = (turretRole: string, n: number) =>
+        Array.from({ length: n }, () => ({ port: 'T', className: 'X_Turret', turretRole }) as unknown as LayoutSlot);
+      const count = (cameras: number) =>
+        buildStageCounts('ship', [
+          { section: 'remoteTurrets', slots: [...of('turret', 4), ...of('pointDefense', 11), ...of('camera', cameras)] },
+        ]).map((c) => [c.count, c.labelKey]);
+      expect(count(2), 'the Idris-M').toEqual([
+        [4, 'codex.moduleSection.remoteTurrets'],
+        [11, 'codex.detail.stagePointDefense'],
+        [2, 'codex.detail.stageCameraTurrets'],
+      ]);
+      expect(count(1).at(-1)).toEqual([1, 'codex.detail.stageCameraTurret']);
+    });
+
     it('is empty off a ship', () => {
       expect(buildStageCounts('weapon', sections)).toEqual([]);
     });
