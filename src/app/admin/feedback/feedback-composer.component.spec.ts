@@ -873,6 +873,20 @@ describe('FeedbackComposerComponent — attachments', () => {
       await until(() => cmp.attachments().length === 1, 'the screenshot');
       await caretAtEnd();
     });
+
+    it('stays quiet when the box is closed while the page capture is running (#573)', async () => {
+      await mountAttached();
+      const shot = await imageFile('screenshot.png');
+      let deliver!: (file: File) => void;
+      vi.spyOn(screenshots, 'capture').mockReturnValue(new Promise<File>((resolve) => (deliver = resolve)));
+      const capture = cmp.captureScreenshot();
+      fixture.destroy();
+      deliver(shot);
+      await capture;
+      // The image went through, so the focus step was reached; its NG0911 would show as captureError.
+      expect(cmp.attachments().length).toBe(1);
+      expect(cmp.errorMsg()).toBeNull();
+    });
   });
 });
 
@@ -1469,6 +1483,18 @@ describe('FeedbackComposerComponent - seeded from a page', () => {
     seeds.plant('admin:new', { body: 'late seed', area: 'desktop' });
     await settle(() => cmp.draft() === 'late seed', 'the late seed');
     expect(cmp.area()).toBe('desktop');
+  });
+
+  it('does not throw when the box is closed while the draft store is loading (#573)', async () => {
+    await mount();
+    let loaded!: () => void;
+    vi.spyOn(drafts, 'ready').mockReturnValue(new Promise<void>((resolve) => (loaded = resolve)));
+    seeds.plant('admin:new', { body: 'late seed' });
+    const applied = cmp['applySeed']('admin:new');
+    fixture.destroy();
+    loaded();
+    await expect(applied).resolves.toBeUndefined();
+    expect(cmp.draft()).toBe('late seed');
   });
 
   it('keeps what the box already held below the seed', async () => {
