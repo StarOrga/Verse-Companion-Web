@@ -11433,5 +11433,14 @@
     "translations": {
       "subtitle": "協助改進 AI 翻譯：以你會的語言製作的閃示卡。"
     }
+  },
+  "dataAge": {
+    "game": "遊戲 {{v}}",
+    "older": "較舊",
+    "old": "陳舊",
+    "unverified": "未驗證",
+    "source": {
+      "community": "社群資料"
+    }
   }
 }

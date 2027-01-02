@@ -11433,5 +11433,14 @@
     "translations": {
       "subtitle": "AI 번역을 도와주세요. 내가 할 줄 아는 언어의 낱말 카드예요."
     }
+  },
+  "dataAge": {
+    "game": "게임 {{v}}",
+    "older": "다소 오래됨",
+    "old": "오래됨",
+    "unverified": "미확인",
+    "source": {
+      "community": "커뮤니티 데이터"
+    }
   }
 }

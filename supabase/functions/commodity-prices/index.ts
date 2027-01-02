@@ -1,5 +1,5 @@
 // commodity-prices — read-only commodity price proxy over the UEX Corp API 2.0
-// (`commodities_prices_all`, `commodities`). Same secret and pattern as uex-proxy:
+// (`commodities_prices_all`, `commodities`, and for the places `terminals`, `orbits_distances`, `jump_points`). Same secret and pattern as uex-proxy:
 // the bearer token lives ONLY as the `UEX_API_TOKEN` edge secret, never in the
 // repo or the client bundle. UEX data is community-crowdsourced; every response
 // carries `source: 'uex'`, `fetchedAt` and a per-price `updatedAt` (UEX's own
@@ -7,8 +7,10 @@
 // upstream rate limit.
 //
 // Queries: `?list=commodities`, `?list=prices` (every price at every terminal, with system and place),
+// `?list=distances` (Gm between the orbits those terminals stand on, and the jump points),
 // `?id_commodity=<int>` or `?ids=<int>,<int>,...` (at most MAX_BATCH_IDS). All price
 // questions are answered from ONE upstream call to `commodities_prices_all`, filtered here. Nothing else is forwarded.
+// UEX's price list names no place: it comes from `terminals`, kept for hours (places.ts).
 // verify_jwt=false (config.toml): public data, signed-out visitors may read it.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';

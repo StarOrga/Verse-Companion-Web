@@ -11433,5 +11433,14 @@
     "translations": {
       "subtitle": "AI翻訳に協力してください。あなたが話せる言語の単語カードです。"
     }
+  },
+  "dataAge": {
+    "game": "ゲーム {{v}}",
+    "older": "やや古い",
+    "old": "古い",
+    "unverified": "未確認",
+    "source": {
+      "community": "コミュニティデータ"
+    }
   }
 }

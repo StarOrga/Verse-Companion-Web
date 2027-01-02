@@ -11433,5 +11433,14 @@
     "translations": {
       "subtitle": "Ajude a tradução por IA: flashcards nos idiomas que você fala."
     }
+  },
+  "dataAge": {
+    "game": "Jogo {{v}}",
+    "older": "menos recente",
+    "old": "antigo",
+    "unverified": "não verificado",
+    "source": {
+      "community": "Dados da comunidade"
+    }
   }
 }

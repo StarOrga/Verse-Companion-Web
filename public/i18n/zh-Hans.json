@@ -11433,5 +11433,14 @@
     "translations": {
       "subtitle": "帮助改进 AI 翻译：用你会的语言制作的抽认卡。"
     }
+  },
+  "dataAge": {
+    "game": "游戏 {{v}}",
+    "older": "较旧",
+    "old": "陈旧",
+    "unverified": "未验证",
+    "source": {
+      "community": "社区数据"
+    }
   }
 }

@@ -11532,5 +11532,24 @@
       "add": "Attach",
       "dismiss": "Do not attach"
     }
+  },
+  "dataAge": {
+    "game": "Game {{v}}",
+    "older": "older",
+    "old": "old",
+    "unverified": "unverified",
+    "source": {
+      "uex": "UEX",
+      "scc-web": "VC Web",
+      "sc-wiki": "SC Wiki",
+      "community": "Community data"
+    },
+    "tip": {
+      "uex": "Reported by players on UEX, last confirmed: {{date}}. From one day on it reads “older”, from seven days on “old”.",
+      "scc-web": "Read from the game files. Last checked that this is still the current state: {{date}}.",
+      "sc-wiki": "From the game data of the Star Citizen Wiki. Last checked: {{date}}.",
+      "community": "Measured and collected by players. Last checked against its source: {{date}}.",
+      "unverified": "Unverified: game {{v}} is live by now, the value comes from an older patch."
+    }
   }
 }

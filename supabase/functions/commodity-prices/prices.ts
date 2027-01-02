@@ -1,5 +1,7 @@
 // commodity-prices — pure helpers (tested in prices.test.ts). See index.ts.
 import type { TtlCache } from '../_shared/ttl-cache.ts';
+import { boxSizes, distancesBody, indexTerminals, systemsOfTerminals } from './places.ts';
+import type { TerminalIndex, TerminalInfo } from './places.ts';
 export { TtlCache } from '../_shared/ttl-cache.ts';
 
 export const CACHE_SECONDS = 600;
@@ -10,6 +12,10 @@ export const CACHE_SECONDS = 600;
 export const STALE_MAX_SECONDS = 6 * 3600;
 /** A stale answer is cached briefly only, so the next request tries UEX again soon. */
 export const STALE_CACHE_SECONDS = 60;
+/** Terminals, orbits and jump points move with a game patch, not with a price report. */
+export const PLACES_CACHE_SECONDS = 6 * 3600;
+/** While UEX does not answer for the places, the last ones stay good for a week. */
+export const PLACES_STALE_MAX_SECONDS = 7 * 24 * 3600;
 
 export interface UexCommodityPriceRow {
   id_commodity?: number;
@@ -21,15 +27,9 @@ export interface UexCommodityPriceRow {
   price_buy_avg?: number | null;
   price_sell_avg?: number | null;
   date_modified?: number | null;
-  star_system_name?: string | null;
-  planet_name?: string | null;
-  moon_name?: string | null;
-  orbit_name?: string | null;
-  space_station_name?: string | null;
-  city_name?: string | null;
-  outpost_name?: string | null;
   scu_buy?: number | null;
   scu_sell?: number | null;
+  container_sizes?: string | null;
 }
 
 export interface CommodityPrice {
@@ -44,9 +44,9 @@ export interface CommodityPrice {
   sellAvg: number | null;
   /** When UEX last saw the price change: ISO-8601 from the response's `date_modified` (unix seconds). Null if absent. */
   updatedAt: string | null;
-  /** Star system of the terminal (UEX `star_system_name`), null if UEX names none. */
+  /** Star system of the terminal (UEX `terminals`), null if UEX names none or its terminal list did not answer. */
   system: string | null;
-  /** Where the terminal sits: station, city or outpost name, else the moon / planet / orbit; null if none. */
+  /** Where the terminal sits: station, city or outpost name, else the moon / planet / orbit; null like `system`. */
   place: string | null;
   /**
    * SCU as UEX reports them, null when the report carries none (never estimated): `scuBuy` = what the terminal
@@ -54,6 +54,8 @@ export interface CommodityPrice {
    */
   scuBuy: number | null;
   scuSell: number | null;
+  /** Box sizes in SCU this commodity is traded in here, ascending; null when the report names none. */
+  boxes: number[] | null;
 }
 
 export interface CommodityPricesBody {
@@ -69,16 +71,12 @@ export interface CommodityEntry {
   name: string;
 }
 
-/** A non-empty trimmed name, else null. */
-function text(v: unknown): string | null {
-  return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
-}
-
 /** A positive price, else null (UEX sends 0 for "not traded here"). */
 function money(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
 }
 
+/** The rows of `commodities_prices_all`. They name no place: `withPlaces` adds it. */
 export function normalizePrices(rows: unknown, now: Date): CommodityPricesBody {
   const list = Array.isArray(rows) ? (rows as UexCommodityPriceRow[]) : [];
   const prices: CommodityPrice[] = [];
@@ -95,14 +93,31 @@ export function normalizePrices(rows: unknown, now: Date): CommodityPricesBody {
       buyAvg: money(r.price_buy_avg),
       sellAvg: money(r.price_sell_avg),
       updatedAt: ts === null ? null : new Date(ts * 1000).toISOString(),
-      system: text(r.star_system_name),
-      place:
-        text(r.space_station_name) ?? text(r.city_name) ?? text(r.outpost_name) ?? text(r.moon_name) ?? text(r.planet_name) ?? text(r.orbit_name),
+      system: null,
+      place: null,
       scuBuy: money(r.scu_buy),
       scuSell: money(r.scu_sell),
+      boxes: boxSizes(r.container_sizes),
     });
   }
   return { source: 'uex', fetchedAt: now.toISOString(), cacheSeconds: CACHE_SECONDS, prices };
+}
+
+/** The same prices, each with the star system and place its terminal stands in. */
+export function withPlaces(body: CommodityPricesBody, terminals: TerminalIndex): CommodityPricesBody {
+  return {
+    ...body,
+    prices: body.prices.map((p) => {
+      const at = terminals.byId.get(p.terminalId);
+      return at ? { ...p, system: at.system, place: at.place } : p;
+    }),
+  };
+}
+
+/** The terminals a price list names, in id order. */
+function terminalsOf(prices: readonly CommodityPrice[], terminals: TerminalIndex): TerminalInfo[] {
+  const ids = [...new Set(prices.map((p) => p.terminalId))].sort((a, b) => a - b);
+  return ids.flatMap((id) => terminals.byId.get(id) ?? []);
 }
 
 export function normalizeCommodities(rows: unknown): CommodityEntry[] {
@@ -125,6 +140,8 @@ export interface CommodityPricesBatchBody extends CommodityPricesBody {
 /** `?list=prices` answer: every commodity at every terminal in one response. `scope` marks the shape. */
 export interface CommodityPricesAllBody extends CommodityPricesBody {
   scope: 'all';
+  /** The terminals the prices name; empty while UEX's terminal list does not answer. */
+  terminals: TerminalInfo[];
 }
 
 export type Plan =
@@ -132,10 +149,11 @@ export type Plan =
   | { kind: 'all'; upstream: URL }
   | { kind: 'single'; upstream: URL; id: number }
   | { kind: 'batch'; upstream: URL; ids: number[] }
+  | { kind: 'distances'; upstream: URL }
   | { kind: 'invalid'; error: string };
 
 const ID = /^\d{1,6}$/;
-export const USAGE = `expected ?list=commodities, ?list=prices, ?id_commodity=<int> or ?ids=<int>,<int>,... (at most ${MAX_BATCH_IDS})`;
+export const USAGE = `expected ?list=commodities, ?list=prices, ?list=distances, ?id_commodity=<int> or ?ids=<int>,<int>,... (at most ${MAX_BATCH_IDS})`;
 
 /**
  * What a query asks for and the one upstream URL that answers it. UEX has `commodities_prices_all` (every
@@ -146,6 +164,8 @@ export function planFor(base: string, params: URLSearchParams): Plan {
   if (params.get('list') === 'commodities') return { kind: 'commodities', upstream: new URL(`${base}/commodities/`) };
   // The same upstream URL as a batch: both share one cached upstream answer.
   if (params.get('list') === 'prices') return { kind: 'all', upstream: new URL(`${base}/commodities_prices_all/`) };
+  // Which orbits count depends on where the prices are, so this form starts from the same answer too.
+  if (params.get('list') === 'distances') return { kind: 'distances', upstream: new URL(`${base}/commodities_prices_all/`) };
   if (params.has('ids')) {
     const parts = (params.get('ids') ?? '').split(',').map((p) => p.trim());
     if (parts.some((p) => !ID.test(p))) return { kind: 'invalid', error: USAGE };
@@ -192,11 +212,16 @@ export interface ResolverDeps {
 /**
  * The whole request logic without HTTP: query → answer. Cached per upstream URL, so every price request
  * of a cache window shares ONE upstream call, whatever ids it names; concurrent misses share the call too.
- * `mayCall` is asked only when this request would cause an upstream call; false = the last good prices if there
- * are any (`stale: true`), else 429.
+ * The places (terminals, distances, jump points) have a cache of their own that lasts PLACES_CACHE_SECONDS.
+ * `mayCall` is asked only when this request would cause an upstream call for prices or commodities; false = the
+ * last good prices if there are any (`stale: true`), else 429.
  */
 export function createResolver(deps: ResolverDeps): (params: URLSearchParams, mayCall?: () => boolean) => Promise<Answer> {
   const inFlight = new Map<string, Promise<unknown>>();
+  const placesCache = new Map<string, { at: number; value: unknown }>();
+  /** Until when a places URL that just failed is left alone (a failure is not asked again by every request). */
+  const placesRest = new Map<string, number>();
+  let joined: { body: CommodityPricesBody; terminals: TerminalIndex; out: CommodityPricesBody } | null = null;
 
   /** The cached answer, or on an upstream failure the last good one within STALE_MAX_SECONDS (`stale: true`). */
   async function loadOrStale(plan: Exclude<Plan, { kind: 'invalid' }>, mayCall: () => boolean): Promise<{ body: unknown; stale: boolean }> {
@@ -236,18 +261,79 @@ export function createResolver(deps: ResolverDeps): (params: URLSearchParams, ma
     return pending;
   }
 
+  /**
+   * One places answer, parsed by `read` (null = unusable). Fresh from the cache, else from UEX, else the last good one
+   * within PLACES_STALE_MAX_SECONDS, else null. Never throws: prices without a place still answer the question.
+   */
+  async function place<T>(path: string, read: (data: unknown) => T | null): Promise<T | null> {
+    const key = `${deps.base}/${path}`;
+    const nowMs = deps.now().getTime();
+    const hit = placesCache.get(key);
+    if (hit && nowMs - hit.at <= PLACES_CACHE_SECONDS * 1000) return hit.value as T;
+    const old = hit && nowMs - hit.at <= PLACES_STALE_MAX_SECONDS * 1000 ? (hit.value as T) : null;
+    if ((placesRest.get(key) ?? 0) > nowMs) return old;
+    let pending = inFlight.get(key) as Promise<T | null> | undefined;
+    if (!pending) {
+      pending = (async () => {
+        const value = await deps.fetchData(key).then(read, () => null);
+        if (value === null) placesRest.set(key, deps.now().getTime() + STALE_CACHE_SECONDS * 1000);
+        else placesCache.set(key, { at: deps.now().getTime(), value });
+        return value;
+      })().finally(() => inFlight.delete(key));
+      inFlight.set(key, pending);
+    }
+    return (await pending) ?? old;
+  }
+
+  const loadTerminals = () =>
+    place('terminals/', (data) => {
+      const index = indexTerminals(data);
+      return index.byId.size ? index : null;
+    });
+  const rowsOf = (data: unknown): unknown[] | null => (Array.isArray(data) && data.length ? data : null);
+
+  function join(body: CommodityPricesBody, terminals: TerminalIndex | null): CommodityPricesBody {
+    if (!terminals) return body;
+    if (joined?.body !== body || joined.terminals !== terminals) joined = { body, terminals, out: withPlaces(body, terminals) };
+    return joined.out;
+  }
+
+  /** `?list=distances`. Without the terminals or any distance there is nothing to answer: a failure, not an empty map. */
+  async function distances(prices: CommodityPricesBody): Promise<Answer> {
+    const terminals = await loadTerminals();
+    if (!terminals) throw new UpstreamError('upstream returned no terminals', 502);
+    const ids = prices.prices.map((p) => p.terminalId);
+    const systems = systemsOfTerminals(terminals, ids);
+    const [jumps, ...rows] = await Promise.all([
+      place('jump_points/', rowsOf),
+      ...systems.map((s) => place(`orbits_distances/?id_star_system=${s.id}`, rowsOf)),
+    ]);
+    // One star system without distances reads as "unknown" on the page for ten minutes, not for hours.
+    const complete = jumps !== null && rows.every((r) => r !== null);
+    const cacheSeconds = complete ? PLACES_CACHE_SECONDS : CACHE_SECONDS;
+    const body = distancesBody(terminals, ids, rows, jumps, deps.now(), cacheSeconds);
+    if (body.legs.length === 0) throw new UpstreamError('upstream returned no distances', 502);
+    return { status: 200, body, cacheSeconds };
+  }
+
   return async (params, mayCall = () => true) => {
     const plan = planFor(deps.base, params);
     if (plan.kind === 'invalid') return { status: 400, body: { error: plan.error }, cacheSeconds: 0 };
     try {
-      const { body, stale } = await loadOrStale(plan, mayCall);
-      const cacheSeconds = stale ? STALE_CACHE_SECONDS : CACHE_SECONDS;
-      if (plan.kind === 'all') {
-        const all: CommodityPricesAllBody = { ...(body as CommodityPricesBody), scope: 'all' };
-        return { status: 200, body: all, cacheSeconds };
+      if (plan.kind === 'commodities') {
+        const { body, stale } = await loadOrStale(plan, mayCall);
+        return { status: 200, body, cacheSeconds: stale ? STALE_CACHE_SECONDS : CACHE_SECONDS };
       }
-      if (plan.kind === 'commodities') return { status: 200, body, cacheSeconds };
-      const all = body as CommodityPricesBody;
+      // Both at once: a cold worker then waits for the slower one, not for their sum.
+      const [loaded, terminals] = await Promise.all([loadOrStale(plan, mayCall), loadTerminals()]);
+      const all = join(loaded.body as CommodityPricesBody, terminals);
+      if (plan.kind === 'distances') return await distances(all);
+      // Without places the answer is kept briefly only, so they appear as soon as UEX names them again.
+      const cacheSeconds = loaded.stale || !terminals ? STALE_CACHE_SECONDS : CACHE_SECONDS;
+      if (plan.kind === 'all') {
+        const body: CommodityPricesAllBody = { ...all, scope: 'all', terminals: terminals ? terminalsOf(all.prices, terminals) : [] };
+        return { status: 200, body, cacheSeconds };
+      }
       if (plan.kind === 'single') {
         return { status: 200, body: { ...all, prices: all.prices.filter((p) => p.commodityId === plan.id) }, cacheSeconds };
       }

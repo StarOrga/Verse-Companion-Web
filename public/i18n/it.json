@@ -11433,5 +11433,14 @@
     "translations": {
       "subtitle": "Aiuta la traduzione IA: schede nelle lingue che parli."
     }
+  },
+  "dataAge": {
+    "game": "Gioco {{v}}",
+    "older": "meno recente",
+    "old": "vecchio",
+    "unverified": "non verificato",
+    "source": {
+      "community": "Dati della community"
+    }
   }
 }

@@ -11433,5 +11433,14 @@
     "translations": {
       "subtitle": "Ayuda a la traducción con IA: tarjetas en los idiomas que hablas."
     }
+  },
+  "dataAge": {
+    "game": "Juego {{v}}",
+    "older": "menos reciente",
+    "old": "antiguo",
+    "unverified": "sin verificar",
+    "source": {
+      "community": "Datos de la comunidad"
+    }
   }
 }

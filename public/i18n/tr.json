@@ -11433,5 +11433,14 @@
     "translations": {
       "subtitle": "Yapay zekâ çevirisine yardım et: konuştuğun dillerde bilgi kartları."
     }
+  },
+  "dataAge": {
+    "game": "Oyun {{v}}",
+    "older": "daha eski",
+    "old": "eski",
+    "unverified": "doğrulanmadı",
+    "source": {
+      "community": "Topluluk verileri"
+    }
   }
 }

@@ -11433,5 +11433,14 @@
     "translations": {
       "subtitle": "Pomóż tłumaczeniu AI: fiszki w językach, które znasz."
     }
+  },
+  "dataAge": {
+    "game": "Gra {{v}}",
+    "older": "starsze",
+    "old": "stare",
+    "unverified": "niesprawdzone",
+    "source": {
+      "community": "Dane społeczności"
+    }
   }
 }
