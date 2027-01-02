@@ -3868,7 +3868,7 @@
       },
       "travelNote": "Travel time: quantum travel from the game data of the drive, plus your minutes at both stops. The distances were measured by players (UEX). A jump through a jump point counts as 2 minutes (Star Citizen Wiki, measured in 4.0). Without a start place the time begins at the buy terminal.",
       "taken": {
-        "title": "Taken along: {{n}} loads, {{scu}} SCU",
+        "title": "Taken along: {{scu}} SCU",
         "add": "Take along",
         "on": "Taken along",
         "view": "View in the cargo hold",

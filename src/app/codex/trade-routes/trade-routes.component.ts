@@ -111,7 +111,7 @@ const TRACK_DEBOUNCE_MS = 1500;
           <input class="sc-input" type="number" inputmode="numeric" min="0" max="120" step="1" [value]="stop()"
                  (input)="setStop($any($event.target).value)" data-in="stop" />
         </label>
-        <div class="field">
+        <div class="field sort">
           <span class="f-label">{{ 'codex.tradeRoutes.sortBy' | translate }}</span>
           <sc-select [options]="sortOptions" [value]="sort()" [allowEmpty]="false"
                      [ariaLabel]="'codex.tradeRoutes.sortBy' | translate" (valueChange)="setSort($event)" data-in="sort" />
@@ -133,7 +133,7 @@ const TRACK_DEBOUNCE_MS = 1500;
     @if (cargo.loads().length) {
       <section class="sc-card sec taken" aria-labelledby="tr-taken" data-block="taken">
         <div class="t-head">
-          <h2 id="tr-taken" class="t-title">{{ 'codex.tradeRoutes.taken.title' | translate: { n: cargo.loads().length, scu: cargo.scu() } }}</h2>
+          <h2 id="tr-taken" class="t-title">{{ 'codex.tradeRoutes.taken.title' | translate: { scu: cargo.scu() } }}</h2>
           @if (cargoLink(); as link) {
             <a scAction tier="secondary" [routerLink]="link.path" [queryParams]="link.query" data-link="cargo">{{ 'codex.tradeRoutes.taken.view' | translate }}</a>
           } @else {
@@ -254,14 +254,16 @@ const TRACK_DEBOUNCE_MS = 1500;
           <span>{{ 'codex.tradeRoutes.prices' | translate }}</span> <sc-data-age [at]="pricesAt(r)" source="uex" />
           @if (wayStandOf(r); as st) { <span>{{ 'codex.tradeRoutes.distance' | translate }}</span> <sc-data-age [version]="st.gameVersion" [at]="st.at" source="uex" /> }
         </p>
-        <p class="line check">{{ 'codex.tradeRoutes.check' | translate }}
-          <a class="lnk" [routerLink]="shop(r.buy)" data-link="shop-buy">{{ r.buy.terminal }} ›</a>
-          <a class="lnk" [routerLink]="shop(r.sell)" data-link="shop-sell">{{ r.sell.terminal }} ›</a>
-        </p>
-        <div class="acts"><ng-container *ngTemplateOutlet="take; context: { $implicit: r }" /></div>
+        <div class="c-foot">
+          <p class="line check">{{ 'codex.tradeRoutes.check' | translate }}
+            <a class="lnk" [routerLink]="shop(r.buy)" data-link="shop-buy">{{ r.buy.terminal }} ›</a>
+            <a class="lnk" [routerLink]="shop(r.sell)" data-link="shop-sell">{{ r.sell.terminal }} ›</a>
+          </p>
+          <ng-container *ngTemplateOutlet="take; context: { $implicit: r }" />
+        </div>
         @if (showBack()) {
           @let b = backOf(r);
-          <div class="back" data-out="return">
+          <div class="back" [class.none]="!b" data-out="return">
             <span class="b-title">{{ 'codex.tradeRoutes.back.title' | translate }}</span>
             @if (b) {
               <p class="line">
@@ -269,11 +271,13 @@ const TRACK_DEBOUNCE_MS = 1500;
                 · <span class="plus">+{{ b.profit | mpNum }}</span> {{ 'codex.tradeRoutes.perRun' | translate }}
                 · {{ 'codex.tradeRoutes.load' | translate: { n: b.load, cap: ('codex.tradeRoutes.cap.' + b.cap | translate) } }}
               </p>
-              <p class="line">
-                <sc-data-age [at]="pricesAt(b)" source="uex" />
-                · <a class="lnk" [routerLink]="shop(b.buy)">{{ b.buy.terminal }} ›</a>&nbsp;<a class="lnk" [routerLink]="shop(b.sell)">{{ b.sell.terminal }} ›</a>
-              </p>
-              <div class="acts"><ng-container *ngTemplateOutlet="take; context: { $implicit: b }" /></div>
+              <div class="c-foot">
+                <p class="line">
+                  <sc-data-age [at]="pricesAt(b)" source="uex" />
+                  · <a class="lnk" [routerLink]="shop(b.buy)">{{ b.buy.terminal }} ›</a>&nbsp;<a class="lnk" [routerLink]="shop(b.sell)">{{ b.sell.terminal }} ›</a>
+                </p>
+                <ng-container *ngTemplateOutlet="take; context: { $implicit: b }" />
+              </div>
             } @else {
               <p class="line">{{ 'codex.tradeRoutes.back.none' | translate }}</p>
             }
@@ -297,6 +301,7 @@ const TRACK_DEBOUNCE_MS = 1500;
     .fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; min-width: 0; }
     .field { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex: 1 1 180px; }
     .field.narrow { min-width: 120px; flex: 0 1 160px; }
+    .field.sort { flex: 0 1 260px; }
     .f-label { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .switches { display: flex; flex-wrap: wrap; gap: 8px 20px; }
     .check { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; color: var(--sc-fg-1); }
@@ -343,7 +348,8 @@ const TRACK_DEBOUNCE_MS = 1500;
     .warn { color: var(--sc-warning); }
     .ages { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
     .ages sc-data-age { margin-inline-end: 8px; }
-    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .c-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+    .c-foot .line { flex: 1 1 200px; min-width: 0; }
     .taken { padding: 12px 20px; gap: 8px; }
     .t-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .t-title { margin: 0; flex: 1 1 auto; color: var(--sc-fg-0); font-size: 1rem; }
@@ -354,11 +360,12 @@ const TRACK_DEBOUNCE_MS = 1500;
     .line { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); overflow-wrap: anywhere; }
     .check { display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .back { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--sc-border); }
+    .back.none { flex-flow: row wrap; gap: 0 8px; }
     .b-title { color: var(--sc-fg-1); font-weight: 600; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .more { align-self: flex-start; }
     @media (max-width: 720px) {
       .ask, .state, .taken { padding: 12px; }
-      .field, .field.narrow { min-width: 0; flex: 1 1 140px; }
+      .field, .field.narrow, .field.sort { min-width: 0; flex: 1 1 140px; }
       .card, .card.big { padding: 12px; }
       .count, .attr { padding-inline: 4px; }
       /* The last line keeps the feedback launcher's corner free. */

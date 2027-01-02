@@ -3868,7 +3868,7 @@
       },
       "travelNote": "Reisezeit: Quantenreise nach den Spieldaten des Antriebs, dazu deine Minuten an beiden Halten. Die Entfernungen haben Spieler gemessen (UEX). Ein Sprung durch einen Sprungpunkt zählt mit 2 Minuten (Star Citizen Wiki, gemessen in 4.0). Ohne Startort beginnt die Zeit am Kaufterminal.",
       "taken": {
-        "title": "Mitgenommen: {{n}} Ladungen, {{scu}} SCU",
+        "title": "Mitgenommen: {{scu}} SCU",
         "add": "Mitnehmen",
         "on": "Mitgenommen",
         "view": "Im Frachtraum ansehen",
