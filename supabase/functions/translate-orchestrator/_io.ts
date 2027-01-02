@@ -189,6 +189,26 @@ export const overlayKey = (lang: string, buildOrLatest: string) => `translation-
 export const ROOM_LABEL_PREFIX = 'scc_room_';
 export const roomOverlayKey = (lang: string) => `translation-overlay/${lang}/rooms.json`;
 
+/**
+ * Ship descriptions (feedback #580): the second slice the website reads, `descriptions.json` next to
+ * every `latest.json`. Ships only: with the item texts it would be 0.4 to 1.2 MB gzipped per language,
+ * the ship texts alone are 25 to 80 kB. Its keys are normalised (`overlayLookupKey`), unlike those of
+ * the overlay itself, which carry the game's own spelling.
+ */
+export const descOverlayKey = (lang: string) => `translation-overlay/${lang}/descriptions.json`;
+
+/**
+ * The form in which a loc key is looked up: no leading `@`, no `,P` suffix of global.ini, lower case.
+ * `description-translations.ts` of the website holds the same function.
+ */
+export function overlayLookupKey(key: string): string {
+  return key.replace(/^@/, '').replace(/,p$/i, '').toLowerCase();
+}
+
+/** `vehicle_Desc…` with the game's own misspellings (`vehicel_`, `vehicl_`) and the Collector's `…_VehicleDesc`. */
+const SHIP_DESC_RE = /^vehic[a-z]*_desc|_vehicledesc$/;
+export const isShipDescKey = (lookupKey: string) => SHIP_DESC_RE.test(lookupKey);
+
 /** Overlay v1 + the additive source/attribution fields; `meta` is optional (older callers). */
 export function makeOverlay(
   lang: string,

@@ -208,6 +208,7 @@ service role for the edge functions. Nothing public.
 | `translation-work/learn-<lang>/p-<pass id>/`, `…/seed-<pass id>/`, `…/ovl-<pass id>/` | work files of a background pass; deleted when it ends |
 | `translation-overlay/<lang>/<build_id>.json` | delivery overlay for one build: `{ "v": 1, "lang", "build_id", "generated_at", "count", "entries": { "<key>": { "h": "<sha256(en)>", "t": "…" } }, "sources": [{ "id", "name", "url", "license", "attribution" }], "attribution": "<one line>", "game_folder": "<Data/Localization folder or null>", "use_cig_table": true }` — community + AI + admin entries only, CIG keys excluded. The last four fields are the additive v1 extension (older clients ignore them); `ru` ships in `korean_(south_korea)` with `use_cig_table: false`. |
 | `translation-overlay/<lang>/latest.json` | same shape, newest published build of that language |
+| `translation-overlay/<lang>/rooms.json`, `…/descriptions.json` | the two slices the website reads, written with every `latest.json` (§ Room labels, § Ship descriptions) |
 
 R2 objects are written only by edge functions (service role); the overlay is served
 to clients only through the `translation-overlay` function (sign-in required), never
@@ -220,7 +221,7 @@ as a public Worker path.
 | `ingest-catalog` (changed) | keeps **all** languages in staging and the R2 locale publish (drop the de/en-only filter); after a **verified** publish, if `translation_settings.enabled`, inserts one `translation_jobs` row per approved language with status `estimating` (idempotent per `(build_id, lang)`), then fire-and-forget calls `translate-orchestrator` `{op:"tick"}` |
 | `translate-orchestrator` (new, service role / admin JWT) | `op: "tick"` (pg_cron every 10 min; every 10 s as `{fast: true}` while work is pending): asks every job that waits for a batch, then runs slices of ONE job or background pass behind a lock — `estimating` (diff vs TM, dedupe, chunk, cost estimate with measured ratios: input ≈ 0.90 tok/char incl. keys, German output ≈ 1.74× English tokens, Opus +30 % thinking) → `queued` or `awaiting_approval` → `submitted` (one batch per group of ≤ 30 requests) → `validating` (results, QA, 5 % judge) → `post_editing` (one retry batch per group for failures) → `publishing` (TM, then the overlay of the build from the whole TM) → `published`. Every step is a walk in slices whose size does not depend on the size of the job (OPERATIONS.md § A job runs in slices); resumable and repeatable at every slice (compare-and-set on `status` + `updated_at`, ledger refs, batch intents). `op: "approve" \| "cancel"` `{job_id}` (admin). `op: "start_full"` `{build_id, lang}` (admin) creates (or restarts) the `full` job of a build and language; it estimates itself and then waits in `awaiting_approval`. |
 | `translate-orchestrator` community ops (admin JWT / service role) | `op: "import_seed"` `{source_id}` (refuses `translate.source_not_permitted`) → `{source_id, lang, queued, pass_id}` (the counts land in `translation_sources.coverage` when the pass is done); `op: "sync_sources"` (daily cron with the publishable key, or admin) → `{checked, changed, errors}` (`changed` = import passes started); `op: "learn"` `{lang}` → `{lang, queued, pass_id}`; `op: "draft_outreach"` `{source_id}` → the `translation_outreach` draft row |
-| `translation-overlay` (new, signed-in user) | `GET ?lang=de[&build_id=…]` → the overlay JSON (`latest` without `build_id`); 401 without a user JWT; 404 when the language has no published overlay |
+| `translation-overlay` (new, signed-in user) | `GET ?lang=de[&build_id=…]` → the overlay JSON (`latest` without `build_id`), `&ns=rooms\|descriptions` → a slice of `latest`; 401 without a user JWT; 404 when the language has no published overlay |
 
 ## Room labels (`scc_room_*`, E14, holotisch concept 20261109-1745)
 
@@ -238,10 +239,32 @@ Room names of the deck plan go through the same pipeline, no hand-written table:
   English is reused for free); later builds hit the TM. Next to every `latest.json` it writes
   `translation-overlay/<lang>/rooms.json`, the overlay filtered to `scc_room_*` (same shape, a few kB).
 - **Delivery:** `translation-overlay?lang=<lang>&ns=rooms` (signed-in, like the full overlay).
-- **Web:** `RoomLabelTranslations.labels(lang)` (`src/app/codex/room-label-translations.ts`) →
+- **Web:** `RoomLabelTranslations.labels(lang)` (`src/app/codex/room-label-translations.ts`, loads through
+  `OverlaySlices`) →
   `buildDeckPlans(decks, lang, labels)`. Precedence per room: the game's own string of the language >
   the translation of `labelKey` > the English name > the humanized key. Signed out / nothing published
   = English.
+
+## Ship descriptions (`vehicle_Desc…`, feedback #580)
+
+The catalog payload of a ship holds its description in German and English only, and German only where CIG
+ships it (135 of 290 texts on 5.0.0). The website fills the rest from the same pipeline the game uses:
+
+- **Orchestrator:** next to every `latest.json` it writes `translation-overlay/<lang>/descriptions.json`:
+  the overlay filtered to ship descriptions (`isShipDescKey`), same shape, but with **normalised keys**
+  (`overlayLookupKey`: no `@`, no `,P`, lower case). The overlay itself keeps the game's spelling, which
+  the payload key does not always match.
+- **Ships only.** 25-80 kB gzipped per language. Weapon, component and item texts share the `item_Desc…`
+  prefix and would make it 0.4-1.2 MB for every visitor of a detail page; they stay German / English.
+- **Delivery:** `translation-overlay?lang=<lang>&ns=descriptions` (signed-in, like the full overlay).
+- **Web:** `DescriptionTranslations.text(lang, buildId, description)`
+  (`src/app/codex/description-translations.ts`), for every app language. Precedence: the game's own
+  string of the language (German from the payload, the others from `codex-locale/<build>/<lang>/`) > our
+  translation, only when its `h` is the sha256 of the payload's English > English. Signed out, 404 or an
+  error = English (the game's own strings are public and also show signed out). Unlike § Precedence, an
+  admin correction of a text CIG translates itself does not show here: the slice does not say who wrote
+  an entry, and an overlay older than CIG's translation would look the same.
+- The leading data lines ("Hersteller: …", "製造元：…") are cut by `akteProse` in every language.
 
 Pure logic lives in importable modules next to the orchestrator
 (`_mask.ts`, `_diff.ts`, `_chunk.ts`, `_cost.ts`, `_qa.ts`, `_prompt.ts`, `_pack.ts`, `_seed.ts`,

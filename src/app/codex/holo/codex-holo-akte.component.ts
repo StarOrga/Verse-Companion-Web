@@ -28,8 +28,11 @@ export interface AkteEdition {
   readonly label: string;
 }
 
-/** A leading "Label: value" line of a CIG description ("Hersteller: Aegis Dynamics", "Focus: Light Fighter"). */
-const META_LINE = /^[ \t]*[^\s:][^:\n]{0,30}:[ \t]*[^\n]{0,60}\n+/;
+/**
+ * A leading "Label: value" line of a CIG description ("Hersteller: Aegis Dynamics", "Focus: Light Fighter").
+ * Japanese and Chinese texts write the colon full-width ("製造元：RSI").
+ */
+const META_LINE = /^[ \t]*[^\s:：][^:：\n]{0,30}[:：][ \t]*[^\n]{0,60}\n+/;
 
 /**
  * The Akte's prose (C20): CIG descriptions open with data lines — maker, focus, item type —

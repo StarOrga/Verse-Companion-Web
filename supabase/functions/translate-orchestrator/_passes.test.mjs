@@ -8,7 +8,7 @@ import { buildShards, indexKey, shardKey } from '../ingest-catalog/_locale-shard
 import { MAX_DEAD_ATTEMPTS, RUN_STALE_MS, WORKER_LIMIT_KEY } from './_attempts.ts';
 import { diffStrings, isCigValid, sha256Hex } from './_diff.ts';
 import { TranslateError } from './_errors.ts';
-import { buildOverlayMeta, loadTm, overlayKey, roomOverlayKey, saveTm } from './_io.ts';
+import { buildOverlayMeta, descOverlayKey, loadTm, overlayKey, roomOverlayKey, saveTm } from './_io.ts';
 import {
   alignRequests, assessCandidate, dntFromNames, findMisaligned, haikuRequests, mineCandidates, planGlossary,
 } from './_learn.ts';
@@ -734,5 +734,26 @@ describe('pass driver', () => {
     const r = await tickAll(w.deps, { fast: true });
     assert.deepEqual(r.passes.map((p) => [p.kind, p.from, p.to]), [['overlay', 'start:0', 'done']]);
     assert.equal(passOf(w, 'learn').phase, 'start');
+  });
+});
+
+describe('overlay pass and the website slices', () => {
+  it('rebuilds descriptions.json from the TM alone and joins again over parts of the previous version (#580)', async () => {
+    const en = 'Larger than a bomber.';
+    const w = world({ en: { vehicle_DescAEGS_Idris_M: en, ui_a: 'Open' } });
+    await saveTm(w.deps.store, 'de', { [await sha256Hex(en)]: { t: 'Größer als ein Bomber.', o: 'ai' } });
+    const pass = await w.passes.open({ kind: 'overlay', lang: 'de', reason: 'backfill' });
+    await drain(w, () => passOf(w, 'overlay').phase === 'assemble');
+    const parts = [...w.files.keys()].filter((k) => k.includes(`ovl-${pass.id}/ovl-`));
+    assert.equal(parts.length, 16);
+    for (const k of parts) {
+      const { descs: _, ...old } = w.files.get(k);
+      w.files.set(k, old);
+    }
+    await drain(w);
+    assert.equal(passOf(w, 'overlay').status, 'done', passOf(w, 'overlay').error);
+    assert.deepEqual(w.files.get(descOverlayKey('de')).entries, { vehicle_descaegs_idris_m: { h: await sha256Hex(en), t: 'Größer als ein Bomber.' } });
+    // Nothing else is asked for: no learning pass, so no model call.
+    assert.deepEqual([...w.passes.rows.values()].map((p) => p.kind), ['overlay']);
   });
 });
