@@ -1,7 +1,29 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.332.15",
+  "current": "0.332.16",
   "releases": [
+    {
+      "version": "0.332.16",
+      "date": "2027-01-02",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Files: translations and 3D uploads need far fewer reads from the file storage, in preparation for the move to Backblaze. Nothing switches yet.",
+              "topic": "Files"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.93.0: sends model lists and ship drawings together with the confirmation, so the server need not read them back.",
+              "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.332.15",
       "date": "2027-01-02",
