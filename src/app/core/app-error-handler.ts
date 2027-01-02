@@ -18,6 +18,10 @@ const MAX_TEXT = 500;
  *    consent. Each distinct `name:message` goes out once per page session, and
  *    no more than {@link MAX_REPORTS} in total, so a render loop that throws on
  *    every frame cannot flood the project.
+ * 3. The browser's "ResizeObserver loop" notice ({@link isResizeObserverNotice})
+ *    is logged like everything else but never forwarded, and takes none of the
+ *    {@link MAX_REPORTS} slots: it is no crash, the browser only delivers the
+ *    remaining size changes one frame later (#563).
  *
  * `Router` and `AnalyticsService` are resolved lazily inside `handleError`:
  * the ErrorHandler is created very early, and injecting them in the constructor
@@ -37,7 +41,7 @@ export class AppErrorHandler implements ErrorHandler {
       // (#367): the same one-shot recovery as a dead route chunk. Reported as
       // handled — the app answers it, the reader is not left on a placeholder.
       if (deferChunk) this.recover();
-      this.forward(error, route, deferChunk);
+      if (!isResizeObserverNotice(error)) this.forward(error, route, deferChunk);
     } catch {
       // Reporting must never become the next unhandled error.
     }
@@ -88,6 +92,21 @@ export function isDeferLoadError(error: unknown): boolean {
   const raw = (error as { message?: unknown }).message;
   if (typeof raw !== 'string') return false;
   return /^NG0750(?!d)/.test(raw) || (raw.includes('@defer') && isRouteChunkError(error));
+}
+
+/**
+ * The two browser wordings of the notice, as the whole message. It reaches the
+ * window `error` event without an error object, so Angular's global listener
+ * wraps the event's text in a new `Error`: unchanged in production, behind the
+ * "An ErrorEvent with no error occurred" sentence in dev builds. Some browsers
+ * put "Uncaught" and/or "Error:" in front of the text.
+ */
+const RESIZE_OBSERVER_NOTICE =
+  /^(?:An ErrorEvent with no error occurred\. See Error\.cause for details: )?(?:Uncaught )?(?:Error: )?ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)\.?$/;
+
+/** True for exactly the browser's harmless "ResizeObserver loop" notice, never for an error that only mentions it. */
+export function isResizeObserverNotice(error: unknown): boolean {
+  return RESIZE_OBSERVER_NOTICE.test(error instanceof Error ? error.message : String(error));
 }
 
 const BEARER_PATH = /(\/shared\/loadout\/|\/hangar\/shared\/)[^/\s'")?#]+/g;
