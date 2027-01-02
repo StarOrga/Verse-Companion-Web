@@ -11,7 +11,9 @@
 
 import type { TmEntry } from './_diff.ts';
 import { TranslateError } from './_errors.ts';
-import { overlayKey, overlayMetaOf, overlayUsage, ROOM_LABEL_PREFIX, roomOverlayKey, sweepPrefix } from './_io.ts';
+import {
+  descOverlayKey, isShipDescKey, overlayKey, overlayLookupKey, overlayMetaOf, overlayUsage, ROOM_LABEL_PREFIX, roomOverlayKey, sweepPrefix,
+} from './_io.ts';
 import type { Overlay, OverlayMeta, SourceMetaRow, Store } from './_io.ts';
 import { commit, mergeState, passPrefix } from './_pass.ts';
 import type { Pass, PassStep } from './_pass.ts';
@@ -30,6 +32,8 @@ export interface OverlayPart {
   body: string;
   /** The `scc_room_*` entries again, as an object: the website reads only that slice. */
   rooms: Entries;
+  /** The ship descriptions again, under their lookup key: the website's other slice. */
+  descs: Entries;
   /** Community sources the entries of this part come from. */
   srcs: string[];
   /** Some entry is the AI's. */
@@ -63,13 +67,16 @@ export function overlayPartOf(entries: Entries, tm: Record<string, TmEntry>): Ov
   const { used, ai } = overlayUsage(entries, tm);
   const keys = Object.keys(entries).sort();
   const rooms: Entries = {};
+  const descs: Entries = {};
   const body: string[] = [];
   for (const k of keys) {
     const e = entries[k];
     body.push(`${JSON.stringify(k)}:${JSON.stringify({ h: e.h, t: e.t })}`);
     if (k.startsWith(ROOM_LABEL_PREFIX)) rooms[k] = { h: e.h, t: e.t };
+    const look = overlayLookupKey(k);
+    if (isShipDescKey(look)) descs[look] = { h: e.h, t: e.t };
   }
-  return { n: keys.length, body: body.join(','), rooms, srcs: [...used].sort(), ai };
+  return { n: keys.length, body: body.join(','), rooms, descs, srcs: [...used].sort(), ai };
 }
 
 export interface AssembledOverlay {
@@ -79,6 +86,8 @@ export interface AssembledOverlay {
   attribution: string;
   /** The room-label slice (same shape as an overlay). */
   rooms: Overlay;
+  /** The ship-description slice (same shape, keys normalised). */
+  descs: Overlay;
 }
 
 /** Joins the parts into the overlay file (sources, attribution, game folder from the source rows). */
@@ -89,11 +98,13 @@ export function assembleOverlay(
   let ai = false;
   let count = 0;
   const rooms: Entries = {};
+  const descs: Entries = {};
   for (const p of parts) {
     for (const s of p.srcs) used.add(s);
     ai = ai || p.ai;
     count += p.n;
     Object.assign(rooms, p.rooms);
+    Object.assign(descs, p.descs);
   }
   const m: OverlayMeta = sourceRows ? overlayMetaOf(lang, used, ai, sourceRows) : {};
   const meta = {
@@ -103,15 +114,17 @@ export function assembleOverlay(
   const tail = JSON.stringify(meta);
   const body = parts.map((p) => p.body).filter(Boolean).join(',');
   const text = `${head.slice(0, -1)},"entries":{${body}},${tail.slice(1)}`;
+  const slice = (entries: Entries): Overlay => ({
+    v: 1, lang, build_id: buildId, generated_at: at, count: Object.keys(entries).length, entries, ...meta,
+  });
   return {
-    text, count, attribution: meta.attribution,
-    rooms: { v: 1, lang, build_id: buildId, generated_at: at, count: Object.keys(rooms).length, entries: rooms, ...meta },
+    text, count, attribution: meta.attribution, rooms: slice(rooms), descs: slice(descs),
   };
 }
 
 /**
  * Writes an overlay under its build key and, when it is the newest one of its language, as `latest.json`
- * with the room-label slice.
+ * with the two slices the website reads (room labels, ship descriptions).
  */
 export async function writeOverlayText(store: Store, lang: string, buildId: string, a: AssembledOverlay, latest: boolean): Promise<void> {
   const put = (key: string) => (store.putText ? store.putText(key, a.text) : store.putJson(key, JSON.parse(a.text)));
@@ -119,16 +132,20 @@ export async function writeOverlayText(store: Store, lang: string, buildId: stri
   if (!latest) return;
   await put(overlayKey(lang, 'latest'));
   await store.putJson(roomOverlayKey(lang), a.rooms);
+  await store.putJson(descOverlayKey(lang), a.descs);
 }
 
 export const overlayPartKey = (prefix: string, digit: number) => `${prefix}ovl-${HEX[digit]}.json`;
 
-/** Reads the sixteen parts; null when one is missing. */
+/**
+ * Reads the sixteen parts; null when one is missing or was written before the parts carried `descs`
+ * (a pass or job that was under way at the deploy): the caller joins again, which costs nothing.
+ */
 export async function loadOverlayParts(store: Store, prefix: string): Promise<OverlayPart[] | null> {
   const parts: OverlayPart[] = [];
   for (let d = 0; d < DIGITS; d++) {
     const part = (await store.getJson(overlayPartKey(prefix, d))) as OverlayPart | null;
-    if (!part) return null;
+    if (!part?.descs) return null;
     parts.push(part);
   }
   return parts;

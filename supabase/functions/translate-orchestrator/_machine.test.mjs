@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { advance, approve, cancel, isHeavy, startFull, tick, tickAll } from './_machine.ts';
 import { buildShards, indexKey, shardKey } from '../ingest-catalog/_locale-shards.ts';
-import { loadTm, overlayKey, roomOverlayKey, saveTm, tmIndexKey } from './_io.ts';
+import { descOverlayKey, isShipDescKey, loadTm, overlayKey, overlayLookupKey, roomOverlayKey, saveTm, tmIndexKey } from './_io.ts';
 import { sha256Hex } from './_diff.ts';
 import { memPasses } from './_pass.ts';
 
@@ -131,6 +131,27 @@ describe('delta lifecycle', () => {
     assert.equal(rooms.count, 1);
     assert.equal(rooms.entries.scc_room_habitation_corridor.h, await sha256Hex('Habitation Corridor'));
     assert.equal(rooms.build_id, latest.build_id);
+  });
+
+  it('ship descriptions land in the descriptions.json slice under their lookup key (#580)', async () => {
+    const en = 'Larger than a bomber.';
+    const w = world({ en: { ui_old: 'Unchanged text', vehicle_DescAEGS_Idris_M: en, 'vehicle_DescRSI_Zeus,P': 'A hauler for long routes.', item_DescCooler: 'A cooler for long routes of ships.' } });
+    await newJob(w);
+    await run(w, TERMINAL);
+    const job = [...w.jobs.values()][0];
+    assert.equal(job.status, 'published', job.error);
+    const latest = w.files.get(overlayKey('de', 'latest'));
+    assert.ok(latest.entries.vehicle_DescAEGS_Idris_M, 'the overlay itself keeps the spelling of the game');
+    const descs = w.files.get(descOverlayKey('de'));
+    assert.deepEqual(Object.keys(descs.entries).sort(), ['vehicle_descaegs_idris_m', 'vehicle_descrsi_zeus']);
+    assert.deepEqual(descs.entries.vehicle_descaegs_idris_m, { h: await sha256Hex(en), t: latest.entries.vehicle_DescAEGS_Idris_M.t });
+    assert.deepEqual([descs.count, descs.build_id, descs.attribution], [2, latest.build_id, latest.attribution]);
+  });
+
+  it('isShipDescKey knows the spellings of the game', () => {
+    const is = (k) => isShipDescKey(overlayLookupKey(k));
+    for (const k of ['@vehicle_DescAEGS_Idris_M', 'vehicle_descMISC_Starlancer_TAC,P', '@vehicel_DescANVL_Valkyrie', '@vehicl_DescMISC_Hull_B', '@TheCollector_ShipMod_MRAI_Pulse_VehicleDesc']) assert.ok(is(k), k);
+    for (const k of ['vehicle_NameAEGS_Idris_M', 'item_DescIdris_MainEngine,P', 'scc_room_mess_hall']) assert.ok(!is(k), k);
   });
 
   it('estimating -> ... -> published; only new/changed keys are translated; ledger + TM + overlay written', async () => {

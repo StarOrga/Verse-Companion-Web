@@ -1,6 +1,7 @@
 // translation-overlay — serves the published AI-translation overlay of one language.
 //   GET ?lang=de[&build_id=<uuid>]   approved user JWT required (401 / 403 not_approved), 404 when not published.
 //   GET ?lang=de&ns=rooms             only the room-label slice (scc_room_*, E14), same auth.
+//   GET ?lang=de&ns=descriptions      only the ship descriptions (#580), same auth.
 // The R2 object is streamed; it is never a public Worker path (contract § Data (R2)).
 // verify_jwt = false in config.toml (the gateway cannot verify asymmetric session tokens);
 // the user is checked here with auth.getUser().

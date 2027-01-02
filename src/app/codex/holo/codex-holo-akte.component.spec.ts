@@ -8,6 +8,7 @@ import { HqInventoryService } from '../../hq/data/hq-inventory.service';
 import { ItemPathService } from '../../hq/data/item-path.service';
 import { WishlistStore } from '../../hq/data/wishlist.store';
 import { cleanLiveryName } from '../codex-detail.component';
+import { unescapeText } from '../codex-format';
 import { AKTE_TAB_PREF_KEY, CodexHoloAkteComponent, akteProse } from './codex-holo-akte.component';
 
 describe('CodexHoloAkteComponent tabs', () => {
@@ -131,6 +132,18 @@ describe('akteProse', () => {
 
   it('handles CRLF line ends and English labels', () => {
     expect(akteProse('Manufacturer: Aegis Dynamics\r\nFocus: Light Fighter\r\n\r\nThe Gladius is a fighter.')).toBe('The Gladius is a fighter.');
+  });
+
+  it('drops the data lines of every language, full-width colons too (#580)', () => {
+    const cases: [string, string][] = [
+      ['Constructeur : Aegis Dynamics\\nFonction : Frégate\\n\\nPlus grande qu’un bombardier.', 'Plus grande qu’un bombardier.'],
+      ['Производитель: Aegis Dynamics\\nНазначение: Фрегат\\n\\nБольше бомбардировщика.', 'Больше бомбардировщика.'],
+      ['製造元：Aegis Dynamics\\n用途：フリゲート \\n\\n爆撃機より大きい。', '爆撃機より大きい。'],
+      ['制造商：神盾动力\\n类型：护卫舰\\n \\n比轰炸机更大。', '比轰炸机更大。'],
+      ['제조사: 이지스 다이내믹스\\n용도: 호위함\\n\\n폭격기보다 큽니다.', '폭격기보다 큽니다.'],
+    ];
+    // The stored text carries a literal backslash-n, as global.ini does.
+    for (const [raw, prose] of cases) expect(akteProse(unescapeText(raw))).toBe(prose);
   });
 
   it('keeps prose that has no data lines', () => {
