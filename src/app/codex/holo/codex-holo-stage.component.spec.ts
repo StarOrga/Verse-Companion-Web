@@ -103,6 +103,7 @@ async function setup(inputs: Partial<{
   if (inputs.primaryModuleSections) fixture.componentRef.setInput('primaryModuleSections', inputs.primaryModuleSections);
   if (inputs.allKpiCells) fixture.componentRef.setInput('allKpiCells', inputs.allKpiCells);
   if (inputs.hardpointFrame !== undefined) fixture.componentRef.setInput('hardpointFrame', inputs.hardpointFrame);
+  if (inputs.startCargo !== undefined) fixture.componentRef.setInput('startCargo', inputs.startCargo);
   if (inputs.previewSilhouette !== undefined) fixture.componentRef.setInput('previewSilhouette', inputs.previewSilhouette);
   fixture.detectChanges();
   return fixture;
