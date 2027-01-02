@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { toErrorKey } from '../../../core/describe-error';
 import { logWarn } from '../../../core/log';
 import { TerminalPrice } from './commodity-prices.util';
+import { OrbitMap, TerminalInfo, readOrbitMap, readTerminals } from './terminal-places';
 
 export type CommodityPricesState = 'idle' | 'loading' | 'ready' | 'error';
 /**
@@ -42,6 +43,7 @@ type RawPrice = Partial<Record<keyof TerminalPrice, unknown>>;
 interface AllBody {
   scope?: unknown;
   prices?: unknown;
+  terminals?: unknown;
   fetchedAt?: unknown;
 }
 interface ListBody {
@@ -60,6 +62,10 @@ class PriceListMissingError extends Error {
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
+const sizes = (v: unknown): number[] | null => {
+  const list = Array.isArray(v) ? v.filter((n): n is number => num(n) !== null) : [];
+  return list.length ? list : null;
+};
 
 /** One raw row of the proxy as a `TerminalPrice`, or null when it names no commodity or terminal. */
 export function toTerminalPrice(r: RawPrice | null | undefined): TerminalPrice | null {
@@ -76,6 +82,7 @@ export function toTerminalPrice(r: RawPrice | null | undefined): TerminalPrice |
     updatedAt: str(r.updatedAt),
     scuBuy: num(r.scuBuy),
     scuSell: num(r.scuSell),
+    boxes: sizes(r.boxes),
   };
 }
 
@@ -95,9 +102,19 @@ export class CommodityPricesService {
   private readonly http = inject(HttpClient);
   private readonly endpoint = `${environment.supabase.url}/functions/v1/commodity-prices`;
   private inFlight: Promise<void> | null = null;
+  private distancesInFlight: Promise<void> | null = null;
   private loadedAt = 0;
 
+  /**
+   * Every price of a terminal that is in the live game. UEX keeps the last prices of terminals a patch removed;
+   * "best price" and a route must not send anybody there. `allPrices` has them too (a shop's own page).
+   */
   readonly prices = signal<readonly TerminalPrice[]>([]);
+  readonly allPrices = signal<readonly TerminalPrice[]>([]);
+  /** The terminals of the prices by id; empty while the proxy names none. */
+  readonly terminals = signal<ReadonlyMap<number, TerminalInfo>>(new Map());
+  /** Distances between the terminals' orbits (`loadDistances`); null until they are there. */
+  readonly distances = signal<OrbitMap | null>(null);
   readonly state = signal<CommodityPricesState>('idle');
   /** i18n key when the prices could not be read, else null. */
   readonly error = signal<string | null>(null);
@@ -119,6 +136,23 @@ export class CommodityPricesService {
     return this.inFlight;
   }
 
+  /**
+   * Reads the distances between the places once (they move with a patch, not with a price). Never throws: without
+   * them the routes simply have no travel time. A failure is asked again on the next call.
+   */
+  loadDistances(): Promise<void> {
+    if (this.distances()) return Promise.resolve();
+    this.distancesInFlight ??= this.get<unknown>('?list=distances')
+      .then((body) => {
+        const map = readOrbitMap(body);
+        if (!map) throw new PriceListMissingError();
+        this.distances.set(map);
+      })
+      .catch((err: unknown) => logWarn('codex', 'distances between terminals could not be read', err))
+      .finally(() => (this.distancesInFlight = null));
+    return this.distancesInFlight;
+  }
+
   private async run(): Promise<void> {
     this.state.set('loading');
     this.error.set(null);
@@ -128,7 +162,9 @@ export class CommodityPricesService {
       const all = await this.loadAll();
       const prices = all ?? (await this.loadEach());
       if (prices.length === 0) throw new PriceListMissingError();
-      this.prices.set(prices);
+      const terminals = this.terminals();
+      this.allPrices.set(prices);
+      this.prices.set(prices.filter((p) => terminals.get(p.terminalId)?.available !== false));
       this.coverage.set(all ? 'full' : 'partial');
       this.loadedAt = Date.now();
       this.fetchedAt.set(new Date(this.loadedAt).toISOString());
@@ -157,6 +193,7 @@ export class CommodityPricesService {
       throw err;
     }
     if (!body || body.scope !== 'all' || !Array.isArray(body.prices)) return null;
+    this.terminals.set(readTerminals(body.terminals));
     return (body.prices as RawPrice[]).map(toTerminalPrice).filter((p): p is TerminalPrice => p !== null);
   }
 

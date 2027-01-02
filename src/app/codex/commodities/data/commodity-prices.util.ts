@@ -21,6 +21,8 @@ export interface TerminalPrice {
   readonly scuBuy: number | null;
   /** SCU the terminal takes when you sell, as a UEX report names it; null = no figure. */
   readonly scuSell: number | null;
+  /** Box sizes in SCU the commodity is traded in here, ascending; null or absent = the report names none. */
+  readonly boxes?: readonly number[] | null;
 }
 
 /** The best price of one side (buy or sell) of a commodity and where it is paid. */

@@ -25,8 +25,11 @@ export interface TerminalInfo {
   available: boolean;
 }
 
-/** One distance: two orbit ids, Gm, and the index of the game version it was measured in (`versions`). */
-export type OrbitLeg = [a: number, b: number, gm: number, version: number];
+/**
+ * One distance: two orbit ids, Gm, the index of the game version it was measured in (`versions`) and when UEX last
+ * confirmed it (unix seconds, 0 = not named).
+ */
+export type OrbitLeg = [a: number, b: number, gm: number, version: number, confirmedAt: number];
 
 /** A jump point between two star systems and the orbit it stands on in each. */
 export interface JumpLink {
@@ -73,6 +76,7 @@ interface UexDistanceRow {
   /** UEX sends whole Gm as text. */
   distance?: string | number | null;
   game_version?: string | null;
+  date_modified?: number | null;
 }
 
 interface UexJumpRow {
@@ -188,7 +192,7 @@ export function distancesBody(
       const version = text(r.game_version) ?? '';
       let v = versions.indexOf(version);
       if (v < 0) v = versions.push(version) - 1;
-      legs.set(key, [a, b, gm, v]);
+      legs.set(key, [a, b, gm, v, positive(r.date_modified) ?? 0]);
     }
   }
   return {

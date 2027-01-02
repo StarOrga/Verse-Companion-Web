@@ -86,6 +86,16 @@ export function isUnverified(gameVersion: string | null | undefined, liveVersion
   return Number(a[1]) < Number(b[1]) || (Number(a[1]) === Number(b[1]) && Number(a[2]) < Number(b[2]));
 }
 
+/** The oldest patch of several versions, as "x.y"; versions nobody recorded are left out, null when none is left. */
+export function oldestPatch(versions: readonly (string | null | undefined)[]): string | null {
+  let oldest: string | null = null;
+  for (const v of versions) {
+    const label = gameVersionLabel(v);
+    if (label && (oldest === null || isUnverified(label, oldest))) oldest = label;
+  }
+  return oldest;
+}
+
 /**
  * The stand a value made of several may claim: its oldest part. A part without a time wins nothing (an unknown age
  * is no age), so null only when no part has one.

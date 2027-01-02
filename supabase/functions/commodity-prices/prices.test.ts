@@ -331,14 +331,14 @@ test('a terminal list that stops answering stays good for a week, then the place
 });
 
 const dist = (from: number, to: number, distance: string, over: Record<string, unknown> = {}) => ({
-  id_star_system_origin: 68, id_star_system_destination: 68, id_orbit_origin: from, id_orbit_destination: to, distance, game_version: '5.0.0', ...over,
+  id_star_system_origin: 68, id_star_system_destination: 68, id_orbit_origin: from, id_orbit_destination: to, distance, game_version: '5.0.0', date_modified: 1798303312, ...over,
 });
 const D68 = `${BASE}/orbits_distances/?id_star_system=68`;
 const D64 = `${BASE}/orbits_distances/?id_star_system=64`;
 const JUMPS = `${BASE}/jump_points/`;
 const PLACES = {
   [D68]: [dist(4, 190, '59'), dist(190, 4, '59'), dist(4, 360, '17'), dist(4, 777, '3'), dist(4, 242, '77', { id_star_system_destination: 64 })],
-  [D64]: [dist(398, 242, '60', { id_star_system_origin: 64, id_star_system_destination: 64, game_version: '4.7.1' })],
+  [D64]: [dist(398, 242, '60', { id_star_system_origin: 64, id_star_system_destination: 64, game_version: '4.7.1', date_modified: null })],
   [JUMPS]: [{ id_orbit_origin: 360, id_orbit_destination: 398, star_system_origin_name: 'Stanton', star_system_destination_name: 'Pyro' }],
 };
 
@@ -354,7 +354,7 @@ test('list=distances answers each pair of trading orbits once, with the gateways
     cacheSeconds: PLACES_CACHE_SECONDS,
     orbits: [{ id: 4, name: 'ArcCorp', system: 'Stanton' }, { id: 190, name: 'MicroTech', system: 'Stanton' }, { id: 242, name: 'Bloom', system: 'Pyro' }],
     versions: ['4.7.1', '5.0.0'],
-    legs: [[242, 398, 60, 0], [4, 190, 59, 1], [4, 360, 17, 1]],
+    legs: [[242, 398, 60, 0, 0], [4, 190, 59, 1, 1798303312], [4, 360, 17, 1, 1798303312]],
     jumps: [{ from: 'Stanton', to: 'Pyro', exit: 360, entry: 398 }],
   });
   const before = h.calls.length;
