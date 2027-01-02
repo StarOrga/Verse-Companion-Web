@@ -32,11 +32,11 @@
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.12",
     "@types/yauzl": "^3.4.0",
-    "electron": "^45.8.1",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "png-to-ico": "^3.0.2",
-    "typescript": "~7.0.2",
+    "typescript": "~7.1.2",
     "vite": "^7.3.8",
     "vitest": "^5.1.2"
   },
